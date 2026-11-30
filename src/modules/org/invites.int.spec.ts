@@ -512,6 +512,8 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
         leaderName: 'Agus Prasetyo', kpm: { code: '0417', branchName: 'BSD City' }, companyId, companyName: 'Prudential',
         agentCode: '80777', joinDate: '2026-10-25', fullName: 'Hendra Wijaya', existingAccount: false,
         expiresAt: new Date(NOW.getTime() + 14 * DAY_MS).toISOString(),
+        // P19.32-T1 AC-1 (ADR-0291 §1): who invites — the class and rung for the label; no photo reader here, so `null`.
+        leaderRole: 'ab', leaderLevelCode: 'AB', leaderPhotoUrl: null,
         // P19.6-T1 AC-13 (ADR-0218 §9): no branding reader in this harness, so AgencyBoost's.
         branding: null,
       });
@@ -961,13 +963,16 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
 
   describe('Find Your Leader (AC-6)', () => {
     it('P18.8-T3 AC-6 never lists the reader or anybody below them', async () => {
+      // A search since ADR-0291 §3: each first letter in turn, five at most each.
+      const offered = async () => (await Promise.all(['a', 'b', 'c', 's', 'w'].map((q) => http().get(`/join/leaders?q=${q}`).expect(200))))
+        .flatMap((r) => r.body.map((l: { fullName: string }) => l.fullName));
       await signIn('ORPHAN');
-      const names = (await http().get('/join/leaders').expect(200)).body.map((l: { fullName: string }) => l.fullName);
+      const names = await offered();
       expect(names).not.toContain('Bayu Saputra');
       expect(names).not.toContain('Citra Dewi');
       expect(names).toEqual(expect.arrayContaining(['Wilson Tan', 'Agus Prasetyo', 'Sari Puspita']));
       await signIn('AGUS');
-      const agus = (await http().get('/join/leaders').expect(200)).body.map((l: { fullName: string }) => l.fullName);
+      const agus = await offered();
       expect(agus).not.toContain('Agus Prasetyo');
       expect(agus).not.toContain('Sari Puspita');
     });

@@ -12,6 +12,7 @@ import {
   calcSettingsOf, frequenciesOf, insuredOf, isSyariahProduct, needTagOf, typeLabelOf,
 } from '@/modules/products/proposal-fields';
 import type { ItemCalc } from '@/modules/product-data/item-calculation';
+import { packagePlanOf, type ItemQuote } from './proposal-quote';
 import { PROPOSAL_REFUSALS } from './proposals.messages';
 
 /**
@@ -123,6 +124,11 @@ export interface StoredItem {
    * the *Cara bayar* it prices, a limit and its chip. `null` — absent on an item stored before 19.15 — on a `manual` one.
    */
   calc?: ItemCalc | null;
+  /**
+   * **The package calculation** (P19.38-T2; ADR-0297 §6): what the card chose, what the table answered and its version
+   * — `null` (absent before P19.38) on an item typed or priced by a template-format table.
+   */
+  quote?: ItemQuote | null;
   /** Always `null`: the compare mode is *Later*, and the field is here so it needs no migration. */
   choice: null;
 }
@@ -258,7 +264,9 @@ export function itemName(snapshot: Pick<ItemSnapshot, 'name'>): string {
 }
 
 /** The `plan` field's value, where the product has one — chosen, fixed or derived. */
-export function planOf(item: Pick<StoredItem, 'snapshot' | 'fieldValues'>): string | null {
+export function planOf(item: Pick<StoredItem, 'snapshot' | 'fieldValues'> & { quote?: ItemQuote | null }): string | null {
+  // P19.38 (ADR-0297 §6): a package item's plan is the table's — *Gold · Tanpa ownrisk*, or its *Jenis*.
+  if (item.quote) return packagePlanOf(item.quote);
   const field = item.snapshot.fields.find((f) => f.plan);
   if (!field) return null;
   const value = field.type === 'fixed' ? field.options[0]?.label : item.fieldValues[field.key];
@@ -302,7 +310,9 @@ export function payTermOf(item: Pick<StoredItem, 'snapshot' | 'payTerm'>): PayTe
  * The whole years of the term — the chosen pay term's, else (an item made before P19.14) the `paymentYears` field's —
  * or `null` where it is no number of years.
  */
-export function paymentYearsOf(item: Pick<StoredItem, 'snapshot' | 'fieldValues' | 'payTerm'>): number | null {
+export function paymentYearsOf(item: Pick<StoredItem, 'snapshot' | 'fieldValues' | 'payTerm'> & { quote?: ItemQuote | null }): number | null {
+  // P19.38: a package item's term is the table's (*10 th*, *s.d. usia 60*), its years worked out for the insured.
+  if (item.quote) return item.quote.payYears;
   const term = payTermOf(item);
   if (term) return term.years;
   const field = item.snapshot.fields.find((f) => f.paymentYears);
@@ -319,10 +329,12 @@ export function paymentYearsOf(item: Pick<StoredItem, 'snapshot' | 'fieldValues'
  * of years.
  */
 export function totalPaidOf(
-  item: Pick<StoredItem, 'snapshot' | 'fieldValues' | 'premium' | 'payTerm' | 'payFrequency'>,
+  item: Pick<StoredItem, 'snapshot' | 'fieldValues' | 'premium' | 'payTerm' | 'payFrequency'> & { quote?: ItemQuote | null },
 ): { amountMinor: number; years: number } | null {
   const years = paymentYearsOf(item);
   if (years === null || item.premium === null || item.payFrequency === 'single') return null;
+  // An inverted table's premium with no stated *Cara bayar* has no payments a year to multiply (PCB88).
+  if (item.quote && item.quote.frequency === null) return null;
   const perYear = PROPOSAL.PAYMENTS_PER_YEAR[item.payFrequency as ProposalPeriodicFrequency];
   return { amountMinor: item.premium.amountMinor * perYear * years, years };
 }
@@ -340,10 +352,12 @@ export interface ProposalTotal {
  * ***Total premi*** (§B.34; ADR-0255 §7): the items' premiums summed **per currency and per *Cara bayar***, never across
  * either — a monthly figure and an annual one are not one sum. IDR first, then *Bulanan → Sekali bayar*.
  */
-export function totalsOf(items: readonly Pick<StoredItem, 'premium' | 'payFrequency'>[]): ProposalTotal[] {
+export function totalsOf(items: readonly (Pick<StoredItem, 'premium' | 'payFrequency'> & { quote?: ItemQuote | null })[]): ProposalTotal[] {
   const sums = new Map<string, ProposalTotal>();
-  for (const { premium, payFrequency } of items) {
+  for (const { premium, payFrequency, quote } of items) {
     if (premium === null) continue;
+    // P19.38: a premium whose *Cara bayar* the table does not state (PCB88) is summed with nothing.
+    if (quote && quote.frequency === null) continue;
     const key = `${premium.currency}:${payFrequency}`;
     const held = sums.get(key) ?? { currency: premium.currency, payFrequency, amountMinor: 0, items: 0 };
     held.amountMinor += premium.amountMinor;
@@ -361,6 +375,18 @@ export function totalsOf(items: readonly Pick<StoredItem, 'premium' | 'payFreque
  */
 export function missingOf(item: StoredItem): string[] {
   const missing: string[] = [];
+  /*
+   * P19.38 (ADR-0297 §6): a package item is complete when the table priced it — its choices are the table's, so the
+   * catalogue's own fields and pay terms are not asked of it; the insured is the proposal's (② *Data*).
+   */
+  if (item.quote) {
+    if (item.quote.state !== 'ok' || item.premium === null || item.premium.amountMinor <= 0) missing.push('premium');
+    if (item.insured.relation !== 'client') {
+      if (!item.insured.name) missing.push('insured.name');
+      if (item.insured.age === null) missing.push('insured.age');
+    }
+    return missing;
+  }
   // P19.15-T1 AC-5 (ADR-0258 §5): a calculation that failed emptied its amount, and a premium typed beside it is not
   // the table's — *Simpan PDF* asks for it until the card calculates.
   const failed = item.calc?.mode === 'table' && item.calc.state !== 'ok';
@@ -387,6 +413,8 @@ export interface ItemPatch {
   payFrequency?: ProposalPayFrequency;
   up?: { amountMinor: number | null };
   premium?: { amountMinor: number | null };
+  /** P19.38 (ADR-0297 §6): a package item's choices, laid over the ones asked before (`proposal-quote.ts`). */
+  quote?: unknown;
 }
 
 const SAY = PROPOSAL_REFUSALS.VALIDATION_FAILED;

@@ -742,6 +742,31 @@ export const PERMISSIONS = {
   ],
 
   /*
+   * ---- The Financial Needs Analysis (P19.39; ADR-0298 §6; `roles-and-permissions.md` §3.7). ----
+   *
+   * **`own`, as the proposal's**: an agent's analysis of a client's finances is read by its maker alone — a leader reads a
+   * downline's lead and never its client's income, debts or plans; another member's lead is `404`. The Owner and an
+   * Admin hold these through their own rung (*Akun saya*), the Super Admin none. `fna:read` works the analysis out and
+   * reopens a saved one (a read, so a view-only session may look); `fna:save` is *Simpan di lead*; `fna:download` the
+   * three-page PDF — a verb that is not read-like, so a view-only session cannot take it away, as the proposal's.
+   */
+  'fna:read': [
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
+  ],
+  'fna:save': [
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
+  ],
+  'fna:download': [
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
+  ],
+
+  /*
    * ---- Coaching (P11-T3, `roles-and-permissions.md` §3.8 as ADR-0073, ADR-0074 and ADR-0078 amend
    * it, and `functional/coaching.md`, *The permissions*). ----
    *
@@ -856,6 +881,48 @@ export const PERMISSIONS = {
     { grantee: AB, scope: 'own-downline' },
     { grantee: AAB, scope: 'own-downline' },
     { grantee: AGENT, scope: 'own-downline' },
+  ],
+  /*
+   * ***Agency Update*** (P19.40-T1; ADR-0299 §1, §2; R9; UI-259 (26 Nov)): a KPM's own posts, a title and one PDF, to the
+   * whole KPM and never across KPMs.
+   *
+   * - `agency_update:read` — the list, the Home card, the file: **every member of the KPM** (`own-kpm`), the Super Admin
+   *   inside it as its Owner (ADR-0268 §3).
+   * - `agency_update:post` — *+*, the upload, and changing or deleting **one's own** post: the Owner, the Admins and the
+   *   **core leaders** (★, R9: *"KPM Owner, KPM Admin, core leaders of that KPM"*). Never an AB, an AAB or an Agent as
+   *   such: the field roles have no *+* and the API answers `403`. Someone else's post is `404` to a core leader.
+   * - `agency_update:delete_any` — *Hapus* on anybody's post: the Owner and the Admins (*"Owner/Admin can delete any
+   *   post"*). A core leader deletes only their own, under `post`.
+   */
+  'agency_update:read': [
+    { grantee: KPM_OWNER, scope: 'own-kpm' },
+    { grantee: KPM_ADMIN, scope: 'own-kpm' },
+    { grantee: AB, scope: 'own-kpm' },
+    { grantee: AAB, scope: 'own-kpm' },
+    { grantee: AGENT, scope: 'own-kpm' },
+  ],
+  'agency_update:post': [
+    { grantee: KPM_OWNER, scope: 'own-kpm' },
+    { grantee: KPM_ADMIN, scope: 'own-kpm' },
+    { grantee: CORE_LEADER, scope: 'own-kpm' },
+  ],
+  'agency_update:delete_any': [
+    { grantee: KPM_OWNER, scope: 'own-kpm' },
+    { grantee: KPM_ADMIN, scope: 'own-kpm' },
+  ],
+  /*
+   * ***Tanya Boost*** (P19.40-T3; ADR-0299 §5; R10; UI-261 (26 Nov)): asking Boost, answered from what the app holds and
+   * **within the asker's own role** — an Agent's own numbers, a leader's downline, the Owner's and the Admins' whole KPM.
+   * `own`: the asker's own question and their own reach, which the answerer decides per intent (an Agent is never given
+   * team data, Case 14). **Never the Super Admin inside a KPM** (`own`, ADR-0268 §3: they are nobody's member there) and
+   * never a support session, which asks nothing (`ViewOnlySessionGuard`, the route's `POST`).
+   */
+  'tanya_boost:ask': [
+    { grantee: KPM_OWNER, scope: 'own' },
+    { grantee: KPM_ADMIN, scope: 'own' },
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
   ],
   /*
    * **A note's owner is its author, not its subject** (ADR-0073): `own` is what the reader wrote,
@@ -1731,6 +1798,64 @@ export const PERMISSIONS = {
     { grantee: AGENT, scope: 'own' },
   ],
   /*
+   * **QR check-in** (P19.34-T2; ADR-0293 §1, §2; the 24 Nov brief R9). `event:check_in` — *Scan QR check-in*: every
+   * field member checks **themselves** in by scanning the rotating code, whatever they answered; the service refuses a
+   * member outside the event's audience (`EVENT_CHECK_IN_NOT_INVITED`). On `BLOCKED_WHILE_IMPERSONATING`: a check-in
+   * is the member's own presence. `event_check_in:show` — *Tampilkan QR check-in*: **the KPM Owner and the KPM Admins
+   * only** (R9: *"not core leaders: they attend"*), and the Super Admin inside the KPM, the Owner in every KPM
+   * (ADR-0268 §1). *Daftar hadir* and *Check-in manual* are the roll call's, `event_attendance:confirm`.
+   */
+  'event:check_in': [
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
+  ],
+  'event_check_in:show': [
+    { grantee: SUPER_ADMIN, scope: 'all' },
+    { grantee: KPM_OWNER, scope: 'own-kpm' },
+    { grantee: KPM_ADMIN, scope: 'own-kpm' },
+  ],
+  /*
+   * **Gamification** (P19.35; ADR-0294 §5; the 24 Nov brief R4–R8). `gamification:read` — *Pencapaian*, *Leaderboard*,
+   * the Streak sheet, *Bintang KPM* and *Naik tier*: **everybody with a membership** (the owner: *"for everyone"*),
+   * their own points and the office's lists, which count members only (`countedMembers`). The Super Admin inside the KPM
+   * reads the office's lists; *Pencapaian* needs a membership (`TENANT_NO_MEMBERSHIP`). `gamification:acknowledge` —
+   * *the tier celebration was shown*: the member's own, on `BLOCKED_WHILE_IMPERSONATING` (an elevated session would
+   * spend the member's one celebration).
+   */
+  'gamification:read': [
+    { grantee: SUPER_ADMIN, scope: 'all' },
+    { grantee: KPM_OWNER, scope: 'own-kpm' },
+    { grantee: KPM_ADMIN, scope: 'own-kpm' },
+    { grantee: AB, scope: 'own-kpm' },
+    { grantee: AAB, scope: 'own-kpm' },
+    { grantee: AGENT, scope: 'own-kpm' },
+  ],
+  'gamification:acknowledge': [
+    { grantee: KPM_OWNER, scope: 'own' },
+    { grantee: KPM_ADMIN, scope: 'own' },
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
+  ],
+  /*
+   * **The welcome tour** (P19.36-T2; ADR-0295 §5; the 24 Nov brief R10, UI-237). `tour:read` — whether Home offers it and
+   * which step the guide bar is on; `tour:update` — *Mulai*, *Nanti*, *Lanjut ›*, *Lewati*. **The field rungs only**, each
+   * their own: a KPM's staff admin, who holds no hierarchy grant, has neither (R2: *"not agents"*), and the Owner and an
+   * Admin have them through the rung they stand on. The update on `BLOCKED_WHILE_IMPERSONATING`: walking the tour is the
+   * member's own, and an elevated session would spend it.
+   */
+  'tour:read': [
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
+  ],
+  'tour:update': [
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
+  ],
+  /*
    * *"I actually attended this event"* (`Overall.html:8732-8741`): the member's own word, which unlocks the feedback
    * form and **never makes `attended`** (OD-31, exit test 2). On `BLOCKED_WHILE_IMPERSONATING`, below, with the RSVP
    * pair above it.
@@ -1741,10 +1866,14 @@ export const PERMISSIONS = {
     { grantee: AGENT, scope: 'own' },
   ],
   /*
-   * **The roll call** (OD-31, D-rollcall): the Owner and the Admins, and **nobody for their own row** — the service
-   * refuses the caller's own membership `400 EVENT_ATTENDANCE_SELF`, so an Admin confirms the Owner. No leader: a
-   * confirmation is a fact about the office's event, not a judgement about one's own downline, and a leader
-   * confirming would let a unit inflate its own number. No designated host (OD-31's option 2, not taken).
+   * **The roll call** (OD-31, D-rollcall): the Owner and the Admins, **a core leader** (★, ADR-0268 §1: the Owner's
+   * rights in KPM, by the tag and office-wide) and the Super Admin (inside a KPM, ADR-0281 §7) — and **nobody for their
+   * own row**: the service refuses the caller's own membership `400 EVENT_ATTENDANCE_SELF`, so an Admin confirms the
+   * Owner. **No leader by reach**: a confirmation is a fact about the office's event, not a judgement about one's own
+   * downline, and a grant to the leader classes would let a unit inflate its own number — a core leader holds it as the
+   * office's steward, never over their unit alone. No designated host (OD-31's option 2, not taken). *Comment corrected
+   * 2026-11-30 (the permission review of Phases 19.32–19.41, finding 4): it read "No leader" while the grant below and
+   * roles §3.11 hold `CORE_LEADER`.*
    */
   'event_attendance:confirm': [
     { grantee: SUPER_ADMIN, scope: 'all' },
@@ -1863,10 +1992,33 @@ export const PERMISSIONS = {
     { grantee: AAB, scope: 'own' },
     { grantee: AGENT, scope: 'own' },
   ],
+  /*
+   * *Profil › Notifikasi*'s switches and quiet hours — **one's own, never anybody else's**: no route takes a member's id.
+   * The Owner and the Admins hold it too, at `own` (the permission review of Phases 19.32–19.41, finding 3): **a KPM's
+   * staff admin** holds no hierarchy grant (ADR-0291 §4) yet is sent N4, N5 and N10, so without it they could neither
+   * subscribe nor turn one off. `own`, so the Super Admin inside a KPM holds none of it there (ADR-0268 §3).
+   */
   'notification_preference:manage': [
+    { grantee: KPM_OWNER, scope: 'own' },
+    { grantee: KPM_ADMIN, scope: 'own' },
     { grantee: AB, scope: 'own' },
     { grantee: AAB, scope: 'own' },
     { grantee: AGENT, scope: 'own' },
+  ],
+  /*
+   * **This device's push subscription** (P19.41-T2, T3; ADR-0300 §3): `PUT`/`DELETE /notifications/push/devices/:deviceId`
+   * — the person's own device, read from the session, never another's. Every member, whatever their class, and **while
+   * pending too**: N6 tells somebody waiting to join that they were approved, and they allow it on the device they
+   * registered from. **And the Owner and the Admins, at `own`** — a staff admin, who holds no class's grant, is sent the
+   * notices an Owner and an Admin are (the permission review of Phases 19.32–19.41, finding 3). Refused in a support
+   * session (§3.13): an operator's browser must never subscribe as the member.
+   */
+  'push_subscription:manage': [
+    { grantee: KPM_OWNER, scope: 'own' },
+    { grantee: KPM_ADMIN, scope: 'own' },
+    { grantee: AB, scope: 'own', whileStatus: ['active', 'pending'] },
+    { grantee: AAB, scope: 'own', whileStatus: ['active', 'pending'] },
+    { grantee: AGENT, scope: 'own', whileStatus: ['active', 'pending'] },
   ],
   /*
    * ***Kelola data produk*, read** (ADR-0260 §4, §6; P19.15-T4 AC-2): `GET /admin/product-data-grants` — who holds it,
@@ -1904,6 +2056,31 @@ export const PERMISSIONS = {
   'product_data:manage': [
     { grantee: SUPER_ADMIN, scope: 'all' },
     { grantee: PRODUCT_DATA_MANAGER, scope: 'own' },
+  ],
+  /*
+   * **The premium calculation** (P19.37; ADR-0296 §5; `roles-and-permissions.md` §3.10): `POST /premiums/calculate` — the
+   * product card of Proposal and Simulasi premi, the Financial Needs Analysis' premium per layer, and the Super Admin's
+   * *Uji coba*. Every member who sells (an AB, an AAB, an agent — the Owner and an Admin through their own rung), their
+   * own office's company's **offered** products (`PremiumQuoteService`; another company's `404`, *Aktif* off `409`); the
+   * Super Admin and a holder of *Kelola data produk*, any product of the companies they manage. Its verb is not
+   * read-like, so a view-only session does not hold it.
+   */
+  'premium:calculate': [
+    { grantee: SUPER_ADMIN, scope: 'all' },
+    { grantee: PRODUCT_DATA_MANAGER, scope: 'own' },
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
+  ],
+  /*
+   * ***Premi tidak sesuai?*** (R6; ADR-0296 §8): an agent's report on a premium, `POST /premium-reports`, read on
+   * *Laporan agen* under `product_data:*`. Every member who sells, their own office's company's products; a write, so no
+   * view-only session holds it.
+   */
+  'premium_report:create': [
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
   ],
 } as const satisfies Record<string, readonly Grant[]>;
 
@@ -1980,6 +2157,8 @@ export const BLOCKED_WHILE_IMPERSONATING: readonly Permission[] = [
   // ADR-0260 §4 (P19.15-T4): *Kelola data produk* is given and removed by the Super Admin as themselves, never in a session.
   'product_data_grant:manage',
   'notification_preference:manage',
+  // ADR-0300 §3 (P19.41): and a device's push subscription — an operator's browser never receives a member's notices.
+  'push_subscription:manage',
   /*
    * ADR-0073, roles §3.13: a leader's candid note about a person is not support data. A session
    * acts as the user it impersonates, and a note read is refused inside one, read-only or elevated.
@@ -2014,6 +2193,12 @@ export const BLOCKED_WHILE_IMPERSONATING: readonly Permission[] = [
   'event:cancel_rsvp',
   'event_attendance:self_claim',
   'event_feedback:submit',
+  // P19.34-T2 (ADR-0293 §1): a check-in is the member's own presence, which an elevated session would claim in their name.
+  'event:check_in',
+  // P19.35 (ADR-0294 §5): the tier celebration is shown once; an elevated session would spend the member's one showing.
+  'gamification:acknowledge',
+  // P19.36-T2 (ADR-0295 §5): the welcome tour is the member's own walk; an elevated session would answer it for them.
+  'tour:update',
   /*
    * ADR-0143 (the Phase 18.2 permission review): **a chase is enrolment** — the member's own declaration that they
    * are taking part, which only a chaser's standing records. A read-only session refuses it by its verb already; an
@@ -2118,9 +2303,12 @@ function holds(ctx: RequestContext, grant: Grant): boolean {
       /*
        * ADR-0268 §1: **the tag, on a leader class, on an active membership** — `isCoreLeader` checks the class again, so a
        * context carrying the bare tag for an Agent holds nothing; a pending or removed core leader holds nothing either.
+       * ADR-0291 §4: never a KPM's staff admin.
        */
-      return ctx.membership?.status === 'active' && ctx.isCoreLeader;
+      return ctx.membership?.status === 'active' && ctx.isCoreLeader && ctx.membership.isStaff !== true;
     case 'hierarchy': {
+      // ADR-0291 §4: **a KPM's staff admin holds no hierarchy grant** — not an agent, so no Agent, AAB or AB right.
+      if (ctx.membership?.isStaff === true) return false;
       // A hierarchy grant applies to an active member unless the grant says otherwise.
       // A removed membership never carries rights, whatever a grant says.
       const allowed = grant.whileStatus ?? ['active'];

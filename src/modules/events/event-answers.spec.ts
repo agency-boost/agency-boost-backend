@@ -205,7 +205,10 @@ describe('the answer and the roll call, read whole (P18.2-T5 AC-7, P18.2-T6 AC-3
       const audits: { targetId: unknown; targetMembershipId: unknown; after: unknown }[][] = [];
       const written: { membershipId: string; set: Record<string, unknown> }[][] = [];
       const reading = {
-        event: { id: 'evt-1', title: 'T', phase: 'past', ended: true, startsOn: '2026-09-01' },
+        event: {
+          id: 'evt-1', title: 'T', phase: 'past', ended: true, startsOn: '2026-09-01',
+          startsAt: new Date('2026-09-01T02:00:00Z'), endsAt: new Date('2026-09-01T04:00:00Z'),
+        },
         rows: [row('a', 'row-a'), row('b', null), row('c', null)], rate: 0,
         counts: { audience: 3, attended: 0, registered: 0, unconfirmed: 3, no_show: 0, not_registered: 0 },
       };

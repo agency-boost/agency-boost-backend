@@ -237,6 +237,52 @@ describe('P19.18 the Unit Dashboard for the whole office (ADR-0271)', () => {
     });
   });
 
+  /*
+   * OD-600 (ADR-0291 §4; R2: *"never counted … in any dashboard denominator"*; the browser walk of Phases 19.32–19.41):
+   * a staff admin who opens `/unit/dashboard` by its address read the office with herself as its head row, one more than
+   * the Owner's. Her own read leaves her out, as Home's does.
+   */
+  describe('OD-600 a KPM’s staff admin on her own read', () => {
+    it('P19.32-T3 AC-3 OD-600 she is no row and no count: Tim Anda, Active Agent and Recruitment are the Owner’s; nobody else’s read changes', async () => {
+      const staffId = new mongoose.Types.ObjectId();
+      const userId = new mongoose.Types.ObjectId();
+      await db().collection('users').insertOne({
+        _id: userId, email: 'staf@whole.test', passwordHash: 'x', fullName: 'Nadia Kartika', status: 'active', platformRole: 'none',
+        deletedAt: null,
+      });
+      // As `HierarchyService.createStaff` writes it: an Admin on the entry rung, no code, no leader, nobody under her.
+      await db().collection('memberships').insertOne({
+        _id: staffId, kpmId: KPM_A, userId: String(userId), staff: true, agentCode: '', agentSeq: 0, leaderCode: 'STAFWO01',
+        orgLevelId: 'x', orgLevelCode: 'AGENT', role: 'agent', leaderId: null, ancestorIds: [], depth: 0, status: 'active',
+        joinedAt: new Date('2026-09-01T02:00:00Z'), adminAccess: { isKpmAdmin: true }, testAccount: false, deletedAt: null, groupIds: [],
+      });
+      const staff = new RequestContext('u-STAF', 'none', {
+        membershipId: String(staffId), kpmId: KPM_A, orgLevelCode: 'AGENT', hierarchyRole: 'agent', status: 'active',
+        isKpmOwner: false, isKpmAdmin: true, directCount: 0, isStaff: true,
+      } as never);
+      try {
+        const [mine, owner, admin] = await Promise.all([wired.unitDashboard.read(staff), read('OWNER'), read('ADMIN')]);
+        const ids = (view: UnitDashboardView) => new Set(everyRow(view).map((r) => r.membershipId));
+        // The Owner's and the Admin's are unchanged by her: the eighteen, never her.
+        for (const view of [owner, admin]) {
+          expect(everyRow(view)).toHaveLength(18);
+          expect(ids(view).has(String(staffId))).toBe(false);
+        }
+        // Hers: the same eighteen people, the Owner among them, and no row of her own.
+        expect(mine.scope).toBe('downline');
+        expect(ids(mine)).toEqual(ids(owner));
+        expect(mine.yourUnit.rows).toEqual([]);
+        expect(mine.tiles.team.total).toBe(owner.tiles.team.total);
+        expect(mine.tiles.activeAgent.count).toBe(owner.tiles.activeAgent.count);
+        expect(mine.tiles.recruitment.count).toBe(owner.tiles.recruitment.count);
+        expect(mine.tiles.team.newHires).toBe(owner.tiles.team.newHires);
+      } finally {
+        await db().collection('memberships').deleteOne({ _id: staffId });
+        await db().collection('users').deleteOne({ _id: userId });
+      }
+    });
+  });
+
   describe('who is refused', () => {
     it('P19.18 a Super Admin inside a KPM holds no membership: these field pages still refuse them (OD-377, Phase 19.23)', async () => {
       const inside = RequestContext.superAdminInKpm(RequestContext.platform('root'), KPM_A);

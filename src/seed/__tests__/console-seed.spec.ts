@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { FixedClock } from '@/common/clock/clock.port';
 import { CONSOLE } from '@/domain/constants';
+import { NOT_A_TEST_ACCOUNT } from '@/modules/org/counted-members';
 import { clearCollections, startMongo, stopMongo } from '../../../test/mongo';
 import { seedDemo } from '../demo';
 
@@ -31,7 +32,8 @@ describe('the demo seed for the Super Admin console (P19.23-T1)', () => {
     const tones = new Set<string>();
     for (const kpm of kpms) {
       const members = await db().collection('memberships')
-        .find({ kpmId: String(kpm._id), status: 'active', deletedAt: null, testAccount: { $ne: true } }).toArray();
+        // The console's own members (`countedMembers`): test accounts and staff admins never (P19.32, ADR-0291 §4).
+        .find({ kpmId: String(kpm._id), status: 'active', deletedAt: null, ...NOT_A_TEST_ACCOUNT }).toArray();
       if (members.length === 0) continue;
       const used = await db().collection('activityLogs').distinct('membershipId', {
         kpmId: String(kpm._id), membershipId: { $in: members.map((m) => String(m._id)) }, localDate: { $gte: since }, deletedAt: null,

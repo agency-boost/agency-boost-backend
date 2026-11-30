@@ -369,4 +369,37 @@ describe('environment validation', () => {
       expect(env.ANTHROPIC_MODEL).toBe('claude-opus-5-5');
     });
   });
+
+  describe('VAPID keys (P19.41-T3; ADR-0300 §2; OD-499)', () => {
+    /** A fresh pair, as `deployment-gcp.md` makes one. */
+    const pair = () => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { generateKeyPairSync } = require('node:crypto') as typeof import('node:crypto');
+      const jwk = generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey.export({ format: 'jwk' });
+      const pub = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x!, 'base64url'), Buffer.from(jwk.y!, 'base64url')]);
+      return { VAPID_PUBLIC_KEY: pub.toString('base64url'), VAPID_PRIVATE_KEY: jwk.d!, VAPID_SUBJECT: 'mailto:ops@example.test' };
+    };
+
+    it('P19.41-T3 AC-1 boots with none of the three: push is off and nothing else changes', () => {
+      const env = validateEnv(valid);
+      expect(env.VAPID_PUBLIC_KEY).toBeUndefined();
+      expect(env.VAPID_PRIVATE_KEY).toBeUndefined();
+      expect(env.VAPID_SUBJECT).toBeUndefined();
+      expect(validateEnv({ ...valid, VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: ' ', VAPID_SUBJECT: '' }).VAPID_PUBLIC_KEY).toBeUndefined();
+    });
+
+    it('P19.41-T3 AC-1 boots with all three, a matching pair and a mailto: or https: subject', () => {
+      const keys = pair();
+      expect(validateEnv({ ...valid, ...keys }).VAPID_PUBLIC_KEY).toBe(keys.VAPID_PUBLIC_KEY);
+      expect(validateEnv({ ...valid, ...keys, VAPID_SUBJECT: 'https://agencyboost.id' }).VAPID_SUBJECT).toBe('https://agencyboost.id');
+    });
+
+    it('P19.41-T3 refuses two of three, a pair that does not match, and a subject that is no address', () => {
+      const keys = pair();
+      expect(() => validateEnv({ ...valid, VAPID_PUBLIC_KEY: keys.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: keys.VAPID_PRIVATE_KEY }))
+        .toThrow(/VAPID_SUBJECT/);
+      expect(() => validateEnv({ ...valid, ...keys, VAPID_PUBLIC_KEY: pair().VAPID_PUBLIC_KEY })).toThrow(/public half/);
+      expect(() => validateEnv({ ...valid, ...keys, VAPID_SUBJECT: 'ops@example.test' })).toThrow(/VAPID_SUBJECT/);
+    });
+  });
 });

@@ -220,6 +220,8 @@ describe('the Personal Summary — goal versus actual, and the gap (P10-T4)', ()
       production: 'official', withoutProduction: null,
       // P19.11-T4 AC-4: the upload is the month's figure — nothing typed over it.
       realised: { source: 'uploaded', uploaded: true, manual: null },
+      // P19.33-T1 (R3): the one achieved number, *Diunggah*.
+      achievedApe: { minor: 30 * M, source: 'uploaded', uploaded: true, edited: false },
     });
     expect(view.pace).toMatchObject({ targetMet: true, neededPerWeek: 0 });
   });

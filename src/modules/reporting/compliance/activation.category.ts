@@ -1,47 +1,62 @@
 import { Injectable } from '@nestjs/common';
-import { activationCompletionRate, activationOutcome } from '@/domain/metrics/activation-completion-rate';
+import { newHiresActivated } from '@/domain/metrics/activation-3m';
+import { MembershipRepository } from '@/modules/org/membership.repository';
 import { ActivationReadings } from '@/modules/activation/activation-readings';
 import type {
   ComplianceCategory, ComplianceCategoryRead, ComplianceCell, ComplianceScope,
 } from './compliance-category';
 
 /**
- * **Activation** in the Owner's compliance tree (P18.3-T1 AC-7; OD-158, OD-159): one item, the *90-day checklist*.
+ * **Activation** in the Owner's compliance tree (P18.3-T1 AC-7; OD-158, OD-159) — **one activation count with
+ * `/new-hires`** since P19.33-T3 (UI-226 of 24 November; ADR-0292 §5, superseding OD-159's checklist reading here):
  *
- * - **Every hire's activation through activation's own port** (`ActivationReadings.ofMembers`): every state, one
- *   read, the open ones through `resolve` — the computation the leader's roster and detail are served — so each
- *   status equals theirs (`compliance.reconciliation.int.spec.ts`). A read-only support session writes no link
- *   completion (`resolve`, N3).
- * - **The statuses are OD-159's** (`activationOutcome`): *Completed* — graduated, with the office day; *In progress*
- *   — open and not overdue, an undeclared 100% included; *Overdue* — open and overdue, **or expired**, its end
- *   (`endedOn`) beside it for the accessible name and tooltip; *—* (`null`, out of every count) for a member with none.
- * - **The chip** is `ACTIVATION_COMPLETION_RATE` over the tree's members **with an activation** (D-chips).
- * - **Nothing else of a hire's activation** (OD-158): the Owner and the Admin read the status here, and no checklist.
- * - **Disclosure** (D-audit-tree): selected, each member with an activation, surface `activation`, from its start
- *   date — the roster's and the detail's entry.
+ * - **The chip is `NEW_HIRES_ACTIVATED`**: of the tree's new hires who joined in the office's calendar year (`scope.year`,
+ *   `/new-hires`' *Tahun berjalan*), how many read ***Teraktivasi*** there — a first sale, by day 90 or after it. It was
+ *   `ACTIVATION_COMPLETION_RATE` (graduated checklists): *Activation 0 dari 2* beside *Teraktivasi 1*.
+ * - **Each row the same reading**: *Selesai* (`completed`, done) — Teraktivasi, on the first sale's day; *Berjalan*
+ *   (`in_progress`) — no sale inside the 90 days; *Terlambat* (`overdue`) — none past them. A member who is no new hire
+ *   of the year is *—* (`null`, out of every count).
+ * - **From the memberships the New Hires page reads** (`joinedAs`, `joinDate`, `firstSaleDate`, the kept `activation3M`),
+ *   one query; nothing is kept from here — `/new-hires` keeps a decided result (`Activation3MService.settle`).
+ * - **Disclosure** (D-audit-tree): selected, each new hire counted, surface `activation`, from their join date.
+ *
+ * `ACTIVATION_COMPLETION_RATE` stays the PRD's cohort figure (`cohortCompletionRate`), drawn on no screen.
  */
 @Injectable()
 export class ActivationComplianceCategory implements ComplianceCategory<null> {
-  constructor(private readonly activations: ActivationReadings) {}
+  constructor(
+    /**
+     * Activation's bulk port (`activation-readings.imports.spec.ts`): the checklist's standings, which the card read until
+     * P19.33-T3. Kept registered beside the count for the reconciliation that still pins the checklist's states.
+     */
+    readonly activations: ActivationReadings,
+    private readonly memberships: MembershipRepository,
+  ) {}
 
   async read(
     scope: ComplianceScope, selection: { selected: boolean; item: string | null },
   ): Promise<ComplianceCategoryRead<null>> {
-    const standings = await this.activations.ofMembers(scope.ctx, scope.memberIds, scope.office);
-    const held = scope.memberIds.filter((id) => standings.has(id)).map((id) => standings.get(id)!);
-    const rate = activationCompletionRate(held);
-    const chip = { count: rate.count, of: rate.of };
+    const members = scope.memberIds.length === 0 ? [] : await this.memberships.find(
+      scope.ctx, { _id: { $in: [...scope.memberIds] }, joinedAs: 'new_hire' },
+      { projection: { joinDate: 1, firstSaleDate: 1, activation3M: 1 } },
+    );
+    const hires = members.flatMap((m) => (m.joinDate ? [{
+      membershipId: String(m._id), joinDate: m.joinDate, firstSaleDate: m.firstSaleDate ?? null, locked: m.activation3M ?? null,
+    }] : []));
+    const counted = newHiresActivated(hires, scope.today, { from: scope.year.from, to: scope.today });
+    const chip = { count: counted.count, of: counted.of };
     if (!selection.selected) return { catalog: null, chip, item: null, cells: null };
 
+    const byId = new Map(hires.map((h) => [h.membershipId, h]));
     const cells = new Map<string, ComplianceCell>(scope.memberIds.map((id): [string, ComplianceCell] => {
-      const standing = standings.get(id);
-      if (standing === undefined) return [id, { status: null, done: null, on: null, endedOn: null }];
-      const status = activationOutcome(standing);
+      const row = counted.rows.get(id);
+      if (row === undefined) return [id, { status: null, done: null, on: null, endedOn: null }];
+      const done = row.status !== 'not_yet';
       return [id, {
-        status,
-        done: status === 'completed',
-        on: standing.graduatedOn,
-        endedOn: standing.state === 'expired' ? standing.endsOn : null,
+        status: done ? 'completed' : row.result === 'not_activated' ? 'overdue' : 'in_progress',
+        done,
+        on: done ? byId.get(id)!.firstSaleDate : null,
+        endedOn: null,
       }];
     }));
     return {
@@ -51,7 +66,7 @@ export class ActivationComplianceCategory implements ComplianceCategory<null> {
       cells,
       disclosure: {
         surface: 'activation',
-        subjects: held.map((standing) => ({ membershipId: standing.membershipId, from: standing.startDate })),
+        subjects: [...counted.rows.keys()].map((membershipId) => ({ membershipId, from: byId.get(membershipId)!.joinDate })),
       },
     };
   }

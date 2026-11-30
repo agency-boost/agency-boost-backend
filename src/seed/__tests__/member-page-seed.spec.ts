@@ -13,6 +13,8 @@ import { COACHING_CAST } from '../coaching-cast';
 import { seedDemo } from '../demo';
 import { PasswordService } from '@/modules/auth/password.service';
 import { TEMPORARY_DEMO_PASSWORD } from '../temporary-password-fixture';
+import { ACTIVATION_3M_SEED } from '../activation-3m-fixture';
+import { WHOLE_OFFICE_SEED } from '../whole-office-fixture';
 
 const RUN_MS = 300_000;
 const quiet = () => undefined;
@@ -106,6 +108,18 @@ describe('P19.12-T5 the member page’s states on the demo seed — a run at 09:
     await expect(new PasswordService().verify(account.passwordHash, TEMPORARY_DEMO_PASSWORD)).resolves.toBe(true);
     const spared = new Set([...COACHING_CAST.map((p) => p.email), 'owner@kpm0417.test', 'admin@kpm0417.test']);
     expect(spared.has(account.email)).toBe(false);
+    // The walk of 19.32–19.41, finding 3: never Hilmy or Zahra, who walk the welcome tour (`home-tour-fixture.ts`) — Hilmy's
+    // Case 1 popup needs him on the field password with his address proven, as the tour fixture left him.
+    const touring = [WHOLE_OFFICE_SEED.hilmy.email, WHOLE_OFFICE_SEED.zahra.email];
+    expect(touring).not.toContain(account.email);
+    // Nor Raka, whose estimate is walked signed in as him: on a fresh seed it is Lukman, the 3M fixture's late hire,
+    // whom Agus's New hires reads and nobody signs in as.
+    expect(account.email).toBe(ACTIVATION_3M_SEED.lukman.email);
+    for (const email of touring) {
+      const walker = await col('users').findOne({ email });
+      expect(walker?.mustChangePassword ?? false).toBe(false);
+      expect(walker?.emailVerifiedAt ?? null).not.toBeNull();
+    }
     const kpm = await col('kpms').findOne({ code: '0417' });
     const membership = await col('memberships').findOne({ kpmId: String(kpm!._id), userId: String(account._id), status: 'active' });
     expect(membership).toMatchObject({ invitedAt: null });

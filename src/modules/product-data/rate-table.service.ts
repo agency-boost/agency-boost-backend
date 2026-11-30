@@ -93,6 +93,11 @@ export interface RateTableView {
   rulesSource: string;
   rulesConfirmed: boolean;
   used: boolean;
+  /** ADR-0258's template, or the package's long format (ADR-0296 §3) — read by `premium-quote.ts`, not the 19.15 card. */
+  format: 'template' | 'package';
+  /** A package version's one line (`PackageSummary`), and the answers given at *Terapkan* (`PackageRules`). */
+  packageSummary: Record<string, unknown> | null;
+  packageRules: Record<string, unknown> | null;
   /** A draft's file: the columns and how they were matched, the first rows, *Ketentuan*'s unreadable rows. */
   file: {
     header: string[];
@@ -297,6 +302,8 @@ export class RateTableService {
    */
   async update(ctx: RequestContext, companyId: string, tableId: string, patch: DraftPatch): Promise<RateTableView> {
     const table = await this.draftOf(companyId, tableId);
+    // A package-format draft has no columns to match nor *Ketentuan*: its questions are answered at *Terapkan*.
+    if (table.format === 'package') refuse(SAY.RATE_TABLE_NOT_READY.packageDraft, { reason: 'package' });
     const product = await this.productOf(companyId, table.productId);
     const facts = tableFactsOf(product.toObject());
     const set: Record<string, unknown> = {};
@@ -375,6 +382,7 @@ export class RateTableService {
   async activate(ctx: RequestContext, companyId: string, tableId: string, reason: string | null): Promise<RateTableView> {
     const table = await this.draftOf(companyId, tableId);
     const notReady = refuse;
+    if (table.format === 'package') notReady(SAY.RATE_TABLE_NOT_READY.packageDraft, { reason: 'package' });
     if (!table.mappedAt) notReady(SAY.RATE_TABLE_NOT_READY.unmapped, { reason: 'unmapped' });
     if (table.rowCount === 0) notReady(SAY.RATE_TABLE_NOT_READY.noRows, { reason: 'no_rows' });
     if (!table.rulesConfirmed) notReady(SAY.RATE_TABLE_NOT_READY.rules, { reason: 'rules' });
@@ -537,7 +545,7 @@ export class RateTableService {
   }
 
   /** **The product's pointer** (ADR-0258 §2): the latest activated version not off — a record, never what decides. */
-  private async point(companyId: string, productId: string): Promise<void> {
+  async point(companyId: string, productId: string): Promise<void> {
     const latest = await this.tables
       .findOne({ companyId, productId, deletedAt: null, activatedAt: { $ne: null }, turnedOffAt: null })
       .sort({ effectiveFrom: -1, version: -1 }).select('_id').lean().exec();
@@ -552,7 +560,8 @@ export class RateTableService {
     }
   }
 
-  private async nextVersion(productId: string): Promise<number> {
+  /** 1, 2, 3 … per product, never reused — a package-format upload's too (`PremiumImportService`). */
+  async nextVersion(productId: string): Promise<number> {
     const last = await this.tables.findOne({ productId }).sort({ version: -1 }).select('version').lean().exec();
     return (last?.version ?? 0) + 1;
   }
@@ -586,7 +595,7 @@ export class RateTableService {
     return table;
   }
 
-  private async view(table: RateTableDocument): Promise<RateTableView> {
+  async view(table: RateTableDocument): Promise<RateTableView> {
     const siblings = await this.versionsOf(table.companyId, table.productId);
     return (await this.views([table], siblings))[0];
   }
@@ -625,6 +634,9 @@ export class RateTableService {
       rulesSource: t.rulesSource,
       rulesConfirmed: t.rulesConfirmed,
       used: t.firstUsedAt !== null,
+      format: t.format ?? 'template',
+      packageSummary: t.packageSummary ?? null,
+      packageRules: t.packageRules ?? null,
       file: raw ? {
         header: raw.header,
         columnMap: t.columnMap,
@@ -647,7 +659,8 @@ export class RateTableService {
     return new Map(rows.map((u) => [String(u._id), (u as { fullName?: string }).fullName ?? null]));
   }
 
-  private async record(
+  /** Every write to a version, `rate_table.*`, in the platform's log for the company (ADR-0260 §6 reads it). */
+  async record(
     ctx: RequestContext, action: string, table: RateTableDocument, before: Record<string, unknown> | null,
     after: Record<string, unknown>,
   ): Promise<void> {
@@ -672,8 +685,11 @@ function refuse(sentence: Sentence<'RATE_TABLE_NOT_READY'>, details: Record<stri
   throw new DomainException(ErrorCode.RATE_TABLE_NOT_READY, sentence, HttpStatus.UNPROCESSABLE_ENTITY, details);
 }
 
-/** **The file, read as a table** (step 1): Excel by its signature, a PDF refused to *Unggah file*, anything else CSV. */
-async function readTable(file: FileUpload): Promise<{ raw: RawTable; type: RateTableSource }> {
+/**
+ * **The file, read as a table** (step 1): Excel by its signature, a PDF refused to *Unggah file*, anything else CSV. The
+ * package-format upload reads its file with it too (`PremiumImportService`), after answering a PDF itself (OD-497).
+ */
+export async function readTable(file: FileUpload): Promise<{ raw: RawTable; type: RateTableSource }> {
   const bytes = new Uint8Array(file.buffer);
   const malformed = notATableOf;
   const zip = bytes[0] === 0x50 && bytes[1] === 0x4b;

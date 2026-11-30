@@ -1,3 +1,4 @@
+import { AchievedApeDto } from '@/modules/goals/achieved-ape.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { UNIT_DASHBOARD, type UnitDashboardPeriod, type UnitView } from '@/domain/constants';
 import { COACHING_STATUSES, type CoachingStatus } from '@/domain/constants/coaching-status';
@@ -89,7 +90,7 @@ export class GoalCellDto implements GoalCell {
   period!: 'month' | 'year';
 
   @ApiProperty({ type: Number, nullable: true, description: 'IDR minor units. `null` without a goal.' }) targetMinor!: number | null;
-  @ApiProperty({ type: Number, nullable: true, description: '`null` when the agency holds no figure yet — not zero.' }) actualMinor!: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: '`ACHIEVED_APE`’s `minor` (R3): never `null` on a row — 0 while nothing is typed or uploaded.' }) actualMinor!: number | null;
   @ApiProperty({ type: Number, nullable: true, description: '`APE_ATTAINMENT_PCT`, capped at 999.' }) attainmentPct!: number | null;
   @ApiProperty({ type: Number, nullable: true, description: '`APE_GAP_TO_TARGET`.' }) gapMinor!: number | null;
   @ApiProperty({ type: Number, nullable: true }) overMinor!: number | null;
@@ -102,6 +103,14 @@ export class GoalCellDto implements GoalCell {
     description: 'Where the achieved figure came from; `null` until this month’s file arrives.',
   })
   source!: GoalCell['source'];
+
+  @ApiProperty({
+    type: AchievedApeDto,
+    description: '**`ACHIEVED_APE` for the period** (R3, ADR-0292 §1): the member’s own number — Goal '
+      + 'Setting’s for the year, the Summary’s *Bulanan* for the month — which `actualMinor` is. With nothing uploaded '
+      + '`uploaded: false`: *Rp 0 / 120 Jt* and the grey *belum diunggah* tag.',
+  })
+  achievedApe!: AchievedApeDto;
 }
 
 export class ProductionCellDto implements ProductionCell {

@@ -64,7 +64,8 @@ export const REPORT_ACTIONS: readonly {
   { key: 'events', label: 'Belum hadir event', tone: 'yellow', applies: (p) => p.compliance.events === false },
   { key: 'nps', label: 'Belum isi survei NPS', tone: 'yellow', applies: (p) => p.nps === false, chip: () => 'Isi survei NPS' },
   {
-    key: 'activation', label: 'Activation checklist belum lengkap', tone: 'yellow', applies: (p) => p.compliance.activation === false,
+    // P19.33-T3 (ADR-0292 §5): the Overview's one activation count — *Teraktivasi* on `/new-hires`.
+    key: 'activation', label: 'Belum teraktivasi', tone: 'yellow', applies: (p) => p.compliance.activation === false,
   },
   {
     key: 'potensi', label: 'Potensi Active Agent bulan ini', tone: 'green', applies: (p) => p.potensi,
@@ -89,7 +90,7 @@ export const COMPLIANCE_WORDS: Readonly<Record<string, { name: string; unit: str
   goals: { name: 'Goal Setting', unit: 'anggota', line: (year) => `goal terisi untuk ${year}`, column: 'Goal setting' },
   activity: { name: 'Activity Mgmt', unit: 'anggota', line: () => 'mencatat aktivitas dalam 7 hari terakhir', column: 'Activity' },
   leads: { name: 'Leads Mgmt', unit: 'anggota', line: () => 'punya lead terbuka, semua dengan tindakan berikutnya', column: 'Leads' },
-  activation: { name: 'Activation', unit: 'agent baru', line: () => 'activation checklist lengkap (agent baru, 90 hari)', column: 'Activation' },
+  activation: { name: 'Activation', unit: 'agent baru', line: () => 'teraktivasi: penjualan pertama (agent baru tahun ini)', column: 'Activation' },
   events: { name: 'Events', unit: 'yang diundang', line: (year) => `hadir di event ${year}`, column: 'Events' },
   campaigns: { name: 'Campaigns', unit: 'anggota', line: () => 'memenuhi campaign yang berjalan', column: 'Campaigns' },
   coaching: { name: 'Coaching 1-on-1', unit: 'anggota', line: () => 'dicoaching dalam 14 hari terakhir', column: 'Coaching' },

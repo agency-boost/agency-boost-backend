@@ -71,6 +71,8 @@ const TENANT_SCOPED_MODELS = [
   'QuantRun',
   // P19.17-T4 (ADR-0270 §4): an AB group's monthly targets, which supersede `KpmRecruitTarget`, from the day they exist.
   'AbGroupTarget',
+  // P19.37-T3 (ADR-0296 §8; the permission review of Phases 19.32–19.41, finding 1): an agent's *Premi tidak sesuai?*.
+  'PremiumReport',
 ];
 
 /**
@@ -124,6 +126,7 @@ const ALLOWED = new Map<string, string>([
   ['training/training-progress.repository.ts', 'the repository for that model'],
   ['surveys/survey.repositories.ts', 'the repositories for those models'],
   ['reporting/advanced-analytics/advanced-analytics.repositories.ts', 'the repositories for those models'],
+  ['product-data/premium-report.repository.ts', 'the repository for that model'],
   [
     'config/provisioning.service.ts',
     'writes into an office being created, before any context is scoped to it',

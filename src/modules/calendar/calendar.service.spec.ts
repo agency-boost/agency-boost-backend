@@ -25,7 +25,7 @@ describe('CalendarService, at the edges of what it reads', () => {
       {} as never,
       {} as never,
       new FixedClock(new Date('2026-09-14T03:00:00Z')),
-      { tasksOf: async () => [], joinedEventsOf: async () => [] } as never,
+      { tasksOf: async () => [], joinedEventsOf: async () => [], invitedEventsOf: async () => [] } as never,
     );
     const read = await service.read(ctx, {});
     expect(read.subject).toEqual({ membershipId: 'me', name: '', rung: { code: 'MANAGER', label: 'MANAGER' }, phone: null });

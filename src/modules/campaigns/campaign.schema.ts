@@ -98,12 +98,17 @@ export class Campaign {
   @Prop({ type: [String], default: [] })
   appliesToOrgLevelCodes!: string[];
 
-  /** The card's poster: one emoji and a token colour — never the prototype's raw hex (D-fields, row 44). */
+  /**
+   * The card's poster: one emoji and a token colour — never the prototype's raw hex (D-fields, row 44) — and, since
+   * P19.33-T4 (UI-227, ADR-0292 §7), **the picture** the Owner pastes or uploads in their place: `imageKey`, the office's
+   * own asset (`campaign-posters`), `null` without one. A card with a picture draws it; one without, the emoji tile.
+   */
   @Prop(raw({
     emoji: { type: String, required: true, default: DEFAULT_CAMPAIGN_POSTER.emoji },
     color: { type: String, enum: CAMPAIGN_POSTER_COLORS, required: true, default: DEFAULT_CAMPAIGN_POSTER.color },
+    imageKey: { type: String, default: null },
   }))
-  poster!: { emoji: string; color: CampaignPosterColor };
+  poster!: { emoji: string; color: CampaignPosterColor; imageKey?: string | null };
 
   /** The card's one line under the title (`Overall.html:8040-8074`). Plain text, rendered as text. */
   @Prop({ type: String, default: '', trim: true })

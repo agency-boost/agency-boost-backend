@@ -1,5 +1,6 @@
 import type { ProductCurrency, ProposalCalcType, ProposalNeedTag, ProposalRefusalReason } from '@/domain/constants';
 import type { OfficeShelfEntry } from '@/modules/products/kpm-product.service';
+import { isOffered } from '@/modules/products/product-offer';
 import {
   calcSettingsOf, effectiveProposalWordsOf, frequenciesOf, insuredOf, isSyariahProduct, needTagOf, typeLabelOf,
   type PayTerm, type PlanRule,
@@ -12,8 +13,8 @@ import type { SnapshotField } from './proposal-items';
  * read of it), so each rule is a unit test (`proposal-offer.spec.ts`) and the catalogue and the item routes cannot
  * disagree.
  *
- * A product is offered when it is **on the KPM's shelf** (kept on, ADR-0033), **a base** and **on sale** (`active` —
- * not closed to new business, not withdrawn, not deleted). **There is no channel any more** (ADR-0255 §1): a syariah
+ * A product is offered when it is **a base**, not withdrawn or deleted, and ***Aktif*** (`isOffered`; *since 2026-11-29,
+ * P19.37, ADR-0296 §2* — before, the KPM's shelf, the template's release and *Ditutup* decided it too). **There is no channel any more** (ADR-0255 §1): a syariah
  * product is a product of its own, offered by its own name beside the conventional ones. **A client outside its entry
  * ages** (`entryAge`, where the catalogue sets one) may not have it added: the catalogue still lists it, greyed with its
  * range (`outOfAge`), and the write is refused `age`.
@@ -47,6 +48,32 @@ export interface CatalogProductView {
   faq: { question: string; answer: string }[];
   /** *"Bisa ditambah: …"* — never a card, never an item. */
   riders: { code: string; name: string }[];
+  /**
+   * **P19.38 (ADR-0297 §5, §8): *Ilustrasi & manfaat*'s 3–5 bullets** (ADR-0296 §6) — the first is the product card's one
+   * benefit line, all of them *Rincian*'s *Manfaat*. Empty while the company typed none.
+   */
+  keyBenefits: string[];
+  /**
+   * **The premium table in force today** — the card prices from a `package` one; a `template` one is P19.15's — with what
+   * *Rincian*'s *Ketentuan* reads of it; `null`: *Belum ada tabel premi*, the premium typed (R3; Case 6).
+   */
+  table: CatalogTableView | null;
+  /** The product's materials that hold a file (*Ilustrasi manfaat*, *Brosur* …), each opened through the catalogue's link. */
+  documents: { slot: string; label: string }[];
+}
+
+/** What *Rincian* reads of a product's premium table (P19.38-T2 AC-3). */
+export interface CatalogTableView {
+  id: string;
+  version: number;
+  effectiveFrom: string;
+  format: 'package' | 'template';
+  /** The ages at the next birthday it prices, and its UP columns — a package table's; `null` for a template one. */
+  ages: { min: number; max: number } | null;
+  ups: { min: number; max: number } | null;
+  /** Whether a smoker pays another premium (*Perokok: premi sama* otherwise). */
+  smokerRated: boolean | null;
+  kind: 'up_options' | 'plans' | 'fixed_premium' | null;
 }
 
 type Entry = Pick<OfficeShelfEntry, 'product' | 'view' | 'approved'>;
@@ -70,11 +97,12 @@ export function refusalOf(entry: Entry, age: number | null): ProposalRefusalReas
 
 /** Why a product is not on offer at all, whatever the client's age. */
 function shelfRefusalOf(entry: Entry): ProposalRefusalReason | null {
-  const { product, view } = entry;
+  const { product } = entry;
   if (product.kind === 'rider') return 'rider';
   if (product.lifecycle === 'withdrawn' || product.deletedAt) return 'withdrawn';
-  if (product.lifecycle === 'closed_to_new_business') return 'closed';
-  if (!view.active.value || !view.sellable) return 'not_on_shelf';
+  // *Since 2026-11-29 (P19.37-T1 AC-2; ADR-0296 §2):* **Aktif is the one switch** — the office's own switch, the
+  // template's release and *Ditutup* no longer hide a product from the proposal; `isOffered` decides, for every KPM.
+  if (!isOffered(product)) return 'not_on_shelf';
   return null;
 }
 
@@ -82,7 +110,9 @@ function shelfRefusalOf(entry: Entry): ProposalRefusalReason | null {
  * **The catalogue**: every product on offer, in the company's order, each with its words, its calculation fields, its
  * riders and whether the client's age is outside its entry ages — **listed, greyed, never hidden** (P19.14-T2 AC-2).
  */
-export function catalogOf(entries: readonly Entry[], age: number | null): CatalogProductView[] {
+export function catalogOf(
+  entries: readonly Entry[], age: number | null, tables: ReadonlyMap<string, CatalogTableView> = new Map(),
+): CatalogProductView[] {
   const riders = entries.filter(({ product }) => product.kind === 'rider' && product.lifecycle === 'active');
   return entries
     .filter((entry) => shelfRefusalOf(entry) === null)
@@ -118,6 +148,11 @@ export function catalogOf(entries: readonly Entry[], age: number | null): Catalo
         riders: riders
           .filter((rider) => (rider.product.attachesTo ?? []).includes(id))
           .map((rider) => ({ code: rider.product.code, name: rider.view.displayName.value })),
+        keyBenefits: [...((product as { keyBenefits?: string[] }).keyBenefits ?? [])],
+        table: tables.get(id) ?? null,
+        documents: (view.documents ?? [])
+          .filter((doc) => doc.source !== 'none' && doc.storageKey !== null)
+          .map((doc) => ({ slot: doc.slot, label: doc.label })),
       };
     });
 }

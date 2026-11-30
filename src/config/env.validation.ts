@@ -4,6 +4,7 @@ import {
   LEGACY_MAIL_TRANSPORTS, MAIL_PROVIDERS, mailConfigProblems, resolveMailProvider, SMTP_TIMEOUT_MS_DEFAULT,
   SMTP_TIMEOUT_MS_RANGE,
 } from '@/modules/notifications/mail-provider';
+import { vapidKeyProblem } from '@/modules/push/web-push/vapid';
 
 /** An empty or blank value is unset, as `.env.example` writes an optional key: `KEY=`. */
 const blankIsUnset = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value);
@@ -85,6 +86,20 @@ export const envSchema = z.object({
   ANTHROPIC_MODEL: z.preprocess(
     blankIsUnset,
     z.string().trim().regex(/^claude-[a-z0-9-]+$/, 'must be a Claude model id, such as claude-opus-5-5').default('claude-opus-5-5'),
+  ),
+  /*
+   * **Web push's key pair and contact** (P19.41-T3; ADR-0300 §2; OD-499): optional in every environment. Unset, push is
+   * off — nothing is asked, nothing is sent — and everything else runs as before. Written, all three or none (below):
+   * `VAPID_PUBLIC_KEY` the uncompressed P-256 point and `VAPID_PRIVATE_KEY` its scalar, both base64url, the one the public
+   * half of the other; `VAPID_SUBJECT` a `mailto:` or `https:` address the push services may contact (RFC 8292 §2.1).
+   * Never logged and never printed; read only by `push/web-push/web-push.sender.ts`. `deployment-gcp.md` says how to make
+   * a pair.
+   */
+  VAPID_PUBLIC_KEY: z.preprocess(blankIsUnset, z.string().trim().optional()),
+  VAPID_PRIVATE_KEY: z.preprocess(blankIsUnset, z.string().trim().optional()),
+  VAPID_SUBJECT: z.preprocess(
+    blankIsUnset,
+    z.string().trim().regex(/^(mailto:\S+@\S+|https:\/\/\S+)$/, 'must be a mailto: or https: address (RFC 8292 §2.1)').optional(),
   ),
   /** The key `MAIL_PROVIDER` replaces, read only when that is unset: `smtp` or `log`. */
   MAIL_TRANSPORT: z.preprocess(blankIsUnset, z.enum(LEGACY_MAIL_TRANSPORTS).optional()),
@@ -207,6 +222,23 @@ export const envSchema = z.object({
   }
   for (const problem of mailConfigProblems(mail)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: [problem.key], message: problem.message });
+  }
+
+  /*
+   * P19.41 (ADR-0300 §2): push is on with all three VAPID keys and off with none. Two of three is a mistake the operator
+   * should hear about at boot, not a push that silently never goes; and a pair that does not match would sign every
+   * request with a key the browsers did not subscribe to.
+   */
+  const vapid = [env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.VAPID_SUBJECT];
+  if (vapid.some((v) => v !== undefined) && vapid.some((v) => v === undefined)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [env.VAPID_PUBLIC_KEY === undefined ? 'VAPID_PUBLIC_KEY' : env.VAPID_PRIVATE_KEY === undefined ? 'VAPID_PRIVATE_KEY' : 'VAPID_SUBJECT'],
+      message: 'push needs VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT together. Set all three, or none to keep push off.',
+    });
+  } else if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
+    const problem = vapidKeyProblem(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+    if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['VAPID_PUBLIC_KEY'], message: problem });
   }
 
   /*

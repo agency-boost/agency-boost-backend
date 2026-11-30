@@ -7,6 +7,7 @@ import { ErrorCode } from '@/common/errors/error-codes';
 import { PRODUCTION_UPLOAD } from '@/domain/constants';
 import { AuditService } from '@/modules/audit/audit.service';
 import { SalesEvents, signalSales } from '@/modules/activation/sales-events.port';
+import { PointsEvents, signalPoints } from '@/modules/gamification/points-events.port';
 import { ProductionWrites, signalAfterWrite, signalBeforeWrite } from './production-writes.port';
 import { MemberNames } from '@/modules/org/member-names.service';
 import { type BatchStatus, DataUploadBatchDocument } from './data-upload-batch.schema';
@@ -126,6 +127,8 @@ export class ProductionImportService {
     @Optional() @InjectModel(Kpm.name) private readonly kpms: Model<Kpm> | null = null,
     // P19.5-T3 AC-9 (ADR-0215 §6): the Quant runs freeze before a write past their 15th, and recalculate after one.
     @Optional() @Inject(ProductionWrites) private readonly writes: ProductionWrites | null = null,
+    // P19.35 (ADR-0294 §3): a month's policies in the file earn +20 each, dated by the upload. A port, failing open.
+    @Optional() @Inject(PointsEvents) private readonly points: PointsEvents | null = null,
   ) {}
 
   /**
@@ -297,6 +300,12 @@ export class ProductionImportService {
     await signalSales(this.sales, ctx, members
       .filter((r) => r.membershipId && r.cells.some((c) => writesHere(r)(c) && keyOf(c) === 'POLICY_COUNT' && (c.after as number) > 0))
       .map((r) => r.membershipId as string));
+    await signalPoints(this.points, ctx, {
+      membershipIds: members
+        .filter((r) => r.membershipId && r.cells.some((c) => writesHere(r)(c) && keyOf(c) === 'POLICY_COUNT'))
+        .map((r) => r.membershipId as string),
+      sources: ['closing'],
+    });
     await signalAfterWrite(this.writes, ctx, month);
     return this.result(ctx, batchId, month);
   }
@@ -365,6 +374,7 @@ export class ProductionImportService {
      * this month is recomputed from what remains — while the member's 3M result is not kept; a kept one stays.
      */
     await signalSales(this.sales, ctx, policiesRestored);
+    await signalPoints(this.points, ctx, { membershipIds: policiesRestored, sources: ['closing'] });
     await signalAfterWrite(this.writes, ctx, month);
     return this.result(ctx, batchId, month);
   }
@@ -402,7 +412,10 @@ export class ProductionImportService {
           : { status: 'reverted', revertedAt: this.clock.now(), restoredCellCount: restored, keptCellCount: kept },
       });
       // A revert finished here never signalled its own (M4); a failed commit never signalled at all.
-      if (batch.status === 'reverting') await signalSales(this.sales, ctx, policiesRestored);
+      if (batch.status === 'reverting') {
+        await signalSales(this.sales, ctx, policiesRestored);
+        await signalPoints(this.points, ctx, { membershipIds: policiesRestored, sources: ['closing'] });
+      }
     }
   }
 

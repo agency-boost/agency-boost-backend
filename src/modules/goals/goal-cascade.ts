@@ -140,8 +140,9 @@ export function computeCascade(inputs: CascadeInputs): CascadeResult {
     appointmentsPerWeek: weeklyOf(appointments),
     leadsPerMonth: leads,
     leadsPerWeek: weeklyOf(leads),
-    // `remaining` is clamped at zero, so this is exactly *the plan has been met*.
-    targetMet: remaining === 0,
+    // `remaining` is clamped at zero, so this is exactly *the plan has been met* — **of a target above zero**: Rp 0 is no
+    // target yet (P19.33-T2, UI-222), whose plan is all zeroes and never *Target tercapai*.
+    targetMet: annual > 0 && remaining === 0,
   };
 }
 

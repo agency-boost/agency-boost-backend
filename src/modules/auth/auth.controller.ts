@@ -30,6 +30,9 @@ import { ActivationNav, activationNavFor } from '@/modules/activation/activation
 import { ProfileLineReader, profileLineFor } from '@/modules/org/profile-line';
 import { InvitesService } from '@/modules/org/invites.service';
 import { LeaderCodeService } from '@/modules/org/leader-code.service';
+import { StaffAdminsService } from '@/modules/org/staff-admins.service';
+import { AcceptStaffInviteDto } from '@/modules/org/staff-admins.dto';
+import { STAFF_ADMINS_REFUSALS } from '@/modules/org/staff-admins.messages';
 import { AvatarLinks } from '@/modules/users/avatar.service';
 import { BrandingReader } from '@/modules/branding/branding-reader';
 import { AuthService } from './auth.service';
@@ -155,6 +158,11 @@ export class AuthController {
      * session and no second call is made. Optional, as the readers above: a harness without it answers `null`.
      */
     @Optional() @Inject(BrandingReader) private readonly branding: BrandingReader | null = null,
+    /*
+     * **A staff admin's link, taken up** (ADR-0291 §4; P19.32-T3 AC-2): the account it was made for gets its password and
+     * its staff membership, and is signed in here as a registration is. Optional by its token, as the invite above.
+     */
+    @Optional() @Inject(StaffAdminsService) private readonly staffAdmins: StaffAdminsService | null = null,
   ) {}
 
   /**
@@ -345,6 +353,47 @@ export class AuthController {
     if (!made.created) return { status: 'verification_sent' };
     // **A sign-in in every respect but the form** (ADR-0245 §3): `lastLoginAt`, a new token family, login's cookie.
     const pair = await this.auth.signInProven(String(made.user._id), {
+      ip: req.ip ?? 'unknown',
+      userAgent: req.headers['user-agent'] ?? null,
+    });
+    this.setRefreshCookie(res, pair.refreshToken);
+    return { status: 'signed_in', accessToken: pair.accessToken, expiresIn: pair.expiresIn };
+  }
+
+  @Public()
+  @Post('staff-invite')
+  @ApiOperation({
+    summary: 'Make a staff admin’s account from their link, and sign it in',
+    description:
+      '*Buat akun admin* (ADR-0291 §4; UI-221 (24 Nov)): `{ token, fullName, password }` — the email is the invitation’s, '
+      + 'never sent. Sets the password, proves the address (the link came to it) and makes the **staff membership**: an '
+      + 'Admin of the KPM who is not an agent, never counted as a member. **Single use.** Signed in at once as '
+      + '`register` is: the access token, and the refresh cookie set. A page on a foreign origin is refused first, and '
+      + `the route is rate limited per client address, ${REGISTRATION.MAX_PER_ADDRESS} attempts an hour.`,
+  })
+  @ApiResponse({ status: 201, description: '`signed_in` with the token, and the refresh cookie set.', type: RegisterAnswerDto })
+  @ApiResponse(LOGIN_ORIGIN_REFUSED_RESPONSE)
+  @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: '`VALIDATION_FAILED` — a name or a password the rules refuse.', type: ApiErrorEnvelope })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: '`NOT_FOUND` — the link opens nothing (unknown, used, cancelled, expired, or a KPM that has stopped) — '
+      + 'answered as a link into another office is.',
+    type: ApiErrorEnvelope,
+  })
+  @ApiResponse({ status: HttpStatus.CONFLICT, description: '`ORG_AGENT_ALREADY_TAGGED` — the account is in a KPM already.', type: ApiErrorEnvelope })
+  @ApiResponse({ status: HttpStatus.TOO_MANY_REQUESTS, description: '`AUTH_RATE_LIMITED`.', type: ApiErrorEnvelope })
+  async staffInvite(
+    @Body() dto: AcceptStaffInviteDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<RegisterAnswerDto> {
+    this.refuseForeignOrigin(req);
+    this.limit(registrationLimitKey(req.ip ?? 'unknown'), REGISTRATION.MAX_PER_ADDRESS, REGISTRATION.WINDOW_SECONDS);
+    if (!this.staffAdmins) {
+      throw new DomainException(ErrorCode.NOT_FOUND, STAFF_ADMINS_REFUSALS.NOT_FOUND.linkNotValid, HttpStatus.NOT_FOUND);
+    }
+    const { userId } = await this.staffAdmins.accept(dto.token, { fullName: dto.fullName, password: dto.password });
+    const pair = await this.auth.signInProven(userId, {
       ip: req.ip ?? 'unknown',
       userAgent: req.headers['user-agent'] ?? null,
     });

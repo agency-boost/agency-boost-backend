@@ -44,7 +44,7 @@ describe('P19.1-T4 AC-15 the estimate seed — a run at 10:00 on 8 October 2026 
   }, RUN_MS);
   afterAll(stopMongo);
 
-  it('P19.1-T4 AC-15 Raka: an estimate and no upload — his Summary says perkiraan Anda, Satria’s dashboard Belum diunggah', async () => {
+  it('P19.33-T1 AC-1 Raka: his own number and no upload — his Summary and Satria’s dashboard read it, belum diunggah (R3)', async () => {
     const raka = await as('raka@kpm0417.test');
     const summary = await wired.summary.read(raka);
     expect(summary.yearly).toMatchObject({ actualMinor: 120 * M, production: 'estimate', source: { provenance: 'self_reported' } });
@@ -54,7 +54,7 @@ describe('P19.1-T4 AC-15 the estimate seed — a run at 10:00 on 8 October 2026 
     const satria = await as('satria@kpm0417.test');
     const year = await wired.unitDashboard.read(satria, { period: 'year' });
     const row = everyRow(year).find((r) => r.membershipId === raka.membershipId)!;
-    expect(row.goal).toMatchObject({ actualMinor: null, source: null });
+    expect(row.goal).toMatchObject({ actualMinor: 120 * M, achievedApe: { minor: 120 * M, source: 'own', uploaded: false } });
   });
 
   it('P19.1-T4 AC-15 Rina: the office’s files replaced her estimate, and her Summary can say when', async () => {
@@ -65,7 +65,7 @@ describe('P19.1-T4 AC-15 the estimate seed — a run at 10:00 on 8 October 2026 
     expect(summary.uploadedOn.year).not.toBeNull();
   });
 
-  it('P19.8-T5 AC-8 Pandu typed over his upload after the office’s latest file: his screens read his figure, Satria’s the office’s', async () => {
+  it('P19.8-T5 AC-8 P19.33-T1 Pandu typed over his upload after the office’s latest file: every screen reads his figure (R3)', async () => {
     const pandu = await as('pandu@kpm0417.test');
     const goal = await wired.goals.readOrDefaults(pandu, thisYear());
     expect(goal.achieved).toEqual({ minor: 60 * M, provenance: 'self_reported', month: null });
@@ -78,7 +78,8 @@ describe('P19.1-T4 AC-15 the estimate seed — a run at 10:00 on 8 October 2026 
     const satria = await as('satria@kpm0417.test');
     const year = await wired.unitDashboard.read(satria, { period: 'year' });
     const row = everyRow(year).find((r) => r.membershipId === pandu.membershipId)!;
-    expect(row.goal).toMatchObject({ actualMinor: goal.official!.minor, source: { provenance: goal.official!.provenance } });
+    expect(row.goal).toMatchObject({ actualMinor: 60 * M, achievedApe: { minor: 60 * M, source: 'own', uploaded: true, edited: true } });
+    expect(row.goal.achievedApe).toEqual(goal.achievedApe);
   });
 
   it('P19.8-T5 AC-8 Rina typed before the office’s files: they replaced her figure, which stays stored', async () => {
@@ -115,16 +116,26 @@ describe('P19.1-T4 AC-15 the estimate seed — a run at 10:00 on 8 October 2026 
     });
   });
 
-  it('P19.11-T4 AC-6 neither reaches Satria’s or Agus’s Unit Dashboard: their month is the office’s', async () => {
+  it('P19.33-T1 AC-1 both reach Satria’s and Agus’s Unit Dashboard: the month is the member’s own number (R3)', async () => {
     const dewi = await as('dewi@kpm0417.test');
     const raka = await as('raka@kpm0417.test');
     // *Bulan ini* asked for: the dashboard opens on *Tahun ini* since ADR-0271 §1 (P19.18-T1 AC-1).
     const agusMonth = await wired.unitDashboard.read(await as('agus@kpm0417.test'), { period: 'month' });
-    expect(everyRow(agusMonth).find((r) => r.membershipId === dewi.membershipId)!.goal.actualMinor).toBe(55 * M);
+    expect(everyRow(agusMonth).find((r) => r.membershipId === dewi.membershipId)!.goal.actualMinor).toBe(72.5 * M);
     const satriaMonth = await wired.unitDashboard.read(await as('satria@kpm0417.test'), { period: 'month' });
-    expect(everyRow(satriaMonth).find((r) => r.membershipId === raka.membershipId)!.goal.actualMinor).toBeNull();
+    expect(everyRow(satriaMonth).find((r) => r.membershipId === raka.membershipId)!.goal)
+      .toMatchObject({ actualMinor: 18.5 * M, achievedApe: { uploaded: false } });
     // Two plans hold a month typed over the upload, Dewi's and Raka's — on the plan, never in the office's rows.
     expect(await col('goals').countDocuments({ 'apeByMonth.2026-10': { $exists: true } })).toBe(2);
+  });
+
+  it('P19.33-T6 AC-1 Rina’s checklist carries the admin’s Grow 1, 2, 3, 4 as Baru, and Pruprosper reads Mulai for her', async () => {
+    const rina = await as('rina@kpm0417.test');
+    const view = await wired.activationProgress.mine(rina) as unknown as { aspects: { items: { code: string; addedAt: string | null }[] }[] };
+    const grow = view.aspects.flatMap((a) => a.items).find((i) => i.code === 'GROW_1234');
+    expect(grow?.addedAt).not.toBeNull();
+    const chasing = await wired.campaignAgent.chasing(rina, undefined);
+    expect(chasing.campaigns.find((c) => c.code === 'PRUPROSPER')).toMatchObject({ phase: 'upcoming', runs: expect.stringMatching(/^(From|Mulai) 1 /) });
   });
 
   it('P19.1-T4 AC-15 a second run changes neither', async () => {

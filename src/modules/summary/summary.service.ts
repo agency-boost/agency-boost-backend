@@ -1,3 +1,4 @@
+import { monthAchievedApe, type AchievedApe } from '@/domain/metrics/achieved-ape';
 import { Injectable, Optional, Inject } from '@nestjs/common';
 import { RequestContext } from '@/common/context/request-context';
 import { SUMMARY } from '@/domain/constants';
@@ -68,12 +69,16 @@ export interface SummaryView {
    * says which, and whether an upload exists beneath it. `production` `estimate` for the member's own, `official` or
    * `none`, and with none the helpers counting 0 achieved (UI-157 item 2).
    */
-  monthly: PeriodFigures & { source: FigureSource | null } & ProductionHeld & { realised: MonthRealised };
+  monthly: PeriodFigures & { source: FigureSource | null } & ProductionHeld & { realised: MonthRealised }
+    & { achievedApe: AchievedApe };
   /**
    * *Yearly*: the annual target against the year to date, from whichever writer holds it (P9-T6) — `production` says
    * whose: the office's, the member's own estimate (*perkiraan Anda*, UI-157 item 4), or none yet.
    */
-  yearly: PeriodFigures & { source: FigureSource } & ProductionHeld;
+  yearly: PeriodFigures & { source: FigureSource } & ProductionHeld & {
+    /** **`ACHIEVED_APE` for the year** (P19.33-T1; R3): Goal Setting's number, `GoalView.achievedApe`. */
+    achievedApe: AchievedApe;
+  };
   /**
    * **An estimate the office's figure replaced** (P19.1-T4 AC-11, UI-157 item 4; ADR-0195 §3): the plan still stores a
    * typed figure above 0, and the office now holds a year-to-date figure for the year — written after the estimate —
@@ -341,8 +346,12 @@ export class SummaryService {
       },
       goal: { set: figures.set, savedAt: goal.savedAt },
       caseSizeMinor: figures.caseSizeMinor,
-      monthly,
-      yearly: { ...yearly, ...productionHeld(yearly, figures.caseSizeMinor) },
+      // P19.33-T1 (R3, ADR-0292 §1): the one achieved number and its label, as Goal Setting and the Unit Dashboard read it.
+      monthly: {
+        ...monthly,
+        achievedApe: monthAchievedApe({ uploadedMinor: thisMonth?.minor ?? null, manualMinor: manualMonth?.minor ?? null }),
+      },
+      yearly: { ...yearly, ...productionHeld(yearly, figures.caseSizeMinor), achievedApe: goal.achievedApe },
       estimateReplaced: replacedEstimate({
         typedMinor: goal.apeAchievedMinor,
         typedAt: goal.apeAchievedTypedAt ?? goal.savedAt,

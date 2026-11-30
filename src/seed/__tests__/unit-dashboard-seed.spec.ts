@@ -115,7 +115,10 @@ describe('Phase 15 the Unit Dashboard seed — a run at 10:00 on 8 October 2026 
   });
 
   it('P15-T3 AC-5 Budi and Yanti are not in this month’s file: Yanti’s month reads Not uploaded yet; Budi’s is Sari’s correction', () => {
-    expect({ month: row('Yanti').production.monthly.valueMinor, goal: row('Yanti').goal.actualMinor }).toEqual({ month: null, goal: null });
+    // *Amended 2026-11-30 (P19.33-T1 AC-2; ADR-0292 §1):* her goal cell reads her own number — Rp 0, *belum diunggah* —
+    // never blank; the month's file still holds nothing for her.
+    expect({ month: row('Yanti').production.monthly.valueMinor, goal: row('Yanti').goal.actualMinor, uploaded: row('Yanti').goal.achievedApe.uploaded })
+      .toEqual({ month: null, goal: 0, uploaded: false });
     // P19.5-T2 (R4): Sari corrects Budi's month, not a year to date — so his month holds her figure.
     expect(row('Budi').production.monthly.valueMinor).toBe(UNIT_DASHBOARD_BUDI_THIS_MONTH);
     const sari = view.units[1];
@@ -246,7 +249,10 @@ describe('Phase 15 the Unit Dashboard seed — a run at 10:00 on 8 October 2026 
         const targets = counted.map((r) => r.goal.targetMinor).filter((a): a is number => a !== null);
         expect(total.goal.actualMinor).toBe(actuals.length ? actuals.reduce((a, b) => a + b, 0) : null);
         expect(total.goal.targetMinor).toBe(targets.length ? targets.reduce((a, b) => a + b, 0) : null);
-        expect(total.goal.missing).toBe(rows.length - actuals.length);
+        // *Amended 2026-11-30 (P19.33-T1 AC-2; ADR-0292 §2):* every row's actual is its own number, never `null`, and
+        // `missing` names who is not uploaded.
+        expect(actuals.length).toBe(rows.length);
+        expect(total.goal.missing).toBe(rows.filter((r) => !r.goal.achievedApe.uploaded).length);
         // UI-013: out of everybody — manpower.
         expect(total.potentialActive).toEqual({ count: rows.filter((r) => r.pacingToMaa === true).length, of: everybody.length });
       }
@@ -268,18 +274,18 @@ describe('Phase 15 the Unit Dashboard seed — a run at 10:00 on 8 October 2026 
          */
         const estimate = summary.yearly.production === 'estimate';
         /*
-         * P19.11-T4 AC-6 (UX-12): a month the member typed over the upload is their own Summary's alone (Dewi and Raka,
-         * seeded) — the leader's row reads the office's upload for the month, the month table's figure, or nothing.
+         * P19.11-T4 AC-6 (UX-12): a month the member typed over the upload was their own Summary's alone (Dewi and Raka,
+         * seeded). *Amended 2026-11-30 (P19.33-T1 AC-1, AC-2; R3, ADR-0292 §1):* one number — the leader's row reads the
+         * member's own, the Summary's, typed or uploaded, and Rp 0 where the Summary has neither.
          */
-        const manual = summary.monthly.realised.source === 'manual';
-        const office = table.rows.find((x) => x.membershipId === r.membershipId)!.values.APE;
-        expect({ email, who: r.name, target: estimate ? 'their estimate' : r.goal.targetMinor, actual: r.goal.actualMinor, source: r.goal.source })
-          .toEqual({
-            email, who: r.name, target: estimate ? 'their estimate' : summary.monthly.targetMinor,
-            actual: manual ? office.value : summary.monthly.actualMinor,
-            source: !manual ? summary.monthly.source
-              : office.value === null ? null : expect.objectContaining({ provenance: office.provenance, month: MONTH }),
-          });
+        expect({
+          email, who: r.name, target: estimate ? 'their estimate' : r.goal.targetMinor, actual: r.goal.actualMinor,
+          source: r.goal.source, achieved: r.goal.achievedApe,
+        }).toEqual({
+          email, who: r.name, target: estimate ? 'their estimate' : summary.monthly.targetMinor,
+          actual: summary.monthly.actualMinor ?? summary.monthly.achievedApe.minor, source: summary.monthly.source,
+          achieved: summary.monthly.achievedApe,
+        });
         if (!r.isReader) {
           const c = coached.find((x) => x.membershipId === r.membershipId)!;
           expect({ email, who: r.name, status: r.status, last: r.lastOneOnOne }).toEqual({ email, who: r.name, status: c.status, last: c.lastOneOnOne });

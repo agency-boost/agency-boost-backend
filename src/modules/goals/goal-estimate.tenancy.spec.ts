@@ -202,13 +202,12 @@ describe('P19.1-T4 the member’s own estimate of the APE produced (UI-157)', ()
     });
   });
 
-  describe('no estimate reaches a leader’s or the office’s screen (AC-12, UI-157 item 5)', () => {
-    /** Every leader's and the office's read Budi is in, as one object: equal with and without his estimate. */
-    const everyLeaderRead = async () => ({
-      agusMonth: await wired.unitDashboard.read(office.as('AGUS')),
-      agusYear: await wired.unitDashboard.read(office.as('AGUS'), { period: 'year' }),
-      sariMonth: await wired.unitDashboard.read(office.as('SARI')),
-      sariYear: await wired.unitDashboard.read(office.as('SARI'), { period: 'year' }),
+  describe('no estimate reaches the office’s screens; the Unit Dashboard reads the member’s own number (AC-12; P19.33-T1, R3)', () => {
+    /**
+     * Every office read Budi is in, as one object: equal with and without his estimate. **The Unit Dashboard is not one of
+     * them since P19.33-T1** (R3, ADR-0292 §1): it reads his own number, as Goal Setting and his Summary do.
+     */
+    const everyOfficeRead = async () => ({
       roster: await wired.coachingRoster.read(office.as('SARI')),
       pace: await wired.paceStatus.paceOf(office.as('SARI'), [office.id.BUDI], { today: '2026-09-14', month: MONTH, onTrackRatio: 0.7 }),
       overview: await wired.kpmOverview.read(office.as('OWNER')),
@@ -217,28 +216,31 @@ describe('P19.1-T4 the member’s own estimate of the APE produced (UI-157)', ()
       performancePreviousMonth: await wired.kpmOverview.performance(office.as('OWNER'), { month: '2026-08' }),
       scorecard: await scorecardServiceOf(wired).compute({ kpmId: KPM_A, timezone: 'Asia/Jakarta', meetingDate: '2026-09-14' }),
     });
+    const rowOf = (view: Awaited<ReturnType<typeof wired.unitDashboard.read>>) => [
+      ...view.yourUnit.rows, ...view.units.flatMap(function rows(u): typeof view.yourUnit.rows {
+        return [u.head, ...u.members, ...u.units.flatMap(rows)];
+      }),
+    ].find((r) => r.membershipId === office.id.BUDI)!;
 
-    it('P19.1-T4 AC-12 every leader’s and the office’s read is the same with Budi’s estimate as without it', async () => {
-      const without = await everyLeaderRead();
+    it('P19.1-T4 AC-12 every office read is the same with Budi’s estimate as without it', async () => {
+      const without = await everyOfficeRead();
       await estimate(120 * M);
       // His own Summary did change: the estimate is real, and his.
       expect((await wired.summary.read(budi())).yearly).toMatchObject({ actualMinor: 120 * M, production: 'estimate' });
-      expect(await everyLeaderRead()).toEqual(without);
+      expect(await everyOfficeRead()).toEqual(without);
     });
 
-    it('P19.1-T4 AC-12 the Unit Dashboard: Budi’s year is Belum diunggah, with no source, and his month’s target is the office’s', async () => {
+    it('P19.33-T1 AC-1 the Unit Dashboard: Budi’s year is his own number, *Angka Anda*, tagged not uploaded; his month’s target his Summary’s', async () => {
       await estimate(120 * M);
-      const rowOf = (view: Awaited<ReturnType<typeof wired.unitDashboard.read>>) => [
-        ...view.yourUnit.rows, ...view.units.flatMap(function rows(u): typeof view.yourUnit.rows {
-          return [u.head, ...u.members, ...u.units.flatMap(rows)];
-        }),
-      ].find((r) => r.membershipId === office.id.BUDI)!;
       const year = rowOf(await wired.unitDashboard.read(office.as('SARI'), { period: 'year' }));
-      expect(year.goal).toMatchObject({ targetMinor: 500 * M, actualMinor: null, attainmentPct: null, source: null });
-      // Nothing uploaded and no estimate read: 500 over the 4 months left, where his own Summary says (500 − 120) ÷ 4.
-      // *Bulan ini* asked for: the dashboard opens on *Tahun ini* since ADR-0271 §1 (P19.18-T1 AC-1).
+      expect(year.goal).toMatchObject({
+        targetMinor: 500 * M, actualMinor: 120 * M, attainmentPct: 24,
+        achievedApe: { minor: 120 * M, source: 'own', uploaded: false, edited: false },
+      });
+      expect(year.goal.achievedApe).toEqual((await wired.goals.readOrDefaults(budi(), '2026')).achievedApe);
+      // *Bulan ini*: (500 − 120) ÷ 4, as his own Summary says; nothing typed for the month and nothing uploaded — Rp 0.
       const month = rowOf(await wired.unitDashboard.read(office.as('SARI'), { period: 'month' }));
-      expect(month.goal).toMatchObject({ targetMinor: 125 * M, actualMinor: null });
+      expect(month.goal).toMatchObject({ targetMinor: 95 * M, actualMinor: 0, achievedApe: { minor: 0, uploaded: false } });
       expect((await wired.summary.read(budi())).monthly.targetMinor).toBe(95 * M);
     });
 
@@ -248,10 +250,12 @@ describe('P19.1-T4 the member’s own estimate of the APE produced (UI-157)', ()
       expect(pace.get(office.id.BUDI)!.monthlyTargetMinor).toBe(125 * M);
     });
 
-    it('P19.1-T4 AC-12 a coach’s typing is an estimate too: it reaches no leader’s screen either (ADR-0183)', async () => {
-      const without = await everyLeaderRead();
+    it('P19.1-T4 AC-12 a coach’s typing reaches no office read either (ADR-0183); the Unit Dashboard shows it as Budi’s number', async () => {
+      const without = await everyOfficeRead();
       await wired.goals.save(office.as('SARI'), plan({ apeAchievedMinor: 120 * M }), office.id.BUDI);
-      expect(await everyLeaderRead()).toEqual(without);
+      expect(await everyOfficeRead()).toEqual(without);
+      const year = rowOf(await wired.unitDashboard.read(office.as('SARI'), { period: 'year' }));
+      expect(year.goal.achievedApe).toEqual({ minor: 120 * M, source: 'own', uploaded: false, edited: false });
     });
   });
 

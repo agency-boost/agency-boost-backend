@@ -312,31 +312,37 @@ describe('P19.8-T5 MOB UI-190 a member types over the automatic APE, and the new
     });
   });
 
-  describe('leaders’ and the office’s reads take the office’s figure in both orders (AC-5; ADR-0230 §7)', () => {
-    /** Every leader's and the office's read Budi is in, as one object. */
-    const everyLeaderRead = async () => ({
-      agusMonth: await wired.unitDashboard.read(as('AGUS')),
-      agusYear: await wired.unitDashboard.read(as('AGUS'), { period: 'year' }),
-      sariYear: await wired.unitDashboard.read(as('SARI'), { period: 'year' }),
+  describe('the office’s reads take the office’s figure in both orders (AC-5; ADR-0230 §7, narrowed by ADR-0292 §1)', () => {
+    /**
+     * Every office read Budi is in, as one object. **The Unit Dashboard left this list in P19.33-T1** (R3, ADR-0292 §1): it
+     * reads the member’s own number, as Goal Setting and the Summary do — pinned below.
+     */
+    const everyOfficeRead = async () => ({
       roster: await wired.coachingRoster.read(as('SARI')),
       overview: await wired.kpmOverview.read(as('OWNER')),
       // P19.19 (ADR-0272): KPM analytics is gone; the Overview's *Performa vs target*.
       performance: await wired.kpmOverview.performance(as('OWNER')),
       scorecard: await scorecardServiceOf(wired).compute({ kpmId: KPM_A, timezone: 'Asia/Jakarta', meetingDate: '2026-09-14' }),
     });
+    const everyLeaderRead = async () => ({
+      ...(await everyOfficeRead()),
+      agusMonth: await wired.unitDashboard.read(as('AGUS')),
+      agusYear: await wired.unitDashboard.read(as('AGUS'), { period: 'year' }),
+      sariYear: await wired.unitDashboard.read(as('SARI'), { period: 'year' }),
+    });
 
-    it('P19.8-T5 AC-5 typed after the upload: every leader’s and the office’s read is the same as without it', async () => {
+    it('P19.8-T5 AC-5 typed after the upload: every office read is the same as without it', async () => {
       at('2026-09-14T06:00:00Z');
       await importFile({ BUDI: 30 });
       at('2026-09-14T07:00:00Z');
-      const without = await everyLeaderRead();
+      const without = await everyOfficeRead();
       await typeOwn('BUDI', 67 * M);
       // His own Summary did change.
       expect((await wired.summary.read(as('BUDI'))).yearly).toMatchObject({ actualMinor: 67 * M, production: 'estimate' });
-      expect(await everyLeaderRead()).toEqual(without);
+      expect(await everyOfficeRead()).toEqual(without);
     });
 
-    it('P19.8-T5 AC-5 typed before the upload: the same as without it, once the file lands', async () => {
+    it('P19.8-T5 AC-5 typed before the upload: the same as without it, once the file lands — the Unit Dashboard too', async () => {
       at('2026-09-14T05:00:00Z');
       await typeOwn('BUDI', 67 * M);
       at('2026-09-14T06:00:00Z');
@@ -346,18 +352,68 @@ describe('P19.8-T5 MOB UI-190 a member types over the automatic APE, and the new
       await typeOwn('BUDI', null);
       expect(await everyLeaderRead()).toEqual(withTyped);
     });
+  });
 
-    it('P19.8-T5 AC-5 the Unit Dashboard’s row reads the office’s figure while Budi’s own screen reads his', async () => {
-      at('2026-09-14T06:00:00Z');
-      await importFile({ BUDI: 30 });
-      at('2026-09-14T07:00:00Z');
-      await typeOwn('BUDI', 67 * M);
+  /**
+   * **P19.33-T1 AC-1 — one achieved number** (R3 of 24 November, UI-225; ADR-0292 §1): Goal Setting (`GET /goals/:period`),
+   * the Summary's *Tahunan* (`GET /summary`) and the leader's Unit Dashboard *Tahun ini* (`GET /unit/dashboard`) answer
+   * the same `achievedApe` for Budi, in each of R3's three states.
+   */
+  describe('P19.33-T1 the three screens agree (R3)', () => {
+    const threeReads = async () => {
       const view = await wired.unitDashboard.read(as('SARI'), { period: 'year' });
       const rows = [...view.yourUnit.rows, ...view.units.flatMap(function all(u): typeof view.yourUnit.rows {
         return [u.head, ...u.members, ...u.units.flatMap(all)];
       })];
-      expect(rows.find((r) => r.membershipId === office.id.BUDI)!.goal)
-        .toMatchObject({ actualMinor: 30 * M, source: { provenance: 'imported' } });
+      const row = rows.find((r) => r.membershipId === office.id.BUDI)!;
+      return {
+        goal: (await wired.goals.readOrDefaults(as('BUDI'), '2026')).achievedApe,
+        summary: (await wired.summary.read(as('BUDI'))).yearly.achievedApe,
+        unit: row.goal.achievedApe,
+        unitActual: row.goal.actualMinor,
+        summaryActual: (await wired.summary.read(as('BUDI'))).yearly.actualMinor,
+      };
+    };
+    const agree = (r: Awaited<ReturnType<typeof threeReads>>, expected: Record<string, unknown>) => {
+      expect(r.goal).toEqual(expected);
+      expect(r.summary).toEqual(r.goal);
+      expect(r.unit).toEqual(r.goal);
+      expect(r.unitActual).toBe(r.goal.minor);
+      expect(r.summaryActual).toBe(r.goal.minor);
+    };
+
+    it('P19.33-T1 AC-1 not uploaded: his own number, *Angka Anda*, on all three', async () => {
+      at('2026-09-14T05:00:00Z');
+      await typeOwn('BUDI', 45 * M);
+      agree(await threeReads(), { minor: 45 * M, source: 'own', uploaded: false, edited: false });
+    });
+
+    it('P19.33-T1 AC-2 not uploaded and nothing typed: Rp 0 on all three, never blank', async () => {
+      agree(await threeReads(), { minor: 0, source: 'own', uploaded: false, edited: false });
+    });
+
+    it('P19.33-T1 AC-1 uploaded: the upload, *Diunggah*, on all three', async () => {
+      at('2026-09-14T06:00:00Z');
+      await importFile({ BUDI: 30 });
+      agree(await threeReads(), { minor: 30 * M, source: 'uploaded', uploaded: true, edited: false });
+    });
+
+    it('P19.33-T1 AC-1 uploaded and changed by him: his number, *Diubah oleh Anda*, on all three — and *Pakai otomatis* goes back', async () => {
+      at('2026-09-14T06:00:00Z');
+      await importFile({ BUDI: 30 });
+      at('2026-09-14T07:00:00Z');
+      await typeOwn('BUDI', 67 * M);
+      agree(await threeReads(), { minor: 67 * M, source: 'own', uploaded: true, edited: true });
+      await typeOwn('BUDI', null);
+      agree(await threeReads(), { minor: 30 * M, source: 'uploaded', uploaded: true, edited: false });
+    });
+
+    it('P19.33-T1 AC-1 a file written after his figure replaces it on all three (the newer wins, ADR-0230 §6 kept)', async () => {
+      at('2026-09-14T05:00:00Z');
+      await typeOwn('BUDI', 67 * M);
+      at('2026-09-14T06:00:00Z');
+      await importFile({ BUDI: 30 });
+      agree(await threeReads(), { minor: 30 * M, source: 'uploaded', uploaded: true, edited: false });
     });
   });
 

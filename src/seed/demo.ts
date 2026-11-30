@@ -76,11 +76,17 @@ import { seedPotensiFixture } from './potensi-fixture';
 import { seedProposalFixture } from './proposal-fixture';
 import { seedProductDataAccessFixture } from './product-data-access-fixture';
 import { seedRateTableFixture } from './rate-table-fixture';
+import { seedPremiumTablesFixture } from './premium-tables-fixture';
+import { seedProposalFlowFixture } from './proposal-flow-fixture';
+import { seedFnaFixture } from './fna-fixture';
 import { seedProductDataIntakeFixture } from './product-data-intake-fixture';
 import { seedAvatarFixture } from './avatar-fixture';
 import { seedBrandingFixture } from './branding-fixture';
 import { seedTugasFixture } from './tugas-fixture';
+import { seedCheckInFixture } from './check-in-fixture';
+import { seedGamificationFixture } from './gamification-fixture';
 import { seedHomeFixture } from './home-fixture';
+import { seedHomeTourFixture } from './home-tour-fixture';
 import { seedUnitViewsFixture } from './unit-views-fixture';
 import { seedInformalGroupsFixture } from './informal-groups-fixture';
 import { seedSummaryLeadsFixture } from './summary-leads-fixture';
@@ -102,6 +108,8 @@ import { buildFirstSaleFixture, type FirstSaleFixture } from './first-sale-fixtu
 import { up as backfillFirstSales } from '../migrations/0042-membership-first-sale';
 import { seedLeaderForumFixture, type LeaderForumFixture } from './leader-forum-fixture';
 import { seedSurveysFixture, type SurveyPerson, type SurveysFixture } from './surveys-fixture';
+import { seedAgencyUpdateFixture } from './agency-update-fixture';
+import { seedPushSettingsFixture } from './push-settings-fixture';
 import { seedAdvancedAnalyticsFixture, type AdvancedAnalyticsFixture } from './advanced-analytics-fixture';
 import { seedTrainingFixture, type TrainingFixture } from './training-fixture';
 import { lessonsFolderFrom, seedLessonsFixture, type LessonsFixture } from './lessons-fixture';
@@ -115,7 +123,7 @@ import { seedJoiningFixture, type JoiningFixture } from './joining-fixture';
 import { seedLeaderChangeFixture } from './leader-change-fixture';
 import { seedRegisteredAccountsFixture } from './registered-accounts-fixture';
 import { seedTestAccountsFixture } from './test-accounts-fixture';
-import { seedWholeOfficeFixture } from './whole-office-fixture';
+import { seedWholeOfficeFixture, WHOLE_OFFICE_SEED } from './whole-office-fixture';
 import { seedApprovalsFixture } from './approvals-fixture';
 import { ownerEntry } from '@/modules/tenants/kpm-owners';
 import { seedKpmOwnersFixture } from './kpm-owners-fixture';
@@ -124,6 +132,8 @@ import { seedPlatformConsoleFixture } from './platform-console-fixture';
 import { seedCompanyConsoleFixture } from './company-console-fixture';
 import { seedPeopleFixture } from './people-fixture';
 import { seedTambahUserFixture } from './tambah-user-fixture';
+import { seedStaffAdminsFixture } from './staff-admins-fixture';
+import { seedOneNumberFixture } from './one-number-fixture';
 import { planSeed } from './seed-guard';
 import type { StoragePort } from '@/modules/assets/storage.port';
 import { LONG_PIPELINE } from './long-pipeline';
@@ -363,6 +373,8 @@ const OWNED_COLLECTIONS = [
   'memberInvites', 'transferRequests',
   // P19.28-T5, with the writer that fills it (`tambah-user-fixture.ts`): *Tambah user*'s invitation to 0417 (ADR-0286).
   'userInvitations',
+  // P19.32-T4, with the writer that fills it (`staff-admins-fixture.ts`): KPM admins' staff invitations (ADR-0291 §4).
+  'staffInvitations',
   // P19.2-T1 AC-8: the Owner's two logins were linked here (ADR-0199). Retired (ADR-0269): nothing writes it now; kept
   // so `--reset` empties the link an earlier run wrote.
   'accountLinks',
@@ -380,6 +392,14 @@ const OWNED_COLLECTIONS = [
   'uploadIntakes', 'intakeItems', 'illustrations',
   // P19.15-T1, with the writer that fills them (`rate-table-fixture.ts`): sample premium tables and their rows (ADR-0258).
   'rateTables', 'rateRows',
+  // P19.37-T3, with the writer that fills it (`premium-tables-fixture.ts`): *Laporan agen* (ADR-0296 §8).
+  'premiumReports',
+  // P19.40-T4, with the writer that fills it (`agency-update-fixture.ts`): 0417's two Agency Update posts (ADR-0299).
+  'agencyUpdates',
+  // P19.36-T3, with the writer that fills it (`home-tour-fixture.ts`): Zahra's welcome tour, mid-way (ADR-0295 §5).
+  'memberTours',
+  // P19.41-T4, with the writer that fills it (`push-settings-fixture.ts`): Profil › Notifikasi's switches (ADR-0300).
+  'pushSettings',
 ] as const;
 
 /**
@@ -2241,7 +2261,9 @@ export async function seedDemo(options: SeedOptions = {}): Promise<SeedResult> {
 
   if (writeLastMonth || writeThisMonth) {
     type RosterRow = { _id: unknown; agentCode: string; role?: string };
-    const roster = await Memberships.find({ kpmId: id0417, status: 'active', deletedAt: null })
+    // A staff admin has no agent code and is on no carrier's file (ADR-0291 §4); the staff fixture writes her after a
+    // first run, so a run in a new month would otherwise reach her.
+    const roster = await Memberships.find({ kpmId: id0417, status: 'active', deletedAt: null, staff: { $ne: true } })
       .sort({ agentSeq: 1 }).lean().exec() as unknown as RosterRow[];
     const castKeyOf = new Map<string, CastKey>(
       (Object.entries(cast) as [CastKey, Placed][]).map(([key, placed]) => [placed.id, key]),
@@ -2785,8 +2807,9 @@ export async function seedDemo(options: SeedOptions = {}): Promise<SeedResult> {
 
   /*
    * **Raka holds an estimate and no upload**: no file this year names him (`reporting-fixture.ts`, `apeMillions: null`),
-   * so his own Summary and Goal Settings read *Rp 120 Jt · perkiraan Anda*, while Satria's Unit Dashboard and the
-   * Owner's screens say *Belum diunggah* (`officialGoalFigures`). **Rina's estimate was replaced**: she typed her
+   * so his own Summary and Goal Settings read *Rp 120 Jt · Angka Anda* — and since P19.33-T1 (R3, ADR-0292 §1) Satria's
+   * Unit Dashboard reads his number too, tagged *belum diunggah*; the Owner's KPM screens still say *Belum diunggah*
+   * (`officialGoalFigures`). **Rina's estimate was replaced**: she typed her
    * Rp 120 Jt before the office's files, which now hold her year to date, so her Summary reads the office's figure and
    * *Diganti data produksi resmi (diunggah …)*. Each written only while it is not there yet, so a re-run changes nothing.
    */
@@ -2802,7 +2825,7 @@ export async function seedDemo(options: SeedOptions = {}): Promise<SeedResult> {
    * **Pandu typed over his uploaded figure, after the office's latest file** (P19.8-T5 AC-8; MOB UI-190, ADR-0230 §6):
    * this month's corrected file landed a day ago, and six hours ago he typed Rp 60 Jt over the year to date it gives
    * him. The newer wins on his own screens — Goal Settings reads *Diubah oleh Anda* with *Pakai otomatis*, the Summary
-   * *perkiraan Anda* — while Satria's Unit Dashboard and the Owner's screens read the office's figure. Rina's above is
+   * *Angka Anda* — and on Satria's Unit Dashboard since P19.33-T1 (R3); the Owner's KPM screens read the office's figure. Rina's above is
    * the other order: typed before the files, replaced by them. Written only while nothing is typed yet.
    */
   await Goals.updateOne(
@@ -3946,6 +3969,18 @@ export async function seedDemo(options: SeedOptions = {}): Promise<SeedResult> {
   // P19.18 (ADR-0271): two new hires of this month under Maya, before every fixture that reads all of 0417's members.
   log((await seedWholeOfficeFixture({ clock, maya: admin.id, user, place: (userId, daysAgo) => place(office0417, userId, 'agent', admin, { joinedDaysAgo: daysAgo }) })).guide);
   const eventAnalytics = await seedEventAnalyticsFixture({ clock, kpmId: id0417, ownerId: owner.id, adminId: admin.id });
+  // ------------------- P19.34 — Calendar answers, QR check-in and activity from Calendar (`check-in-fixture.ts`): an event
+  // whose check-in is open now, its answers and check-ins in every state, and Rina's 1:1s and client meeting.
+  log((await seedCheckInFixture({
+    clock, kpmId: id0417,
+    cast: { owner: owner.id, agus: ab.id, sari: sari.id, rina: rina.id, budi: budi.id, dewi: dewi.id, indah: cast.indah.id },
+  })).guide);
+  // ------------------- P19.35 — points and tiers (`gamification-fixture.ts`): Wilson Platinum, Dewi Gold, from days more
+  // than 30 days back. The ledger is settled from the sources on the first read (ADR-0294 §3).
+  log((await seedGamificationFixture({ clock, kpmId: id0417, cast: { owner: owner.id, dewi: dewi.id } })).guide);
+  // ------------------- P19.36 — Home's new order and the welcome tour (`home-tour-fixture.ts`): Hilmy offered the tour
+  // with five steps and the *90 hari* tile (Case 1), Zahra mid-tour on four (Case 2). After the whole-office fixture.
+  log((await seedHomeTourFixture({ clock, kpmId: id0417 })).guide);
   // ------------------- Phase 18.2 — campaigns, as their chasers live them (`campaigns-fixture.ts`): 0417's seasonal and
   // structural campaigns and the chases across the coaching cast, 0555's one. After training and events.
 
@@ -4329,20 +4364,40 @@ Sign in at POST /api/v1/auth/login, then send the access token as
   })).guide);
   // P19.12-T5 (ADR-0248 §3, §4): *Diundang* and *Lengkapi data* on 0417's member page, after every sign-in the seed
   // writes (`member-page-fixture.ts`), sparing the people other walks read.
+  // Hilmy and Zahra walk the welcome tour (P19.36, `home-tour-fixture.ts`): Hilmy's Case 1 popup needs him signed in on
+  // the field password, not gated on a temporary one with his address unproven (the walk of 19.32–19.41, finding 3).
   const spare0417 = new Set([
     ...COACHING_CAST.map((p) => p.email), ...Object.values(ACTIVATION_3M_SEED).map((p) => p.email),
-    'owner@kpm0417.test', 'admin@kpm0417.test',
+    'owner@kpm0417.test', 'admin@kpm0417.test', WHOLE_OFFICE_SEED.hilmy.email, WHOLE_OFFICE_SEED.zahra.email,
   ]);
   log((await seedMemberPageFixture({ clock, kpmId: id0417, spare: spare0417 })).guide);
   // P19.30-T4 AC-1 (ADR-0288): one account on a temporary password, after the two *Diundang* above
-  // (`temporary-password-fixture.ts`).
-  // Raka's estimate is walked signed in as him (`agent/08-your-summary.md`), so he keeps the field password.
-  log((await seedTemporaryPasswordFixture({ kpmId: id0417, spare: new Set([...spare0417, 'raka@kpm0417.test']) })).guide);
+  // (`temporary-password-fixture.ts`). It spares whoever a walk signs in as: the member page's spare — Hilmy and Zahra
+  // among them, whose welcome tour is walked signed in (the walk of 19.32–19.41, finding 3: it took Hilmy) — and Raka,
+  // whose estimate is walked signed in as him (`agent/08-your-summary.md`). **Not Lukman**: the 3M fixture's late hire is
+  // read on Agus's *New hires* and never signed in as, and a password touches none of what those screens read — on a
+  // fresh seed he is the one (his proven address cleared with it, as the PDF leaves an account).
+  const signInSpare0417 = new Set([...spare0417, 'raka@kpm0417.test']);
+  signInSpare0417.delete(ACTIVATION_3M_SEED.lukman.email);
+  log((await seedTemporaryPasswordFixture({ kpmId: id0417, spare: signInSpare0417 })).guide);
   // ------------------- P19.15-T1 (ADR-0258): Prudential's premium tables — SAMPLE numbers, never its rates — before the
   // notices below read them (`rate-table-fixture.ts`).
   log((await seedRateTableFixture({
     clock, companyId: String(prudential._id), superAdminUserId: String(superAdmin._id),
   })).guide);
+  // ------------------- P19.37 (ADR-0296; OD-492, OD-498): the 26 November package's premium tables — agency-made, not
+  // Prudential's — read and applied through the upload's own path, *Aktif*, *Ilustrasi & manfaat* and *Laporan agen*
+  // (`premium-tables-fixture.ts`). After the sample tables, whose PCB88 and PRUCinta versions it turns off and keeps.
+  log((await seedPremiumTablesFixture({
+    clock, companyId: String(prudential._id), superAdminUserId: String(superAdmin._id), kpmId: id0417, rina: rina.id, budi: budi.id,
+  })).guide);
+  // ------------------------------------------------------------------------------------------------ P19.38 (ADR-0297): Rina's
+  // proposals through the three steps and Simulasi premi — a Draf at ③, a Terkirim, one for a child — priced by the tables
+  // just loaded (`proposal-flow-fixture.ts`).
+  log((await seedProposalFlowFixture({ clock, companyId: String(prudential._id), kpm0417: id0417, rina: rina.id })).guide);
+  // ------------------------------------------------------------------------------------------------ P19.39 (ADR-0298): Ibu
+  // Kartika Dewanti's Financial Needs Analysis, the stop motion's answers, saved on Rina's lead (`fna-fixture.ts`).
+  log((await seedFnaFixture({ clock, kpm0417: id0417, rina: rina.id })).guide);
   // ------------------- P19.15-T4: *Kelola data produk* for Maya on Prudential, and the premium table notices — the daily
   // run over the premium tables the demo holds, so last of all (`product-data-access-fixture.ts`; ADR-0260, ADR-0261).
   log((await seedProductDataAccessFixture({
@@ -4374,6 +4429,23 @@ Sign in at POST /api/v1/auth/login, then send the access token as
   log((await seedTambahUserFixture({
     clock, kpmId: id0417, leaderMembershipId: sari.id, invitedByUserId: String(ownerUser._id), invitedByMembershipId: owner.id,
   })).guide);
+  // P19.32-T4 AC-1 (ADR-0291 §4): KPM admins' *Staf* and *Menunggu* on 0417, and the leaders' links to open signed out.
+  log((await seedStaffAdminsFixture({
+    clock, kpmId: id0417, companyId: String(prudential._id), invitedByUserId: String(ownerUser._id),
+    invitedByMembershipId: owner.id, hash: (password) => passwords.hash(password), leaderCodes: ['AGUS01', 'SARI01'],
+  })).guide);
+  // P19.33 (ADR-0292): R3's one number on the cast above, the checklist the admin edited reaching Rina, and Pruprosper.
+  log((await seedOneNumberFixture({ clock, kpmId: id0417, cast: { rina: rina.id } })).guide);
+  // P19.40-T4 AC-1 (ADR-0299): 0417's two Agency Update posts — Home's card and the list (`agency-update-fixture.ts`).
+  log((await seedAgencyUpdateFixture({
+    clock, storage: options.storage ?? null, kpmId: id0417,
+    people: {
+      agus: { membershipId: ab.id, userId: String(abUser._id) },
+      owner: { membershipId: owner.id, userId: String(ownerUser._id) },
+    },
+  })).guide);
+  // P19.41-T4 AC-1 (ADR-0300): Profil › Notifikasi — Rina's Kontes & streak off, Agus's quiet hours off.
+  log((await seedPushSettingsFixture({ kpmId: id0417, people: { rina: { membershipId: rina.id }, agus: { membershipId: ab.id } } })).guide);
   log(activation3M.guide);
   log(`Profile photos (${avatars.images}, ${avatars.written} written): Agus, Arief and Tari — Tari's not-yet circle on `
     + 'New Hires, Arief\'s group row and Agus\'s own; everybody else initials. Sign in as agus@kpm0417.test.');

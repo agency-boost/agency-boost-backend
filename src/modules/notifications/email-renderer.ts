@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { readerOf, type Reader } from '@/common/i18n/reader';
 import { render, type Sentence } from '@/common/i18n/sentence';
-import { ROSTER_INVITATION } from '@/domain/constants';
+import { ROSTER_INVITATION, STAFF_INVITES } from '@/domain/constants';
 import { describeNotification, inboxAddress } from './inbox-copy';
-import { MEMBER_INVITATION_WORDS, OWNER_INVITATION_WORDS } from './member-invitation.messages';
+import { MEMBER_INVITATION_WORDS, OWNER_INVITATION_WORDS, STAFF_INVITATION_WORDS } from './member-invitation.messages';
 import { EMAIL_MESSAGES } from './notification.messages';
 import { quoteEmailLines, QUOTE_WORDS } from './billing-quote.messages';
 import { NotificationTemplate, RenderedMessage } from './notification.types';
@@ -150,6 +150,19 @@ export class EmailTemplateRenderer extends TemplateRenderer {
           `${origin}/reset-password/${str(payload, 'token')}`,
           '',
           say(MEMBER_INVITATION_WORDS.expires({ days })),
+        ]);
+      }
+
+      // P19.32-T3 (ADR-0291 §4): a KPM's office staff, invited as its admin — `/staff-invite/<token>`, four fields.
+      case NotificationTemplate.STAFF_INVITATION: {
+        const office = str(payload, 'office');
+        const days = typeof payload.days === 'number' ? payload.days : STAFF_INVITES.EXPIRY_DAYS;
+        return compose(say(STAFF_INVITATION_WORDS.subject({ office })), [
+          say(STAFF_INVITATION_WORDS.open({ office })),
+          '',
+          `${origin}/staff-invite/${encodeURIComponent(str(payload, 'token'))}`,
+          '',
+          say(STAFF_INVITATION_WORDS.expires({ days })),
         ]);
       }
 

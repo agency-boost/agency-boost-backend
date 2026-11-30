@@ -49,7 +49,10 @@ import { OfficialApe } from '@/modules/production/official-ape';
 import { activeAgentsIn, type ActiveAgentsReading } from '@/modules/production/active-agents';
 import type { MonthLedger, ReadCell } from '@/modules/production/production-readings';
 import { can, scopeFor, type Scope } from '@/modules/rbac/permissions';
-import { activityTargets, officialGoalFigures, type FigureSource } from '@/modules/summary/summary-figures';
+import {
+  activityTargets, goalFigures, madeFigures, monthWithManual, periodFigures, type FigureSource,
+} from '@/modules/summary/summary-figures';
+import { monthAchievedApe, type AchievedApe } from '@/domain/metrics/achieved-ape';
 import { OrgLevelService } from '@/modules/tenants/org-level.service';
 import { defaultBinding } from '@/modules/config/activity-binding';
 import { ActivityBindingService } from '@/modules/config/activity-binding.service';
@@ -87,6 +90,12 @@ export interface GoalCell {
   targetMet: boolean;
   /** The Summary's `FigureSource` — who corrected it and when included; `null` until the month's file arrives. */
   source: FigureSource | null;
+  /**
+   * **`ACHIEVED_APE` for the period** (P19.33-T1; R3, ADR-0292 §1): the member's own number — Goal Setting's for the year,
+   * the Summary's *Bulanan* for the month — and its label. `actualMinor` is it, never `null`: *Rp 0 / 120 Jt* with the grey
+   * *belum diunggah* tag while nothing is uploaded (`uploaded: false`).
+   */
+  achievedApe: AchievedApe;
 }
 
 /** `DAYS_SINCE_LAST_COACHING`, as the coaching roster serves it. */
@@ -353,7 +362,10 @@ export interface UnitInformal {
 /** Whose unit a read is, and who is in it, by the roster's scopes (UI-001's *Unit | Group*; `rosterScopes`). */
 export interface UnitPeople {
   head: { membershipId: string; orgLevelCode: string; isReader: boolean };
-  /** The head and their direct agents who lead nobody, in the roster's order. */
+  /**
+   * The head and their direct agents who lead nobody, in the roster's order. **Never a KPM's staff admin** (ADR-0291 §4;
+   * OD-600): reading their own office, the head is left out of `unit` and `group` alike.
+   */
   unit: string[];
   /**
    * Everybody in the view, the head first, in the roster's order; only the head when they lead nobody. **`DIRECT_GROUP`**
@@ -491,8 +503,15 @@ export class UnitDashboardService {
     const informal = await this.informalOf(ctx, roster);
     if (roster.members.length === 0) return this.empty(ctx, office, period, window, roster, informal);
     const goalPeriod: 'month' | 'year' = period === 'year' ? 'year' : 'month';
+    /*
+     * **A KPM's staff admin is no row and no count of their own dashboard** (ADR-0291 §4; R2: *"never counted … in any
+     * dashboard denominator"*; OD-600), as `people` leaves them out of Home's: the head of their own read is themselves, put
+     * in by id past the clause that leaves every staff admin out. Their dashboard is the office without them — no head row,
+     * *Your Unit* nobody (they lead nobody), *Tim Anda* the Owner's total.
+     */
+    const headCounted = !(head.isReader && ctx.membership?.isStaff === true);
 
-    const ids = [head.membershipId, ...roster.members.map((c) => c.membershipId)];
+    const ids = [...(headCounted ? [head.membershipId] : []), ...roster.members.map((c) => c.membershipId)];
 
     /*
      * **Chases only inside `campaign_qualification:read`'s reach** (P18.2-T7 AC-8): the reader's own row always; the
@@ -573,9 +592,10 @@ export class UnitDashboardService {
     const recruitIds = recruits.map((r) => r.membershipId);
     const recruiters = recruits.flatMap((r) => (r.registeredByMembershipId ? [r.registeredByMembershipId] : []));
     const [plans, followUps, people] = await Promise.all([
+      // P19.33-T1 (R3, ADR-0292 §1): the member's own figure, as their Goal Setting and Summary read it, and the month's.
       this.goals.plansOf(ctx, office.today.slice(0, 4), ids, new Map(
         [...ledgers].map(([id, ledger]) => [id, ledger.standing.yearToDate]),
-      )),
+      ), { member: true, month: office.month }),
       this.sessions.followUpsOf(ctx, latest.map((l) => l.sessionId), office, leadsShown),
       // The rows' photos signed with their names (UI V1, UI-111); a coach or a corrector is only named. The rows' numbers
       // in the same user read (P19.9-T4 AC-1): no query more. The new hires on *Recruitment*'s sheet drawn too (AC-4).
@@ -608,14 +628,31 @@ export class UnitDashboardService {
       const ledger = ledgers.get(id) as MonthLedger;
       const plan = plans.get(id)!;
       /*
-       * The Summary's own computation, the source naming who corrected the figure, as `GET /summary` does — **over the
-       * office's figures alone** (ADR-0195, UI-157 item 5): a member's own estimate is *Belum diunggah* here, and fixes no
-       * month's target.
+       * **The Summary's own computation, the member's own number** (P19.33-T1; R3, UI-225, ADR-0292 §1, superseding
+       * ADR-0195 §4 here): `goalFigures` over the plan as the member's own screens read it, and for the month the figure
+       * they typed over the upload (`monthWithManual`) — so the row is Goal Setting's and the Summary's number. With
+       * nothing typed and nothing uploaded it is Rp 0, tagged *belum diunggah* (`achievedApe.uploaded`), never blank.
        */
-      const figures = officialGoalFigures({
+      const figures = goalFigures({
         goal: plan, month: office.month, ...ledger.standing, names,
       });
-      const { source, ...measured } = goalPeriod === 'year' ? figures.yearly : figures.monthly;
+      const manualMonth = plan.manualMonth ?? null;
+      const achievedApe = goalPeriod === 'year'
+        ? plan.achievedApe
+        : monthAchievedApe({ uploadedMinor: ledger.standing.thisMonth?.minor ?? null, manualMinor: manualMonth?.minor ?? null });
+      const shown = goalPeriod === 'year'
+        ? figures.yearly
+        : monthWithManual(figures.monthly, manualMonth, { month: office.month, caseSizeMinor: figures.caseSizeMinor });
+      const counted = shown.actualMinor !== null ? shown : {
+        ...(shown.targetMinor === 0
+          ? madeFigures(achievedApe.minor)
+          : periodFigures(shown.targetMinor, achievedApe.minor, figures.caseSizeMinor)),
+        source: shown.source,
+      };
+      const {
+        targetMinor, actualMinor, attainmentPct, gapMinor, overMinor, policiesNeeded, targetMet, source,
+      } = counted;
+      const measured = { targetMinor, actualMinor, attainmentPct, gapMinor, overMinor, policiesNeeded, targetMet };
 
       const targets = period === '7d'
         ? subPeriodActivityTarget(figures.plan.monthlyCounts)
@@ -647,6 +684,7 @@ export class UnitDashboardService {
           ...measured,
           caseSizeMinor: figures.caseSizeMinor,
           source,
+          achievedApe,
         },
         production: {
           monthly: productionCell(ledger.thisMonthCells.monthly, person),
@@ -712,18 +750,19 @@ export class UnitDashboardService {
     };
 
     const direct = below.get(head.membershipId) ?? [];
-    const headRow = row(head.membershipId, head.orgLevelCode, 0, direct.length > 0);
+    // OD-600: a staff admin's own read has no head row (`headCounted`).
+    const headRow = headCounted ? row(head.membershipId, head.orgLevelCode, 0, direct.length > 0) : null;
     // ADR-0271 §2: *Your Unit* is `DIRECT_UNIT` — an AAB with no team sits in it after the head; an AB never does.
     const inYourUnit = (c: Coachee) => inOwnRows({ role: c.membership.role, attached: attached(c) }, leadsSomebody(c));
-    const yourUnitRows = [headRow, ...direct.filter(inYourUnit).map(rowOf)];
+    const yourUnitRows = [...(headRow ? [headRow] : []), ...direct.filter(inYourUnit).map(rowOf)];
     const units = [
       ...direct.filter((c) => !inYourUnit(c) && !attached(c)),
       ...direct.filter(attached),
     ].map(group);
     const unledRows = unledPeople.map(rowOf);
     const everyRow = [...yourUnitRows, ...units.flatMap(rowsOf), ...unledRows];
-    // The production tile over the people who count for production (ADR-0172 §2).
-    const rolled = rollUpProduction(everyRow);
+    // The production tile over the people who count for production (ADR-0172 §2), every goal counted (R3, ADR-0292 §2).
+    const rolled = productionOf(everyRow);
     // ADR-0249 §3: *AAB* is `DIRECT_GROUP` outside *Your Unit*; *AB* everybody outside `DIRECT_GROUP` — never an AAB.
     const yourUnitIds = new Set(yourUnitRows.map((r) => r.membershipId));
     const aabRows = everyRow.filter((r) => !yourUnitIds.has(r.membershipId) && roster.direct.has(r.membershipId));
@@ -753,7 +792,8 @@ export class UnitDashboardService {
           ab: abRows.length,
           newHires: rolled.newHires,
         },
-        // Paired, as a unit's total is (ADR-0165 §1): a target counts only beside the production it measures.
+        // **Every member's goal and own number** (P19.33-T1; R3, ADR-0292 §2): the target is the sum of the yearly goals
+        // whether or not the production is uploaded; `missing` names who is not uploaded.
         directGroupProduction: { ...rolled.goal, period: goalPeriod },
         activeAgent: {
           month: active.month,
@@ -1098,10 +1138,17 @@ export class UnitDashboardService {
       })),
       (id) => names.get(id) ?? '',
     );
+    /*
+     * **A KPM's staff admin is nobody's figure, on their own read too** (ADR-0291 §4; P19.32-T3 AC-3; OD-600). Every list
+     * and count of members leaves them out by its clause (`NOT_A_TEST_ACCOUNT`), but the head is put in by id — so a staff
+     * admin reading their own office was the one extra person in its denominators (*Active Agent 24 dari 32* where the
+     * Owner reads 31). Left out of both scopes: the *Group* is the office as the Owner's is, and their *Unit* is nobody.
+     */
+    const counted = (id: string) => !(head.isReader && ctx.membership?.isStaff === true && id === head.membershipId);
     return {
       head: { membershipId: head.membershipId, orgLevelCode: head.orgLevelCode, isReader: head.isReader },
-      unit: scopes.unit,
-      group: scopes.group,
+      unit: scopes.unit.filter(counted),
+      group: scopes.group.filter(counted),
       names,
       rungs: new Map([
         [head.membershipId, head.orgLevelCode],
@@ -1189,7 +1236,7 @@ function rowsOf(group: UnitGroup): UnitRow[] {
  * the leads and the goal activities are everybody's.
  */
 function totalOf(rows: readonly UnitRow[]): UnitTotal {
-  const production = rollUpProduction(rows);
+  const production = productionOf(rows);
   return {
     goal: production.goal,
     leadsCounts: rollUpLeadCounts(rows.map((r) => r.leadsCounts)),
@@ -1199,6 +1246,19 @@ function totalOf(rows: readonly UnitRow[]): UnitTotal {
     potentialActive: production.potentialActive,
     newHires: production.newHires,
   };
+}
+
+/**
+ * **A unit's production with every member's own number** (P19.33-T1; R3, UI-225, ADR-0292 §2, superseding ADR-0165 §1's
+ * pairing here): each row's actual is `ACHIEVED_APE`, never `null`, so `rollUpProduction`'s pairing holds everybody — the
+ * target is **the sum of the members' goals whether or not their production is uploaded**, the actual the sum of their
+ * numbers. **`missing` is now who is not uploaded** (`achievedApe.uploaded` false) — counted with their own numbers, and
+ * named in the ⓘ — never a row left out. A new hire before a first sale stays out of both (ADR-0172 §2).
+ */
+function productionOf(rows: readonly UnitRow[]): ReturnType<typeof rollUpProduction> {
+  const rolled = rollUpProduction(rows);
+  const notUploaded = rows.filter((r) => !r.newHireBeforeFirstSale && !r.goal.achievedApe.uploaded).length;
+  return { ...rolled, goal: { ...rolled.goal, missing: notUploaded } };
 }
 
 /** What `COUNTS_FOR_PRODUCTION` reads of a membership; nobody's new hire when there is none to read. */

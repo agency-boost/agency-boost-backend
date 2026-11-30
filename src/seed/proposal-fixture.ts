@@ -262,6 +262,8 @@ export async function seedProposalFixture(deps: ProposalFixtureDeps): Promise<Pr
       client: demoClient(lead.name, plan.client.age, plan.client.gender, today, plan.client.details),
       showTotal: false,
       status: plan.done ? 'done' : 'draft', doneAt: plan.done ? at : null, firstDoneAt: plan.done ? at : null,
+      // P19.38 (OD-563; migration 0084): a finished proposal of before *Kirim* reads *Terkirim*.
+      sentAt: plan.done ? at : null, firstSentAt: plan.done ? at : null,
       firstDoneProducts: plan.done ? items.map((item) => itemName(item.snapshot)) : [],
       items, duplicatedFrom: null, version: 1, createdBy: deps.rina, updatedBy: deps.rina,
       createdAt: at, updatedAt: at,
@@ -309,6 +311,7 @@ export async function seedProposalFixture(deps: ProposalFixtureDeps): Promise<Pr
         client: demoClient(plan.name, plan.age, plan.gender, today),
         showTotal: false,
         status: proposal.done ? 'done' : 'draft', doneAt: proposal.done ? at : null, firstDoneAt: proposal.done ? at : null,
+        sentAt: proposal.done ? at : null, firstSentAt: proposal.done ? at : null,
         firstDoneProducts: proposal.done ? items.map((item) => itemName(item.snapshot)) : [],
         items, duplicatedFrom: null, version: 1, createdBy: deps.agus, updatedBy: deps.agus,
         createdAt: at, updatedAt: at,

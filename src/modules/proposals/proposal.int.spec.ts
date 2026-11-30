@@ -65,6 +65,8 @@ describe('P19.7-T2 the proposal’s routes (HTTP)', () => {
       list: 'proposal:read', catalog: 'proposal:read', read: 'proposal:read', create: 'proposal:create',
       update: 'proposal:update', addItem: 'proposal:update', updateItem: 'proposal:update', removeItem: 'proposal:update',
       done: 'proposal:update', duplicate: 'proposal:create', remove: 'proposal:delete', pdf: 'proposal:download',
+      // P19.38-T3 AC-2 (ADR-0297 §7): *Kirim*.
+      send: 'proposal:update',
     });
   });
 
@@ -151,7 +153,8 @@ describe('P19.7-T2 the proposal’s routes (HTTP)', () => {
   describe('the pipe’s refusals (400 VALIDATION_FAILED)', () => {
     it.each([
       ['POST /proposals without a leadId', () => http().post('/proposals').send({ client: CLIENT })],
-      ['POST /proposals without a client', () => http().post('/proposals').send({ leadId: leads.budi })],
+      // *Since P19.38 (ADR-0297 §3):* ① makes the draft with the lead alone — a client sent is still checked whole.
+      ['POST /proposals with a client of the wrong shape', () => http().post('/proposals').send({ leadId: leads.budi, client: 'x' })],
       ['POST /proposals with a malformed leadId', () => http().post('/proposals').send({ leadId: 'x', client: CLIENT })],
       ['POST /proposals with an unknown field', () => http().post('/proposals').send({ leadId: leads.budi, client: CLIENT, share: true })],
       ['POST /proposals with a client of the wrong shape', () => http().post('/proposals').send({ leadId: leads.budi, client: 'Pak Budi' })],

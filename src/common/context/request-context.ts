@@ -47,6 +47,12 @@ export interface TenantMembership {
    * job or a test that is about something else need not say it; absent is *not one*.
    */
   readonly isCoreLeader?: boolean;
+  /**
+   * **A KPM's staff admin** (ADR-0291 §4): an admin who is not an agent. Holds the KPM Admin's grants and **no hierarchy
+   * grant** — no Agent, AAB or AB right, and never a core leader's (`holds`) — whatever rung the row carries. Optional,
+   * as `isCoreLeader`; absent is *a member*.
+   */
+  readonly isStaff?: boolean;
 }
 
 /**

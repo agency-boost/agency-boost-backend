@@ -33,7 +33,7 @@ export interface CheckedCampaign {
   subtype?: CampaignSubtype | null;
   window?: CampaignWindow;
   appliesToOrgLevelCodes?: string[];
-  poster?: { emoji: string; color: CampaignPosterColor };
+  poster?: { emoji?: string; color?: CampaignPosterColor; image?: string | null };
   blurb?: string;
 }
 
@@ -67,6 +67,8 @@ export function checkCampaign(
      * what the edit adds or changes is held to today's rules.
      */
     keep?: readonly CheckedRequirement[];
+    /** P19.33-T4 (UI-227): a create may leave the code out — the service generates one from the title. */
+    codeOptional?: boolean;
   } = {},
 ): CheckedCampaign {
   const required = !opts.partial;
@@ -77,7 +79,7 @@ export function checkCampaign(
     'kind', 'subtype', 'window', 'appliesToOrgLevelCodes', 'poster', 'blurb',
   ]);
 
-  const code = f.code('code', required);
+  const code = f.code('code', required && !opts.codeOptional);
   const title = f.text('title', { min: 1, max: 200 }, required);
   const description = f.text('description', { min: 0, max: 2000 }, false);
   const reward = f.text('reward', { min: 0, max: 300 }, false);
@@ -158,9 +160,13 @@ export function checkCampaignShape(
       violations.push(SAY.structuralWindow({ windows: STRUCTURAL_CAMPAIGN_WINDOWS }));
     }
   }
-  const readsFile = campaign.requirements.some((r) => metricByKey(r.metricKey)?.campaign?.source === 'file');
+  /*
+   * **Whole office months for every campaign over its own dates** (P19.33-T4; UI-227: *Bulan mulai / Bulan selesai*,
+   * ADR-0292 §7) — it was only where a requirement read the monthly file (ADR-0050). The form picks months; a campaign
+   * written before keeps its dates until an edit touches them (item 10).
+   */
   if (touches('startsAt', 'endsAt', 'requirements', 'window', 'kind')
-    && campaign.window === 'campaign_dates' && readsFile && campaign.endsAt !== null
+    && campaign.window === 'campaign_dates' && campaign.endsAt !== null
     && !isWholeMonths(campaign.startsAt, campaign.endsAt, opts.timezone)) {
     violations.push(SAY.wholeMonths);
   }
@@ -173,25 +179,39 @@ export function checkCampaignShape(
   if (violations.length > 0) refuseWith(violations);
 }
 
-/** The card's poster: one emoji and a colour from the token palette — never a hex (D-fields). */
+/**
+ * The card's poster: one emoji and a colour from the token palette — never a hex (D-fields) — or, since P19.33-T4 (UI-227,
+ * ADR-0292 §7), **`image`**: the storage key of a picture this office uploaded (`POST …/poster-uploads`), or `null` to take
+ * it off. The form sends `image` alone; the emoji and the colour stay as stored, the card's fallback.
+ */
 function readPoster(
   raw: unknown, violations: FieldSentence[],
-): { emoji: string; color: CampaignPosterColor } | undefined {
+): { emoji?: string; color?: CampaignPosterColor; image?: string | null } | undefined {
   if (raw === undefined) return undefined;
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     violations.push(SAY.posterNotObject);
     return undefined;
   }
-  const { emoji, color, ...rest } = raw as Record<string, unknown>;
+  const { emoji, color, image, ...rest } = raw as Record<string, unknown>;
   for (const key of Object.keys(rest)) violations.push(FIELD.unknownField({ key: `poster.${key}` }));
-  const text = typeof emoji === 'string' ? emoji.trim() : '';
-  if (text.length < 1 || [...text].length > CAMPAIGN_LIMITS.POSTER_EMOJI_MAX || /[A-Za-z0-9<>]/.test(text)) {
-    violations.push(SAY.posterEmoji);
+  const out: { emoji?: string; color?: CampaignPosterColor; image?: string | null } = {};
+  if (image !== undefined) {
+    if (image !== null && (typeof image !== 'string' || image.trim() === '' || image.length > 500)) {
+      violations.push(SAY.posterImage);
+    } else out.image = image === null ? null : image.trim();
   }
-  if (!(CAMPAIGN_POSTER_COLORS as readonly unknown[]).includes(color)) {
-    violations.push(SAY.posterColor({ colors: CAMPAIGN_POSTER_COLORS }));
+  if (emoji !== undefined || color !== undefined || image === undefined) {
+    const text = typeof emoji === 'string' ? emoji.trim() : '';
+    if (text.length < 1 || [...text].length > CAMPAIGN_LIMITS.POSTER_EMOJI_MAX || /[A-Za-z0-9<>]/.test(text)) {
+      violations.push(SAY.posterEmoji);
+    }
+    if (!(CAMPAIGN_POSTER_COLORS as readonly unknown[]).includes(color)) {
+      violations.push(SAY.posterColor({ colors: CAMPAIGN_POSTER_COLORS }));
+    }
+    out.emoji = text;
+    out.color = color as CampaignPosterColor;
   }
-  return { emoji: text, color: color as CampaignPosterColor };
+  return out;
 }
 
 function instant(

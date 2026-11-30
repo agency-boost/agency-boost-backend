@@ -178,14 +178,15 @@ describe('invitations, the picker and the notices (P12-T4)', () => {
       expect(entry.invitees.map((i: Doc) => i.answer)).toEqual(['pending', 'pending']);
     });
 
-    it('calendar_answer_writes_only_ones_own P12-T4 AC-5 an invitee accepts, then declines: their own answer, no version moved; a declined one leaves their grid', async () => {
+    it('calendar_answer_writes_only_ones_own P12-T4 AC-5 an invitee accepts, then declines: their own answer, no version moved; a declined one stays, faded (P19.34-T1)', async () => {
       const entry = await create('SARI', timed(1, '13:00', '14:00', { inviteeIds: [h.id('RINA'), h.id('BUDI')] }));
       const accepted = (await answer('RINA', entry.entryId, 'accepted').expect(200)).body;
       expect(accepted).toMatchObject({ myAnswer: 'accepted', readerIs: 'invitee', version: 1 });
       expect(await ownGrid('RINA')).toHaveLength(1);
 
       await answer('RINA', entry.entryId, 'declined').expect(200);
-      expect(await ownGrid('RINA')).toEqual([]);
+      // P19.34-T1 (UI-231): a declined entry stays on the invitee's own calendar, drawn faded and struck.
+      expect(await ownGrid('RINA')).toEqual([expect.objectContaining({ entryId: entry.entryId, myAnswer: 'declined' })]);
       // Still readable from its notice, whatever the answer.
       h.as('RINA');
       expect((await h.http().get(`/calendar/entries/${entry.entryId}`).expect(200)).body).toMatchObject({ myAnswer: 'declined' });

@@ -101,6 +101,14 @@ import { ProposalService } from '@/modules/proposals/proposal.service';
 import { LeadService } from '@/modules/leads/lead.service';
 import { LeadReadings } from '@/modules/leads/lead-readings';
 import { ActivityService } from '@/modules/activity/activity.service';
+import { ActivityCredit, ActivityCreditSchema } from '@/modules/activity/activity-credit.schema';
+import { ActivityCreditRepository } from '@/modules/activity/activity-credit.repository';
+import { ActivityCredits } from '@/modules/activity/activity-credits';
+import { EventCheckInService } from '@/modules/events/event-check-in.service';
+import { EventCheckInHooks } from '@/modules/events/event-check-in.port';
+
+/** The check-in code's signing secret in the harness (P19.34-T2): a spec signs its own codes with it. */
+export const CHECK_IN_TEST_SECRET = 'a-test-secret-that-is-long-enough-for-hmac';
 import { ActivityReadings } from '@/modules/activity/activity-readings';
 import { SummaryService } from '@/modules/summary/summary.service';
 import {
@@ -350,6 +358,8 @@ export function configModule(
     clock,
     // The Phase 18.2 exit review (B2): a hire's link titles come from what the office offers.
     offeredTraining,
+    // P19.33-T3 (ADR-0292 §4): a publish re-pins the open activations inside the window.
+    new ActivationProgressRepository(model(ActivationProgress.name, ActivationProgressSchema) as never),
   );
   // P5-T4. Company-partitioned: it takes a companyId, and never a kpmId.
   const products = new ProductService(
@@ -664,6 +674,8 @@ export function configModule(
     clock,
     // P18.2-T7: a campaign's rungs are checked against the company's ladder.
     orgLevels,
+    // P19.33-T4 (ADR-0292 §7): the campaign's picture.
+    assets,
   );
   // P5-T8: the office's capability catalog.
   const capability = new CapabilityService(
@@ -907,10 +919,28 @@ export function configModule(
   const calendarAutoItems = new CalendarAutoItems(
     new LeadRepository(model(Lead.name, LeadSchema) as never), coachingSessions, eventRsvps, eventRows, eventTypeRows,
     memberships, new MemberNames(memberships, users as never), users as never,
+    // P19.34-T1: the events a member is invited to, by their audience as at the start.
+    eventAudiences,
   );
   const calendar = new CalendarService(
     calendarEntries, memberships, coach, new MemberNames(memberships, users as never), orgLevels,
     new TenantDay(kpms as never, clock), calendarNotices, subjectReads, audit, clock, calendarAutoItems,
+  );
+  /*
+   * P19.34-T3 (ADR-0293 §6): activity counted from Calendar — the receipts, handed to the activity log's read as Nest
+   * wires them — and (T2) QR check-in over the events' repositories, signed with a test secret.
+   */
+  const activityCreditRows = new ActivityCreditRepository(model(ActivityCredit.name, ActivityCreditSchema) as never);
+  Object.assign(activityLogs, { credits: activityCreditRows });
+  const activityCredits = new ActivityCredits(
+    activityCreditRows, new ActivityLogRepository(model(ActivityLog.name, ActivityLogSchema) as never), activityLogs,
+    calendarEntries, memberships, new TenantDay(kpms as never, clock), audit, clock, activationProgress,
+  );
+  const eventCheckInHooks = new EventCheckInHooks();
+  const eventCheckIns = new EventCheckInService(
+    eventRows, eventRsvps, eventAudiences, eventRollCalls, memberships, new MemberNames(memberships, users as never),
+    activityCredits, eventCheckInHooks, new TenantDay(kpms as never, clock), audit, clock,
+    { get: () => CHECK_IN_TEST_SECRET } as never,
   );
   const calendarPeople = new CalendarPeopleService(
     memberships, coach, new MemberNames(memberships, users as never), orgLevels, new TenantDay(kpms as never, clock),
@@ -939,6 +969,8 @@ export function configModule(
   const campaignAgent = new CampaignAgentService(
     campaignRows, campaignChases, campaignChaseReadings, campaignEvaluation, coach, memberships, audit,
     new TenantDay(kpms as never, clock), clock,
+    // P19.33-T4 (ADR-0292 §7): the pictures, signed per read.
+    assets,
   );
   const campaignStandingsReader = new CampaignStandingsReader(
     campaignRows, memberships, campaignEvaluation, new TenantDay(kpms as never, clock), clock,
@@ -1083,6 +1115,7 @@ export function configModule(
     setupMarks, kpmSetup,
     directoryColumns, memberships, users,
     eventRsvps, eventFeedback, eventAudiences, eventReadings, eventGuests, eventRollCalls,
+    eventRows, activityCreditRows, activityCredits, eventCheckInHooks, eventCheckIns,
     activityBindings, activityBindingRows,
     analyticsConfig, analyticsTemplates,
     surveys,

@@ -154,6 +154,8 @@ const CONSTRAINTS: Readonly<Record<string, readonly Template[]>> = {
   isNotEmpty: [[/^(.+) should not be empty$/, (s) => `${s} tidak boleh kosong`]],
   arrayNotEmpty: [[/^(.+) should not be empty$/, (s) => `${s} tidak boleh kosong`]],
   isEmail: [[/^(.+) must be an email$/, (s) => `${s} harus berupa alamat email`]],
+  // P19.41: `PushSubscribeDto.nextAskAt`, the ask sheet's next time on this device (ADR-0300).
+  isDateString: [[/^(.+) must be a valid ISO 8601 date string$/, (s) => `${s} harus berupa tanggal dan waktu ISO 8601`]],
   arrayUnique: [[/^All (.+)'s elements must be unique$/, (s) => `Setiap item di ${s} harus berbeda`]],
   whitelistValidation: [[/^property (.+) should not exist$/, (s) => `properti ${s} tidak dikenal`]],
   nestedValidation: [[/^nested property (.+) must be either object or array$/, (s) => `properti ${s} harus berupa objek atau daftar`]],

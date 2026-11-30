@@ -14,6 +14,12 @@ export class ActivityCountDto {
   label!: string;
 
   @ApiProperty({ example: 3 }) count!: number;
+
+  @ApiProperty({
+    description: 'One of the count was added from Calendar (ADR-0293 §6): a checked-in event, or a 1:1 or a '
+      + 'client meeting after its end. Log Activity writes *· dari Calendar* after the name; the count stays editable.',
+  })
+  fromCalendar!: boolean;
 }
 
 export class ActivityDayDto {

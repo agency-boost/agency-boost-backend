@@ -90,6 +90,8 @@ describe('the compliance tree, measured at 500 members (P18.3-T1 AC-11, P18.3-T2
           _id: id, kpmId, userId: String(userId), agentCode: `T${seq}`, agentSeq: seq, leaderCode: `TC${seq}`, orgLevelId: 'x',
           orgLevelCode: role.toUpperCase(), role, leaderId: leader?.id ?? null, ancestorIds: ancestors, depth: ancestors.length,
           directCounts: { total: 0 }, status: 'active', joinedAt: joined, removedAt: null, deletedAt: null,
+          // P19.33-T3 (ADR-0292 §5): every agent a new hire of the year — the *Activation* card's one count reads them.
+          ...(role === 'agent' ? { joinedAs: 'new_hire', joinDate: '2026-03-01', firstSaleDate: seq % 2 ? '2026-04-01' : null } : {}),
         });
         edges.push({ kpmId, membershipId: String(id), eventType: 'joined', toLeaderId: leader?.id ?? null, validFrom: joined, validTo: null, deletedAt: null });
         return { id: String(id), ancestors, role };
@@ -231,7 +233,7 @@ describe('the compliance tree, measured at 500 members (P18.3-T1 AC-11, P18.3-T2
       new TrainingComplianceCategory(wired.offeredTraining, wired.trainingReadings, wired.clock),
       new GoalsComplianceCategory(wired.goals, wired.clock),
       new ActivityComplianceCategory(wired.activityReadings),
-      new ActivationComplianceCategory(activationReadings),
+      new ActivationComplianceCategory(activationReadings, wired.memberships),
       new EventsComplianceCategory(wired.eventReadings),
       new CampaignsComplianceCategory(wired.campaignStandingsReader, new MemberNames(wired.memberships, wired.users as never)),
       new LeadsComplianceCategory(wired.leadReadings),

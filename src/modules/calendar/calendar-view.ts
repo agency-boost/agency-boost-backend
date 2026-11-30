@@ -23,8 +23,9 @@ export interface CalendarInviteeView extends CalendarPersonView {
   /** The member a block was placed on (ADR-0098). */
   placed: boolean;
   /**
-   * `pending`, `accepted` or `declined` — **served to the organiser alone**, and never on a placed
-   * member. Absent for every other reader, who gets the names (ADR-0097).
+   * `pending`, `accepted` or `declined` — **served to the organiser alone** — *Belum menjawab*, *Hadir*, *Tolak* —
+   * **the placed member's too since P19.34-T1** (ADR-0293 §1). Absent for every other reader, who gets the names
+   * (ADR-0097).
    */
   answer?: CalendarAnswer;
   /** On a *1:1 coaching* entry, the reader coaches this invitee now (ADR-0099); `false` everywhere else. */
@@ -43,7 +44,10 @@ export interface CalendarEntryView extends OfficeTiming {
   organiser: CalendarPersonView;
   invitees: CalendarInviteeView[];
   readerIs: ReaderIs;
-  /** The reader's own answer when they are an invitee; `null` for anybody else. */
+  /**
+   * The reader's own answer when they are an invitee — **or the member a block was placed on** (P19.34-T1, ADR-0293 §1):
+   * their calendar draws `pending` hatched, `accepted` solid and `declined` faded and struck. `null` for anybody else.
+   */
   myAnswer: CalendarAnswer | null;
 }
 
@@ -86,7 +90,9 @@ export function standingOf(entry: StoredEntry, readerId: string): Exclude<Reader
 /** An entry in full, as `reader` stands to it. */
 export function entryView(entry: StoredEntry, reader: Reader, readerIs: ReaderIs): CalendarEntryView {
   const name = (id: string) => reader.names.get(id) ?? '';
-  const mine = entry.attendees.find((a) => a.membershipId === reader.membershipId && !a.placed);
+  const mine = entry.attendees.find((a) => a.membershipId === reader.membershipId);
+  // A row older than migration 0080 holds no answer on a placed member: it is one nobody has given yet.
+  const answerOf = (a: { answer: CalendarAnswer | null }): CalendarAnswer => a.answer ?? 'pending';
   return {
     entryId: String(entry._id),
     version: entry.version,
@@ -101,11 +107,11 @@ export function entryView(entry: StoredEntry, reader: Reader, readerIs: ReaderIs
       membershipId: a.membershipId,
       name: name(a.membershipId),
       placed: a.placed,
-      ...(readerIs === 'organiser' && !a.placed ? { answer: a.answer as CalendarAnswer } : {}),
+      ...(readerIs === 'organiser' ? { answer: answerOf(a) } : {}),
       readerCoaches: entry.type === 'coaching' && reader.coaches.has(a.membershipId),
     })),
     readerIs,
-    myAnswer: readerIs === 'invitee' && mine ? (mine.answer as CalendarAnswer) : null,
+    myAnswer: (readerIs === 'invitee' || readerIs === 'placed') && mine ? answerOf(mine) : null,
   };
 }
 

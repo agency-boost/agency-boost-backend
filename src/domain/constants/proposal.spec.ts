@@ -3,6 +3,7 @@ import {
   PROPOSAL_CLIENT_STATUSES, PROPOSAL_CLIENT_TEXT_MAX, PROPOSAL_FIELD_TYPES, PROPOSAL_FIXED_FIELDS,
   PROPOSAL_INSURED_RELATIONS, PROPOSAL_NEED_TAGS, PROPOSAL_PAY_FREQUENCIES, PROPOSAL_PERIODIC_FREQUENCIES,
   PROPOSAL_REFUSAL_REASONS, PROPOSAL_STATUSES, ageBandOf, needTagFor,
+  PROPOSAL_BOXES, PROPOSAL_LINK, PROPOSAL_RESUME_STEPS,
 } from '@/domain/constants';
 
 /**
@@ -93,5 +94,19 @@ describe('P19.7-T2 the proposal’s constants (§B.34)', () => {
       const floor = Number(/\d+/.exec(PRODUCT_AGE_BAND_LABELS[band])![0]);
       expect([band, ageBandOf(floor), ageBandOf(floor - 1)]).toEqual([band, band, band - 1]);
     }
+  });
+});
+
+/** **P19.38 — *Proposal saya*, the resume step and *Kirim*'s link, pinned** (`metrics-and-definitions.md` §B.52; ADR-0297). */
+describe('P19.38 the proposal flow’s constants (§B.52)', () => {
+  it('P19.38-T3 AC-2 the short link lives 30 days (OD-562); opened 60 times an hour per address, 20 per link', () => {
+    // The permission review of Phases 19.32–19.41, finding 5: the public route builds the PDF on every hit.
+    expect(PROPOSAL_LINK).toEqual({ DAYS: 30, OPENS_PER_ADDRESS: 60, OPENS_PER_LINK: 20, OPENS_WINDOW_SECONDS: 3600 });
+    expect(PROPOSAL_LINK.OPENS_PER_LINK).toBeLessThan(PROPOSAL_LINK.OPENS_PER_ADDRESS);
+  });
+
+  it('P19.38-T3 AC-1 Proposal saya has two tabs, and a draft resumes at ②, ③ or the PDF', () => {
+    expect(PROPOSAL_BOXES).toEqual(['draft', 'sent']);
+    expect(PROPOSAL_RESUME_STEPS).toEqual(['data', 'product', 'pdf']);
   });
 });

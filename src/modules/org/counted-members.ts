@@ -11,9 +11,29 @@
  * **Lists and counts only, never access.** Reaching one member by id (`CoachResolver.coachee`, a link) is unchanged: the
  * flag is about figures, not about who may open what.
  */
-export const NOT_A_TEST_ACCOUNT = { testAccount: { $ne: true } } as const;
+export const NOT_A_TEST_ACCOUNT = { testAccount: { $ne: true }, staff: { $ne: true } } as const;
 
-/** `filter` with test accounts left out. `filter`'s own `testAccount`, if it names one, is replaced. */
+/*
+ * **…nor a KPM's staff admin** (ADR-0291 §4; P19.32-T3 AC-3; UI-221 (24 Nov), R2: *"Admin-only accounts are not
+ * manpower: never counted as agent, member, active agent or in any dashboard denominator"*). The same clause carries it,
+ * so every read that already leaves out a test account — the hundred lists, counts, sums and rankings ADR-0267 §1 put it
+ * in — leaves out a staff admin with no change of its own: one definition, in one place. **The name is kept** for those
+ * readers; read it as *nobody who is no member's figure*. The one read that wants staff — *KPM admins* — names
+ * `ONLY_NOT_A_TEST_ACCOUNT` instead (`AdminDelegationService.list`).
+ */
+
+/** A test account left out, and nothing else: *KPM admins*, which lists a staff admin with the *Staf* pill (ADR-0291 §4). */
+export const ONLY_NOT_A_TEST_ACCOUNT = { testAccount: { $ne: true } } as const;
+
+/**
+ * **A staff admin left out, and nothing else** (ADR-0291 §4: *"never manpower"*): the untagged pool — *Cari orang yang
+ * sudah ada di sini* on `/user-management/add` — whose people are somebody to pull into a unit. A staff admin has no
+ * leader and so matched it, and the Owner was offered their own office staff as an agent (the walk of Phases 19.32–19.41,
+ * finding 2). The pool keeps its test accounts as it did: they are people a walk tags.
+ */
+export const NOT_STAFF = { staff: { $ne: true } } as const;
+
+/** `filter` with test accounts — and staff admins — left out. `filter`'s own `testAccount` or `staff`, if any, is replaced. */
 export function withoutTestAccounts<F extends Record<string, unknown>>(filter: F): F & typeof NOT_A_TEST_ACCOUNT {
   return { ...filter, ...NOT_A_TEST_ACCOUNT };
 }
@@ -27,7 +47,8 @@ export function withoutTestAccounts<F extends Record<string, unknown>>(filter: F
  * A membership is counted when it is:
  * - **Aktif** — `status: 'active'`. That alone leaves out *Menunggu* (`pending`: an invitation not yet taken up, or a
  *   person nobody has placed) and *Keluar* (`removed`, a leaver included — *Mark left* removes the membership);
- * - **not a test account** (ADR-0267 §1, `NOT_A_TEST_ACCOUNT`);
+ * - **not a test account** (ADR-0267 §1, `NOT_A_TEST_ACCOUNT`), **and not a KPM's staff admin** (ADR-0291 §4, the same
+ *   clause): office staff are never manpower;
  * - **not erased** (`deletedAt: null`, invariant §6);
  * - **in a KPM that is counted** (`isCountedOffice`): live and not archived. A suspended KPM's members are counted — they
  *   are still its members, and its card names them — and so are those of a KPM whose subscription ended.
@@ -58,12 +79,15 @@ export function countedMembers<F extends Record<string, unknown>>(filter: F = {}
 export interface CountableMembership {
   status: string;
   testAccount?: boolean | null;
+  /** A KPM's staff admin (ADR-0291 §4): never counted. */
+  staff?: boolean | null;
   deletedAt?: Date | string | null;
 }
 
 /** **The same rule as a predicate**, for a row already read: `true` when `COUNTED_MEMBER` would match it. */
 export function isCountedMember(m: CountableMembership): boolean {
-  return m.status === 'active' && m.testAccount !== true && (m.deletedAt === null || m.deletedAt === undefined);
+  return m.status === 'active' && m.testAccount !== true && m.staff !== true
+    && (m.deletedAt === null || m.deletedAt === undefined);
 }
 
 /** What `isCountedOffice` reads of a KPM. */

@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Optional, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Ctx, RequirePermission } from '@/common/auth/auth.decorators';
 import { RequestContext } from '@/common/context/request-context';
@@ -6,6 +6,7 @@ import { ApiErrorEnvelope } from '@/common/errors/error-envelope.dto';
 import { HomeQueryDto } from './home.dto';
 import { HOME_ACTION_DTOS, HomeDto } from './home.response.dto';
 import { HomeService, type HomeView } from './home.service';
+import { ActivityCredits } from '@/modules/activity/activity-credits';
 
 /**
  * **Home** (UI V1, 2026-10-30, Phase 18.11 T11; UI-100, UI-101; `functional/home.md`): `GET /home`, every block of the
@@ -16,7 +17,12 @@ import { HomeService, type HomeView } from './home.service';
 @ApiBearerAuth()
 @Controller('home')
 export class HomeController {
-  constructor(private readonly home: HomeService) {}
+  constructor(
+    private readonly home: HomeService,
+    // P19.34-T3 (ADR-0293 §6): the reader's ended Calendar items are counted before Home reads their activity.
+    // Optional, the token named: a harness that wires the controller over its service alone counts nothing.
+    @Optional() @Inject(ActivityCredits) private readonly credits: ActivityCredits | null = null,
+  ) {}
 
   @Get()
   @RequirePermission('personal_summary:read')
@@ -44,6 +50,7 @@ export class HomeController {
     type: ApiErrorEnvelope,
   })
   async read(@Ctx() ctx: RequestContext, @Query() query: HomeQueryDto): Promise<HomeView> {
+    await this.credits?.settle(ctx);
     return this.home.read(ctx, query);
   }
 }

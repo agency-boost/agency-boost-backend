@@ -5,7 +5,7 @@ import { readerIn } from '@/common/i18n/reader';
 import { AssetService } from './asset.service';
 import { ASSET_LIMITS, DOCUMENT_MIME_TYPES, TRAINING_FILE_MIME_TYPES } from '@/domain/constants';
 import {
-  AssetOwner, ownerSegment, SignedUpload, StoragePort, StoredObject,
+  AssetOwner, isKeyInFolder, ownerSegment, SignedUpload, StoragePort, StoredObject,
 } from './storage.port';
 
 /** The folder the adapter would use, mirrored so a stub key still reads like a real one. */
@@ -195,6 +195,43 @@ describe('AssetService', () => {
       expect((assets.updateById as jest.Mock).mock.calls[0][2].$set).toEqual({
         mimeType: 'image/png', bytes: 2048, uploadState: 'confirmed',
       });
+    });
+
+    /*
+     * The permission review of Phases 19.32–19.41, finding 8: a flow that signs into its own folder confirms only keys of
+     * that folder — the office's other uploads are 404, as a key it was never signed is, and storage is not asked.
+     */
+    it('a flow’s folder: a key of it is confirmed; the office’s key in another folder is 404, storage not asked', async () => {
+      const { service, assets, storage } = makeService({ _id: 'a1', uploadState: 'pending', mimeType: 'application/pdf' });
+      const asked = jest.spyOn(storage, 'describe');
+      await expect(service.confirmUpload(ctx, 'dev/kpm-a/agency-updates/01ABC', DOCUMENT_MIME_TYPES, 'agency-updates'))
+        .resolves.toMatchObject({ uploadState: 'confirmed' });
+      for (const key of ['dev/kpm-a/products/01ABC', 'dev/kpm-b/agency-updates/01ABC', 'dev/kpm-a/agency-updates/x/01ABC', 'dev/kpm-a/agency-updates/']) {
+        asked.mockClear();
+        (assets.findOne as jest.Mock).mockClear();
+        await expect(service.confirmUpload(ctx, key, DOCUMENT_MIME_TYPES, 'agency-updates')).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+        expect([key, asked.mock.calls.length, (assets.findOne as jest.Mock).mock.calls.length]).toEqual([key, 0, 0]);
+      }
+      // No folder named, any of the office's keys, as before.
+      await expect(service.confirmUpload(ctx, 'dev/kpm-a/products/01ABC', DOCUMENT_MIME_TYPES)).resolves.toMatchObject({ uploadState: 'confirmed' });
+      // And a context with no office has no folder at all.
+      const nobody = new RequestContext('u9', 'none', null);
+      await expect(service.confirmUpload(nobody, 'dev/kpm-a/agency-updates/01ABC', DOCUMENT_MIME_TYPES, 'agency-updates'))
+        .rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+
+    it('isKeyInFolder reads `<prefix>/<owner>/<folder>/<leaf>`, any prefix, one leaf', () => {
+      const kpm = { kind: 'kpm', kpmId: 'kpm-a' } as const;
+      expect(isKeyInFolder('dev/kpm-a/campaign-posters/01ABC', kpm, 'campaign-posters')).toBe(true);
+      expect(isKeyInFolder('prod/agencyboost/kpm-a/campaign-posters/01ABC', kpm, 'campaign-posters')).toBe(true);
+      expect(isKeyInFolder('kpm-a/campaign-posters/01ABC', kpm, 'campaign-posters')).toBe(true);
+      expect(isKeyInFolder('dev/kpm-a/events/01ABC', kpm, 'campaign-posters')).toBe(false);
+      expect(isKeyInFolder('dev/xkpm-a/campaign-posters/01ABC', kpm, 'campaign-posters')).toBe(false);
+      expect(isKeyInFolder('dev/kpm-a/training/campaign-posters/01ABC', kpm, 'campaign-posters')).toBe(false);
+      expect(isKeyInFolder('dev/kpm-a/campaign-posters/a/b', kpm, 'campaign-posters')).toBe(false);
+      expect(isKeyInFolder('dev/kpm-a/campaign-posters/', kpm, 'campaign-posters')).toBe(false);
+      expect(isKeyInFolder('dev/kpm-a//01ABC', kpm, '')).toBe(false);
+      expect(isKeyInFolder('dev/company/c1/premium-reports/p1/foto-1', { kind: 'company', companyId: 'c1' }, 'premium-reports/p1')).toBe(true);
     });
 
     it('P18.4-T2 a JPEG on a PDF-only route: refused 415 by the route’s list, and nothing recorded', async () => {

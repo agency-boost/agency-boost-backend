@@ -21,7 +21,11 @@ describe('the campaigns’ constants (Phase 18.2, §B.22)', () => {
   });
 
   it('P18.2-T7 AC-9 the bounds of what an Owner types, and the poster a campaign has without one', () => {
-    expect(CAMPAIGN_LIMITS).toEqual({ BLURB_MAX: 200, POSTER_EMOJI_MAX: 8 });
+    expect(CAMPAIGN_LIMITS).toEqual({
+      BLURB_MAX: 200, POSTER_EMOJI_MAX: 8,
+      // P19.33-T4 (UI-227, ADR-0292 §7): the picture's bound and the generated code's tries.
+      POSTER_IMAGE_MAX_BYTES: 5 * 1024 * 1024, GENERATED_CODE_TRIES: 50,
+    });
     expect(CAMPAIGN_POSTER_COLORS).toEqual(['amber', 'amber-dark', 'navy', 'navy-soft', 'muted', 'success', 'gold']);
     expect(DEFAULT_CAMPAIGN_POSTER).toEqual({ emoji: '🎯', color: 'navy' });
     // The prototype's longest blurb fits (81 characters, `Overall.html:8040-8074`).

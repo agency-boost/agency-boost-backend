@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { configSchemaOptions } from '@/common/schema/base.schema';
+import { PACKAGE_BASES, RATE_TABLE_FORMATS, type RateTableFormat } from '@/domain/constants/premium-tables';
 import {
   PROPOSAL_PAY_FREQUENCIES, RATE_BASES,
   type ProductCurrency, type ProposalPayFrequency, type RateBasis, type RateColumnRole, type RateTableSource,
@@ -144,7 +145,7 @@ export class RateTable {
   raw!: { header: string[]; rows: string[][]; firstRow: number; ketentuan: string[][] | null } | null;
 
   /** How the rows state their price, decided by the columns. */
-  @Prop({ type: String, enum: [...RATE_BASES, null], default: null })
+  @Prop({ type: String, enum: [...RATE_BASES, ...PACKAGE_BASES, null], default: null })
   basis!: RateBasis | null;
 
   @Prop({ type: Number, default: 0 })
@@ -193,6 +194,33 @@ export class RateTable {
   /** The first time a proposal was calculated with it: a version used is never deleted (AC-3). */
   @Prop({ type: Date, default: null })
   firstUsedAt!: Date | null;
+
+  /*
+   * **The package's long format** (P19.37; ADR-0296 §3, §4): a version read from `product, variant, … premium_idr`
+   * rather than ADR-0258's template. Its rows carry the file's own choices (variant, plan and option, UP column, term)
+   * and are priced by `premium-quote.ts`; ADR-0258's engine and the 19.15 card read only `template` versions.
+   */
+  @Prop({ type: String, enum: RATE_TABLE_FORMATS, default: 'template' })
+  format!: RateTableFormat;
+
+  /** What the file holds, in one line (`package-table.ts`'s `PackageSummary`); `null` for a template version. */
+  @Prop({ type: Object, default: null })
+  packageSummary!: Record<string, unknown> | null;
+
+  /** What the importer found the file does not say (`PackageFindings`) — the ground of the upload's questions. */
+  @Prop({ type: Object, default: null })
+  packageFindings!: Record<string, unknown> | null;
+
+  /** The file's product name, as its rows give it. */
+  @Prop({ type: String, default: null })
+  packageProduct!: string | null;
+
+  /**
+   * **The answers given at *Terapkan*** (`PackageRules`): each *Cara bayar*'s rule against the annual premium (*÷ 11*),
+   * the pay term a file without one is sold with, what an inverted table's premium is paid per. `null` while a draft.
+   */
+  @Prop({ type: Object, default: null })
+  packageRules!: Record<string, unknown> | null;
 
   /** D2's daily job (ADR-0261): the 15-day notice to Super Admins, and the KPM Owners' notice when it starts. */
   @Prop({ type: Date, default: null })
@@ -259,12 +287,26 @@ export class RateRow {
   @Prop({ type: String, enum: [...PROPOSAL_PAY_FREQUENCIES, null], default: null })
   frequency!: ProposalPayFrequency | null;
 
-  @Prop({ type: String, enum: RATE_BASES, required: true })
+  @Prop({ type: String, enum: [...RATE_BASES, ...PACKAGE_BASES], required: true })
   basis!: RateBasis;
 
   /** `per_mille` and `per_band`: the rate per Rp1.000, a decimal. `per_plan`: the premium, in minor units. */
   @Prop({ type: Number, required: true })
   rate!: number;
+
+  /*
+   * **A package-format row's own choices** (ADR-0296 §3): the variant (*Basic*, *Syariah*), the plan's option (*Tanpa
+   * ownrisk*) and the UP column it prices — or, `fixed_premium`, the UP its fixed premium buys. `rate` is then the
+   * premium itself, minor units. `null` on a template row.
+   */
+  @Prop({ type: String, default: null })
+  variant!: string | null;
+
+  @Prop({ type: String, default: null })
+  option!: string | null;
+
+  @Prop({ type: Number, default: null })
+  upMinor!: number | null;
 
   /** `per_band`: the sum assured the rate applies from and to, minor units, both inclusive. */
   @Prop({ type: Number, default: null })

@@ -277,6 +277,30 @@ export class Product {
   @Prop({ type: String, default: null })
   lifecycleChangedBy!: string | null;
 
+  /**
+   * ***Aktif*** (P19.37-T1 AC-2; ADR-0296 §2; R7): **the one switch that offers the product in the sales tools** —
+   * Proposal, Simulasi premi, the Financial Needs Analysis' suggestions and Tanya Boost — for every KPM of the company at
+   * once, from the moment it is set (no *Terbitkan*). `isOffered` (`product-offer.ts`) is the one predicate that reads
+   * it. Proposals already saved keep working. Absent on a row written before reads as on; migration
+   * `0083-product-aktif` wrote today's visibility (OD-492).
+   */
+  @Prop({ type: Boolean, default: true })
+  offered!: boolean;
+
+  @Prop({ type: Date, default: null })
+  offeredChangedAt!: Date | null;
+
+  @Prop({ type: String, default: null })
+  offeredChangedBy!: string | null;
+
+  /**
+   * ***Ilustrasi & manfaat*'s bullets** (P19.37-T1 AC-3; R7): three to five, typed by the Super Admin or a holder of
+   * *Kelola data produk* while reading files is on hold (ADR-0262 §4) — first in the agent's *Rincian* and the one line
+   * on the product card. Live, not drafted. `[]` while the block is empty.
+   */
+  @Prop({ type: [String], default: [] })
+  keyBenefits!: string[];
+
   /** What an office sells before its Owner has an opinion about it (ADR-0033). */
   @Prop({ type: Boolean, default: false })
   activeByDefault!: boolean;

@@ -24,6 +24,7 @@ import { DataUploadBatchRepository } from '@/modules/production/data-upload-batc
 import type { HeldFigure } from '@/modules/production/production-readings';
 import { ActivityReadings } from '@/modules/activity/activity-readings';
 import { measuredRates, type MeasuredRates } from '@/domain/metrics/measured-rates';
+import { yearAchievedApe, type AchievedApe } from '@/domain/metrics/achieved-ape';
 import { rollingWindow, type LocalDate } from '@/common/time/local-day';
 import { computeCascade, defaultMonthsLeft, defaultRates, type CascadeInputs, type CascadeResult } from './goal-cascade';
 import { summaryPeriod } from '@/modules/summary/summary-period';
@@ -236,6 +237,36 @@ export interface GoalMonthApeView {
   manual: { minor: number; typedAt: string } | null;
 }
 
+/** A member's latest year to date, as `ProductionReadings` answers it in bulk; `correctedAt` when the caller has it. */
+export interface YearToDateHeld {
+  minor: number;
+  provenance: 'imported' | 'corrected';
+  month: string;
+  correctedAt?: Date | null;
+}
+
+/** `plansOf`'s choices (P19.33-T1). */
+export interface PlansOfOptions {
+  /**
+   * **Read the member's own figure** (R3, ADR-0292 §1): the newer of the typed figure and the office's, as Goal Setting
+   * and the Summary do — the Unit Dashboard's read. Absent, the office's figure whenever it holds one (ADR-0195 §4).
+   */
+  member?: boolean;
+  /** Also answer each plan's month APE the member typed for this `YYYY-MM` (`manualMonth`, ADR-0240 §3). */
+  month?: string;
+}
+
+/** A plan as `plansOf` answers it: `planOf`'s, and the month's typed APE when `month` was asked. */
+export type PlanOfMany = Omit<GoalView, 'id' | 'membershipId' | 'version'> & {
+  manualMonth?: { minor: number; typedAt: Date } | null;
+};
+
+/** The APE the member typed over the upload for `month` on their plan (ADR-0240 §3), or `null`. */
+function monthApeIn(goal: GoalDocument | undefined, month: string): { minor: number; typedAt: Date } | null {
+  const held = goal?.apeByMonth?.get(month) ?? null;
+  return held ? { minor: held.minor, typedAt: held.typedAt } : null;
+}
+
 /** One goal, as a caller reads it. */
 /**
  * The two conversion assumptions as the subject actually logged them (ADR-0055, P10-T9): printed under
@@ -277,6 +308,12 @@ export interface GoalView {
   achieved: GoalAchieved;
   /** The office's own figure for the year, whichever is in force — `null` while it holds none (ADR-0230 §4). */
   official: GoalOfficial | null;
+  /**
+   * **`ACHIEVED_APE` for the year** (P19.33-T1; R3, ADR-0292 §1): the one achieved number and its label — *Angka Anda* or
+   * *Diunggah*, *Diubah oleh Anda* over an upload — which the Summary's *Tahunan* and the Unit Dashboard's *Tahun ini*
+   * read too. `yearAchievedApe` over `achieved` and `official`.
+   */
+  achievedApe: AchievedApe;
   caseSizeMinor: number;
   leadsToApptPct: number;
   closingRatePct: number;
@@ -470,13 +507,7 @@ export class GoalService {
    * tenant-scoped repository, on the batches' `(kpmId, month, status, …)` index, as the Summary's date reads it.
    */
   private async officialAt(ctx: RequestContext, period: string, held: HeldFigure): Promise<Date | null> {
-    if (!this.batches) return officialWrittenAt(held.correctedAt, null);
-    const [latest] = await this.batches.find(
-      ctx,
-      { month: { $gte: `${period}-01`, $lte: `${period}-12` }, status: 'committed', committedAt: { $ne: null } },
-      { sort: { committedAt: -1 }, limit: 1, projection: { committedAt: 1 } },
-    );
-    return officialWrittenAt(held.correctedAt, latest?.committedAt ?? null);
+    return officialWrittenAt(held.correctedAt, await this.latestImportOf(ctx, period));
   }
 
   /** A coach who typed the figure, named (S2) — `null` for the member, and a name `null` for nobody the office holds. */
@@ -864,22 +895,26 @@ export class GoalService {
     ctx: RequestContext,
     period: string,
     membershipIds: readonly string[],
-    yearToDate: ReadonlyMap<string, { minor: number; provenance: 'imported' | 'corrected'; month: string } | null>,
-  ): Promise<Map<string, Omit<GoalView, 'id' | 'membershipId' | 'version'>>> {
+    yearToDate: ReadonlyMap<string, YearToDateHeld | null>,
+    options: PlansOfOptions = {},
+  ): Promise<Map<string, PlanOfMany>> {
     const ids = [...new Set(membershipIds)];
     if (ids.length === 0) return new Map();
+    const member = options.member === true;
     // The office's benchmarks, once, beside the plans — read whether or not somebody here has none, so a batch
-    // costs the same queries whoever it holds (P15-T1 AC-8).
-    const [day, goals, binding, rates] = await Promise.all([
+    // costs the same queries whoever it holds (P15-T1 AC-8). The member's figure's precedence reads when the office last
+    // wrote the year (`officialWrittenAt`), once for every member (P19.33-T1).
+    const [day, goals, binding, rates, latestImport] = await Promise.all([
       this.days.for(ctx),
       this.goals.find(ctx, { membershipId: { $in: ids }, period }),
       this.binding(ctx),
       this.officeRates(ctx),
+      member ? this.latestImportOf(ctx, period) : Promise.resolve(null),
     ]);
     const byMember = new Map(goals.map((goal) => [goal.membershipId, goal]));
-    // Who typed each figure a coach typed (S2), named in one read — only where the typed figure is the answer.
+    // Who typed each figure a coach typed (S2), named in one read — only where the typed figure can be the answer.
     const typists = [...new Set(goals
-      .filter((goal) => !yearToDate.get(goal.membershipId))
+      .filter((goal) => member || !yearToDate.get(goal.membershipId))
       .map(typistIdOf)
       .filter((id): id is string => id !== null))];
     const named = typists.length ? await this.names.byMembershipId(ctx, typists) : new Map<string, string>();
@@ -887,18 +922,48 @@ export class GoalService {
       const by = typistIdOf(goal);
       return by === null ? null : { membershipId: by, name: named.get(by) ?? null };
     };
-    return new Map(ids.map((id) => {
+    return new Map(ids.map((id): [string, PlanOfMany] => {
       const goal = byMember.get(id);
       const held = yearToDate.get(id) ?? null;
-      /*
-       * **The office's figure wins here, whenever it holds one** (ADR-0195 §4, kept by ADR-0230 §7): these are the leaders'
-       * and the office's reads, which never read a typed figure over it — `achievedOf`, not `memberAchievedOf`.
-       */
       const official = officialOf(held);
-      return [id, goal
+      const manualMonth = options.month !== undefined ? monthApeIn(goal, options.month) : undefined;
+      if (member) {
+        /*
+         * **The member's own figure, as their own screens read it** (P19.33-T1; R3, ADR-0292 §1): the newer of the typed
+         * figure and the office's (`memberAchievedOf`), so the Unit Dashboard's row is Goal Setting's number.
+         */
+        const typed = goal?.apeAchievedMinor ?? 0;
+        const officialAt = held && typed > 0 ? officialWrittenAt(held.correctedAt ?? null, latestImport) : null;
+        const typedBy = goal ? typistOfGoal(goal) : null;
+        const achieved = memberAchievedOf({
+          held, typed, typedAt: goal?.apeAchievedTypedAt ?? null, officialAt, typedBy,
+        });
+        const plan = goal
+          ? this.view(goal, day, { achieved, official }, null, binding)
+          : this.defaultsView(period, day, { achieved, official }, null, rates, binding);
+        return [id, manualMonth !== undefined ? { ...plan, manualMonth } : plan];
+      }
+      /*
+       * **The office's figure wins here, whenever it holds one** (ADR-0195 §4, kept by ADR-0230 §7): the office's reads —
+       * the KPM Overview, KPM Analytics, the compliance tree, the member page — which never read a typed figure over it:
+       * `achievedOf`, not `memberAchievedOf`. Their `achievedApe` is not R3's: only `{ member: true }` answers that.
+       */
+      const plan = goal
         ? this.view(goal, day, { achieved: achievedOf(held, goal.apeAchievedMinor, held ? null : typistOfGoal(goal)), official }, null, binding)
-        : this.defaultsView(period, day, { achieved: achievedOf(held, 0), official }, null, rates, binding)];
+        : this.defaultsView(period, day, { achieved: achievedOf(held, 0), official }, null, rates, binding);
+      return [id, manualMonth !== undefined ? { ...plan, manualMonth } : plan];
     }));
+  }
+
+  /** The newest import standing among the year's months (`officialAt`'s, for every member at once). */
+  private async latestImportOf(ctx: RequestContext, period: string): Promise<Date | null> {
+    if (!this.batches) return null;
+    const [latest] = await this.batches.find(
+      ctx,
+      { month: { $gte: `${period}-01`, $lte: `${period}-12` }, status: 'committed', committedAt: { $ne: null } },
+      { sort: { committedAt: -1 }, limit: 1, projection: { committedAt: 1 } },
+    );
+    return latest?.committedAt ?? null;
   }
 
   /** The caller's own goal for a period. 404 for another office's, never 403. */
@@ -996,6 +1061,7 @@ export class GoalService {
       ...inputs,
       achieved,
       official,
+      achievedApe: yearAchievedApe({ achieved, official }),
       // Nothing has been agreed, so there is nothing to snapshot — but the cascade still runs, or
       // the screen would open on five empty cards.
       snapshot: { ...EMPTY_SNAPSHOT },
@@ -1039,6 +1105,7 @@ export class GoalService {
       apeAchievedMinor: doc.apeAchievedMinor,
       achieved,
       official,
+      achievedApe: yearAchievedApe({ achieved, official }),
       caseSizeMinor: doc.caseSizeMinor,
       leadsToApptPct: doc.leadsToApptPct,
       closingRatePct: doc.closingRatePct,

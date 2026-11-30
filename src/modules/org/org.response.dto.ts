@@ -392,8 +392,8 @@ export class LeaderChoiceDto implements LeaderChoice {
   @ApiProperty({ enum: ['ab', 'aab'], type: String })
   role!: 'ab' | 'aab';
 
-  @ApiProperty({ type: Number })
-  unitSize!: number;
+  @ApiProperty({ type: String, description: 'The rung’s code (`AB`, `AAB`, or one the company named): the orange label. No count of their unit is sent (ADR-0291 §3).' })
+  orgLevelCode!: string;
 
   @ApiProperty({ type: Boolean })
   isCurrentLeader!: boolean;
@@ -424,6 +424,9 @@ export class JoinStateDto implements JoinState {
 
   @ApiProperty({ type: String, nullable: true })
   pendingRequestTo!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: '*Menunggu persetujuan <LEADER>* (ADR-0291 §3): the name of the leader the open request is to.' })
+  pendingRequestToName!: string | null;
 
 }
 
@@ -526,6 +529,12 @@ export class DelegatedAdminDto implements DelegatedAdmin {
 
   @ApiProperty({ type: String, nullable: true, description: 'Their profile photo as a signed link, or `null`.' })
   photoUrl!: string | null;
+
+  @ApiProperty({ type: Boolean, description: 'A KPM’s staff admin (ADR-0291 §4): the *Staf* pill, never an agent, never counted.' })
+  staff!: boolean;
+
+  @ApiProperty({ type: String, nullable: true, description: 'A staff admin’s email, the row’s line; `null` for a member.' })
+  email!: string | null;
 }
 
 export class TeamMemberDto implements TeamMember {
@@ -625,6 +634,27 @@ export class InvitePreviewDto implements InvitePreview {
 
   @ApiProperty({ type: String })
   leaderName!: string;
+
+  @ApiProperty({ enum: ['ab', 'aab', 'agent'], type: String, description: 'The inviter’s class: the orange AB / AAB label is drawn for a leader class only (ADR-0291 §1).' })
+  leaderRole!: HierarchyRole;
+
+  @ApiProperty({ type: String, description: 'The inviter’s rung code — the label’s words.' })
+  leaderLevelCode!: string;
+
+  @ApiProperty({ type: String, nullable: true, description: 'The inviter’s photo as a signed link, or `null` — the card draws initials.' })
+  leaderPhotoUrl!: string | null;
+
+  @ApiProperty({ type: String })
+  kpmCode!: string;
+
+  @ApiProperty({ type: String, description: 'The KPM’s name (its branch name).' })
+  kpmName!: string;
+
+  @ApiProperty({ type: String, description: 'The insurer, which *Buat akun* locks the form to.' })
+  companyId!: string;
+
+  @ApiProperty({ type: String })
+  companyName!: string;
 
 }
 

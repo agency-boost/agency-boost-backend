@@ -338,7 +338,7 @@ describe('campaigns and carrier rules (P5-T7)', () => {
         code: 'MDRT_QUALIFICATION', kind: 'structural', subtype: 'ongoing', window: 'calendar_year', endsAt: null,
       }));
       const moved = await wired.campaigns.update(member(KPM_A), mdrt.id, { subtype: 'promotion', poster: { emoji: '🏅', color: 'navy' } });
-      expect([moved.subtype, moved.poster]).toEqual(['promotion', { emoji: '🏅', color: 'navy' }]);
+      expect([moved.subtype, moved.poster]).toEqual(['promotion', { emoji: '🏅', color: 'navy', imageUrl: null }]);
       const repository = (wired.campaigns as unknown as { campaigns: { updateById: () => Promise<unknown> } }).campaigns;
       const lost = jest.spyOn(repository, 'updateById').mockResolvedValueOnce(null);
       await expect(wired.campaigns.update(member(KPM_A), mdrt.id, { title: 'Gone meanwhile' })).rejects.toMatchObject({ status: 404 });

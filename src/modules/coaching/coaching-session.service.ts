@@ -10,6 +10,7 @@ import type { Sentence } from '@/common/i18n/sentence';
 import { isLocalDate, type LocalDate } from '@/common/time/local-day';
 import { COACHING } from '@/domain/constants';
 import { ActivationEvents, signalActivation } from '@/modules/activation/activation-events.port';
+import { PointsEvents, signalPoints } from '@/modules/gamification/points-events.port';
 import { AuditService } from '@/modules/audit/audit.service';
 import { SubjectReadAudit } from '@/modules/audit/subject-read-audit';
 import { LeadRepository } from '@/modules/leads/lead.repository';
@@ -298,6 +299,8 @@ export class CoachingSessionService {
      * check-in*. A port the activation module answers, so coaching does not depend on it; optional, failing open.
      */
     @Optional() @Inject(ActivationEvents) private readonly activation: ActivationEvents | null = null,
+    // P19.35 (ADR-0294 §3): a 1:1 held earns its coach +3 and its coachee +3. A port; optional, failing open.
+    @Optional() @Inject(PointsEvents) private readonly points: PointsEvents | null = null,
   ) {}
 
   // ------------------------------------------------------------------ reading
@@ -530,6 +533,11 @@ export class CoachingSessionService {
     await this.announceFinalized(ctx, saved, coachee);
     // P18.8-T4 AC-2: a first finalize is a 1:1 that counts from its `date`; a new hire's checklist may tick from it.
     if (first) await signalActivation(this.activation, ctx, saved.coacheeMembershipId, 'coaching');
+    if (first) {
+      await signalPoints(this.points, ctx, {
+        membershipIds: [saved.coachMembershipId, saved.coacheeMembershipId], sources: ['coaching'],
+      });
+    }
     return this.answer(ctx, saved, standing, day, leads);
   }
 
@@ -608,6 +616,7 @@ export class CoachingSessionService {
     });
     await this.announceFinalized(ctx, created, coachee);
     await signalActivation(this.activation, ctx, coacheeId, 'coaching');
+    await signalPoints(this.points, ctx, { membershipIds: [created.coachMembershipId, coacheeId], sources: ['coaching'] });
     return { sessionId, date: input.date };
   }
 

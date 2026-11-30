@@ -4,6 +4,7 @@ import { RequestContext } from '@/common/context/request-context';
 import { NoMembershipException, NotFoundException } from '@/common/errors/domain.exception';
 import type { TrainingStatus } from '@/domain/constants';
 import { ActivationEvents, signalActivation } from '@/modules/activation/activation-events.port';
+import { PointsEvents, signalPoints } from '@/modules/gamification/points-events.port';
 import { AuditService } from '@/modules/audit/audit.service';
 import { SubjectReadAudit } from '@/modules/audit/subject-read-audit';
 import { CoachResolver } from '@/modules/org/coach-resolver';
@@ -48,6 +49,8 @@ export class TrainingProgressService {
     private readonly clock: Clock,
     // T3: a module marked done completes an activation item bound to it. A port, so training does not depend on activation.
     @Optional() @Inject(ActivationEvents) private readonly activation: ActivationEvents | null = null,
+    // P19.35 (ADR-0294 §3): a module finished earns +5; moved back from *Done*, it is withdrawn. A port, failing open.
+    @Optional() @Inject(PointsEvents) private readonly points: PointsEvents | null = null,
   ) {}
 
   // ------------------------------------------------------------------ reads
@@ -137,6 +140,7 @@ export class TrainingProgressService {
         after: { moduleCode, status },
       });
       if (status === 'done') await signalActivation(this.activation, ctx, me, 'training');
+      await signalPoints(this.points, ctx, { membershipIds: [me], sources: ['training_module'] });
     }
     return this.page(ctx, offered, written?.row ?? (await this.rowOf(ctx, me, moduleCode)));
   }

@@ -43,8 +43,10 @@ import {
 } from '@/modules/summary/summary-figures';
 import { Kpm } from '@/modules/tenants/kpm.schema';
 import { ActivityLogRepository } from './activity-log.repository';
+import { ActivityCreditRepository } from './activity-credit.repository';
 import { ActivityReadings } from './activity-readings';
 import { ActivationEvents, signalActivation } from '@/modules/activation/activation-events.port';
+import { PointsEvents, signalPoints } from '@/modules/gamification/points-events.port';
 import type { ActivityLogDocument } from './activity-log.schema';
 import {
   bucketIndex, bucketsFor, dashboardRange, type DashboardBucket, type DashboardRange,
@@ -59,6 +61,8 @@ export interface ActivityCountView {
   activityTypeCode: string;
   label: string;
   count: number;
+  /** One of the count came from Calendar (P19.34-T3; ADR-0293 §6): Log Activity says *· dari Calendar*. */
+  fromCalendar: boolean;
 }
 
 export interface ActivityDayView {
@@ -171,7 +175,7 @@ export interface ActivityRatiosView {
  * **What a member may log against** (P13.1-T2): the types of the sections their rung is shown, and
  * every code the office has at all — which is what tells *not your section* from *no such type*.
  */
-interface LogVocabulary {
+export interface LogVocabulary {
   /** In display order. `id` is the type's own, stored beside the code on every entry. */
   applicable: { id: string; code: string; label: string }[];
   codes: Set<string>;
@@ -253,7 +257,25 @@ export class ActivityService {
      * default binding.
      */
     @Optional() @Inject(ActivityBindingService) private readonly bindings: ActivityBindingService | null = null,
+    /*
+     * P19.34-T3 (ADR-0293 §6): which of a day's rows were counted from Calendar, for *· dari Calendar*. Optional, the
+     * token named for the reason above; without it no row carries the note.
+     */
+    @Optional() @Inject(ActivityCreditRepository) private readonly credits: ActivityCreditRepository | null = null,
+    /*
+     * P19.35 (ADR-0294 §3): a day saved or corrected earns or withdraws its points — *+1* for a day with an activity, *+3*
+     * per sales meeting. A port, as activation's; optional, failing open, the token named for the reason above.
+     */
+    @Optional() @Inject(PointsEvents) private readonly points: PointsEvents | null = null,
   ) {}
+
+  /**
+   * **The rows a rung's Log Activity draws, and the codes the office holds** (P19.34-T3): `vocabularyFor`, for the
+   * Calendar's count (`ActivityCredits`), which adds one to a row only where the person's screen draws it.
+   */
+  async vocabularyOf(ctx: RequestContext, orgLevelCode: string): Promise<LogVocabulary> {
+    return this.vocabularyFor(ctx, orgLevelCode);
+  }
 
   // ------------------------------------------------------------------ reading
 
@@ -684,6 +706,7 @@ export class ActivityService {
     });
     // P13-T3 AC-4: a day logged above zero may make the hire's fourth consecutive week.
     await signalActivation(this.activation, ctx, me, 'feature:activity');
+    await signalPoints(this.points, ctx, { membershipIds: [me], sources: ['activity_day', 'sales_meeting'], from: date, to: date });
 
     return this.view(row, { membershipId: me, orgLevelCode: mine }, date, today, office, vocabulary, ctx);
   }
@@ -760,6 +783,7 @@ export class ActivityService {
     });
     // A corrected day counts as corrected (ADR-0042): it may make the fourth week, and never unmakes one.
     await signalActivation(this.activation, ctx, me, 'feature:activity');
+    await signalPoints(this.points, ctx, { membershipIds: [me], sources: ['activity_day', 'sales_meeting'], from: date, to: date });
 
     return this.view(row, { membershipId: me, orgLevelCode: mine }, date, today, office, vocabulary, ctx);
   }
@@ -972,7 +996,17 @@ export class ActivityService {
     }
   }
 
-  private view(
+  /**
+   * **The codes of a day counted from Calendar** (P19.34-T3; R11: *"marked with a small grey · dari Calendar"*): the
+   * rows a credit added one to on that day — a baseline row names none.
+   */
+  private async fromCalendar(ctx: RequestContext, membershipId: string, date: LocalDate): Promise<Set<string>> {
+    if (!this.credits) return new Set();
+    const rows = await this.credits.find(ctx, { membershipId, localDate: date, baseline: false });
+    return new Set(rows.map((row) => row.activityTypeCode).filter((code): code is string => Boolean(code)));
+  }
+
+  private async view(
     row: ActivityLogDocument | null,
     subject: { membershipId: string; orgLevelCode: string },
     date: LocalDate,
@@ -980,8 +1014,9 @@ export class ActivityService {
     office: { settings: { activityBackdateGraceDays: number } },
     vocabulary: LogVocabulary,
     ctx: RequestContext,
-  ): ActivityDayView {
+  ): Promise<ActivityDayView> {
     const stored = new Map((row?.entries ?? []).map((e) => [e.activityTypeCode, e]));
+    const credited = await this.fromCalendar(ctx, subject.membershipId, date);
 
     // Every type of the published vocabulary, zeros included — the screen is the office's taxonomy,
     // so a type with no count still has a row to type into.
@@ -990,6 +1025,7 @@ export class ActivityService {
       activityTypeCode: code,
       label,
       count: stored.get(code)?.count ?? 0,
+      fromCalendar: credited.has(code),
     }));
 
     const open = isWithinCorrectionWindow(date, today, office.settings.activityBackdateGraceDays);

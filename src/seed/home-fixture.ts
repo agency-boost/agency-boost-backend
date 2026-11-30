@@ -11,7 +11,7 @@ import { seedObjectId } from './coaching-fixture';
  *
  * | Account | Home shows |
  * |---|---|
- * | `agus@kpm0417.test` (AB) | ***Aksi hari ini***, **today's alone** (P19.11-T1): *Ibu Ratna Wulandari*'s next action **on the run's today** (this file) and *Pak Yusuf Hidayat*'s, **already ticked** — the Calendar's task rows, the second struck through — then today's first timed thing still to come, the Agenda's row: the *Rapat leader* event he joined (`events-fixture.ts`), with its calendar icon, which opens the event; his 1:1 with Indah at 13:00 (`calendar-fixture.ts`) is next in the Calendar and opens its detail over Home with *Hapus · Ubah · Tutup*. ***Laporan aktivitas tim***: his Group reported both days (`coaching-cast.ts`), **Budi** neither (nine days ago) and **Dewi** a saved day of zeroes yesterday, so a grey ✕ beside orange counts; **the day after the run**, everybody who logged on it reads *Kmrn n* and a ✕ today. More than five, so *Semua ›*. ***Leads***: his own open leads. ***New hires***: his Group's before a first sale |
+ * | `agus@kpm0417.test` (AB) | ***Aksi hari ini***, **today's alone** (P19.11-T1): *Ibu Ratna Wulandari*'s next action **on the run's today** (this file) and *Pak Yusuf Hidayat*'s, **already ticked** — the Calendar's task rows, the second struck through — then today's first timed thing still to come, the Agenda's row: the *Kickoff Desember 2026* event he said *Hadir* to (`check-in-fixture.ts`; the *Rapat leader* he joined, `events-fixture.ts`, after it), with its calendar icon, which opens the event; his 1:1 with Indah at 13:00 (`calendar-fixture.ts`) is next in the Calendar and opens its detail over Home with *Hapus · Ubah · Tutup*. ***Laporan aktivitas tim***: his Group reported both days (`coaching-cast.ts`), **Budi** neither (nine days ago) and **Dewi** a saved day of zeroes yesterday, so a grey ✕ beside orange counts; **the day after the run**, everybody who logged on it reads *Kmrn n* and a ✕ today. More than five, so *Semua ›*. ***Leads***: his own open leads. ***New hires***: his Group's before a first sale |
  * | `dewi@kpm0417.test` (AAB, nobody) | Six tiles: *Active Agent* and *Coaching 7 hari* at *0 dari –*, *Leads 0*, *New hires 0*; *Tambah agent pertama →* in *Laporan aktivitas tim* |
  * | `rina@kpm0417.test`, `budi@kpm0417.test` (Agents) | *Aktivitas saya*, *Jadwal hari ini*, then *Leads* across the row — no New Hires in their menu; *Buat proposal* alone |
  *
@@ -103,8 +103,8 @@ export async function seedHomeFixture(deps: HomeFixtureDeps): Promise<{ written:
   HOME at /home  (from src/seed/home-fixture.ts)
     agus@kpm0417.test            Aksi hari ini (today's alone): ${HOME_TODAY_LEAD.name}'s next action on the day
                                  the seed ran, ${HOME_TICKED_LEAD.name}'s already ticked (struck through; untick
-                                 it), then today's first timed thing still to come (the Rapat leader event he
-                                 joined). His 1:1 with Indah at 13:00 is on /calendar today — tap it there or from
+                                 it), then today's first timed thing still to come (the Kickoff Desember 2026
+                                 event he said Hadir to, then the Rapat leader). His 1:1 with Indah at 13:00 is on /calendar today — tap it there or from
                                  Home after the event: the detail opens over Home, Hapus asks first. Laporan aktivitas tim: orange counts, a grey ✕ for Budi and Dewi;
                                  the day after the seed, yesterday's counts and today's ✕. Semua › opens
                                  the Unit Dashboard's Aktivitas

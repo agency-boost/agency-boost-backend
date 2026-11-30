@@ -585,10 +585,126 @@ describe('GET /home, on real rows (Phase 18.11 T11)', () => {
       }
     });
 
+    /*
+     * The browser walk of Phases 19.32–19.41 (2026-11-30), finding A: Nadia, 0417's staff admin, read *Active Agent 24 dari
+     * 32* where the Owner and the Admin read 31 — the head of her own read is herself, put in by id, past the clause that
+     * leaves every staff admin out of every count (ADR-0291 §4; P19.32-T3 AC-3: *"never … in any dashboard denominator"*).
+     */
+    it('P19.32-T3 AC-3 OD-600 a staff admin is in no figure of her own Home: the office’s denominators are the Owner’s, her Unit nobody', async () => {
+      const staffId = new mongoose.Types.ObjectId();
+      const userId = new mongoose.Types.ObjectId();
+      await db().collection('users').insertOne({
+        _id: userId, email: 'staf@coaching.test', passwordHash: 'x', fullName: 'Nadia Kartika', status: 'active',
+        platformRole: 'none', deletedAt: null,
+      });
+      // As `HierarchyService.createStaff` writes it: an Admin on the entry rung, no code, no leader, nobody under her.
+      await db().collection('memberships').insertOne({
+        _id: staffId, kpmId: KPM_A, userId: String(userId), staff: true, agentCode: '', agentSeq: 0, leaderCode: 'STAF0001',
+        orgLevelId: new mongoose.Types.ObjectId().toString(), orgLevelCode: 'AGENT', role: 'agent', leaderId: null,
+        ancestorIds: [], depth: 0, directCounts: { total: 0 }, subtreeCount: 0, status: 'active',
+        joinedAt: new Date('2026-09-01T02:00:00Z'), adminAccess: { isKpmAdmin: true }, testAccount: false, deletedAt: null,
+      });
+      const staff = new RequestContext('u-STAF', 'none', {
+        membershipId: String(staffId), kpmId: KPM_A, orgLevelCode: 'AGENT', hierarchyRole: 'agent', status: 'active',
+        isKpmOwner: false, isKpmAdmin: true, directCount: 0, isStaff: true,
+      } as never);
+      try {
+        const [mine, owner, admin] = await Promise.all([home.read(staff), read('OWNER'), read('ADMIN')]);
+        // The Owner's and the Admin's own Home are unchanged by her: sixteen people, never her.
+        for (const view of [owner, admin]) {
+          expect(view.leader!.activeAgent.of).toBe(16);
+          expect(view.leader!.team.map((p) => p.membershipId)).not.toContain(String(staffId));
+        }
+        // Hers: the same sixteen — every one of them on her list, the Owner too, herself nowhere.
+        expect(mine.leader!.activeAgent).toMatchObject({ of: owner.leader!.activeAgent.of, count: owner.leader!.activeAgent.count });
+        expect(mine.leader!.coached7d).toMatchObject({ of: owner.leader!.coached7d.of, count: owner.leader!.coached7d.count });
+        expect(mine.leader!.activeAgent.unit).toEqual({ count: 0, of: 0 });
+        expect(mine.leader!.coached7d.unit).toEqual({ count: 0, of: 0 });
+        expect(new Set(mine.leader!.team.map((p) => p.membershipId)))
+          .toEqual(new Set([office.id.OWNER, ...owner.leader!.team.map((p) => p.membershipId)]));
+        expect(mine.leader!.office!.units.some((line) => line.isReader)).toBe(false);
+        // *New hires* is a rung's grant (`new_hires:read_roster`), and she holds none: nothing to count.
+        expect(mine.newHires).toBe(0);
+      } finally {
+        await db().collection('memberships').deleteOne({ _id: staffId });
+        await db().collection('users').deleteOne({ _id: userId });
+      }
+    });
+
     it('P19.18-T4 a field leader’s scope is ignored: Agus reads his Grup langsung whatever he asks', async () => {
       const asked = await read('AGUS', { scope: 'downline' });
       expect(asked.leader!.office).toBeNull();
       expect(asked.leader!.team.length).toBe((await read('AGUS')).leader!.team.length);
+    });
+  });
+
+  /*
+   * P19.36-T1 (UI-240, UI-244 (24 Nov); ADR-0295): the quote card's list, the chart's average, and the agent's fourth
+   * tile — *90 hari* for a new agent with an activation running, *Goal tahun ini* otherwise.
+   */
+  describe('P19.36-T1 the quotes, the 7-day average and the agent’s fourth tile', () => {
+    const withTile = (activations: unknown) => new HomeService(
+      new TenantDay(wired.kpms as never, wired.clock),
+      wired.unitDashboard, wired.coachingReadings, wired.activityReadings, wired.memberships, wired.leadReadings,
+      wired.calendar, wired.subjectReads,
+      { linksFor: async () => new Map<string, string>() } as never,
+      wired.clock, wired.users as never, wired.orgLevels, wired.newHires,
+      activations as never, wired.summary,
+    );
+    const userOf = async (who: Who) =>
+      String((await db().collection('memberships').findOne({ _id: new mongoose.Types.ObjectId(office.id[who]) }))!.userId);
+    const joinMonth = async (who: Who, month: string | null) =>
+      db().collection('users').updateOne({ _id: new mongoose.Types.ObjectId(await userOf(who)) }, { $set: { companyJoinMonth: month } });
+    afterEach(async () => {
+      for (const who of ['INDAH', 'DIMAS', 'BUDI'] as const) await joinMonth(who, null);
+    });
+
+    it('P19.36-T1 AC-1 UI-244 the 20 approved quotes, in order, the day’s at its index', async () => {
+      const view = await read('INDAH');
+      expect(view.quotes).toHaveLength(20);
+      expect(view.quotes[view.quote.index]).toEqual({ text: view.quote.text, person: view.quote.person });
+      expect(view.quotes[0]).toEqual({ text: 'Well done is better than well said.', person: 'Benjamin Franklin' });
+    });
+
+    it('P19.36-T1 AC-3 the average is the seven saved totals over seven, one decimal', async () => {
+      const { activity } = await read('RINA');
+      expect(activity.days).toHaveLength(7);
+      const sum = activity.days.reduce((n, d) => n + d.count, 0);
+      expect(activity.average).toBe(Math.round((sum / 7) * 10) / 10);
+      expect(activity.total).toBe(sum);
+    });
+
+    it('P19.36-T1 AC-2 a leader has no agent tile: their six are the AB’s', async () => {
+      expect((await read('AGUS')).agentTile).toBeNull();
+      expect((await read('DEWI')).agentTile).toBeNull();
+    });
+
+    it('P19.36-T1 AC-2 a new agent whose activation runs reads 90 hari: its done / total', async () => {
+      await joinMonth('INDAH', '2026-06');
+      const home = withTile({ runningOf: async () => ({ done: 14, total: 15 }) });
+      expect((await home.read(office.as('INDAH'))).agentTile).toEqual({ kind: 'activation', done: 14, total: 15, percent: null, senior: false });
+    });
+
+    it('P19.36-T1 AC-2 a senior agent (≥ 1 year at the insurer) reads Goal tahun ini, the Summary’s Tahunan percent, an activation or not', async () => {
+      await joinMonth('DIMAS', '2024-02');
+      const home = withTile({ runningOf: async () => ({ done: 1, total: 15 }) });
+      const [tile, summary] = await Promise.all([
+        home.read(office.as('DIMAS')).then((v) => v.agentTile),
+        wired.summary.read(office.as('DIMAS')),
+      ]);
+      expect(tile).toEqual({ kind: 'goal', done: 0, total: 0, percent: summary.yearly.attainmentPct, senior: true });
+    });
+
+    it('P19.36-T1 AC-2 OD-542 a new agent with no activation running reads Goal tahun ini too', async () => {
+      await joinMonth('INDAH', '2026-06');
+      const home = withTile({ runningOf: async () => null });
+      expect((await home.read(office.as('INDAH'))).agentTile).toMatchObject({ kind: 'goal', senior: false });
+    });
+
+    it('P19.36-T1 AC-2 with no goal saved Goal tahun ini reads – (null), never 0%', async () => {
+      await joinMonth('BUDI', '2020-01');
+      const home = withTile(null);
+      expect((await home.read(office.as('BUDI'))).agentTile).toEqual({ kind: 'goal', done: 0, total: 0, percent: null, senior: true });
     });
   });
 });

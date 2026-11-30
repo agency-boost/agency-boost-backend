@@ -147,6 +147,13 @@ export const NotificationTemplate = {
    */
   OWNER_INVITATION: 'kpm.owner_invitation',
   /*
+   * **A KPM's office staff, invited as its admin** (ADR-0291 §4; P19.32-T3; UI-221 (24 Nov)): *Tambah admin* › *Undang via
+   * email*'s link to `/staff-invite/<token>`, where they make their password — `STAFF_INVITES.EXPIRY_DAYS` alive. Email
+   * only (ADR-0010): an inbox row would wait for a sign-in the link exists to make possible. Not one of `AUTH_TEMPLATES`,
+   * as the owner's is not.
+   */
+  STAFF_INVITATION: 'kpm.staff_invitation',
+  /*
    * **The Super Admin applied a template's sections to the office** (ADR-0208 §7; OD-260's default), to its Owner and
    * Admins: the template's name, the sections (`kinds`) and whether they wait for the office's own publish
    * (`awaitingPublish`). In-app only: the push changes settings, not anybody's account.
@@ -185,6 +192,13 @@ export const NotificationTemplate = {
    * nothing urgent, and the bell is the product's authoritative channel (ADR-0010).
    */
   PLATFORM_ANNOUNCEMENT: 'platform.announcement',
+  /*
+   * ***Agency Update baru*** — **N4** (P19.40-T1 AC-2; ADR-0299 §3; R9, R12): a KPM's Owner, an Admin or a core leader
+   * posted an update, to every member of that KPM but its author, at once. In-app now (R12's push is Phase 19.41's,
+   * which sends from the same hook, `AgencyUpdateNotice`). The payload names the post and its title, nothing else; the
+   * row opens the post (`inboxAddress`).
+   */
+  AGENCY_UPDATE_POSTED: 'agency_update.posted',
 } as const;
 
 export type NotificationTemplateId =
@@ -232,6 +246,7 @@ export const TEMPLATE_CHANNELS: Record<NotificationTemplateId, readonly Notifica
   [NotificationTemplate.ACCOUNT_LINKED]: ['email'],
   [NotificationTemplate.MEMBER_INVITATION]: ['email'],
   [NotificationTemplate.OWNER_INVITATION]: ['email'],
+  [NotificationTemplate.STAFF_INVITATION]: ['email'],
   [NotificationTemplate.TEMPLATE_APPLIED]: ['in_app'],
   [NotificationTemplate.ANALYTICS_TEMPLATE_PUBLISHED]: ['in_app'],
   [NotificationTemplate.BILLING_QUOTE_RECEIVED]: ['in_app', 'email'],
@@ -239,6 +254,8 @@ export const TEMPLATE_CHANNELS: Record<NotificationTemplateId, readonly Notifica
   [NotificationTemplate.PREMIUM_TABLE_ENDING]: ['in_app'],
   [NotificationTemplate.PREMIUM_TABLE_STARTED]: ['in_app'],
   [NotificationTemplate.PLATFORM_ANNOUNCEMENT]: ['in_app'],
+  // P19.40 (ADR-0299 §3): N4 in the bell; the push R12 lists arrives with Phase 19.41, never an email.
+  [NotificationTemplate.AGENCY_UPDATE_POSTED]: ['in_app'],
 };
 
 /**

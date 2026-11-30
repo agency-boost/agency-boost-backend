@@ -42,6 +42,14 @@ export const PDF_WORDS = {
   occupation: 'Pekerjaan',
   city: 'Kota',
   discussed: 'Yang dibahas:',
+  // P19.38 (ADR-0297 §4): ② *Data* — *Merokok*, and who is insured.
+  smoker: 'Merokok',
+  yes: 'Ya',
+  no: 'Tidak',
+  smokerYes: 'Merokok',
+  smokerNo: 'Tidak merokok',
+  insuredHead: 'Tertanggung:',
+  insuredSelf: (short: string) => `${short} sendiri`,
   /** *Yang dibahas*, as step 1's chips read them (ADR-0254 §3); *Lainnya* prints the agent's own words. */
   needs: {
     HOSPITAL: 'Biaya rumah sakit',
@@ -104,6 +112,12 @@ export const PDF_WORDS = {
   /** An exclusion whose row gives no value of its own. */
   notCovered: 'tidak ditanggung',
   protection: 'Perlindungan Anda',
+  /** *Perlindungan Anda*'s premium box (the 26 Nov PDF mockup): *Kontribusi per bulan*, *Premi per tahun*, *Premi*. */
+  premiumPer: (syariah: boolean, per: string | null) => `${syariah ? 'Kontribusi' : 'Premi'}${per ? ` ${per}` : ''}`,
+  /** *Perlindungan Anda*'s pay-term box: *Bayar selama 10 tahun*. */
+  paidFor: 'Bayar selama',
+  /** One product's benefits, as boxes (the 26 Nov PDF mockup). */
+  mainBenefits: 'Manfaat utama',
   goodToKnow: 'Yang perlu diketahui',
   stepsLabel: 'LANGKAH:',
   /** *Langkah selanjutnya*: the three cards of page 2, the line of a one-page file. */
@@ -130,8 +144,9 @@ export const PDF_WORDS = {
   page: (at: number, of: number) => `Halaman ${at} dari ${of}`,
 
   /**
-   * **AgencyBoost's name, where the KPM shows no branding** (ADR-0256 §5): the header, page 2's band, the footer and the
-   * file's producer. **With branding it is printed nowhere** — the KPM's name stands in each place.
+   * **AgencyBoost's name, where there is no KPM name to print** (ADR-0256 §5; *since the browser walk of 19.32–19.41,
+   * finding 4, ADR-0297 §11*: the header names the KPM branded or not): the header, page 2's band, the footer and the
+   * file's producer. Wherever the KPM has a name, it stands in each place.
    */
   agencyBoost: 'AgencyBoost',
 

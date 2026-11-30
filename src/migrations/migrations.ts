@@ -67,6 +67,10 @@ import { up as informalGroupsOnAbs } from './0068-informal-groups-on-abs';
 import { up as abGroupTargetsByMonth } from './0069-ab-group-targets-by-month';
 import { up as forumOneAgendaAndCarriedItems } from './0076-forum-one-agenda-and-carried-items';
 import { up as kpmOwnersList } from './0077-kpm-owners-list';
+import { up as activationFollowsEdits } from './0079-activation-follows-edits';
+import { up as calendarAnswersAndCreditBaseline } from './0080-calendar-answers-and-credit-baseline';
+import { up as productAktif } from './0083-product-aktif';
+import { up as proposalsSent } from './0084-proposals-sent';
 
 /*
  * The list on its own (P18.4-T3), so a spec can run every migration against an empty database without
@@ -212,4 +216,16 @@ export const MIGRATIONS: ReadonlyArray<[string, (db: mongoose.mongo.Db, now: Dat
   // P19.27-T1 (ADR-0285 §1): every KPM's `ownerUserId` a one-owner `owners` list, `since` the owner's join date there;
   // a KPM with none an empty list; the old index dropped. `down` keeps each KPM's first owner.
   ['0077-kpm-owners-list', kpmOwnersList],
+  // P19.33-T3 (ADR-0292 §4; UI-226): each open activation inside its office's window moved to the newest published version,
+  // its ticks kept by code, the items it adds listed as added (*Baru*); `migrated0079` keeps the version it left for `down`.
+  ['0079-activation-follows-edits', activationFollowsEdits],
+  // P19.34-T1, T3 (ADR-0293 §1, §6): every placed member answers, `pending` until they do; and each 1:1 and client meeting
+  // that had ended is recorded as counted (a baseline credit), so the Calendar's count adds nothing from before it.
+  ['0080-calendar-answers-and-credit-baseline', calendarAnswersAndCreditBaseline],
+  // P19.37-T1 AC-2 (ADR-0296 §2; OD-492): each product's *Aktif* from today's agent view — off where withdrawn, closed,
+  // released to no KPM, sold by no KPM, or named by OD-492; on otherwise. `down` removes only what it wrote.
+  ['0083-product-aktif', productAktif],
+  // P19.38-T3 AC-1 (ADR-0297 §7; OD-563): every proposal finished before *Kirim* reads *Terkirim* — `sentAt` its `doneAt`;
+  // a draft untouched. `down` removes only what it wrote.
+  ['0084-proposals-sent', proposalsSent],
 ];

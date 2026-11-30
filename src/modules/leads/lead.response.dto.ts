@@ -210,6 +210,21 @@ export class LeadResponseDto implements LeadView {
       + 'not yours**: a leader reads a downline’s lead, never what was proposed on it.',
   })
   proposals!: LeadProposalsDto | null;
+
+  @ApiProperty({
+    type: () => LeadFnaDto,
+    nullable: true,
+    description:
+      'The Financial Needs Analysis saved on the lead (P19.39; ADR-0298 §6): when — the card’s *Financial Needs Analysis · '
+      + '<date>*. **`null` on a lead with none, and on every lead that is not yours.**',
+  })
+  fna!: LeadFnaDto | null;
+}
+
+/** A lead's saved Financial Needs Analysis, for its owner alone (P19.39; ADR-0298 §6). */
+export class LeadFnaDto {
+  @ApiProperty({ type: String, format: 'date-time', description: 'The last *Simpan di lead*.' })
+  savedAt!: string;
 }
 
 /**

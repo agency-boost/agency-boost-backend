@@ -178,8 +178,10 @@ describe('the Unit Dashboard, measured (P15-T1 AC-8)', () => {
     // P19.18-T1 (ADR-0271 §3, §5, §6): the period's leads, the month's potensi, the last 7 days' activity, *Active Agent*'s
     // cells and months, and *Recruitment*'s new hires — each once, whatever the roster. 40 as measured by the integration
     // review of Phases 19.17–19.25 (20 November 2026): two more constant reads from the phases after P19.18-T1, still the
-    // same for fifty people as for five hundred (the equality above); the owning phase is to name them here.
-    expect(large.queries.length).toBeLessThanOrEqual(40);
+    // same for fifty people as for five hundred (the equality above); the owning phase is to name them here. 41 since
+    // P19.33-T1 (R3, ADR-0292 §1): the year's latest import (`dataUploadBatches.find`), once, which dates the office's
+    // figure against each member's typed one — the newer wins, as on Goal Setting.
+    expect(large.queries.length).toBeLessThanOrEqual(41);
     // The read entries are one insert, whatever the roster: never one per member shown.
     expect(large.queries.filter((q) => q.startsWith('auditLog.')).length).toBeLessThanOrEqual(1);
   });

@@ -55,6 +55,8 @@ describe('P18.3-T1 AC-12 the compliance tree reaches exactly the readers it call
       // P19.19-T3: *Leads Mgmt*'s reader.
       'modules/leads/lead-readings.ts',
       'modules/org/member-names.service.ts',
+      // P19.33-T3 (ADR-0292 §5): *Activation*'s count — the new hires' memberships, as `/new-hires` reads them.
+      'modules/org/membership.repository.ts',
       'modules/rbac/permissions.ts',
       // *Since P19.19 (ADR-0272 §6)* the KPM Overview's scope: the informal groups' partition and its tree; the module's
       // sentences (P18.10-T5). The agencies, the office's people and the shared DTOs are no longer read here.
@@ -80,7 +82,8 @@ describe('P18.3-T1 AC-12 the compliance tree reaches exactly the readers it call
     expect(own('training.category.ts').sort()).toEqual(['modules/training/offered-training.ts', 'modules/training/training-progress-readings.ts']);
     expect(own('goals.category.ts')).toEqual(['modules/goals/goal.service.ts']);
     expect(own('activity.category.ts')).toEqual(['modules/activity/activity-readings.ts']);
-    expect(own('activation.category.ts')).toEqual(['modules/activation/activation-readings.ts']);
+    // P19.33-T3 (ADR-0292 §5): the card's one count reads the memberships `/new-hires` reads.
+    expect(own('activation.category.ts').sort()).toEqual(['modules/activation/activation-readings.ts', 'modules/org/membership.repository.ts']);
     expect(own('leads.category.ts')).toEqual(['modules/leads/lead-readings.ts']);
   });
 });

@@ -1,0 +1,10 @@
+# Reports a failed agencyboost-notify.service (P19.41-T3, ADR-0300 §7), as one line nobody can mistake, as
+# agencyboost-daily-failed.service reports the daily run: search the journal for it —
+# journalctl -t agencyboost-notify -p err
+
+[Unit]
+Description=Report a failed AgencyBoost push run
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/logger --priority user.err --tag agencyboost-notify "AGENCYBOOST_NOTIFY_FAILED on %H: agencyboost-notify.service failed, journalctl -u agencyboost-notify says why"

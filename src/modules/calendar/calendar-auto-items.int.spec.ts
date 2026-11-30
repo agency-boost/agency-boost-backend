@@ -164,7 +164,7 @@ describe('Calendar auto items, Tugas and the new views (UI-104)', () => {
       expect(tasksOf(await read('RINA', { date: '2026-09-07' }))).toEqual([]);
     });
 
-    it('UI-104 an event joined (going) is on the calendar at its time with its type; withdrawn, cancelled or archived it is not', async () => {
+    it('P19.34-T1 every event one is invited to is on one’s own calendar with one’s answer; an archived one is not', async () => {
       const going = await event();
       await rsvp(going, 'INDAH', 'going');
       const cancelled = await event({ title: 'Cancelled one' });
@@ -175,16 +175,17 @@ describe('Calendar auto items, Tugas and the new views (UI-104)', () => {
       await rsvp(archived, 'INDAH', 'going');
 
       const week = await read('INDAH');
-      expect(week.events).toEqual([{
+      expect(week.events[0]).toEqual({
         eventId: going, title: 'BOP Surabaya', type: { code: 'BOP', label: 'Business Opportunity Presentation' },
         location: 'Kantor KPM', allDay: false, date: '2026-09-16', start: '09:00', end: '11:00', startsOn: null, endsOn: null,
-        startsAt: '2026-09-16T02:00:00.000Z', endsAt: '2026-09-16T04:00:00.000Z',
-      }]);
-      // Leaving it (the new withdraw sets the RSVP back to none) takes it off at once.
-      await h.col('eventRsvps').updateOne({ eventId: going }, { $set: { rsvpStatus: null } });
-      expect((await read('INDAH')).events).toEqual([]);
-      // Nobody who did not join it sees it.
-      expect((await read('DIMAS')).events).toEqual([]);
+        startsAt: '2026-09-16T02:00:00.000Z', endsAt: '2026-09-16T04:00:00.000Z', myAnswer: 'accepted', checkedIn: false,
+      });
+      // *Hadir* solid, *Tolak* faded and struck, no answer hatched (UI-231): every answer is on the calendar.
+      expect(week.events.map((e: Doc) => [e.title, e.myAnswer])).toEqual([
+        ['BOP Surabaya', 'accepted'], ['Cancelled one', 'declined'], ['Withdrawn one', 'pending'],
+      ]);
+      // Somebody invited who never answered has them all, hatched.
+      expect((await read('DIMAS')).events.map((e: Doc) => e.myAnswer)).toEqual(['pending', 'pending', 'pending']);
     });
 
     it('UI-104 a joined event reads on the office’s clock: to midnight is one day, over days it carries its dates', async () => {

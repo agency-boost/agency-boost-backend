@@ -3,6 +3,7 @@ import { HydratedDocument } from 'mongoose';
 import { configSchemaOptions } from '@/common/schema/base.schema';
 import { PROPOSAL_STATUSES, type ProposalStatus } from '@/domain/constants';
 import type { ProposalClient } from './proposal-client';
+import type { ProposalInsured } from './proposal-insured';
 import type { StoredItem } from './proposal-items';
 
 export type ProposalDocument = HydratedDocument<Proposal>;
@@ -52,6 +53,15 @@ export class Proposal {
    * `channel` and `payFrequency`. Each item carries its own *Cara bayar*; a syariah product is a product of its own.
    */
 
+  /**
+   * **② *Data*: the *Tertanggung*** (P19.38-T2 AC-2; ADR-0297 §4) — *Diri sendiri*, *Pasangan*, *Anak* or *Lainnya*, the
+   * age at the next birthday (with the birth date where one was typed), the gender and *Merokok* (`proposal-insured.ts`).
+   * Every product of the proposal is priced for them. `null` on a draft made at ① and on a proposal made before P19.38,
+   * whose insured is read from `client`. Never written to the lead.
+   */
+  @Prop({ type: Object, default: null })
+  insured!: ProposalInsured | null;
+
   /** *Tampilkan total*, off by default (the result screen's switch). */
   @Prop({ type: Boolean, default: false })
   showTotal!: boolean;
@@ -70,6 +80,18 @@ export class Proposal {
   /** The item names at the first *Simpan PDF*, in order, written once: the lead's *"Proposal dibuat · …"*. */
   @Prop({ type: [String], default: [] })
   firstDoneProducts!: string[];
+
+  /**
+   * **The last *Kirim*** (P19.38-T3 AC-2; ADR-0297 §7): *Terkirim* while the proposal is `done` — any change makes it a
+   * *Draf* again, and the next *Kirim* sends it again. Migration `0084-proposals-sent` set it from `doneAt` on every
+   * proposal finished before (OD-563).
+   */
+  @Prop({ type: Date, default: null })
+  sentAt!: Date | null;
+
+  /** The first *Kirim*, written once. */
+  @Prop({ type: Date, default: null })
+  firstSentAt!: Date | null;
 
   @Prop({ type: [Object], default: [] })
   items!: StoredItem[];
@@ -104,5 +126,7 @@ export const ProposalSchema = SchemaFactory.createForClass(Proposal);
 ProposalSchema.index({ kpmId: 1, ownerMembershipId: 1, deletedAt: 1, updatedAt: -1 });
 /** The lead list's pill and the lead sheet's *Proposal* section. */
 ProposalSchema.index({ kpmId: 1, leadId: 1, deletedAt: 1, updatedAt: -1 });
+/** *Proposal saya*'s *Terkirim* tab, newest *Kirim* first (P19.38-T3 AC-1). */
+ProposalSchema.index({ kpmId: 1, ownerMembershipId: 1, deletedAt: 1, sentAt: -1 });
 /** The leaders' counts, `PROPOSALS_MADE` (§A.16). */
 ProposalSchema.index({ kpmId: 1, ownerMembershipId: 1, firstDoneAt: 1 });

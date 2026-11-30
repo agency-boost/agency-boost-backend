@@ -255,3 +255,8 @@ index `ownerUserId_1` dropped (the application builds `owners_userId`). A second
 `kpms` collection it reads nothing and creates none. **It has a `down`** (call it by hand) that writes each KPM's first
 owner — the earliest `since` — back as `ownerUserId` and removes `owners`, building the old index again: the second and
 later owners are lost.
+
+**There is no `0081` and no `0082`** (Phases 19.35 and 19.36, which held them). 19.35 chose a recompute over a
+migration for the points backfill: the office's whole year settles on its first gamification read, through the code
+that awards points, so no rule is written twice (ADR-0294 §3). 19.36 needed none: the welcome tour's offer is a rule
+over `joinedAt`.

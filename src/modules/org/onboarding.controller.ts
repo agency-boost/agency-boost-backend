@@ -1,11 +1,14 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query, Req } from '@nestjs/common';
+import type { Request } from 'express';
+import { readerOfRequest } from '@/common/i18n/reader';
 import { ConfigService } from '@nestjs/config';
 import { RateLimiter } from '@/modules/auth/rate-limiter';
 import { DomainException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Ctx, RequirePermission } from '@/common/auth/auth.decorators';
+import { Ctx, Public, RequirePermission } from '@/common/auth/auth.decorators';
 import { RequestContext } from '@/common/context/request-context';
+import { JOIN_LINK_READS, LEADER_CODE_REDEEMS } from '@/domain/constants';
 import { ONBOARDING_REFUSALS } from './onboarding.messages';
 import { OnboardingService } from './onboarding.service';
 import {
@@ -57,7 +60,11 @@ export class OnboardingController {
    * not twenty times.
    */
   private limitCodeAttempts(ctx: RequestContext): void {
-    const retryAfter = this.limiter.check(`join-code:${ctx.userId}`, 20, 60 * 60);
+    const retryAfter = this.limiter.check(
+      `join-code:${ctx.userId}`,
+      LEADER_CODE_REDEEMS.MAX_PER_ACCOUNT,
+      LEADER_CODE_REDEEMS.WINDOW_SECONDS,
+    );
     if (retryAfter !== null) {
       throw new DomainException(
         ErrorCode.AUTH_RATE_LIMITED,
@@ -97,7 +104,9 @@ export class OnboardingController {
     description:
       'The only cross-tenant read a non-Super-Admin has, and the reason it exists is ' +
       'that otherwise nobody could join. Projection-limited to code, branch name, ' +
-      'company and city: no member counts, no production, no owner name. **Only the offices of the company the ' +
+      'company and city: no member counts, no production, no owner name. **A search, never a list** (ADR-0291 §3): '
+      + 'nothing typed answers `[]`, and a letter answers at most five offices whose name has a word starting with it, '
+      + 'or whose code does. **Only the offices of the company the ' +
       'reader signed up with** (ADR-0191 §1): an office admits only its own insurer\'s agents, so ' +
       'another company\'s offices were offers that could only fail. An account with no company is answered none.',
   })
@@ -153,9 +162,10 @@ export class OnboardingController {
   @ApiOperation({
     summary: 'Leaders you can ask',
     description:
-      'Everyone in your office holding AB or AAB. By role rather than by the graph: ' +
+      'Leaders in your office holding AB or AAB. By role rather than by the graph: ' +
       'this asks who may take you on, and a new AAB has to be askable to ever get a ' +
-      'first report.',
+      'first report. **A search, never a list** (ADR-0291 §3): nothing typed answers `[]`; a letter answers at most ' +
+      'five whose name has a word starting with it, inside your own KPM only, with no count of their unit.',
   })
   async leaders(@Ctx() ctx: RequestContext, @Query() query: LeaderSearchDto) {
     return this.onboarding.leaders(ctx, query.q);
@@ -196,18 +206,38 @@ export class OnboardingController {
     return this.leaderCodes.mine(ctx, this.appOrigin);
   }
 
+  @Public()
   @Get('invite')
   @ApiOperation({
-    summary: 'What a code is for',
+    summary: 'Who a leader’s link is from',
     description:
-      'Whose unit and which office, so somebody can see what they are accepting before ' +
-      'they accept it. Authenticated, deliberately: the code space is 32^6 and this ' +
-      'names a real office and a real person, so a prober needs an account first. ' +
-      'A code nobody holds and one whose leader has left answer alike.',
+      'The card a leader’s link opens on (ADR-0291 §1; UI-219 (24 Nov)): the inviter’s photo as a signed link (or '
+      + '`null`), NAME, rung code and class, the KPM’s name and code, and its insurer — which *Buat akun* locks the form '
+      + 'to. **Public** — the person opening it may have no account yet — and rate limited per client address, sixty an '
+      + 'hour, as an invite’s banner is. A code nobody holds, a leader who has left, a staff admin’s code and a KPM that '
+      + 'has stopped answer alike: `410 ORG_INVITE_EXPIRED`, which the page reads as *Tautan tidak berlaku*.',
   })
-  async previewInvite(@Ctx() ctx: RequestContext, @Query() query: InviteCodeQueryDto) {
-    this.limitCodeAttempts(ctx);
-    return this.leaderCodes.preview(query.code, ctx.reader);
+  async previewInvite(@Query() query: InviteCodeQueryDto, @Req() req: Request) {
+    this.limitLinkOpenings(req);
+    // A public route has no context, and still a reader: the one `AuthGuard` read off the request's header.
+    return this.leaderCodes.preview(query.code, readerOfRequest(req));
+  }
+
+  /** `GET /join/invite`'s limit (ADR-0291 §1): sixty openings an hour per client address, as an invite's banner. */
+  private limitLinkOpenings(req: Request): void {
+    const retryAfter = this.limiter.check(
+      `join-link:ip:${req.ip ?? 'unknown'}`,
+      JOIN_LINK_READS.MAX_PER_ADDRESS,
+      JOIN_LINK_READS.WINDOW_SECONDS,
+    );
+    if (retryAfter !== null) {
+      throw new DomainException(
+        ErrorCode.AUTH_RATE_LIMITED,
+        ONBOARDING_REFUSALS.AUTH_RATE_LIMITED.tooManyCodes({ minutes: Math.ceil(retryAfter / 60) }),
+        HttpStatus.TOO_MANY_REQUESTS,
+        { retryAfterSeconds: retryAfter },
+      );
+    }
   }
 
   // ---- The leader's side: deciding, and pulling somebody in. ----
@@ -292,7 +322,8 @@ export class OnboardingController {
     summary: 'People in this office with no leader',
     description:
       'Office-wide, because somebody untagged belongs to nobody yet and so cannot be ' +
-      'found by looking down anybody\'s tree.',
+      'found by looking down anybody\'s tree. Never a KPM\'s staff admin (ADR-0291 §4): no leader by design, and ' +
+      'not manpower.',
   })
   async untagged(@Ctx() ctx: RequestContext, @Query() query: UntaggedSearchDto) {
     return this.approvals.untagged(ctx, query.q);
@@ -307,7 +338,7 @@ export class OnboardingController {
       'No approval from them — the office already admitted them, and being placed under ' +
       'a leader is not a change they have standing to refuse. Somebody who already ' +
       'reports to another leader is refused: moving them is a different operation. ' +
-      '`joinDate` as approving a request takes it.',
+      '`joinDate` as approving a request takes it. A KPM\'s staff admin is `404`, as an id that is not there.',
   })
   async tag(
     @Ctx() ctx: RequestContext,

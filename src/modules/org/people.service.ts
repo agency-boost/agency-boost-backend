@@ -13,7 +13,7 @@ import { RosterImportRecordRepository } from '@/modules/tenants/roster-import-re
 import { AvatarLinks } from '@/modules/users/avatar.service';
 import { User, UserDocument } from '@/modules/users/user.schema';
 import { ApprovalsService } from './approvals.service';
-import { NOT_A_TEST_ACCOUNT } from './counted-members';
+import { NOT_A_TEST_ACCOUNT, ONLY_NOT_A_TEST_ACCOUNT } from './counted-members';
 import { DirectoryService, type DirectoryMember } from './directory.service';
 import type { MembershipHistoryDocument } from './membership-history.schema';
 import { MembershipRepository } from './membership.repository';
@@ -187,7 +187,8 @@ export class PeopleService {
     const live = { status: 'active', ...NOT_A_TEST_ACCOUNT };
     const [ownerRow, admins, coreLeaders, list] = await Promise.all([
       first ? this.members.findOne(ctx, { userId: first.userId, status: 'active' }) : Promise.resolve(null),
-      this.members.count(ctx, { ...live, 'adminAccess.isKpmAdmin': true }),
+      // ADR-0291 §4: a KPM's staff admin is an Admin, so counted here — and in no count of members.
+      this.members.count(ctx, { status: 'active', ...ONLY_NOT_A_TEST_ACCOUNT, 'adminAccess.isKpmAdmin': true }),
       this.members.count(ctx, { ...live, isCoreLeader: true, role: { $in: [...LEADER_CLASSES] } }),
       this.kpmOwners && ctx.kpmId ? this.kpmOwners.list(ctx, ctx.kpmId) : Promise.resolve({ owners: [], canManage: false }),
     ]);

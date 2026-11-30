@@ -122,6 +122,16 @@ export class MyEventPartDto {
   }) declineReason!: string | null;
   @ApiProperty({ type: Boolean, description: '*"I actually attended this event"* pressed. Never attendance.' }) claimed!: boolean;
   @ApiProperty({ type: MyEventFeedbackDto, nullable: true }) feedback!: MyEventFeedbackDto | null;
+  @ApiProperty({
+    type: String, nullable: true, format: 'date-time',
+    description: 'When the reader was checked in (ADR-0293 §3): by the QR or by a steward. `null` while not.',
+  }) checkedInAt!: string | null;
+}
+
+/** When the event takes check-ins (P19.34-T2 AC-3; ADR-0293 §2): from 15 minutes before its start to its end. */
+export class GuestEventCheckInDto {
+  @ApiProperty({ type: String, format: 'date-time', description: '`OPENS_BEFORE_MINUTES` (15) before the start.' }) opensAt!: string;
+  @ApiProperty({ type: Boolean, description: 'Open now: the code is shown and scanned, the Home card drawn.' }) open!: boolean;
 }
 
 /** One event as a member of its audience reads it: never the invitee list, never a confirmation. */
@@ -142,6 +152,7 @@ export class GuestEventDto {
   @ApiProperty({ enum: EVENT_PHASES }) phase!: string;
   @ApiProperty({ type: Boolean, description: '`now >= endsAt`: RSVP closed; the claim and the feedback open.' }) ended!: boolean;
   @ApiProperty({ type: MyEventPartDto }) me!: MyEventPartDto;
+  @ApiProperty({ type: GuestEventCheckInDto }) checkIn!: GuestEventCheckInDto;
 }
 
 export class GuestEventLimitsDto {
@@ -154,6 +165,11 @@ export class GuestEventCanDto {
   @ApiProperty({ type: Boolean }) cancelRsvp!: boolean;
   @ApiProperty({ type: Boolean }) claim!: boolean;
   @ApiProperty({ type: Boolean }) feedback!: boolean;
+  @ApiProperty({ type: Boolean, description: '*Scan QR check-in* (`event:check_in`).' }) checkIn!: boolean;
+  @ApiProperty({
+    type: Boolean, description: '*Tampilkan QR check-in* — the KPM Owner and the KPM Admins only (`event_check_in:show`).',
+  }) showCheckIn!: boolean;
+  @ApiProperty({ type: Boolean, description: '*Daftar hadir* and *Check-in manual* (`event_attendance:confirm`).' }) attendanceList!: boolean;
 }
 
 export class GuestEventListDto {
@@ -189,6 +205,12 @@ export class RollCallRowDto {
   @ApiProperty({ type: String, nullable: true }) confirmedBy!: string | null;
   @ApiProperty({ type: String, nullable: true, format: 'date-time' }) confirmedAt!: string | null;
   @ApiProperty({ type: Boolean }) gaveFeedback!: boolean;
+  @ApiProperty({ enum: ['going', 'cancelled'], nullable: true, description: 'The answer to the invitation.' })
+  rsvp!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time', description: 'The check-in (ADR-0293 §3); `null` while not.' })
+  checkedInAt!: string | null;
+  @ApiProperty({ enum: ['qr', 'manual'], nullable: true }) checkInMethod!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The steward’s name, for a manual check-in.' }) checkedInBy!: string | null;
 }
 
 export class RollCallCountsDto {
@@ -202,6 +224,8 @@ export class RollCallCountsDto {
 
 export class RollCallCanDto {
   @ApiProperty({ type: Boolean, description: 'Holds the confirm, is not read-only, and the event has ended.' }) confirm!: boolean;
+  @ApiProperty({ type: Boolean, description: '*Check-in manual*: holds the confirm and check-in has opened.' })
+  checkIn!: boolean;
 }
 
 export class RollCallDto {
@@ -246,4 +270,71 @@ export class FeedbackSummaryDto {
   @ApiProperty({ type: Number }) detractors!: number;
   @ApiProperty({ type: FeedbackRowDto, isArray: true }) rows!: FeedbackRowDto[];
   @ApiProperty({ type: NpsConstantsDto }) constants!: NpsConstantsDto;
+}
+
+/** One check-in on the live list under the QR, newest first (P19.34-T2 AC-2). */
+export class CheckInPersonDto {
+  @ApiProperty({ type: String }) membershipId!: string;
+  @ApiProperty({ type: String }) name!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) checkedInAt!: string;
+  @ApiProperty({ enum: ['qr', 'manual'] }) method!: string;
+}
+
+export class CheckInCountsDto {
+  @ApiProperty({ type: Number, description: '*Akan hadir*: answered *Hadir* (`going`).' }) going!: number;
+  @ApiProperty({ type: Number, description: '*Sudah check-in*.' }) checkedIn!: number;
+}
+
+/** *Tampilkan QR check-in* (P19.34-T2 AC-1, AC-2; ADR-0293 §2): the code now, and who has checked in. */
+export class CheckInCodeDto {
+  @ApiProperty({ type: String }) eventId!: string;
+  @ApiProperty({ type: String }) title!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) startsAt!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) endsAt!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) opensAt!: string;
+  @ApiProperty({ type: Boolean, description: 'Check-in is open: `code` is set.' }) open!: boolean;
+  @ApiProperty({
+    type: String, nullable: true,
+    description: 'The signed code of this 30-second window; the screen draws it as a QR of `{origin}/events/check-in?c={code}`, '
+      + 'so a phone camera opens the app on the check-in. `null` while check-in is closed.',
+  }) code!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time', description: 'When this code’s window ends: read again then.' })
+  expiresAt!: string | null;
+  @ApiProperty({ type: Number, example: 30 }) rotateSeconds!: number;
+  @ApiProperty({ type: CheckInPersonDto, isArray: true }) checkIns!: CheckInPersonDto[];
+  @ApiProperty({ type: CheckInCountsDto }) counts!: CheckInCountsDto;
+}
+
+/** A scan's answer (P19.34-T2): the check-in, what it added to Activity, and the points once Phase 19.35 gives them. */
+export class CheckInResultDto {
+  @ApiProperty({ type: String }) eventId!: string;
+  @ApiProperty({ type: String }) title!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) checkedInAt!: string;
+  @ApiProperty({ enum: ['qr', 'manual'] }) method!: string;
+  @ApiProperty({ type: Boolean, description: 'Checked in before: this scan changed nothing.' }) already!: boolean;
+  @ApiProperty({
+    type: String, nullable: true, description: 'The Activity row the check-in added one to, as the reader’s Log Activity names it.',
+  }) activity!: string | null;
+  @ApiProperty({
+    type: Number, nullable: true,
+    description: 'The points the check-in earned (+5, R5); `null` for a scan that changed nothing. The toast says *+{n} poin*.',
+  }) points!: number | null;
+}
+
+/** The Home card (P19.34-T2 AC-3): the event whose check-in is open now for the reader, or none. */
+export class OpenCheckInEventDto {
+  @ApiProperty({ type: String }) eventId!: string;
+  @ApiProperty({ type: String }) title!: string;
+  @ApiProperty({ type: String }) location!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) startsAt!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) endsAt!: string;
+  @ApiProperty({ type: String, example: '2026-11-26' }) startsOn!: string;
+  @ApiProperty({ type: String, example: '09:00', description: '`HH:mm` in the office’s zone.' }) startTime!: string;
+  @ApiProperty({ type: String, example: '13:00' }) endTime!: string;
+  @ApiProperty({ enum: ['show', 'scan'], description: '`show`: *Tampilkan QR* (the Owner, an Admin); `scan`: *Scan QR*.' })
+  role!: string;
+}
+
+export class OpenCheckInDto {
+  @ApiProperty({ type: OpenCheckInEventDto, nullable: true }) event!: OpenCheckInEventDto | null;
 }

@@ -292,12 +292,14 @@ describe('the activation’s linked items complete from real writes (Phase 13 ex
         await h.http().put('/activation/me/items/GOAL_SETTING').send({ done: true }).expect(200);
         await h.http().put('/activation/me/items/CRM_SETUP').send({ done: false }).expect(409);
 
-        // Bayu, under way on version 1, is unmoved: same order, same labels, same links.
+        /*
+         * Bayu, under way on version 1 and inside his window, **follows the edit** since P19.33-T3 (UI-226, ADR-0292 §4,
+         * superseding D-version's *unmoved*): version 2's order, labels and links, his ticks kept by code.
+         */
         h.as('B_AGENT');
-        const kept = (await h.http().get('/activation/me').expect(200)).body as View;
-        expect(kept.aspects[0].code).toBe('INTRODUCTION');
-        expect(item(kept, 'CRM_SETUP')).toMatchObject({ label: 'Siapkan sistem CRM perusahaan', link: null });
-        expect(item(kept, 'GOAL_SETTING')).toMatchObject({ link: expect.objectContaining({ kind: 'feature:goals' }) });
+        const moved = (await h.http().get('/activation/me').expect(200)).body as View;
+        expect(moved.aspects[0].code).toBe('ONGOING_HABITS');
+        expect(item(moved, 'CRM_SETUP')).toMatchObject({ label: 'Set up the company CRM', link: expect.objectContaining({ kind: 'feature:goals' }) });
       } finally {
         await h.col('memberships').deleteOne({ _id: newcomer.insertedId });
       }

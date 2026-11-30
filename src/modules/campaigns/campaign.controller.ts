@@ -3,6 +3,8 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import { Ctx, RequirePermission } from '@/common/auth/auth.decorators';
 import { RequestContext } from '@/common/context/request-context';
 import { ApiErrorEnvelope } from '@/common/errors/error-envelope.dto';
+import { RequestDocumentUploadDto } from '@/modules/assets/asset.dto';
+import { SignedUploadDto } from '@/modules/assets/asset.response.dto';
 import { ClearStandingOverrideDto, OverrideStandingDto, SaveCampaignDto } from './campaign.dto';
 import { CampaignDto, StandingOverrideResultDto } from './campaign.response.dto';
 import { CampaignService } from './campaign.service';
@@ -44,6 +46,22 @@ export class CampaignController {
   @ApiResponse({ status: 200, type: CampaignDto, isArray: true })
   async list(@Ctx() ctx: RequestContext, @Query('includeArchived') archived?: string) {
     return this.campaigns.list(ctx, archived === 'true');
+  }
+
+  @Post('poster-uploads')
+  @RequirePermission('tenant_config:write')
+  @ApiOperation({
+    summary: 'A signed upload for a campaign’s picture',
+    description:
+      'The picture the Owner pastes or uploads in place of the emoji and the colour (UI-227, ADR-0292 §7) — a '
+      + 'PNG, a JPEG or a WebP of at most 5 MB, into the office’s own `campaign-posters` folder; refused before anything is '
+      + 'signed otherwise. The bytes go from the browser straight to storage; the save names the key as `poster.image`.',
+  })
+  @ApiResponse({ status: 201, type: SignedUploadDto })
+  @ApiResponse(refusal(413, '`ASSET_TOO_LARGE` — larger than 5 MB.'))
+  @ApiResponse(refusal(415, '`ASSET_TYPE_NOT_ALLOWED` — not a PNG, a JPEG or a WebP.'))
+  async requestPosterUpload(@Ctx() ctx: RequestContext, @Body() dto: RequestDocumentUploadDto) {
+    return this.campaigns.requestPosterUpload(ctx, dto);
   }
 
   @Post()

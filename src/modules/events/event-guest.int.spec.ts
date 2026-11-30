@@ -93,7 +93,9 @@ describe('events, for their audience (P18.2-T5, P18.2-T6)', () => {
     it('P18.2-T5 AC-1 a read-only support session reads, is told it may write nothing, and is refused every write', async () => {
       session.current = office.supported('RINA');
       const list = (await http().get('/events').expect(200)).body;
-      expect(list.can).toEqual({ rsvp: false, cancelRsvp: false, claim: false, feedback: false });
+      expect(list.can).toEqual({
+        rsvp: false, cancelRsvp: false, claim: false, feedback: false, checkIn: false, showCheckIn: false, attendanceList: false,
+      });
       for (const call of [
         () => http().post(`/events/${idOf('UPCOMING')}/rsvp`),
         () => http().post(`/events/${idOf('UPCOMING')}/rsvp/cancel`),
@@ -107,7 +109,9 @@ describe('events, for their audience (P18.2-T5, P18.2-T6)', () => {
     it('P18.2-T5 AC-1 an elevated session reads, and never RSVPs, cancels, claims or answers in the member’s name (D-support)', async () => {
       session.current = office.supported('RINA', false);
       const list = (await http().get('/events').expect(200)).body;
-      expect(list.can).toEqual({ rsvp: false, cancelRsvp: false, claim: false, feedback: false });
+      expect(list.can).toEqual({
+        rsvp: false, cancelRsvp: false, claim: false, feedback: false, checkIn: false, showCheckIn: false, attendanceList: false,
+      });
       await http().get(`/events/${idOf('UPCOMING')}`).expect(200);
       for (const call of [
         () => http().post(`/events/${idOf('UPCOMING')}/rsvp`),
@@ -154,7 +158,7 @@ describe('events, for their audience (P18.2-T5, P18.2-T6)', () => {
     it('P18.2-T5 AC-1 an elevated session as the Owner reads the roll call and may confirm, both actors audited', async () => {
       session.current = office.supported('OWNER', false);
       const call = (await http().get(`/kpm/settings/events/${idOf('PAST_ALL')}/attendance`).expect(200)).body;
-      expect(call.can).toEqual({ confirm: true });
+      expect(call.can).toEqual({ confirm: true, checkIn: true });
       await http().put(`/kpm/settings/events/${idOf('PAST_ALL')}/attendance`)
         .send({ entries: [{ membershipId: office.id.RINA, attended: true }] }).expect(200);
       const audit = await db().collection('auditLog').findOne({ action: 'event.attendance_confirmed' });
@@ -224,7 +228,9 @@ describe('events, for their audience (P18.2-T5, P18.2-T6)', () => {
       expect(body.companyName).toBe('Prudential');
       expect(body.timezone).toBe('Asia/Jakarta');
       expect(body.limits).toEqual({ feedbackTextMax: 1000, nps: { scaleMin: 0, scaleMax: 10, promoterMin: 9, detractorMax: 6 } });
-      expect(body.can).toEqual({ rsvp: true, cancelRsvp: true, claim: true, feedback: true });
+      expect(body.can).toEqual({
+        rsvp: true, cancelRsvp: true, claim: true, feedback: true, checkIn: true, showCheckIn: false, attendanceList: false,
+      });
       const past = body.events.find((e) => e.code === 'PAST_ALL')!;
       expect(past).toMatchObject({
         title: 'PAST ALL', blurb: 'PAST_ALL blurb', description: 'PAST_ALL description',
@@ -241,7 +247,7 @@ describe('events, for their audience (P18.2-T5, P18.2-T6)', () => {
     it('P18.2-T5 AC-5 Join event, then Cancel RSVP — idempotent, and audited once each', async () => {
       as('RINA');
       const id = idOf('UPCOMING');
-      expect((await http().post(`/events/${id}/rsvp`).expect(201)).body.me).toEqual({ rsvp: 'going', declineReason: null, claimed: false, feedback: null });
+      expect((await http().post(`/events/${id}/rsvp`).expect(201)).body.me).toEqual({ rsvp: 'going', declineReason: null, claimed: false, feedback: null , checkedInAt: null });
       await http().post(`/events/${id}/rsvp`).expect(201);
       expect((await http().post(`/events/${id}/rsvp/cancel`).expect(201)).body.me.rsvp).toBe('cancelled');
       await http().post(`/events/${id}/rsvp/cancel`).expect(201);
@@ -267,7 +273,7 @@ describe('events, for their audience (P18.2-T5, P18.2-T6)', () => {
       as('RINA');
       const id = idOf('UPCOMING');
       await http().post(`/events/${id}/rsvp`).expect(201);
-      expect((await http().post(`/events/${id}/rsvp/withdraw`).expect(201)).body.me).toEqual({ rsvp: null, declineReason: null, claimed: false, feedback: null });
+      expect((await http().post(`/events/${id}/rsvp/withdraw`).expect(201)).body.me).toEqual({ rsvp: null, declineReason: null, claimed: false, feedback: null , checkedInAt: null });
       await http().post(`/events/${id}/rsvp/withdraw`).expect(201);
       await http().post(`/events/${id}/rsvp/cancel`).expect(201);
       expect((await http().post(`/events/${id}/rsvp/withdraw`).expect(201)).body.me.rsvp).toBeNull();
@@ -311,7 +317,7 @@ describe('events, for their audience (P18.2-T5, P18.2-T6)', () => {
     it('P18.2-T5 AC-6 attendance cannot be self-claimed without a confirming role', async () => {
       as('RINA');
       const claimed = (await http().post(`/events/${idOf('PAST_ALL')}/attendance/claim`).expect(201)).body;
-      expect(claimed.me).toEqual({ rsvp: null, declineReason: null, claimed: true, feedback: null });
+      expect(claimed.me).toEqual({ rsvp: null, declineReason: null, claimed: true, feedback: null , checkedInAt: null });
       as('BUDI');
       await http().post(`/events/${idOf('PAST_CHOSEN')}/attendance/claim`).expect(201);
 
@@ -397,7 +403,7 @@ describe('events, for their audience (P18.2-T5, P18.2-T6)', () => {
       const put = (key: EventKey, body: unknown) => http().put(`/kpm/settings/events/${idOf(key)}/attendance`).send(body as object);
       expect((await put('UPCOMING', { entries: [{ membershipId: office.id.RINA, attended: true }] }).expect(409)).body.error.code)
         .toBe('EVENT_NOT_ENDED');
-      expect((await http().get(`/kpm/settings/events/${idOf('UPCOMING')}/attendance`).expect(200)).body.can).toEqual({ confirm: false });
+      expect((await http().get(`/kpm/settings/events/${idOf('UPCOMING')}/attendance`).expect(200)).body.can).toEqual({ confirm: false, checkIn: false });
       await put('PAST_CHOSEN', { entries: [{ membershipId: office.id.DIMAS, attended: true }] }).expect(404);
       await put('PAST_ALL', { entries: [{ membershipId: office.id.LATE, attended: true }] }).expect(404);
       for (const body of [
@@ -538,7 +544,7 @@ describe('events, for their audience (P18.2-T5, P18.2-T6)', () => {
       const mine = (await listed('RINA')).events.find((e) => e.code === 'PAST_ALL') as unknown as { me: { feedback: unknown } };
       expect(mine.me.feedback).toMatchObject({ score: 9, why: 'Clear', improve: '' });
       const theirs = (await listed('BUDI')).events.find((e) => e.code === 'PAST_ALL') as unknown as { me: unknown };
-      expect(theirs.me).toEqual({ rsvp: null, declineReason: null, claimed: false, feedback: null });
+      expect(theirs.me).toEqual({ rsvp: null, declineReason: null, claimed: false, feedback: null , checkedInAt: null });
     });
   });
 

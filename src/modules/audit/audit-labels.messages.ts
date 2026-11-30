@@ -33,6 +33,10 @@ const ACTIONS = {
   'activation.start_date_corrected': { en: 'Activation start date corrected', id: 'Tanggal mulai aktivasi diperbaiki' },
   'activation_checklist.draft_saved': { en: 'Activation checklist draft saved', id: 'Draf checklist aktivasi disimpan' },
   'activation_checklist.published': { en: 'Activation checklist published', id: 'Checklist aktivasi diterbitkan' },
+  // P19.33-T3 (ADR-0292 §4): a publish re-pinned the hires still inside their window, counted in `after.hires`.
+  'activation_checklist.reached_open_hires': {
+    en: 'Activation checklist change reached current hires', id: 'Perubahan checklist aktivasi diterapkan ke anggota baru',
+  },
   'activity_binding.updated': { en: 'Activity binding changed', id: 'Pengikatan aktivitas diubah' },
   // P19.5-T3 (ADR-0215 §7): a KPM's MAPA or sub-group target, with its value before and after.
   'advanced_analytics.target_set': { en: 'Advanced analytics target set', id: 'Target Advanced analytics diatur' },
@@ -40,12 +44,18 @@ const ACTIONS = {
   'ab_group_target.set': { en: 'AB group target set', id: 'Target AB group diatur' },
   // P19.23-T6 AC-4 (ADR-0279): *Pengumuman*, sent from the platform console.
   'announcement.sent': { en: 'Announcement sent', id: 'Pengumuman dikirim' },
+  // P19.40-T1 (ADR-0299 §1, §2): an *Agency Update* sent to the whole KPM, its title or PDF changed, and deleted.
+  'agency_update.posted': { en: 'Agency Update sent', id: 'Agency Update dikirim' },
+  'agency_update.changed': { en: 'Agency Update changed', id: 'Agency Update diubah' },
+  'agency_update.deleted': { en: 'Agency Update deleted', id: 'Agency Update dihapus' },
   'activity_category.archived': { en: 'Activity section archived', id: 'Bagian aktivitas diarsipkan' },
   'activity_category.created': { en: 'Activity section added', id: 'Bagian aktivitas ditambahkan' },
   'activity_category.reordered': { en: 'Activity sections reordered', id: 'Urutan bagian aktivitas diubah' },
   'activity_category.restored': { en: 'Activity section restored', id: 'Bagian aktivitas dipulihkan' },
   'activity_category.updated': { en: 'Activity section changed', id: 'Bagian aktivitas diubah' },
   'activity_log.corrected': { en: 'Activity day corrected', id: 'Hari aktivitas diperbaiki' },
+  // P19.34-T3 (ADR-0293 §6): a Calendar item or an event check-in added one to the day — *· dari Calendar*.
+  'activity_log.counted_from_calendar': { en: 'Activity counted from Calendar', id: 'Aktivitas dihitung dari Calendar' },
   'activity_log.created': { en: 'Activity logged', id: 'Aktivitas dicatat' },
   'activity_log.read_raw': { en: 'A member’s data viewed', id: 'Data anggota dilihat' },
   'activity_log.replaced': { en: 'Activity day logged again', id: 'Hari aktivitas dicatat ulang' },
@@ -95,6 +105,8 @@ const ACTIONS = {
   'event.attendance_cleared': { en: 'Attendance cleared', id: 'Kehadiran dikosongkan' },
   'event.attendance_confirmed': { en: 'Attendance confirmed', id: 'Kehadiran dikonfirmasi' },
   'event.attendance_marked_absent': { en: 'Marked absent', id: 'Ditandai tidak hadir' },
+  // P19.34-T2 (ADR-0293): *Check-in* by the event's QR code, or by hand from the roll call (`after.method`).
+  'event.checked_in': { en: 'Checked in to an event', id: 'Check-in event' },
   'event.created': { en: 'Event added', id: 'Event ditambahkan' },
   'event.feedback_submitted': { en: 'Event feedback sent', id: 'Masukan event dikirim' },
   'event.restored': { en: 'Event restored', id: 'Event dipulihkan' },
@@ -143,6 +155,11 @@ const ACTIONS = {
   'kpm.suspended': { en: 'KPM suspended', id: 'KPM ditangguhkan' },
   'kpm_admin.granted': { en: 'KPM Admin granted', id: 'Akses Admin KPM diberikan' },
   'kpm_admin.revoked': { en: 'KPM Admin removed', id: 'Akses Admin KPM dicabut' },
+  // P19.32-T3 (ADR-0291 §4): a staff admin invited by email — invited, sent again, cancelled, and the account made.
+  'kpm_staff.accepted': { en: 'Staff admin invitation accepted', id: 'Undangan staf diterima' },
+  'kpm_staff.invitation_cancelled': { en: 'Staff admin invitation cancelled', id: 'Undangan staf dibatalkan' },
+  'kpm_staff.invitation_resent': { en: 'Staff admin invitation sent again', id: 'Undangan staf dikirim ulang' },
+  'kpm_staff.invited': { en: 'Staff admin invited by email', id: 'Staf diundang via email' },
   'kpm_overview.recruit_target_set': { en: 'Recruitment target set', id: 'Target rekrutmen ditetapkan' },
   'kpm_product.activation_set': { en: 'Product switched on or off', id: 'Produk diaktifkan atau dinonaktifkan' },
   'kpm_product.document_reset': { en: 'Product document reset', id: 'Dokumen produk dikembalikan' },
@@ -240,6 +257,12 @@ const ACTIONS = {
   'rate_table.turned_off': { en: 'Premium table turned off', id: 'Tabel premi dimatikan' },
   'rate_table.deleted': { en: 'Premium table deleted', id: 'Tabel premi dihapus' },
   'product_rules.updated': { en: 'Product proposal setup changed', id: 'Isian proposal produk diubah' },
+  // P19.37 (ADR-0296): the product page — *Aktif*, *Ilustrasi & manfaat*, *Laporan agen*.
+  'product_offer.changed': { en: 'Product switched on or off (Aktif)', id: 'Produk dinyalakan atau dimatikan (Aktif)' },
+  'product_material.benefits': { en: 'Product benefits changed', id: 'Manfaat produk diubah' },
+  'product_material.illustration': { en: 'Benefit illustration uploaded', id: 'Ilustrasi manfaat diunggah' },
+  'premium_report.created': { en: 'Wrong premium reported', id: 'Premi tidak sesuai dilaporkan' },
+  'premium_report.resolved': { en: 'Agent report answered', id: 'Laporan agen ditanggapi' },
   // P19.15-T2, T3 (ADR-0259): *Unggah file*'s upload, a question answered, a card applied or rejected; an illustration's life.
   'intake.uploaded': { en: 'Files uploaded for reading', id: 'File diunggah untuk dibaca' },
   'intake.answered': { en: 'Upload question answered', id: 'Pertanyaan unggahan dijawab' },
@@ -271,6 +294,10 @@ const ACTIONS = {
   'platform_read.member_detail': { en: 'Member details viewed', id: 'Detail anggota dilihat' },
   // P19.23-T6 AC-3 (ADR-0279): *Pengaturan platform* saved.
   'platform_settings.updated': { en: 'Platform settings changed', id: 'Pengaturan platform diubah' },
+  // P19.39 (ADR-0298 §4): the Financial Needs Analysis' patokan saved.
+  'platform_settings.fna_patokan_updated': {
+    en: 'Financial Needs Analysis rules of thumb changed', id: 'Patokan Financial Needs Analysis diubah',
+  },
   'platform_template.draft_saved': { en: 'Template draft saved', id: 'Draf template disimpan' },
   'platform_template.published': { en: 'Template published', id: 'Template diterbitkan' },
   'product.created': { en: 'Product added', id: 'Produk ditambahkan' },
@@ -285,10 +312,16 @@ const ACTIONS = {
   'product.updated': { en: 'Product changed', id: 'Produk diubah' },
   'production.held_rows_moved': { en: 'Held upload rows moved to a member', id: 'Baris unggahan yang ditahan dipindah ke anggota' },
   // P19.7-T2, T3 (ADR-0221 §12, ADR-0222 §1): an agent's own proposal. Ids and counts only — never a name or a premium.
+  // P19.39 (ADR-0298 §5, §6): a Financial Needs Analysis saved on a lead, and its PDF made.
+  'fna.saved': { en: 'Financial Needs Analysis saved on a lead', id: 'Financial Needs Analysis disimpan di lead' },
+  'fna.pdf_built': { en: 'Financial Needs Analysis PDF made', id: 'PDF Financial Needs Analysis dibuat' },
   'proposal.created': { en: 'Proposal started', id: 'Proposal dibuat' },
   'proposal.deleted': { en: 'Proposal deleted', id: 'Proposal dihapus' },
   'proposal.done': { en: 'Proposal finished', id: 'Proposal selesai' },
   'proposal.pdf_built': { en: 'Proposal PDF made', id: 'PDF proposal dibuat' },
+  // P19.38-T3 (ADR-0297 §7): *Kirim*, and its short link opened by the client.
+  'proposal.sent': { en: 'Proposal sent', id: 'Proposal dikirim' },
+  'proposal.link_opened': { en: 'Proposal link opened', id: 'Link proposal dibuka' },
   'proposal.updated': { en: 'Proposal changed', id: 'Proposal diubah' },
   'ratio.archived': { en: 'Ratio archived', id: 'Rasio diarsipkan' },
   'ratio.created': { en: 'Ratio added', id: 'Rasio ditambahkan' },
@@ -417,7 +450,10 @@ const TARGETS = {
   uploadIntakes: { en: 'Upload', id: 'Unggahan' },
   intakeItems: { en: 'Upload card', id: 'Kartu unggahan' },
   illustrations: { en: 'Illustration', id: 'Ilustrasi' },
+  // P19.37 (ADR-0296 §8): an agent's *Premi tidak sesuai?*.
+  premiumReports: { en: 'Agent report', id: 'Laporan agen' },
   proposals: { en: 'Proposal', id: 'Proposal' },
+  fnaAnalyses: { en: 'Financial Needs Analysis', id: 'Financial Needs Analysis' },
   kpmBranding: { en: 'KPM branding', id: 'Tampilan KPM' },
   ratioDefinitions: { en: 'Ratio', id: 'Rasio' },
   recruitmentPlaybooks: { en: 'Recruitment playbook', id: 'Panduan rekrutmen' },
@@ -429,8 +465,11 @@ const TARGETS = {
   transferRequests: { en: 'Transfer request', id: 'Permintaan perpindahan' },
   users: { en: 'Account', id: 'Akun' },
   userInvitations: { en: 'Invitation', id: 'Undangan' },
+  // P19.32-T3 (ADR-0291 §4): a staff admin's invitation.
+  staffInvitations: { en: 'Staff admin invitation', id: 'Undangan staf' },
   // P19.23-T6 (ADR-0279): the platform console's own records.
   announcements: { en: 'Announcement', id: 'Pengumuman' },
+  agencyUpdates: { en: 'Agency Update', id: 'Agency Update' },
   platformSettings: { en: 'Platform settings', id: 'Pengaturan platform' },
 } as const satisfies Record<string, Message>;
 

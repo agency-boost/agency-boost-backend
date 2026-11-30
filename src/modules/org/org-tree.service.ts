@@ -1,3 +1,4 @@
+import { NOT_A_TEST_ACCOUNT } from './counted-members';
 import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -161,7 +162,8 @@ export class OrgTreeService {
      * **Never a test account** (P19.20-T3 AC-1; ADR-0267 §1: *akun tes tidak dihitung*) — not drawn and not counted —
      * **but the tree's own self**, whoever they are: a tree without its root is no tree (a demo account reading its own).
      */
-    const counted = { $or: [{ testAccount: { $ne: true } }, { _id: self ?? null }] };
+    // ADR-0291 §4: nor a KPM's staff admin — not an agent, so in nobody's tree; never their own root, either.
+    const counted = { $or: [{ ...NOT_A_TEST_ACCOUNT }, { _id: ctx.membership?.isStaff ? null : (self ?? null) }] };
     const rows = await this.members.find(
       ctx,
       subject === null

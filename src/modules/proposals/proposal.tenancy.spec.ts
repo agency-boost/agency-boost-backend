@@ -230,7 +230,8 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
     });
 
     it.each([
-      ['withdrawn', P.WITHDRAWN], ['withdrawn', P.DELETED], ['closed', P.CLOSED], ['rider', P.RIDER],
+      // *Since P19.37 (ADR-0296 §2):* a closed product is refused because *Aktif* is off, not because it is closed.
+      ['withdrawn', P.WITHDRAWN], ['withdrawn', P.DELETED], ['not_on_shelf', P.CLOSED], ['rider', P.RIDER],
       ['not_on_shelf', P.OFF], ['not_on_shelf', P.OTHER_CO], ['not_on_shelf', '66f0000000000000000009aa'],
       ['not_on_shelf', 'nonsense'], ['age', P.SENIOR],
     ])('P19.14-T2 AC-2 refuses a product that is %s: 422 PROPOSAL_PRODUCT_WITHDRAWN, nothing written', async (reason, productId) => {

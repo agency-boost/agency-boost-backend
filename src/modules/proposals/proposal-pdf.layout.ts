@@ -369,8 +369,8 @@ function hero(s: Sheet, model: PdfModel, picture: ArtKind, d: PdfDensity): numbe
 /** ***Tentang Bapak/Ibu …*** (AC-3): the tiles, three a row, each only when filled; *Yang dibahas* with its chips. */
 function about(s: Sheet, y: number, model: PdfModel, d: PdfDensity): number {
   const c = model.colours;
-  const { tiles, needs } = model.client;
-  if (tiles.length === 0 && needs.length === 0) return y;
+  const { tiles, needs, insured } = model.client;
+  if (tiles.length === 0 && needs.length === 0 && !insured) return y;
   let at = section(s, y, W.about(model.client.short), c, d.gap);
   const label: TextStyle = { face: 'regular', size: PDF_TYPE.TILE_LABEL, colour: c.muted, role: 'label' };
   const value: TextStyle = { face: 'bold', size: PDF_TYPE.TILE_VALUE, colour: c.ink, role: 'body' };
@@ -388,8 +388,21 @@ function about(s: Sheet, y: number, model: PdfModel, d: PdfDensity): number {
     });
     at += h + (from + 3 < tiles.length ? gap : 0);
   }
-  if (needs.length > 0) {
+  // P19.38 (ADR-0297 §4; the PDF mockup's line): *Tertanggung:* and who — the lead, or the spouse or child by name.
+  if (insured) {
     if (tiles.length > 0) at += 6 * d.gap;
+    const head: TextStyle = { face: 'regular', size: PDF_TYPE.CHIP, colour: c.muted, role: 'label' };
+    const chip: TextStyle = { face: 'semibold', size: PDF_TYPE.CHIP, colour: c.ink, role: 'label' };
+    const chipH = s.lh(chip.size) + 6;
+    const x0 = SIDE + s.width(W.insuredHead, head) + 6;
+    s.text(W.insuredHead, SIDE, at + 3, head);
+    const text = s.one(insured, chip, SIDE + CW - x0 - 18);
+    s.rect(x0, at, s.width(text, chip) + 18, chipH, { fill: c.secondTint, r: chipH / 2 });
+    s.text(text, x0 + 9, at + 3, chip);
+    at += chipH;
+  }
+  if (needs.length > 0) {
+    if (tiles.length > 0 || insured) at += 6 * d.gap;
     const head: TextStyle = { face: 'regular', size: PDF_TYPE.CHIP, colour: c.muted, role: 'label' };
     const chip: TextStyle = { face: 'semibold', size: PDF_TYPE.CHIP, colour: c.ink, role: 'label' };
     const chipH = s.lh(chip.size) + 6;
@@ -598,6 +611,31 @@ function protection(s: Sheet, y: number, item: PdfItem, c: PdfColours, d: PdfDen
   return top + h;
 }
 
+/**
+ * ***Manfaat utama*** (the 26 Nov PDF mockup; the browser walk of 19.32–19.41, finding 4): the catalogue's benefits, two
+ * boxes a row, each wrapped to the density's lines — as many as half the density's rows, so a tighter page keeps fewer
+ * and the last density none (its fit is unchanged).
+ */
+function mainBenefits(s: Sheet, y: number, item: PdfItem, c: PdfColours, d: PdfDensity): number {
+  const shown = item.benefits.slice(0, Math.floor(d.rows / 2));
+  if (shown.length === 0) return y;
+  let at = section(s, y, W.mainBenefits, c, d.gap);
+  const gap = 7.5;
+  const w = (CW - gap) / 2;
+  const style: TextStyle = { face: 'semibold', size: PDF_TYPE.FACT, colour: c.ink, role: 'body' };
+  for (let from = 0; from < shown.length; from += 2) {
+    const pair = shown.slice(from, from + 2).map((benefit) => s.lines(benefit, style, w - 19.5, d.lines));
+    const h = 14 + Math.max(...pair.map((lines) => lines.length)) * s.lh(style.size);
+    pair.forEach((lines, i) => {
+      const x = SIDE + i * (w + gap);
+      s.rect(x, at, w, h, { fill: c.grey, r: 9 });
+      lines.forEach((line, j) => s.text(line, x + 9.75, at + 7 + j * s.lh(style.size), style));
+    });
+    at += h + (from + 2 < shown.length ? 6 : 0);
+  }
+  return at;
+}
+
 /** ***Yang perlu diketahui***: two short facts. */
 function facts(s: Sheet, y: number, item: PdfItem, c: PdfColours, d: PdfDensity): number {
   const k = item.facts.length;
@@ -738,6 +776,7 @@ export function layOnePage(model: PdfModel, d: PdfDensity, m: PdfMeasure): LaidP
     y = section(s, y, W.programs, c, d.gap);
     y = heroCard(s, y, item, c, d);
     y = protection(s, y, item, c, d);
+    y = mainBenefits(s, y, item, c, d);
     y = facts(s, y, item, c, d);
   }
   y = stepsInLine(s, y, model, d);

@@ -1,19 +1,26 @@
+import { createHash } from 'node:crypto';
 import {
-  Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, Param, Patch, Post, Query, StreamableFile,
+  Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, Param, Patch, Post, Query, Req, StreamableFile,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Ctx, RequirePermission } from '@/common/auth/auth.decorators';
+import type { Request } from 'express';
+import { Ctx, Public, RequirePermission } from '@/common/auth/auth.decorators';
 import { RequestContext } from '@/common/context/request-context';
+import { DomainException } from '@/common/errors/domain.exception';
+import { ErrorCode } from '@/common/errors/error-codes';
 import { ApiErrorEnvelope } from '@/common/errors/error-envelope.dto';
+import { PROPOSAL_LINK } from '@/domain/constants';
+import { RateLimiter } from '@/modules/auth/rate-limiter';
 import {
   AddProposalItemDto, CreateProposalDto, ListProposalsQueryDto, PinnedDto, PinnedQueryDto, ProposalCatalogQueryDto,
-  UpdateProposalDto, UpdateProposalItemDto,
+  SendProposalDto, UpdateProposalDto, UpdateProposalItemDto,
 } from './proposal.dto';
 import {
-  ProposalCatalogDto, ProposalDuplicatedDto, ProposalPageDto, ProposalPatchedDto, ProposalResponseDto,
+  ProposalCatalogDto, ProposalDuplicatedDto, ProposalPageDto, ProposalPatchedDto, ProposalResponseDto, ProposalSentDto,
 } from './proposal.response.dto';
 import { ProposalPdfService } from './proposal-pdf.service';
 import { ProposalService } from './proposal.service';
+import { PROPOSAL_LINK_REFUSALS } from './proposals.messages';
 
 /** Another member's, another KPM's, a deleted or an unknown proposal: one answer for all four. */
 const NOT_YOURS =
@@ -127,7 +134,9 @@ export class ProposalController {
     type: ApiErrorEnvelope,
   })
   async create(@Ctx() ctx: RequestContext, @Body() body: CreateProposalDto) {
-    return this.proposals.create(ctx, body.leadId, body.client ?? {});
+    return this.proposals.start(ctx, body.leadId, {
+      client: body.client, insured: body.insured, items: body.items, from: body.from,
+    });
   }
 
   @Patch(':proposalId')
@@ -163,7 +172,7 @@ export class ProposalController {
   @ApiResponse({ status: 409, description: STALE, type: ApiErrorEnvelope })
   @ApiResponse({ status: 422, description: '`PROPOSAL_PRODUCT_WITHDRAWN` — not offered; `details.reason` says why.', type: ApiErrorEnvelope })
   async addItem(@Ctx() ctx: RequestContext, @Param('proposalId') id: string, @Body() body: AddProposalItemDto) {
-    return this.proposals.addItem(ctx, id, body.expectedVersion, body.productId);
+    return this.proposals.addItem(ctx, id, body.expectedVersion, body.productId, body.quote);
   }
 
   @Patch(':proposalId/items/:itemId')
@@ -220,6 +229,25 @@ export class ProposalController {
     return this.proposals.done(ctx, id, body.expectedVersion);
   }
 
+  @Post(':proposalId/send')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('proposal:update')
+  @ApiOperation({
+    summary: '*Kirim*: the proposal moves to *Terkirim*',
+    description:
+      'ADR-0297 §7. A *Draf* is finished first, with *Simpan PDF*’s checks (`422 PROPOSAL_INCOMPLETE`, '
+      + '`PROPOSAL_PRODUCT_WITHDRAWN`); one already finished is sent as it is. `link: true` — the phone cannot share the '
+      + 'file — also answers `link: { url, expiresAt }`, the short link for the `wa.me` message, signed, alive 30 days and '
+      + 'opening only this PDF while it is unchanged. AgencyBoost sends nothing: the agent’s WhatsApp does. ' + PINNED_WRITE,
+  })
+  @ApiResponse({ status: 200, type: ProposalSentDto })
+  @ApiResponse({ status: 404, description: NOT_YOURS, type: ApiErrorEnvelope })
+  @ApiResponse({ status: 409, description: STALE, type: ApiErrorEnvelope })
+  @ApiResponse({ status: 422, description: '`PROPOSAL_INCOMPLETE` or `PROPOSAL_PRODUCT_WITHDRAWN` — a draft not ready.', type: ApiErrorEnvelope })
+  async send(@Ctx() ctx: RequestContext, @Param('proposalId') id: string, @Body() body: SendProposalDto) {
+    return this.proposals.send(ctx, id, body.expectedVersion, { link: body.link === true });
+  }
+
   @Post(':proposalId/duplicate')
   @RequirePermission('proposal:create')
   @ApiOperation({
@@ -249,5 +277,67 @@ export class ProposalController {
   @ApiResponse({ status: 409, description: STALE, type: ApiErrorEnvelope })
   async remove(@Ctx() ctx: RequestContext, @Param('proposalId') id: string, @Query() query: PinnedQueryDto) {
     await this.proposals.remove(ctx, id, query.expectedVersion);
+  }
+}
+
+/**
+ * **The short link a client opens** (P19.38-T3 AC-2; ADR-0297 §7; R2 *Send*): `{APP_ORIGIN}/p/{token}` — the app's page
+ * reads the PDF here. **Public, on purpose**: the client has no account. The token is the credential — signed, alive 30
+ * days, naming one proposal still *Terkirim* and unchanged since, **whose agent is still active in the KPM** — and is
+ * redacted from every log line. Anything else, one sentence: `404 PROPOSAL_NOT_FOUND`.
+ *
+ * **Limited per client address and per link** (the permission review of Phases 19.32–19.41, finding 5): the PDF is built
+ * on every hit, so the same `RateLimiter` an invite's banner uses (`GET /staff-invites/:token`, `GET /join/invite`) counts
+ * each opening — `PROPOSAL_LINK.OPENS_PER_ADDRESS` an hour from one address, `OPENS_PER_LINK` an hour for one link — and
+ * answers `429 AUTH_RATE_LIMITED` past either, before anything is read or built. A link is counted by its token's hash,
+ * never the token itself.
+ */
+@ApiTags('proposals')
+@Controller('proposal-links')
+export class ProposalLinkController {
+  constructor(
+    private readonly files: ProposalPdfService,
+    private readonly limiter: RateLimiter,
+  ) {}
+
+  @Get(':token/pdf')
+  @Public()
+  @Header('Cache-Control', 'no-store, private')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Header('X-Robots-Tag', 'noindex, nofollow')
+  @Header('Referrer-Policy', 'no-referrer')
+  @ApiOperation({
+    summary: 'The PDF a *Kirim* link names (the client, no account)',
+    description: 'Built now from the proposal as it was sent, `inline`. A link altered, expired, or naming a proposal '
+      + 'changed, unsent or deleted since — or one whose agent is no longer active in the KPM — is `404 '
+      + 'PROPOSAL_NOT_FOUND` with one sentence, whatever the reason. Opening it writes nothing but the audit entry '
+      + '`proposal.link_opened`. **Rate limited**: sixty openings an hour from one client address, twenty an hour of '
+      + 'one link.',
+  })
+  @ApiResponse({ status: 200, description: 'The file.' })
+  @ApiResponse({ status: 404, description: '`PROPOSAL_NOT_FOUND` — the link is no longer valid — answered as a link into another office is.', type: ApiErrorEnvelope })
+  @ApiResponse({
+    status: 429, description: '`AUTH_RATE_LIMITED` — too many openings from this address, or of this link.', type: ApiErrorEnvelope,
+  })
+  async open(@Param('token') token: string, @Req() req: Request) {
+    this.limitOpenings(req, token);
+    const file = await this.files.pdfOfLink(token);
+    return new StreamableFile(file.bytes, { type: 'application/pdf', disposition: file.disposition, length: file.bytes.length });
+  }
+
+  /** Per address first, then per link; a hit refused by the first is not counted against the link. */
+  private limitOpenings(req: Request, token: string): void {
+    const window = PROPOSAL_LINK.OPENS_WINDOW_SECONDS;
+    const link = createHash('sha256').update(token ?? '').digest('hex').slice(0, 32);
+    const retryAfter = this.limiter.check(`proposal-link:ip:${req.ip ?? 'unknown'}`, PROPOSAL_LINK.OPENS_PER_ADDRESS, window)
+      ?? this.limiter.check(`proposal-link:link:${link}`, PROPOSAL_LINK.OPENS_PER_LINK, window);
+    if (retryAfter !== null) {
+      throw new DomainException(
+        ErrorCode.AUTH_RATE_LIMITED,
+        PROPOSAL_LINK_REFUSALS.AUTH_RATE_LIMITED.tooMany({ minutes: Math.ceil(retryAfter / 60) }),
+        HttpStatus.TOO_MANY_REQUESTS,
+        { retryAfterSeconds: retryAfter },
+      );
+    }
   }
 }

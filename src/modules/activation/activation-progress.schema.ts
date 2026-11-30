@@ -91,12 +91,30 @@ export class ActivationNote {
 export const ActivationNoteSchema = SchemaFactory.createForClass(ActivationNote);
 
 /**
+ * **An item the office added after the hire started** (P19.33-T3; UI-226 of 24 November, ADR-0292 §4): its code and the
+ * moment the office's publish reached this activation — the hire's checklist tags it *Baru* (*Manual · ditambahkan admin
+ * {tanggal}*). Written by the re-pin alone (`ActivationService.followEdits`), never by a tick.
+ */
+@Schema({ _id: false })
+export class ActivationAddedItem {
+  @Prop({ type: String, required: true, uppercase: true, trim: true })
+  code!: string;
+
+  @Prop({ type: Date, required: true })
+  addedAt!: Date;
+}
+
+export const ActivationAddedItemSchema = SchemaFactory.createForClass(ActivationAddedItem);
+
+/**
  * **One hire's 90-day activation** (Phase 13): the checklist they work through, pinned; the day it
  * started; what is done, by whom; the leader's note to them; and how it ended.
  *
  * - **Pinned** to `(templateId, templateVersion)`, the office's published version when it was created
- *   (D-version). An Owner's later publish never moves a running activation: a published version is
- *   immutable, and this is the reason.
+ *   (D-version). A published version is immutable. *Changed 2026-11-29 (P19.33-T3; UI-226, ADR-0292 §4):* **an office's
+ *   publish re-pins every open activation still inside the office's window** to the new version — ticks are by code and
+ *   kept, the items it adds listed in `addedItems` — so admin edits reach the hires already in their 90 days. One past
+ *   its window, graduated or expired keeps its version.
  * - **`startDate` is an office date**, never an instant (invariant §9): **the membership's `joinDate`**, in
  *   `kpms.timezone` (ADR-0169 §2). A leader's correction moves both together (OD-118), and they never differ.
  * - **The end is graduation or six calendar months**, whichever is first (OD-120). Graduation is stored —
@@ -142,6 +160,15 @@ export class ActivationProgress {
 
   @Prop({ type: [ActivationItemStateSchema], default: [] })
   items!: ActivationItemState[];
+
+  /**
+   * **What the office added after this activation started** (P19.33-T3; ADR-0292 §4): an office's publish reaches every
+   * open activation still inside the office's window — re-pinned to the new version, its ticks kept by code — and records
+   * here each item that version brought which the hire's version did not have: the *Baru* tag. `[]` on a row older than
+   * the field.
+   */
+  @Prop({ type: [ActivationAddedItemSchema], default: [] })
+  addedItems!: ActivationAddedItem[];
 
   @Prop({ type: ActivationNoteSchema, default: null })
   note!: ActivationNote | null;

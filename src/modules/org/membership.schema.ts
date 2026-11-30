@@ -57,7 +57,11 @@ export class Membership {
    * attribution of every row already imported under the old value. Unique where it is owned,
    * `(companyId, agentCode)` on `users`; the index below serves the roster's search.
    */
-  @Prop({ type: String, required: true })
+  @Prop({
+    type: String,
+    // A KPM's staff admin has no producer id: they are office staff, not an agent (ADR-0291 §4). Everyone else must.
+    required(this: { staff?: boolean }) { return this.staff !== true; },
+  })
   agentCode!: string;
 
   /**
@@ -291,6 +295,18 @@ export class Membership {
    */
   @Prop({ type: Boolean, default: false })
   testAccount!: boolean;
+
+  /**
+   * **A KPM's office staff, made its admin by email** (ADR-0291 §4; P19.32-T3; UI-221 (24 Nov), R2): an account with no
+   * insurer, no agent code and no join date, whose membership exists only so the KPM's admin rights have somewhere to
+   * live — `adminAccess.isKpmAdmin`, always. **Never manpower**: every read of a KPM's members leaves it out with the
+   * clause it already carries (`NOT_A_TEST_ACCOUNT`, `COUNTED_MEMBER`), so it is never an agent, a member, an active
+   * agent or any dashboard's denominator; it holds no hierarchy grant (`holds`), leads nobody (its `leaderCode` admits
+   * nobody) and reports to nobody. *KPM admins* lists it with the *Staf* pill. Written only by
+   * `StaffAdminsService.accept`; a row written before the field reads as a member.
+   */
+  @Prop({ type: Boolean, default: false })
+  staff!: boolean;
 
   @Prop({ type: String, default: null })
   sourceLeadId!: string | null;

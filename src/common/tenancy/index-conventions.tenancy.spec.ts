@@ -1,6 +1,8 @@
 import { Schema } from 'mongoose';
 import { AuditLogSchema } from '@/modules/audit/audit-log.schema';
 import { AnnouncementSchema } from '@/modules/announcements/announcement.schema';
+import { AgencyUpdateFileSchema, AgencyUpdateSchema } from '@/modules/agency-updates/agency-update.schema';
+import { PushNoticeSchema, PushSettingSchema, PushSubscriptionSchema } from '@/modules/push/push.schema';
 import { PlatformSettingsSchema } from '@/modules/platform-settings/platform-settings.schema';
 import { AssetSchema } from '@/modules/assets/asset.schema';
 import {
@@ -13,6 +15,7 @@ import { ProductDataGrantSchema } from '@/modules/product-data/product-data-gran
 import { RateRowSchema, RateTableSchema } from '@/modules/product-data/rate-table.schema';
 import { IntakeItemSchema, UploadIntakeSchema } from '@/modules/product-data/upload-intake.schema';
 import { IllustrationSchema } from '@/modules/product-data/illustration.schema';
+import { PremiumReportSchema } from '@/modules/product-data/premium-report.schema';
 import { CompanySchema } from '@/modules/tenants/company.schema';
 import { CompanyOrgLevelSchema } from '@/modules/tenants/company-org-level.schema';
 import { KpmOwnerSchema, KpmSchema } from '@/modules/tenants/kpm.schema';
@@ -23,6 +26,7 @@ import { JoinRequestSchema } from '@/modules/org/join-request.schema';
 import { LeaderLimitRequestSchema } from '@/modules/org/leader-limit-request.schema';
 import { MemberInviteSchema } from '@/modules/org/member-invite.schema';
 import { UserInvitationSchema } from '@/modules/org/user-invitation.schema';
+import { StaffInvitationSchema } from '@/modules/org/staff-invitation.schema';
 import { TransferRequestSchema } from '@/modules/org/transfer-request.schema';
 import { RosterImportRecordSchema } from '@/modules/tenants/roster-import-record.schema';
 import { MembershipHistorySchema } from '@/modules/org/membership-history.schema';
@@ -66,6 +70,10 @@ import { EventFeedbackSchema } from '@/modules/events/event-feedback.schema';
 import {
   ActivityLogCorrectionSchema, ActivityLogEntrySchema, ActivityLogSchema,
 } from '@/modules/activity/activity-log.schema';
+import { ActivityCreditSchema } from '@/modules/activity/activity-credit.schema';
+import { PointEntrySchema } from '@/modules/gamification/point-entry.schema';
+import { PointAccountSchema, PointSettlementSchema } from '@/modules/gamification/point-account.schema';
+import { MemberTourSchema } from '@/modules/home/member-tour.schema';
 import {
   LeadCommitmentSchema, LeadContactSchema, LeadNextActionDoneSchema, LeadSchema, LeadTransitionSchema,
 } from '@/modules/leads/lead.schema';
@@ -97,7 +105,7 @@ import { CoachingProfileRevisionSchema, CoachingProfileSchema } from '@/modules/
 import { LeaderNoteRevisionSchema, LeaderNoteSchema } from '@/modules/coaching/leader-note.schema';
 import { CalendarAttendeeSchema, CalendarEventSchema } from '@/modules/calendar/calendar-event.schema';
 import {
-  ActivationItemStateSchema, ActivationNoteSchema, ActivationProgressSchema,
+  ActivationAddedItemSchema, ActivationItemStateSchema, ActivationNoteSchema, ActivationProgressSchema,
 } from '@/modules/activation/activation-progress.schema';
 import { RecruitmentPlaybookSchema } from '@/modules/recruitment/recruitment-playbook.schema';
 import { PitchConfirmationSchema, RecruitmentPitchSlotSchema } from '@/modules/recruitment/recruitment-pitch.schema';
@@ -115,6 +123,7 @@ import { AnalyticsTargetSchema } from '@/modules/reporting/advanced-analytics/an
 import { QuantRunSchema } from '@/modules/reporting/advanced-analytics/quant-run.schema';
 import { AbGroupTargetSchema } from '@/modules/reporting/ab-group-targets/ab-group-target.schema';
 import { ProposalSchema } from '@/modules/proposals/proposal.schema';
+import { FnaRecordSchema } from '@/modules/fna/fna.schema';
 import { KpmBrandingSchema } from '@/modules/branding/kpm-branding.schema';
 
 /**
@@ -140,6 +149,8 @@ const TENANT_SCOPED: ReadonlyArray<[string, Schema]> = [
   ['transferRequests', TransferRequestSchema],
   // P19.28-T1 (ADR-0286 §2): *Tambah user*'s invitations — opened by `(kpmId, tokenHash)`.
   ['userInvitations', UserInvitationSchema],
+  // P19.32-T3 (ADR-0291 §4): a KPM's staff admins, invited by email — opened by `(kpmId, tokenHash)`.
+  ['staffInvitations', StaffInvitationSchema],
   // P19.20-T5 (ADR-0273 §6): *Riwayat unggah*, one record per member file saved.
   ['rosterImports', RosterImportRecordSchema],
   ['groups', GroupSchema],
@@ -161,6 +172,14 @@ const TENANT_SCOPED: ReadonlyArray<[string, Schema]> = [
   ['eventRsvps', EventRsvpSchema],
   ['eventFeedback', EventFeedbackSchema],
   ['activityLogs', ActivityLogSchema],
+  // P19.34-T3 (ADR-0293 §6): one receipt per Calendar item and person counted in Log Activity.
+  ['activityCredits', ActivityCreditSchema],
+  // P19.35 (ADR-0294 §1–§4): the points ledger, a member's year, an office's year.
+  ['pointLedger', PointEntrySchema],
+  ['pointAccounts', PointAccountSchema],
+  ['pointSettlements', PointSettlementSchema],
+  // P19.36-T2 (ADR-0295 §5): the welcome tour, one per membership.
+  ['memberTours', MemberTourSchema],
   ['leads', LeadSchema],
   ['goals', GoalSchema],
   ['policies', PolicySchema],
@@ -183,6 +202,12 @@ const TENANT_SCOPED: ReadonlyArray<[string, Schema]> = [
   ['activationProgress', ActivationProgressSchema],
   // P17-T4 AC-1: an office's four pitch documents, unique per (office, slot), `kpmId`-led.
   ['kpmRecruitmentPitchDocuments', RecruitmentPitchSlotSchema],
+  // P19.40-T1 (ADR-0299 §1): a KPM's Agency Update posts, `kpmId`-led.
+  ['agencyUpdates', AgencyUpdateSchema],
+  // P19.41 (ADR-0300 §3, §5): a device's push subscription, a member's switches, the push notice ledger — `kpmId`-led.
+  ['pushSubscriptions', PushSubscriptionSchema],
+  ['pushSettings', PushSettingSchema],
+  ['pushNotices', PushNoticeSchema],
   // Phase 18 (D-recruit): an office's recruitment target per month, unique per (office, month), `kpmId`-led.
   ['kpmRecruitTargets', KpmRecruitTargetSchema],
   // P19.3-T2 (UI-149): an office's setup marks, unique per (office, mark), `kpmId`-led.
@@ -204,8 +229,13 @@ const TENANT_SCOPED: ReadonlyArray<[string, Schema]> = [
   ['abGroupTargets', AbGroupTargetSchema],
   // P19.7-T2 (ADR-0221 §1): an agent's proposals, items inside; every index `kpmId`-led; deleted by `deletedAt`.
   ['proposals', ProposalSchema],
+  // P19.39 (ADR-0298 §6): a Financial Needs Analysis saved on a lead, one live per lead; every index `kpmId`-led.
+  ['fnaAnalyses', FnaRecordSchema],
   // P19.6-T1 (ADR-0218 §1, §12): a KPM's own branding, one live row; `kpmId`-led; *Kembalikan ke default* soft-deletes it.
   ['kpmBranding', KpmBrandingSchema],
+  // P19.37-T3 (ADR-0296 §8; the permission review of Phases 19.32–19.41, finding 1): an agent's *Premi tidak sesuai?*,
+  // written in their KPM through `PremiumReportRepository`; read for the company by name (`CROSS_TENANT_INDEXES` below).
+  ['premiumReports', PremiumReportSchema],
 ];
 
 /**
@@ -537,6 +567,11 @@ const EXEMPT: ReadonlyArray<[string, Schema, string]> = [
     'the leader\'s coaching note inside a hire\'s activation: no collection and no _id of its own',
   ],
   [
+    'activationAddedItem (subdocument)',
+    ActivationAddedItemSchema,
+    'an item the office added after the hire started (P19.33-T3), inside the activation: no collection and no _id of its own',
+  ],
+  [
     'recruitmentPlaybooks',
     RecruitmentPlaybookSchema,
     'company-partitioned, not tenant-scoped (OD-88, ADR-0125): a company\'s recruitment playbook, written '
@@ -548,6 +583,11 @@ const EXEMPT: ReadonlyArray<[string, Schema, string]> = [
     'pitchConfirmation (subdocument)',
     PitchConfirmationSchema,
     'one tick of a pitch slot\'s checklist, inside the slot it confirms: no collection and no _id of its own',
+  ],
+  [
+    'agencyUpdate.file (subdocument)',
+    AgencyUpdateFileSchema,
+    'an Agency Update\'s one PDF (P19.40-T1), inside the post: no collection and no _id of its own',
   ],
   [
     'leaderMeetingAgendaItem (subdocument)',
@@ -583,6 +623,11 @@ const CROSS_TENANT_INDEXES: Record<string, string> = {
     "the recipient's own inbox. kpmId is nullable here because email verification and " +
     'password reset are sent before a user has joined any KPM, so the inbox query is ' +
     'per-user by design and reads only that user’s own rows.',
+  'premiumReports:companyId,deletedAt,status,createdAt':
+    '*Laporan agen* (ADR-0296 §8; P19.37-T3): an insurer\'s reports about its premium tables, from every KPM of the '
+    + 'company, read by the Super Admin and the holders of *Kelola data produk* for it — who sit in one KPM and answer '
+    + 'for all. Served only to `PremiumReportRepository`\'s named `…ForCompanyAcrossTenants` reads, which name the '
+    + 'company and refuse every other reader; the agent\'s own write is scoped, under the `kpmId`-led index.',
   'notifications:userId,deletedAt,createdAt,_id':
     "one page of the recipient's own inbox (P12.1-T4), newest first with the id breaking a tie, and " +
     'its total. Per-user and cross-office for the reason the index above gives: the inbox is read by ' +
@@ -619,6 +664,11 @@ const SCHEMA_EXPORT_NAMES = new Map<Schema, string>([
   [EventRsvpSchema, 'EventRsvpSchema'],
   [EventFeedbackSchema, 'EventFeedbackSchema'],
   [ActivityLogSchema, 'ActivityLogSchema'],
+  [ActivityCreditSchema, 'ActivityCreditSchema'],
+  [PointEntrySchema, 'PointEntrySchema'],
+  [PointAccountSchema, 'PointAccountSchema'],
+  [PointSettlementSchema, 'PointSettlementSchema'],
+  [MemberTourSchema, 'MemberTourSchema'],
   [LeadSchema, 'LeadSchema'],
   [LeadContactSchema, 'LeadContactSchema'],
   [LeadTransitionSchema, 'LeadTransitionSchema'],
@@ -660,6 +710,11 @@ const SCHEMA_EXPORT_NAMES = new Map<Schema, string>([
   [AuditLogSchema, 'AuditLogSchema'],
   [PlatformSettingsSchema, 'PlatformSettingsSchema'],
   [AnnouncementSchema, 'AnnouncementSchema'],
+  [AgencyUpdateSchema, 'AgencyUpdateSchema'],
+  [AgencyUpdateFileSchema, 'AgencyUpdateFileSchema'],
+  [PushSubscriptionSchema, 'PushSubscriptionSchema'],
+  [PushSettingSchema, 'PushSettingSchema'],
+  [PushNoticeSchema, 'PushNoticeSchema'],
   [AuthTokenSchema, 'AuthTokenSchema'],
   [AccountLinkSchema, 'AccountLinkSchema'],
   [ProductDataGrantSchema, 'ProductDataGrantSchema'],
@@ -668,6 +723,7 @@ const SCHEMA_EXPORT_NAMES = new Map<Schema, string>([
   [UploadIntakeSchema, 'UploadIntakeSchema'],
   [IntakeItemSchema, 'IntakeItemSchema'],
   [IllustrationSchema, 'IllustrationSchema'],
+  [PremiumReportSchema, 'PremiumReportSchema'],
   [CompanySchema, 'CompanySchema'],
   [CompanyOrgLevelSchema, 'CompanyOrgLevelSchema'],
   [KpmSchema, 'KpmSchema'],
@@ -678,6 +734,7 @@ const SCHEMA_EXPORT_NAMES = new Map<Schema, string>([
   [LeaderLimitRequestSchema, 'LeaderLimitRequestSchema'],
   [MemberInviteSchema, 'MemberInviteSchema'],
   [UserInvitationSchema, 'UserInvitationSchema'],
+  [StaffInvitationSchema, 'StaffInvitationSchema'],
   [TransferRequestSchema, 'TransferRequestSchema'],
   [RosterImportRecordSchema, 'RosterImportRecordSchema'],
   [MembershipHistorySchema, 'MembershipHistorySchema'],
@@ -701,6 +758,7 @@ const SCHEMA_EXPORT_NAMES = new Map<Schema, string>([
   [ActivationProgressSchema, 'ActivationProgressSchema'],
   [ActivationItemStateSchema, 'ActivationItemStateSchema'],
   [ActivationNoteSchema, 'ActivationNoteSchema'],
+  [ActivationAddedItemSchema, 'ActivationAddedItemSchema'],
   [RecruitmentPlaybookSchema, 'RecruitmentPlaybookSchema'],
   [RecruitmentPitchSlotSchema, 'RecruitmentPitchSlotSchema'],
   [KpmRecruitTargetSchema, 'KpmRecruitTargetSchema'],
@@ -717,6 +775,7 @@ const SCHEMA_EXPORT_NAMES = new Map<Schema, string>([
   [QuantRunSchema, 'QuantRunSchema'],
   [AbGroupTargetSchema, 'AbGroupTargetSchema'],
   [ProposalSchema, 'ProposalSchema'],
+  [FnaRecordSchema, 'FnaRecordSchema'],
   [KpmBrandingSchema, 'KpmBrandingSchema'],
   [TrainingProgressSchema, 'TrainingProgressSchema'],
 ]);

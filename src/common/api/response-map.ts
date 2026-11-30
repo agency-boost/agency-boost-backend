@@ -11,6 +11,9 @@ import {
   DemographicsUploadDto as DemographicsUploadResultDto, EventsNpsDto, MapaDto, QuantDto, SubgroupDto, SubgroupSheetDto,
 } from '@/modules/reporting/advanced-analytics/advanced-analytics.response.dto';
 import { EventFeedbackDto, KehadiranDto } from '@/modules/events/event-analytics.dto';
+import {
+  AcknowledgedTierDto, LeaderboardDto, MyPointsDto, PointRulesDto, PointsHistoryDto, RecognitionsDto, StreakSheetDto,
+} from '@/modules/gamification/gamification.response.dto';
 import { XLSX_MIME_TYPE } from '@/domain/constants';
 import {
   BrandingPreviewAnswerDto, BrandingSettingsDto, ConfirmedBrandingImageDto, PublicBrandingDto,
@@ -24,7 +27,7 @@ import {
 } from '@/modules/notifications/notification.response.dto';
 import { DeletedLeadDto, LeadOrderDto, LeadPageDto, LeadResponseDto } from '@/modules/leads/lead.response.dto';
 import {
-  ProposalCatalogDto, ProposalDuplicatedDto, ProposalPageDto, ProposalPatchedDto, ProposalResponseDto,
+  ProposalCatalogDto, ProposalDuplicatedDto, ProposalPageDto, ProposalPatchedDto, ProposalResponseDto, ProposalSentDto,
 } from '@/modules/proposals/proposal.response.dto';
 import { GoalMonthApeResponseDto, GoalPreviewDto, GoalResponseDto } from '@/modules/goals/goal.response.dto';
 import {
@@ -59,6 +62,14 @@ import { WaitingPageDto } from '@/modules/reporting/platform/anggota-waiting.con
 import { PlatformSettingsDto } from '@/modules/platform-settings/platform-settings.response.dto';
 import { AnnouncementDto, AnnouncementPreviewDto } from '@/modules/announcements/announcements.response.dto';
 import {
+  AgencyUpdateAudienceDto, AgencyUpdateDeletedDto, AgencyUpdateLatestDto, AgencyUpdatePostedDto, AgencyUpdateRowDto,
+  AgencyUpdateViewDto,
+} from '@/modules/agency-updates/agency-updates.response.dto';
+import { FnaCalculationDto, FnaPatokanDto, FnaSavedDto } from '@/modules/fna/fna.response.dto';
+import { BoostAnswerDto, BoostSuggestionsDto } from '@/modules/tanya-boost/tanya-boost.response.dto';
+import { PushDeviceDto, PushStateDto } from '@/modules/push/push.response.dto';
+import { StaffInvitationViewDto, StaffInviteBannerDto } from '@/modules/org/staff-admins.dto';
+import {
   ActivityCategoryDto, ActivityTypeDto, LeadPipelineDto, LeadStatusDto, RatioDefinitionDto,
   ActivityBindingDto, CompanyTemplateDto, NamedTemplateDto, OfficeActivityBindingDto, PublishAllDto, PublishStateDto,
   SavedOfficeTemplateDto, TemplateOfficeStandingDto, TenantConfigDto,
@@ -87,7 +98,8 @@ import {
   AttackPlanDto, CatalogDocumentUrlDto, CatalogListDto, CatalogProductDto,
 } from '@/modules/products/product-catalog.response.dto';
 import {
-  EventDto, EventInviteeListDto, EventTypeDto, FeedbackSummaryDto, GuestEventDto, GuestEventListDto, RollCallDto,
+  CheckInCodeDto, CheckInResultDto, EventDto, EventInviteeListDto, EventTypeDto, FeedbackSummaryDto, GuestEventDto,
+  GuestEventListDto, OpenCheckInDto, RollCallDto,
 } from '@/modules/events/event.response.dto';
 import {
   CampaignDto, MetricDefinitionDto, StandingOverrideResultDto,
@@ -148,6 +160,7 @@ import { ProductionUpdatedDto, UnitDashboardDto } from '@/modules/unit-dashboard
 import { UnitActivitiesDto } from '@/modules/unit-dashboard/unit-activities.response.dto';
 import { UnitPotensiDto, UnitPotensiPersonDto } from '@/modules/unit-dashboard/unit-potensi.response.dto';
 import { HomeDto } from '@/modules/home/home.response.dto';
+import { TourDto } from '@/modules/home/tour.response.dto';
 import {
   KpmOverviewDto, OverviewPerformanceDto, ReviewedDto,
 } from '@/modules/reporting/reporting.response.dto';
@@ -187,6 +200,10 @@ import {
 import {
   ProductDataDetailDto, ProductDataOverviewDto, ProductTryDto, RateTableViewDto,
 } from '@/modules/product-data/product-data.response.dto';
+import {
+  FileLinkDto, IllustrationUploadedDto, KeyBenefitsAnswerDto, PremiumImportPreviewDto, PremiumQuoteDto, PremiumReportDto,
+  PremiumReportListDto, ProductOfferedDto,
+} from '@/modules/product-data/product-page.dto';
 import { KpmReportLinkViewDto } from '@/modules/kpm-report/kpm-report.response.dto';
 
 export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
@@ -209,6 +226,9 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   UnitPotensiController_read: { type: UnitPotensiDto },
   UnitPotensiController_person: { type: UnitPotensiPersonDto },
   HomeController_read: { type: HomeDto },
+  // P19.36-T2 (ADR-0295 §5): the welcome tour.
+  TourController_read: { type: TourDto },
+  TourController_act: { type: TourDto },
   // Phase 18: the Owner's reporting — since P19.19 (ADR-0272) the Overview's second version and its *Performa vs target*;
   // the first version's not-logged list and recruitment target, and KPM analytics, are gone.
   KpmOverviewController_read: { type: KpmOverviewDto },
@@ -298,6 +318,8 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
 
   // P19.12-T2 (ADR-0245 §3): an account made is signed in.
   AuthController_register: { type: RegisterAnswerDto },
+  // P19.32-T3 (ADR-0291 §4): a staff admin's account made from their link is signed in, as `register` is.
+  AuthController_staffInvite: { type: RegisterAnswerDto },
   AuthController_login: { type: AccessTokenDto },
   AuthController_refresh: { type: AccessTokenDto },
   AuthController_logout: { type: StatusAckDto },
@@ -366,6 +388,12 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   PlacementController_place: { type: UserPlacedDto },
   UserInviteLinkController_banner: { type: UserInviteBannerDto },
   UserInviteLinkController_accept: { type: UserInviteAcceptedDto },
+  // P19.32-T3 (ADR-0291 §4): *KPM admins*' staff invitations — *Menunggu*, sent, sent again, cancelled — and the link.
+  StaffInvitationsController_list: { type: StaffInvitationViewDto, isArray: true },
+  StaffInvitationsController_invite: { type: StaffInvitationViewDto, isArray: true },
+  StaffInvitationsController_resend: { type: StaffInvitationViewDto, isArray: true },
+  StaffInvitationsController_cancel: { type: StaffInvitationViewDto, isArray: true },
+  StaffInviteLinkController_banner: { type: StaffInviteBannerDto },
 
   TenantConfigController_listActivityTypes: { type: ActivityCategoryDto, isArray: true },
   TenantConfigController_createCategory: { type: ActivityCategoryDto },
@@ -464,6 +492,9 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   AdminAdvancedAnalyticsController_section: { type: AdminAdvancedAnalyticsSectionDto },
   // P19.7-T2 (ADR-0221): the simple proposal. P19.7-T3 (ADR-0222): its PDF, a file and nothing else.
   ProposalController_pdf: { files: ['application/pdf'] },
+  // P19.38-T3 (ADR-0297 §7): *Kirim*, and the PDF its short link opens.
+  ProposalController_send: { type: ProposalSentDto },
+  ProposalLinkController_open: { files: ['application/pdf'] },
   // P19.6-T1 (ADR-0218 §14): *Tampilan KPM*, the template's images, the public sign-in read and the files.
   BrandingSettingsController_read: { type: BrandingSettingsDto },
   BrandingSettingsController_save: { type: BrandingSettingsDto },
@@ -611,6 +642,20 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   EventGuestController_withdrawRsvp: { type: GuestEventDto },
   EventGuestController_claim: { type: GuestEventDto },
   EventGuestController_submitFeedback: { type: GuestEventDto },
+  // P19.34-T2 (ADR-0293): QR check-in — the code and the live list, *Check-in manual*, the scan and the Home card.
+  EventCheckInSettingsController_show: { type: CheckInCodeDto },
+  EventCheckInSettingsController_manual: { type: RollCallDto },
+  EventCheckInController_checkIn: { type: CheckInResultDto },
+  EventCheckInController_open: { type: OpenCheckInDto },
+  // P19.35 (ADR-0294): the Poin card and strip, the celebration seen, *Riwayat*, *Cara*, the Streak sheet, the leaderboard,
+  // *Bintang KPM* and *Naik tier*.
+  GamificationController_me: { type: MyPointsDto },
+  GamificationController_acknowledge: { type: AcknowledgedTierDto },
+  GamificationController_history: { type: PointsHistoryDto },
+  GamificationController_rules: { type: PointRulesDto },
+  GamificationController_streak: { type: StreakSheetDto },
+  GamificationController_leaderboard: { type: LeaderboardDto },
+  GamificationController_recognitions: { type: RecognitionsDto },
 
   // Campaigns, and the carrier rules an office is measured against (P5-T7).
   MetricRegistryController_list: { type: MetricDefinitionDto, isArray: true },
@@ -620,6 +665,8 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   CampaignController_update: { type: CampaignDto },
   CampaignController_archive: { type: CampaignDto },
   CampaignController_restore: { type: CampaignDto },
+  // P19.33-T4 (UI-227, ADR-0292 §7): the signed upload for a campaign's picture.
+  CampaignController_requestPosterUpload: { type: SignedUploadDto },
   // P18.3-T2: the override of a final standing, set and cleared.
   CampaignController_override: { type: StandingOverrideResultDto },
   CampaignController_clearOverride: { type: StandingOverrideResultDto },
@@ -692,6 +739,11 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   NotificationController_readAll: { type: UnreadCountDto },
   NotificationController_read: { type: NotificationReadStateDto },
   NotificationController_unread: { type: NotificationReadStateDto },
+  // P19.41 (ADR-0300 §3): push — the state, the switches and quiet hours, and this device's subscription.
+  PushController_state: { type: PushStateDto },
+  PushController_saveSettings: { type: PushStateDto },
+  PushController_subscribe: { type: PushDeviceDto },
+  PushController_unsubscribe: { type: PushDeviceDto },
 
   AdminController_overview: { type: PlatformOverviewDto },
   AdminController_tenantAdmins: { type: PlatformAdminRowDto, isArray: true },
@@ -710,6 +762,18 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   ProductDataController_upload: { type: RateTableViewDto },
   ProductDataController_tryIt: { type: ProductTryDto },
   ProductDataController_readTable: { type: RateTableViewDto },
+  // P19.37 (ADR-0296): the product page, and the premium calculation the sales tools call.
+  ProductPageController_upload: { type: PremiumImportPreviewDto },
+  ProductPageController_apply: { type: RateTableViewDto },
+  ProductPageController_setOffered: { type: ProductOfferedDto },
+  ProductPageController_setKeyBenefits: { type: KeyBenefitsAnswerDto },
+  ProductPageController_uploadIllustration: { type: IllustrationUploadedDto },
+  ProductPageController_illustrationLink: { type: FileLinkDto },
+  ProductPageController_listReports: { type: PremiumReportListDto },
+  ProductPageController_resolveReport: { type: PremiumReportDto },
+  ProductPageController_reportPhoto: { type: FileLinkDto },
+  PremiumController_calculate: { type: PremiumQuoteDto },
+  PremiumController_report: { type: PremiumReportDto },
   ProductDataController_updateTable: { type: RateTableViewDto },
   ProductDataController_tests: { type: RateTableViewDto },
   ProductDataController_activate: { type: RateTableViewDto },
@@ -777,6 +841,25 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   AnnouncementsController_list: { type: AnnouncementDto, isArray: true },
   AnnouncementsController_preview: { type: AnnouncementPreviewDto },
   AnnouncementsController_send: { type: AnnouncementDto },
+  // P19.39 (ADR-0298): the Financial Needs Analysis — worked out, saved on a lead, its three-page PDF — and its patokan.
+  FnaController_calculate: { type: FnaCalculationDto },
+  FnaController_read: { type: FnaSavedDto },
+  FnaController_save: { type: FnaSavedDto },
+  FnaController_pdf: { files: ['application/pdf'] },
+  FnaPatokanController_read: { type: FnaPatokanDto },
+  FnaPatokanController_update: { type: FnaPatokanDto },
+  // P19.40 (ADR-0299): *Agency Update* — the list, Home's card, the audience, the upload, a post, its PDF — and *Tanya Boost*.
+  AgencyUpdatesController_list: { type: AgencyUpdateRowDto, isArray: true },
+  AgencyUpdatesController_latest: { type: AgencyUpdateLatestDto },
+  AgencyUpdatesController_audience: { type: AgencyUpdateAudienceDto },
+  AgencyUpdatesController_requestUpload: { type: SignedUploadDto },
+  AgencyUpdatesController_post: { type: AgencyUpdatePostedDto },
+  AgencyUpdatesController_read: { type: AgencyUpdateViewDto },
+  AgencyUpdatesController_file: { files: ['application/pdf'] },
+  AgencyUpdatesController_change: { type: AgencyUpdateViewDto },
+  AgencyUpdatesController_remove: { type: AgencyUpdateDeletedDto },
+  TanyaBoostController_suggestions: { type: BoostSuggestionsDto },
+  TanyaBoostController_ask: { type: BoostAnswerDto },
   // `handoff: true` answers a code for the new window in place of a token (ADR-0277); the window redeems it for one.
   AdminController_impersonate: { type: ImpersonationSessionDto, or: ImpersonationWindowDto },
   AdminController_redeemImpersonationHandoff: { type: ImpersonationSessionDto },

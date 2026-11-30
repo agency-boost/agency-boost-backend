@@ -30,8 +30,16 @@ describe('P18.1-T3 AC-1 a shared link’s token is redacted from every logged UR
   it('P19.28-T1 AC-4 a Tambah user invitation link is redacted, its banner and its accept; an invitation’s id is not', () => {
     expect(redactUrl(`/api/v1/user-invites/${TOKEN}`)).toBe(`/api/v1/user-invites/${REDACTED}`);
     expect(redactUrl(`/api/v1/user-invites/${TOKEN}/accept`)).toBe(`/api/v1/user-invites/${REDACTED}/accept`);
+    // P19.32-T3 (ADR-0291 §4): a staff admin's link — and never the id of a row on *KPM admins*.
+    expect(redactUrl(`/api/v1/staff-invites/${TOKEN}`)).toBe(`/api/v1/staff-invites/${REDACTED}`);
+    expect(redactUrl('/api/v1/staff-invitations/65f1a0c2e4b0a1b2c3d4e5f6/resend')).toBe('/api/v1/staff-invitations/65f1a0c2e4b0a1b2c3d4e5f6/resend');
     expect(redactUrl('/api/v1/user-invitations/66f0000000000000000000a1/resend'))
       .toBe('/api/v1/user-invitations/66f0000000000000000000a1/resend');
+  });
+
+  it('P19.38-T3 AC-2 a proposal’s short link (ADR-0297 §7) is redacted; a proposal’s own id is not', () => {
+    expect(redactUrl(`/api/v1/proposal-links/${TOKEN}/pdf`)).toBe(`/api/v1/proposal-links/${REDACTED}/pdf`);
+    expect(redactUrl('/api/v1/proposals/66f0000000000000000000a1/send')).toBe('/api/v1/proposals/66f0000000000000000000a1/send');
   });
 
   it('P19.23-T2 AC-3 a KPM Owner’s claim link (OD-420) is redacted too, its banner and its accept', () => {

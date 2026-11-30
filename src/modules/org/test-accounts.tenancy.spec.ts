@@ -74,8 +74,10 @@ describe('test accounts are never listed or counted (P19.17-T1 AC-1)', () => {
   });
 
   it('is one clause on a membership filter, the filter’s own kept', () => {
-    expect(NOT_A_TEST_ACCOUNT).toEqual({ testAccount: { $ne: true } });
-    expect(withoutTestAccounts({ status: 'active' })).toEqual({ status: 'active', testAccount: { $ne: true } });
+    // ADR-0291 §4: the same clause leaves out a KPM's staff admin.
+    expect(NOT_A_TEST_ACCOUNT).toEqual({ testAccount: { $ne: true }, staff: { $ne: true } });
+    expect(withoutTestAccounts({ status: 'active' }))
+      .toEqual({ status: 'active', testAccount: { $ne: true }, staff: { $ne: true } });
   });
 
   it('OfficePeople: the office’s people, and its leavers, never a test account', async () => {

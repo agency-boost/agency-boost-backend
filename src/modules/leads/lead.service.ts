@@ -16,6 +16,7 @@ import { TenantConfigService } from '@/modules/config/tenant-config.service';
 import { TenantDay, type OfficeDay } from '@/modules/tenants/tenant-day.service';
 import { ActivationEvents, signalActivation } from '@/modules/activation/activation-events.port';
 import { SalesEvents, signalSales } from '@/modules/activation/sales-events.port';
+import { PointsEvents, signalPoints } from '@/modules/gamification/points-events.port';
 import { FIRST_SALE_STAGE_CODE } from '@/domain/constants';
 import { isLocalDate, localDayOf, type LocalDate } from '@/common/time/local-day';
 import type { FieldSentence } from '@/common/validation/fields';
@@ -32,6 +33,7 @@ import type { LeadDocument, LeadType } from './lead.schema';
 import {
   ProposalReadings, type LeadProposalNote, type LeadProposals,
 } from '@/modules/proposals/proposal-readings';
+import { FnaReadings, type LeadFna } from '@/modules/fna/fna-readings';
 
 /** What an agent may be told is asking for them. Derived, never stored. */
 export type { LeadFlag } from './lead-attention';
@@ -163,6 +165,12 @@ export interface LeadView {
    * lead the caller does not own**: a leader reads a downline's lead, never what was proposed on it (decision 4).
    */
   proposals: LeadProposals | null;
+  /**
+   * **The Financial Needs Analysis saved on the lead, for its owner alone** (P19.39-T3 AC-1; ADR-0298 §6): when it was
+   * saved — the card's *Financial Needs Analysis · <date>*. `null` on a lead with none and on every lead the caller does
+   * not own: a leader never reads a client's finances.
+   */
+  fna: LeadFna | null;
 }
 
 /**
@@ -230,6 +238,10 @@ export class LeadService {
      * The proposals module's one named reader, optional so a harness without it reads every lead as having none.
      */
     @Optional() @Inject(ProposalReadings) private readonly proposalReadings: ProposalReadings | null = null,
+    // P19.35 (ADR-0294 §3): a new lead earns its owner +2; a deleted one withdraws it. A port; optional, failing open.
+    @Optional() @Inject(PointsEvents) private readonly points: PointsEvents | null = null,
+    // P19.39 (ADR-0298 §6): the owner's saved Financial Needs Analysis on their own leads — the card's pill. Optional.
+    @Optional() @Inject(FnaReadings) private readonly fnaReadings: FnaReadings | null = null,
   ) {}
 
   /**
@@ -404,6 +416,7 @@ export class LeadService {
     });
     // P13-T3 AC-3: a lead of either type, added by the hire or by a leader in a session.
     await signalActivation(this.activation, ctx, ownerMembershipId, 'feature:leads');
+    await signalPoints(this.points, ctx, { membershipIds: [ownerMembershipId], sources: ['lead'] });
     // Named even on the caller's own lead: every answer carries its owner (P19.9-T1 AC-4).
     return this.view(created, day, await this.attribution(ctx, [created]));
   }
@@ -480,6 +493,7 @@ export class LeadService {
     });
     await signalActivation(this.activation, ctx, ownerMembershipId, 'feature:leads');
     await signalSales(this.sales, ctx, [ownerMembershipId]);
+    await signalPoints(this.points, ctx, { membershipIds: [ownerMembershipId], sources: ['lead'] });
     return { id, name: created.name, date: input.date };
   }
 
@@ -818,6 +832,7 @@ export class LeadService {
     const removed = await this.leads.softDeleteById(ctx, id, this.clock.now());
     if (!removed) throw new NotFoundException('Lead');
     await this.record(ctx, 'lead.deleted', id, { type: removed.type });
+    await signalPoints(this.points, ctx, { membershipIds: [removed.ownerMembershipId], sources: ['lead'] });
     return { id, deletedAt: removed.deletedAt!.toISOString() };
   }
 
@@ -945,7 +960,10 @@ export class LeadService {
     const proposals = this.proposalReadings && membershipId === ctx.membershipId
       ? await this.proposalReadings.ofLeads(ctx, membershipId, rows.map((row) => String(row._id)), day.today)
       : new Map<string, LeadProposals>();
-    return rows.map((row) => ({ ...this.view(row, day, names), proposals: proposals.get(String(row._id)) ?? null }));
+    const fnas = await this.ownFna(ctx, membershipId, rows.map((row) => String(row._id)));
+    return rows.map((row) => ({
+      ...this.view(row, day, names), proposals: proposals.get(String(row._id)) ?? null, fna: fnas.get(String(row._id)) ?? null,
+    }));
   }
 
   /**
@@ -1062,8 +1080,11 @@ export class LeadService {
     const proposals = this.proposalReadings && own.length > 0
       ? await this.proposalReadings.ofLeads(ctx, ctx.membershipId as string, own, day.today)
       : new Map<string, LeadProposals>();
+    const fnas = await this.ownFna(ctx, ctx.membershipId as string, own);
     const answer = {
-      rows: shown.map((row) => ({ ...this.view(row, day, names), proposals: proposals.get(String(row._id)) ?? null })),
+      rows: shown.map((row) => ({
+        ...this.view(row, day, names), proposals: proposals.get(String(row._id)) ?? null, fna: fnas.get(String(row._id)) ?? null,
+      })),
       total: attended.length,
       page,
       pageSize: size,
@@ -1250,6 +1271,7 @@ export class LeadService {
         : null,
       // Filled for the owner by the reads and the writes that answer it (`withOwnProposals`, `list`).
       proposals: null,
+      fna: null,
     };
   }
 
@@ -1257,11 +1279,20 @@ export class LeadService {
    * **The owner's proposals on one lead a read or a write answers** (P19.7-T2 AC-12): so a row the screen redraws from a
    * write's answer keeps its pill. Anybody but the owner — a leader writing a downline's lead — is answered `null`.
    */
-  private async withOwnProposals(ctx: RequestContext, view: LeadView): Promise<LeadView> {
+  private async withOwnProposals(ctx: RequestContext, read: LeadView): Promise<LeadView> {
+    // P19.39: the owner's saved Financial Needs Analysis rides the same answers.
+    const fna = (await this.ownFna(ctx, read.ownerMembershipId, [read.id])).get(read.id) ?? null;
+    const view = fna ? { ...read, fna } : read;
     if (!this.proposalReadings || view.ownerMembershipId !== ctx.membershipId) return view;
     const day = await this.days.for(ctx);
     const held = await this.proposalReadings.ofLeads(ctx, view.ownerMembershipId, [view.id], day.today);
     return { ...view, proposals: held.get(view.id) ?? null };
+  }
+
+  /** **The owner's own saved analyses on these leads** (P19.39; ADR-0298 §6): nobody else's, one query. */
+  private async ownFna(ctx: RequestContext, owner: string, ids: string[]): Promise<Map<string, LeadFna>> {
+    if (!this.fnaReadings || owner !== ctx.membershipId || ids.length === 0) return new Map();
+    return this.fnaReadings.ofLeads(ctx, owner, ids);
   }
 
   private async record(

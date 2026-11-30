@@ -73,7 +73,10 @@ describe.each([
     const rina = await mine('rina@kpm0417.test');
     const sari = await memberOf('sari@kpm0417.test');
     // P18.8-T4: ten of sixteen — her closings tick *Close first case* and the milestone, her four 1:1s the check-in.
-    expect(rina).toMatchObject({ day: 59, startDate: addDays(today, -58), state: 'open', done: 11, pct: 69, overdue: false });
+    // *Amended 2026-11-30 (P19.33-T3; UI-226, ADR-0292 §4):* the office's newer checklist reached her with *Grow 1, 2, 3,
+    // 4* (`one-number-fixture.ts`) — eleven of seventeen, her ticks kept, the new item tagged *Baru*.
+    expect(rina).toMatchObject({ day: 59, startDate: addDays(today, -58), state: 'open', done: 11, pct: 65, overdue: false });
+    expect(item(rina, 'GROW_1234')).toMatchObject({ done: false, addedAt: expect.any(String) });
     for (const code of ['GOAL_SETTING', 'ADD_PROSPECTS', 'ACTIVITY_TRACKER_WEEKLY', 'FIRST_CASE_CLOSED', 'INDEPENDENT_AGENT_MILESTONE', 'WEEKLY_CHECK_IN']) {
       expect([code, item(rina, code).done, item(rina, code).source]).toEqual([code, true, 'link']);
     }

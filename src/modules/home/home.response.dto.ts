@@ -7,7 +7,7 @@ import { CalendarEntryDto, CalendarJoinedEventDto, CalendarTaskDto } from '@/mod
 import type { CalendarEntryView } from '@/modules/calendar/calendar-view';
 import type { CountOf, SplitFigure } from './home-figures';
 import { UnitScopesDto } from '@/modules/unit-dashboard/unit-dashboard.response.dto';
-import type { HomeOfficeTeam, HomeTeamPerson, HomeTeamUnit, HomeView } from './home.service';
+import type { HomeAgentTile, HomeOfficeTeam, HomeTeamPerson, HomeTeamUnit, HomeView } from './home.service';
 
 /** Declared for OpenAPI. The wire shapes live on `HomeService`'s view types. */
 
@@ -30,6 +30,35 @@ class HomeQuoteDto {
   @ApiProperty({ enum: HOME_QUOTE_POSES, description: 'Boost’s pose: the day number mod 4.' }) pose!: HomeQuotePose;
 }
 
+/** One of the 20 approved quotes (P19.36-T1 AC-1; UI-244 (24 Nov)). */
+class HomeQuoteTextDto {
+  @ApiProperty({ example: 'Discipline is the bridge between goals and accomplishment.', description: 'In the language it was said in.' })
+  text!: string;
+  @ApiProperty({ example: 'Jim Rohn' }) person!: string;
+}
+
+/** The agent's fourth tile (P19.36-T1 AC-2; UI-240 (24 Nov)): *90 hari* or *Goal tahun ini*. */
+class HomeAgentTileDto implements HomeAgentTile {
+  @ApiProperty({
+    enum: ['activation', 'goal'],
+    description: '`activation` — *90 hari*, a new agent’s own 90-Day Activation while it runs; `goal` — *Goal tahun ini*, '
+      + 'for a senior agent (joined the insurer 12 whole months or more ago) and anybody with no activation running.',
+  })
+  kind!: 'activation' | 'goal';
+  @ApiProperty({ example: 14, description: '`activation`: the checklist’s items done, as `GET /activation/me` counts them; 0 for `goal`.' })
+  done!: number;
+  @ApiProperty({ example: 15, description: '`activation`: the checklist’s items in all; 0 for `goal`.' })
+  total!: number;
+  @ApiProperty({
+    type: Number, nullable: true, example: 42,
+    description: '`goal`: the year’s attainment as `GET /summary` answers it (`yearly.attainmentPct`); `null` with no goal saved '
+      + 'or nothing to measure yet (*–*), and for `activation`.',
+  })
+  percent!: number | null;
+  @ApiProperty({ description: '`SENIOR_AGENT`: the insurer join month 12 whole months or more before the agency’s month.' })
+  senior!: boolean;
+}
+
 class HomeDayDto {
   @ApiProperty({ example: '2026-10-30' }) date!: string;
   @ApiProperty({ example: 4, description: 'The day’s saved total; 0 where nothing was saved.' }) count!: number;
@@ -40,6 +69,12 @@ class HomeActivityDto {
   @ApiProperty({ example: 5 }) yesterday!: number;
   @ApiProperty({ type: [HomeDayDto], description: 'The seven agency days ending today, oldest first.' }) days!: HomeDayDto[];
   @ApiProperty({ example: 18 }) total!: number;
+  @ApiProperty({
+    example: 2.6,
+    description: '`HOME_ACTIVITY_AVERAGE_7D`: the seven days’ totals over seven, a day of nothing as 0, to one decimal — the '
+      + 'chart’s dashed line and its key. 0 when nothing was saved.',
+  })
+  average!: number;
 }
 
 class HomeScheduleDto {
@@ -171,6 +206,11 @@ export class HomeDto implements HomeView {
   @ApiProperty({ example: '2026-10' }) month!: string;
   @ApiProperty({ type: HomeNowDto }) now!: HomeNowDto;
   @ApiProperty({ type: HomeQuoteDto }) quote!: HomeQuoteDto;
+  @ApiProperty({
+    type: [HomeQuoteTextDto], minItems: 20, maxItems: 20,
+    description: 'The 20 approved quotes in the owner’s order: a tap on the quote card turns to `quotes[(quote.index + 1) % 20]`.',
+  })
+  quotes!: HomeQuoteTextDto[];
   @ApiProperty({ type: HomeActivityDto }) activity!: HomeActivityDto;
   @ApiProperty({ type: HomeScheduleDto }) schedule!: HomeScheduleDto;
   @ApiProperty({
@@ -209,6 +249,11 @@ export class HomeDto implements HomeView {
       + '`null` for an Agent who leads nobody.',
   })
   leader!: HomeLeaderDto | null;
+  @ApiProperty({
+    type: HomeAgentTileDto, nullable: true,
+    description: 'An agent’s fourth tile — *90 hari* or *Goal tahun ini* (UI-240); `null` for a leader, whose tiles are the AB’s.',
+  })
+  agentTile!: HomeAgentTileDto | null;
 }
 
 /** The union's members, for `ApiExtraModels` (the controller registers them). */

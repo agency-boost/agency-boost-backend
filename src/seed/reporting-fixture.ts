@@ -240,8 +240,9 @@ export async function seedReportingFixture(deps: ReportingFixtureDeps): Promise<
   await mocPersistency(db, now);
 
   // ---- A year of files: January last year to three months ago, the month before last left empty.
+  // Never a staff admin (ADR-0291 §4): no agent code, on no file — and, `agentSeq` 0, she would move every place below her.
   const active = await db.collection('memberships')
-    .find({ kpmId, status: 'active', deletedAt: null }).sort({ agentSeq: 1 }).toArray();
+    .find({ kpmId, status: 'active', deletedAt: null, staff: { $ne: true } }).sort({ agentSeq: 1 }).toArray();
   const earlier = active.filter((m) => !deps.coachingCastIds.has(String(m._id)) && !keyOf.has(String(m._id)));
   // The cast's leaver is on every file of a month they were here to the end of (OD-74).
   const leavers = (await db.collection('memberships')
@@ -453,7 +454,9 @@ export async function seedReportingFixture(deps: ReportingFixtureDeps): Promise<
   const officeUsers = async (code: string) => {
     const office = await db.collection('kpms').findOne({ code, deletedAt: null });
     if (!office) return [];
-    return (await db.collection('memberships').find({ kpmId: String(office._id), status: 'active', deletedAt: null })
+    // Never a staff admin (ADR-0291 §4): written after this on a first run with `agentSeq` 0, she would move every place
+    // below her on the next, and a re-run would sign in the members this one left never signed in.
+    return (await db.collection('memberships').find({ kpmId: String(office._id), status: 'active', deletedAt: null, staff: { $ne: true } })
       .sort({ agentSeq: 1 }).toArray()).map((m) => String(m.userId));
   };
   // 0417: most within the week, every fifth within the month, every seventh never.

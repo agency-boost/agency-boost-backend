@@ -1,5 +1,16 @@
 import { english, indonesian } from '../../../test/i18n';
-import { INVITES, JOINED_AS, JOINING, REGISTRATION, joinDateViolation, joinedAsFor } from './index';
+import {
+  INVITES,
+  JOINED_AS,
+  JOINING,
+  JOIN_LINK_READS,
+  JOIN_SEARCH,
+  LEADER_CODE_REDEEMS,
+  REGISTRATION,
+  STAFF_INVITES,
+  joinDateViolation,
+  joinedAsFor,
+} from './index';
 
 /**
  * Who a join date makes somebody (ADR-0169, P18.8-T2), pinned so a change fails here before it reaches an approval,
@@ -76,9 +87,30 @@ describe('sign-ups from one address (the P18.8 exit review)', () => {
   });
 });
 
+describe('a public invite link’s openings, and a leader code’s redeems', () => {
+  it('P19.32-T1 AC-1 pins sixty openings an hour per client address, for a leader’s link and a staff admin’s alike', () => {
+    expect(JOIN_LINK_READS).toEqual({ MAX_PER_ADDRESS: 60, WINDOW_SECONDS: 3600 });
+  });
+
+  it('P4-T13 pins twenty redeems of a leader’s code an hour per account', () => {
+    expect(LEADER_CODE_REDEEMS).toEqual({ MAX_PER_ACCOUNT: 20, WINDOW_SECONDS: 3600 });
+  });
+});
+
 describe('an invite (ADR-0170 §2)', () => {
   it('P18.8-T3 AC-2 pins an invite’s 14 days and the name’s 120 characters', () => {
     expect(INVITES.EXPIRY_DAYS).toBe(14);
     expect(INVITES.NAME_MAX).toBe(120);
+  });
+});
+
+describe('search, never browse, and a staff admin’s link (ADR-0291)', () => {
+  it('P19.32-T2 AC-2 pins a search answering from the first letter, five suggestions at most', () => {
+    expect(JOIN_SEARCH).toEqual({ MIN_QUERY: 1, MAX_SUGGESTIONS: 5 });
+  });
+
+  it('P19.32-T3 AC-1 pins a staff admin’s link at 14 days, as a leader’s invite, and the name at 120 characters', () => {
+    expect(STAFF_INVITES).toEqual({ EXPIRY_DAYS: 14, NAME_MAX: 120 });
+    expect(STAFF_INVITES.EXPIRY_DAYS).toBe(INVITES.EXPIRY_DAYS);
   });
 });

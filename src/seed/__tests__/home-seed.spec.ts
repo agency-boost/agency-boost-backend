@@ -7,6 +7,12 @@ import { clearCollections, startMongo, stopMongo } from '../../../test/mongo';
 import { configModule } from '../../../test/config-module';
 import { seedDemo } from '../demo';
 import { HOME_TICKED_LEAD, HOME_TODAY_LEAD } from '../home-fixture';
+import { MemberNames } from '@/modules/org/member-names.service';
+import { MemberTour, MemberTourSchema } from '@/modules/home/member-tour.schema';
+import { MemberTourRepository } from '@/modules/home/member-tour.repository';
+import { TourService } from '@/modules/home/tour.service';
+import { MembershipHistory, MembershipHistorySchema } from '@/modules/org/membership-history.schema';
+import { MembershipHistoryRepository } from '@/modules/org/org.repositories';
 
 const RUN_MS = 240_000;
 const quiet = () => undefined;
@@ -108,11 +114,13 @@ describe('P19.8-T2 AC-11 the Home seed — a run at 10:00 on Saturday 7 November
     const team = (await read('agus@kpm0417.test')).leader!.team;
     expect(team.length).toBeGreaterThan(5);
     const named = (name: string) => team.find((p) => p.name === name)!;
-    // Budi last logged nine days ago, Dewi saved a day of zeroes yesterday: a ✕ both days.
-    for (const name of ['Budi Santoso', 'Dewi Lestari']) {
-      const person = named(name);
-      expect({ name, yesterday: (person.yesterday ?? 0) > 0, today: (person.today ?? 0) > 0 }).toEqual({ name, yesterday: false, today: false });
-    }
+    // Budi last logged nine days ago: a ✕ both days. Dewi saved a day of zeroes yesterday (✕), and today the Owner
+    // checked her in to the Kickoff by hand, which counted one activity *dari Calendar* (check-in-fixture.ts; ADR-0293
+    // §6). *Amended 2026-11-30*: Dewi read ✕ both days before the check-in fixture.
+    const budi = named('Budi Santoso');
+    expect({ yesterday: (budi.yesterday ?? 0) > 0, today: (budi.today ?? 0) > 0 }).toEqual({ yesterday: false, today: false });
+    const dewi = named('Dewi Lestari');
+    expect({ yesterday: (dewi.yesterday ?? 0) > 0, today: dewi.today ?? 0 }).toEqual({ yesterday: false, today: 1 });
     expect(team.some((p) => (p.today ?? 0) > 0 && (p.yesterday ?? 0) > 0)).toBe(true);
   });
 
@@ -156,4 +164,56 @@ describe('P19.8-T2 AC-11 the Home seed — a run at 10:00 on Saturday 7 November
     await seedDemo({ clock, log: quiet });
     expect(await col('leads').countDocuments({})).toBe(before);
   }, RUN_MS);
+
+  /*
+   * P19.36-T3 AC-1 (`home-tour-fixture.ts`; ADR-0295): every Home variant has somebody behind it — Case 1 offered the tour
+   * with five steps and the *90 hari* tile, Case 2 mid-tour on four with *Goal tahun ini*, a chart with a day of nothing,
+   * and the AB's six tiles.
+   */
+  describe('P19.36-T3 AC-1 Home’s variants and the welcome tour, seeded', () => {
+    const tiled = () => new HomeService(
+      new TenantDay(wired.kpms as never, wired.clock), wired.unitDashboard, wired.coachingReadings, wired.activityReadings,
+      wired.memberships, wired.leadReadings, wired.calendar, wired.subjectReads, { linksFor: async () => new Map() } as never,
+      wired.clock, wired.users as never, wired.orgLevels, wired.newHires, wired.activationProgress, wired.summary,
+    );
+    const tour = () => new TourService(
+      new MemberTourRepository(mongoose.model(MemberTour.name, MemberTourSchema) as never), wired.memberships,
+      new MembershipHistoryRepository(mongoose.model(MembershipHistory.name, MembershipHistorySchema) as never),
+      new MemberNames(wired.memberships, wired.users as never), new TenantDay(wired.kpms as never, wired.clock),
+      wired.clock, wired.users as never, wired.activationProgress,
+    );
+
+    it('P19.36-T3 AC-1 Case 1 Hilmy, a new agent: offered the tour with five steps, and the 90 hari tile', async () => {
+      const hilmy = await as('hilmy@kpm0417.test');
+      expect(await tour().read(hilmy)).toMatchObject({
+        state: 'offered', step: null, steps: ['goal', 'activity', 'leads', 'calendar', 'activation'],
+      });
+      expect((await tiled().read(hilmy)).agentTile).toMatchObject({ kind: 'activation', senior: false });
+    });
+
+    it('P19.36-T3 AC-1 Zahra, a new agent mid-tour: step 3 of 5, and 90 hari', async () => {
+      const zahra = await as('zahra@kpm0417.test');
+      expect(await tour().read(zahra)).toMatchObject({ state: 'running', step: 3, steps: ['goal', 'activity', 'leads', 'calendar', 'activation'] });
+      expect((await tiled().read(zahra)).agentTile).toMatchObject({ kind: 'activation', senior: false });
+    });
+
+    it('P19.36-T3 AC-1 a senior agent reads Goal tahun ini (Arini joined the insurer 13 months back); Siti, her activation over, too; a new hire with an activation 90 hari', async () => {
+      expect((await tiled().read(await as('arini@kpm0417.test'))).agentTile).toMatchObject({ kind: 'goal', senior: true });
+      expect((await tiled().read(await as('siti@kpm0417.test'))).agentTile).toMatchObject({ kind: 'goal', senior: false });
+      expect((await tiled().read(await as('dimas@kpm0417.test'))).agentTile).toMatchObject({ kind: 'activation', senior: false });
+    });
+
+    it('P19.36-T3 AC-1 Dimas’s chart has a day of nothing among logged days, and its average', async () => {
+      const { activity } = await read('dimas@kpm0417.test');
+      expect(activity.days.some((d) => d.count === 0)).toBe(true);
+      expect(activity.days.some((d) => d.count > 0)).toBe(true);
+      expect(activity.average).toBeGreaterThan(0);
+    });
+
+    it('P19.36-T3 AC-1 an existing agent and the AB are not offered the tour; the AB has no agent tile', async () => {
+      expect((await tour().read(await as('rina@kpm0417.test'))).state).toBe('none');
+      expect((await tour().read(await as('agus@kpm0417.test'))).state).toBe('none');
+      expect((await read('agus@kpm0417.test')).agentTile).toBeNull();
+    });
+  });
 });

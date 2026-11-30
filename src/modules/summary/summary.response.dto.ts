@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { LeadResponseDto } from '@/modules/leads/lead.response.dto';
 import { INSIGHT_RULES, type Insight, type InsightKind, type InsightRule } from './insights';
 import { FigureSourceDto } from './figure-source.dto';
+import { AchievedApeDto } from '@/modules/goals/achieved-ape.dto';
 import type { FigureSource, SummaryActivity, SummaryView } from './summary.service';
 
 export { FigureSourceDto };
@@ -90,6 +91,13 @@ export class MonthlyFiguresDto extends ProductionHeldDto {
   source!: FigureSource | null;
 
   @ApiProperty({
+    type: AchievedApeDto,
+    description: '**`ACHIEVED_APE` for the month** (R3, ADR-0292 §1): the member’s figure over the upload, else '
+      + 'the upload, else 0 — the Unit Dashboard’s *Bulan ini* reads the same — with *Angka Anda* or *Diunggah*.',
+  })
+  achievedApe!: AchievedApeDto;
+
+  @ApiProperty({
     type: MonthRealisedDto,
     description: 'The realised APE’s source — `manual`, `uploaded` or `none` — and whether an upload '
       + 'exists for the month. `actualMinor` is `manual ?? uploaded`, and the attainment, `gapMinor` (never below 0), '
@@ -102,6 +110,13 @@ export class MonthlyFiguresDto extends ProductionHeldDto {
 export class YearlyFiguresDto extends ProductionHeldDto {
   @ApiProperty({ type: FigureSourceDto, description: 'The office’s year to date, or the agent’s own figure.' })
   source!: FigureSource;
+
+  @ApiProperty({
+    type: AchievedApeDto,
+    description: '**`ACHIEVED_APE` for the year** (R3, ADR-0292 §1): Goal Setting’s number and the Unit '
+      + 'Dashboard’s *Tahun ini*, with *Angka Anda* or *Diunggah*.',
+  })
+  achievedApe!: AchievedApeDto;
 }
 
 /** The pace sentence's figures (ADR-0109): *tracking to close N … a target of M … W weeks left … K policies/week*. */

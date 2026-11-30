@@ -36,7 +36,19 @@ const ruleAt = ({ rule, group, criterion }: RulePlace) => {
  * standing a *hasil campaign* (the API's vocabulary). A field is named as the API names it — `endsAt`, `poster.color`.
  */
 export const CAMPAIGNS_REFUSALS = refusals('modules/campaigns', {
+  /** P19.33-T4 (UI-227, ADR-0292 §7): the campaign's picture, over its bound. */
+  ASSET_TOO_LARGE: {
+    poster: ({ mb }: { mb: number }) => ({
+      en: `The picture is too large. Choose one of at most ${mb} MB.`,
+      id: `Gambar terlalu besar. Pilih gambar paling besar ${mb} MB.`,
+    }),
+  },
   VALIDATION_FAILED: {
+    /** P19.33-T4: `poster.image` is the key of an uploaded picture, or `null`. */
+    posterImage: {
+      en: 'poster.image is the key of an uploaded picture, or null.',
+      id: 'poster.image harus kunci gambar yang sudah diunggah, atau null.',
+    },
     /* ---- one campaign's fields (`campaign-input.ts`) ---- */
     reservedCode: ({ code }: { code: string }) => ({
       en: `${code} is a word the Campaigns pages use for themselves. Choose another code.`,
@@ -122,11 +134,10 @@ export const CAMPAIGNS_REFUSALS = refusals('modules/campaigns', {
       en: `A structural campaign is read over ${windows.join(' or ')}.`,
       id: `Campaign struktural dinilai berdasarkan ${windows.join(' atau ')}.`,
     }),
+    // P19.33-T4 (UI-227, ADR-0292 §7): every campaign over its own dates runs in whole months, not only one reading the file.
     wholeMonths: {
-      en: 'A campaign asking for figures from the monthly production file runs in whole months: start it on the 1st '
-        + 'and end it on the last day of a month.',
-      id: 'Campaign yang meminta angka dari file produksi bulanan berjalan dalam bulan penuh: mulai pada tanggal 1 dan '
-        + 'akhiri pada hari terakhir suatu bulan.',
+      en: 'A campaign runs in whole months: start it on the 1st and end it on the last day of a month.',
+      id: 'Campaign berjalan dalam bulan penuh: mulai pada tanggal 1 dan akhiri pada hari terakhir suatu bulan.',
     },
     notRungs: ({ codes }: { codes: readonly string[] }) => ({
       en: `${codes.join(', ')} ${codes.length === 1 ? 'is not a rung' : 'are not rungs'} of your company's ladder.`,

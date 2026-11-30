@@ -80,7 +80,8 @@ export class PremiumCalculator {
   private async inForce(productId: string, day: string) {
     if (!isValidObjectId(productId)) return null;
     const versions = await this.tables
-      .find({ productId, deletedAt: null, activatedAt: { $ne: null }, turnedOffAt: null })
+      // ADR-0258's engine reads the template's versions only; a package-format one is `premium-quote.ts`'s (ADR-0296 §5).
+      .find({ productId, deletedAt: null, activatedAt: { $ne: null }, turnedOffAt: null, format: { $ne: 'package' } })
       .select(VERSION_FIELDS).lean().exec();
     return inForceOn(versions.map((v) => ({ ...v, id: String(v._id) })), day);
   }

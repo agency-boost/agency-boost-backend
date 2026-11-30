@@ -21,6 +21,7 @@ import { EventRsvpRepository } from './event.repository';
 import { NPS_CONSTANTS, type NpsConstants } from './event-guest.service';
 import { EventReadings, type FeedbackAttendance } from './event-readings';
 import { EVENTS_REFUSALS } from './events.messages';
+import { checkInOpened } from './event-check-in.window';
 
 export interface RollCallRow {
   membershipId: string;
@@ -36,6 +37,12 @@ export interface RollCallRow {
   confirmedBy: string | null;
   confirmedAt: string | null;
   gaveFeedback: boolean;
+  /** The member's answer to the invitation (*Daftar hadir*'s *Tidak datang* / *Tidak ikut*; P19.34-T2 AC-4). */
+  rsvp: 'going' | 'cancelled' | null;
+  /** The check-in (ADR-0293 §3): when, how, and the steward's name for a manual one; `null` while not checked in. */
+  checkedInAt: string | null;
+  checkInMethod: 'qr' | 'manual' | null;
+  checkedInBy: string | null;
 }
 
 export interface RollCall {
@@ -49,7 +56,8 @@ export interface RollCall {
     audience: number; attended: number; noShow: number; unconfirmed: number; registered: number; notRegistered: number;
   };
   attendanceRate: number | null;
-  can: { confirm: boolean };
+  /** `checkIn`: *Check-in manual* is open — the steward's grant, from when check-in opens (P19.34-T2 AC-4). */
+  can: { confirm: boolean; checkIn: boolean };
 }
 
 export interface EventInvitee {
@@ -140,6 +148,7 @@ export class EventRollCallService {
     const ids = [
       ...reading.rows.map((r) => r.membershipId),
       ...reading.rows.map((r) => r.confirmedByMembershipId).filter((id): id is string => Boolean(id)),
+      ...reading.rows.map((r) => r.checkedInByMembershipId).filter((id): id is string => Boolean(id)),
     ];
     const [names, rungs] = await Promise.all([this.names.byMembershipId(ctx, ids), this.rungs(ctx)]);
     const people = reading.rows.map((row): RollCallRow => {
@@ -156,6 +165,11 @@ export class EventRollCallService {
         confirmedBy: row.confirmedByMembershipId ? names.get(row.confirmedByMembershipId) ?? '' : null,
         confirmedAt: row.confirmedAt ? row.confirmedAt.toISOString() : null,
         gaveFeedback: row.gaveFeedback,
+        rsvp: row.rsvp,
+        checkedInAt: row.checkedInAt ? row.checkedInAt.toISOString() : null,
+        checkInMethod: row.checkInMethod,
+        checkedInBy: row.checkInMethod === 'manual' && row.checkedInByMembershipId
+          ? names.get(row.checkedInByMembershipId) ?? '' : null,
       };
     }).sort((a, b) => a.name.localeCompare(b.name));
     return {
@@ -176,7 +190,10 @@ export class EventRollCallService {
       // The share as a reader is shown it, whole and rounded once from the counts (ADR-0174 §1, P18.9-T3 AC-2), never
       // `EVENT_ATTENDANCE_RATE`'s tenth for a screen to round again.
       attendanceRate: eventAttendanceRateShown(reading.rows.map((r) => r.status), reading.event.ended),
-      can: { confirm: can(ctx, 'event_attendance:confirm') && reading.event.ended },
+      can: {
+        confirm: can(ctx, 'event_attendance:confirm') && reading.event.ended,
+        checkIn: can(ctx, 'event_attendance:confirm') && checkInOpened(reading.event.startsAt, this.clock.now()),
+      },
     };
   }
 

@@ -25,6 +25,13 @@ export class PlatformSettings {
   @Prop({ type: String, default: null })
   whatsappNumber!: string | null;
 
+  /**
+   * ***Patokan Financial Needs Analysis*** (P19.39; ADR-0298 §4; R8 *"Super Admin settings"*): the values the Super Admin
+   * saved, by key (`FnaPatokan`); a key absent reads `FNA_PATOKAN_DEFAULTS`. Read only through `FnaPatokanService`.
+   */
+  @Prop({ type: Object, default: null })
+  fnaPatokan!: Record<string, number> | null;
+
   /** Who saved last: a user id, for the console's *diubah oleh*; the audit row is the history. */
   @Prop({ type: String, default: null })
   updatedByUserId!: string | null;

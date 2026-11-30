@@ -688,6 +688,18 @@ export const ErrorCode = {
   EVENT_ATTENDANCE_SELF: 'EVENT_ATTENDANCE_SELF',
   /** Moving an ended event that has an RSVP, a claim, a confirmation or feedback back into the future. `409`. */
   EVENT_HAS_RESPONSES: 'EVENT_HAS_RESPONSES',
+  /*
+   * QR check-in (P19.34-T2; ADR-0293 §2). An event outside the scanner's office reads as an invalid code, never another
+   * answer; `NOT_FOUND` for an event id that is not the office's.
+   */
+  /** A check-in code that is not the scanner's office's, was altered, or names no active event. `404`. */
+  EVENT_CHECK_IN_CODE_INVALID: 'EVENT_CHECK_IN_CODE_INVALID',
+  /** A check-in code from a window that has passed — Case 9's screenshot forwarded and scanned later. `409`. */
+  EVENT_CHECK_IN_CODE_EXPIRED: 'EVENT_CHECK_IN_CODE_EXPIRED',
+  /** A check-in before check-in opens (15 minutes before the start) or, scanned, after the end. `409`. */
+  EVENT_CHECK_IN_CLOSED: 'EVENT_CHECK_IN_CLOSED',
+  /** A scan by a member of the office outside the event's audience: *Event ini khusus leader*. `403`, `details.scope`. */
+  EVENT_CHECK_IN_NOT_INVITED: 'EVENT_CHECK_IN_NOT_INVITED',
 
   /*
    * The company's products (P19.4-T4, ADR-0209). Each `409`, nothing written.
@@ -714,6 +726,32 @@ export const ErrorCode = {
    * a Super Admin, somebody in no KPM. `409`, `details.userId`. Nothing is written.
    */
   PRODUCT_DATA_GRANT_NOT_ELIGIBLE: 'PRODUCT_DATA_GRANT_NOT_ELIGIBLE',
+
+  // P19.37 (ADR-0296): the product page, the package's premium tables, the calculation and *Laporan agen*.
+  /**
+   * **A premium-table file that cannot be read** (OD-497; UI-251): a PDF, or bytes that are no workbook and no text,
+   * while reading files with Claude is on hold (ADR-0262 §4). `422`; the dialog's one line, *"File belum bisa dibaca,
+   * coba Excel/CSV"*. Nothing is written.
+   */
+  PREMIUM_FILE_UNREADABLE: 'PREMIUM_FILE_UNREADABLE',
+  /**
+   * **A file read, but not as the package's long format** (ADR-0296 §3): columns missing (`details.missing`), cells that
+   * cannot be read (`details.problems`, each with its row, column, value and reason; `details.count`), or more than one
+   * product. `422`. Nothing is written.
+   */
+  PREMIUM_TABLE_FORMAT: 'PREMIUM_TABLE_FORMAT',
+  /**
+   * ***Terapkan* with a question unanswered, answered with something it does not take, or declined** (*"Tidak"* to
+   * *Benar?*). `422`, `details: { key, reason }` — `unanswered`, `invalid`, `declined`. The draft stays a draft.
+   */
+  PREMIUM_ANSWERS_INVALID: 'PREMIUM_ANSWERS_INVALID',
+  /**
+   * **A sales tool asked about a product that is not offered** (ADR-0296 §2): *Aktif* off, a rider, withdrawn. `409`,
+   * `details.productId`. The Super Admin and a holder of *Kelola data produk* for the company may still try it.
+   */
+  PRODUCT_NOT_OFFERED: 'PRODUCT_NOT_OFFERED',
+  /** A *Laporan agen* report already answered *Sudah benar* or *Perbaiki tabel*. `409`, `details.status`. */
+  PREMIUM_REPORT_DECIDED: 'PREMIUM_REPORT_DECIDED',
 
   /*
    * The surveys (P19.5-T4; ADR-0216; `functional/surveys.md`, *Data contract*). A run of another KPM, a cancelled one and
@@ -749,6 +787,12 @@ export const ErrorCode = {
    * table's own Excel/CSV upload is unaffected.
    */
   AI_READING_OFF: 'AI_READING_OFF',
+  /**
+   * **Push notifications are not switched on** (P19.41-T3; ADR-0300 §2; OD-499): the deployment has no VAPID keys, and a
+   * device asked to subscribe. `503`, as `AI_READING_OFF`: the route works where the keys are set. The screens never ask
+   * — `GET /notifications/push` says `push: 'off'` and no sheet is shown — so only a stale screen meets it.
+   */
+  PUSH_OFF: 'PUSH_OFF',
   /** An intake card confirmed with a question still unanswered. `409`, `details: { open }` the open questions' ids. */
   INTAKE_QUESTIONS_OPEN: 'INTAKE_QUESTIONS_OPEN',
   /** An intake card answered, confirmed or rejected after it was applied or rejected, or while its upload is read. `409`. */
@@ -793,6 +837,15 @@ export const ErrorCode = {
    * recorded.
    */
   ANNOUNCEMENT_NO_RECIPIENTS: 'ANNOUNCEMENT_NO_RECIPIENTS',
+
+  /*
+   * The welcome tour (P19.36-T2; ADR-0295 §5; R10). `409`, nothing written.
+   */
+  /**
+   * **An action the tour's state does not allow**: *Mulai* or *Nanti* on a tour not offered (never offered, or ended),
+   * *Lanjut ›* on one not running, *Lewati* on one already ended. `details.state`: the tour's state now.
+   */
+  TOUR_NOT_OFFERED: 'TOUR_NOT_OFFERED',
 
   // Validation
   VALIDATION_FAILED: 'VALIDATION_FAILED',

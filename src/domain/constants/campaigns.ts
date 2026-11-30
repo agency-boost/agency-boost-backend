@@ -49,7 +49,30 @@ export const CAMPAIGN_LIMITS = {
   BLURB_MAX: 200,
   /** One emoji, which may be several code points (🎖️ is two, a flag four); a word is refused by length. */
   POSTER_EMOJI_MAX: 8,
+  /**
+   * **The campaign's picture** (P19.33-T4; UI-227 of 24 November, ADR-0292 §7): pasted or uploaded in place of the emoji
+   * and the colour — a PNG, a JPEG or a WebP of at most 5 MB, into the office's own `campaign-posters` folder.
+   */
+  POSTER_IMAGE_MAX_BYTES: 5 * 1024 * 1024,
+  /** A code generated from a title (P19.33-T4): `PRUPROSPER`, then `PRUPROSPER_2`… — the most tries before refusing. */
+  GENERATED_CODE_TRIES: 50,
 } as const;
+
+/** The picture's types (P19.33-T4; ADR-0292 §7): what a screenshot or a phone's photo is. */
+export const CAMPAIGN_POSTER_IMAGE_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
+/** The office's folder for campaign pictures (ADR-0032's key shape). */
+export const CAMPAIGN_POSTER_FOLDER = 'campaign-posters';
+
+/**
+ * **A campaign's code, from its title** (P19.33-T4; UI-227: *Kode hidden (generated)*): `Pruprosper Des` →
+ * `PRUPROSPER_DES` — letters and digits joined by `_`, starting with a letter, 3 to 40 characters; a title with too few
+ * becomes `CAMPAIGN`. Unique per office is the service's: it adds `_2`, `_3`… Pure.
+ */
+export function campaignCodeFrom(title: string): string {
+  const words = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toUpperCase().match(/[A-Z0-9]+/g) ?? [];
+  const code = words.join('_').replace(/^[0-9_]+/, '').slice(0, 36).replace(/_+$/, '');
+  return code.length >= 3 ? code : 'CAMPAIGN';
+}
 
 /**
  * **The code *Chasing MDRT* binds to** (ADR-0122, glossary *MDRT*): the Unit Dashboard's ✓ is a member chasing the

@@ -40,7 +40,9 @@ export type SubjectReadSurface =
   | 'coaching_session_print' | 'calendar' | 'activation' | 'activity_dashboard' | 'unit_dashboard'
   | 'kpm_overview' | 'directory' | 'training' | 'kpm_compliance' | 'home' | 'member_performance'
   // P19.5-T4 (ADR-0216 §7): `GET /coaching/:membershipId/survey`, the coaching *Survei* tab, once per read, the run's dates.
-  | 'survey';
+  | 'survey'
+  // P19.40-T3 (ADR-0299 §5): *Tanya Boost*'s team answer, the people it names, today.
+  | 'tanya_boost';
 
 /** The days a read disclosed: from a day, or `null` for the whole record, to a day. */
 export interface SubjectReadRange {

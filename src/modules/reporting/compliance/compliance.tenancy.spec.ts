@@ -139,6 +139,8 @@ describe('the compliance tree, isolated (invariant §1; P18.3-T1 AC-1)', () => {
       _id: new mongoose.Types.ObjectId(id), kpmId: KPM_B, userId: String(new mongoose.Types.ObjectId()), agentCode: `B${category}${i}`,
       agentSeq: 1000 + i, leaderCode: `B${i}${category}`.slice(0, 8), orgLevelId: 'x', orgLevelCode: 'AGENT', role: 'agent',
       leaderId: bAb, ancestorIds: [bAb], depth: 1, status: 'active', joinedAt: new Date('2026-01-02T02:00:00Z'), deletedAt: null,
+      // P19.33-T3 (ADR-0292 §5): new hires of the year with a first sale — *Teraktivasi*, the Activation card's done.
+      joinedAs: 'new_hire', joinDate: '2026-03-01', firstSaleDate: '2026-04-01',
     })));
     const job = { kpmId: KPM_B };
     await db().collection('trainingProgress').insertMany(people.flatMap((id) => h.sales.map((moduleCode) => ({

@@ -38,6 +38,12 @@ export class CampaignPosterDto {
 
   @ApiProperty({ enum: CAMPAIGN_POSTER_COLORS, description: 'A design-token name, never a hex.' })
   color!: string;
+
+  @ApiProperty({
+    type: String, nullable: true,
+    description: 'The picture (UI-227, ADR-0292 §7), a link signed for this read; `null` without one.',
+  })
+  imageUrl!: string | null;
 }
 
 export class CampaignDto {

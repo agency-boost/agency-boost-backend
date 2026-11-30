@@ -9,6 +9,7 @@ import { AuditService, type AuditEntry } from '@/modules/audit/audit.service';
 import { withoutTestAccounts } from '@/modules/org/counted-members';
 import { MembershipRepository } from '@/modules/org/membership.repository';
 import { SalesEvents, signalSales } from '@/modules/activation/sales-events.port';
+import { PointsEvents, signalPoints } from '@/modules/gamification/points-events.port';
 import { ProductionWrites, signalAfterWrite, signalBeforeWrite } from './production-writes.port';
 import { AnalyticsConfigReader } from '@/modules/config/analytics-config.reader';
 import { platformAnalyticsConfig, type AdvancedAnalyticsConfig, type UploadField } from '@/modules/config/analytics-config';
@@ -135,6 +136,8 @@ export class ProductionCorrections {
     // P19.21-T1 AC-4: the standing uploads' figures, which a correction goes back to. Absent, nothing can go back.
     @Optional() @Inject(DataUploadBatchRepository) private readonly batches: DataUploadBatchRepository | null = null,
     @Optional() @Inject(DataUploadRowRepository) private readonly batchRows: DataUploadRowRepository | null = null,
+    // P19.35 (ADR-0294 §3): a month's policies corrected earn or withdraw closings. A port, failing open.
+    @Optional() @Inject(PointsEvents) private readonly points: PointsEvents | null = null,
   ) {}
 
   /** The configuration the KPM reads now; the platform's where this was built without the reader. */
@@ -218,6 +221,7 @@ export class ProductionCorrections {
      */
     if (kode === 'POLICY_COUNT' && !ytd) {
       await signalSales(this.sales, ctx, [membershipId]);
+      await signalPoints(this.points, ctx, { membershipIds: [membershipId], sources: ['closing'] });
     }
     await signalAfterWrite(this.writes, ctx, month);
     return {
@@ -289,7 +293,10 @@ export class ProductionCorrections {
       after: { month, field: cellKey(kode, ytd), value: file.value, provenance: 'imported', sourceBatchId: file.batchId },
     });
     await this.months.markWritten(ctx, month);
-    if (kode === 'POLICY_COUNT' && !ytd) await signalSales(this.sales, ctx, [membershipId]);
+    if (kode === 'POLICY_COUNT' && !ytd) {
+      await signalSales(this.sales, ctx, [membershipId]);
+      await signalPoints(this.points, ctx, { membershipIds: [membershipId], sources: ['closing'] });
+    }
     await signalAfterWrite(this.writes, ctx, month);
     const before = { value: held.value, provenance: held.provenance };
     return {

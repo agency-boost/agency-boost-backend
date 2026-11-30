@@ -292,12 +292,15 @@ describe('reading one campaign (P5-T7)', () => {
       }), JKT)).not.toThrow();
     });
 
-    it('P18.2-T8 AC-2 refuses a file metric over part of a month, with the sentence — and lets activity take any days', () => {
-      expect(refused(shape({ startsAt: wib('2026-08-15T00:00:00'), endsAt: wib('2026-09-15T23:59:00') })))
-        .toContain('A campaign asking for figures from the monthly production file runs in whole months: start it on the 1st and end it on the last day of a month.');
-      expect(() => checkCampaignShape(shape({
+    it('P18.2-T8 AC-2 P19.33-T4 AC-1 refuses part of a month, with the sentence — whatever it asks for, or nothing (UI-227)', () => {
+      const sentence = 'A campaign runs in whole months: start it on the 1st and end it on the last day of a month.';
+      expect(refused(shape({ startsAt: wib('2026-08-15T00:00:00'), endsAt: wib('2026-09-15T23:59:00') }))).toContain(sentence);
+      // An activity metric, and no requirement at all, run in whole months too since P19.33-T4 (*Bulan mulai / selesai*).
+      expect(refused(shape({
         startsAt: wib('2026-08-15T00:00:00'), endsAt: wib('2026-09-15T23:59:00'), requirements: [{ metricKey: 'RECRUITMENT_SUCCESS_RATE' }],
-      }), JKT)).not.toThrow();
+      }))).toContain(sentence);
+      expect(refused(shape({ startsAt: wib('2026-08-15T00:00:00'), endsAt: wib('2026-09-15T23:59:00'), requirements: [] }))).toContain(sentence);
+      expect(() => checkCampaignShape(shape({ requirements: [] }), JKT)).not.toThrow();
     });
 
     it('P18.2-T7 AC-9 refuses a seasonal campaign with no end, another window or a subtype; a structural one with its dates', () => {
@@ -397,8 +400,7 @@ describe('P18.10-T5 AC-3 a campaign’s violations, in both languages', () => {
       endsAt: wib('2026-09-15T23:59:00'), requirements: [{ metricKey: 'APE_ACHIEVED' }], appliesToOrgLevelCodes: ['X1'], ...over,
     });
     expect(indonesian(() => checkCampaignShape(shape(), JKT))).toEqual([
-      'Campaign yang meminta angka dari file produksi bulanan berjalan dalam bulan penuh: mulai pada tanggal 1 dan akhiri pada hari '
-        + 'terakhir suatu bulan.',
+      'Campaign berjalan dalam bulan penuh: mulai pada tanggal 1 dan akhiri pada hari terakhir suatu bulan.',
       'X1 bukan jenjang di susunan jenjang perusahaan Anda.',
     ]);
     expect(indonesian(() => checkCampaignShape(shape({ endsAt: null, window: 'calendar_year', subtype: 'ongoing', appliesToOrgLevelCodes: [] }), JKT)))

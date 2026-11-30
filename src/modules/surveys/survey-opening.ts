@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import type { LocalDate } from '@/common/time/local-day';
 import { qualItemsOf, type AdvancedAnalyticsConfig } from '@/modules/config/analytics-config';
 import { AnalyticsConfigReader, type PublishedAnalyticsConfig } from '@/modules/config/analytics-config.reader';
 import { MembershipRepository } from '@/modules/org/membership.repository';
+import { PushNotices } from '@/modules/push/push-notices';
 import type { SurveyRoleClass } from '@/domain/constants';
 import { SurveyParticipationRepository, SurveyRunRepository } from './survey.repositories';
 import type { SurveyKind, SurveyRunDocument, SurveySnapshot } from './survey-run.schema';
@@ -78,6 +79,8 @@ export class SurveyOpening {
     private readonly memberships: MembershipRepository,
     private readonly config: AnalyticsConfigReader,
     private readonly clock: Clock,
+    /** P19.41-T3 (ADR-0300 §5): N12's first send, as the run opens. Absent where a spec builds this by hand. */
+    @Optional() private readonly push?: PushNotices,
   ) {}
 
   /**
@@ -102,7 +105,7 @@ export class SurveyOpening {
     if (!claimed) return;
     const members = await this.memberships.find(
       // P19.22 (ADR-0267 §1; ADR-0276 §2): a test account is never invited, so never counted in *x dari y*.
-      ctx, withoutTestAccounts({ status: 'active', role: { $in: [...run.invitedRoleClasses] } }), { projection: { _id: 1, role: 1 } },
+      ctx, withoutTestAccounts({ status: 'active', role: { $in: [...run.invitedRoleClasses] } }), { projection: { _id: 1, role: 1, userId: 1 } },
     );
     // Who has a leader below them today: Q10 and Q11 are theirs to answer.
     const leaders = await this.memberships.find(
@@ -119,5 +122,12 @@ export class SurveyOpening {
     });
     await this.participation.invite(ctx, String(run._id), rows);
     await this.runs.updateById(ctx, String(run._id), { $set: { invitedCount: rows.length } });
+    // N12 (R12: people asked to fill it · immediately · the survey itself), once, as the run opens.
+    if (ctx.kpmId) {
+      await this.push?.surveyOpened(
+        ctx.kpmId, { runId: String(run._id), closesOn: run.closesOn },
+        members.map((m) => ({ membershipId: String(m._id), userId: m.userId })),
+      );
+    }
   }
 }

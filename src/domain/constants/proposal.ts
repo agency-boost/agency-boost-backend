@@ -150,6 +150,38 @@ export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 export const PROPOSAL_INSURED_RELATIONS = ['client', 'spouse', 'child', 'other'] as const;
 export type ProposalInsuredRelation = (typeof PROPOSAL_INSURED_RELATIONS)[number];
 
+/*
+ * ---- P19.38: the three steps, *Proposal saya* and *Kirim* (ADR-0297; `metrics-and-definitions.md` §B.52) ----
+ */
+
+/**
+ * **Where a draft opens again** (R4: *"tapping a draft resumes at its last step"*): ② *Data* until the insured is
+ * entered, ③ *Produk* once it is, the PDF once it was saved or sent. ① *Klien* is chosen before a draft exists.
+ */
+export const PROPOSAL_RESUME_STEPS = ['data', 'product', 'pdf'] as const;
+export type ProposalResumeStep = (typeof PROPOSAL_RESUME_STEPS)[number];
+
+/** ***Proposal saya*'s two tabs** (R4): *Draf* — every proposal not sent since its last change; *Terkirim* — the rest. */
+export const PROPOSAL_BOXES = ['draft', 'sent'] as const;
+export type ProposalBox = (typeof PROPOSAL_BOXES)[number];
+
+/**
+ * **The short link *Kirim* puts in a WhatsApp message** where the phone cannot share the file itself (R2 *Send*;
+ * ADR-0297 §7; OD-562): made only then, signed (nothing stored), alive `DAYS` days, and answering only while the proposal
+ * is sent and unchanged since — the PDF its client was sent, never a later edit.
+ *
+ * **Opening it is limited** (the permission review of Phases 19.32–19.41, finding 5): the route is public and builds the
+ * PDF on every hit, so a client address opens at most `OPENS_PER_ADDRESS` links and one link is opened at most
+ * `OPENS_PER_LINK` times in `OPENS_WINDOW_SECONDS` — `429 AUTH_RATE_LIMITED` past either — as an invite's banner is
+ * (`JOIN_LINK_READS`). A client reading their proposal opens it a handful of times; nobody needs twenty in an hour.
+ */
+export const PROPOSAL_LINK = {
+  DAYS: 30,
+  OPENS_PER_ADDRESS: 60,
+  OPENS_PER_LINK: 20,
+  OPENS_WINDOW_SECONDS: 60 * 60,
+} as const;
+
 /**
  * **Why a product may not be added** (ADR-0225 §7): `422 PROPOSAL_PRODUCT_WITHDRAWN`'s `details.reason`. Another
  * company's product is `not_on_shelf`, and says nothing of it.

@@ -157,7 +157,7 @@ import { Proposal, ProposalSchema } from '@/modules/proposals/proposal.schema';
 import { ProposalRepository } from '@/modules/proposals/proposal.repository';
 import { ProposalReadings } from '@/modules/proposals/proposal-readings';
 import { ProposalService } from '@/modules/proposals/proposal.service';
-import { ProposalController } from '@/modules/proposals/proposal.controller';
+import { ProposalController, ProposalLinkController } from '@/modules/proposals/proposal.controller';
 import { ProposalBranding } from '@/modules/proposals/proposal-branding';
 // P19.6-T1 (ADR-0218): a KPM's branding — *Tampilan KPM*, the template's default, the public sign-in read and files.
 import { KpmBranding, KpmBrandingSchema } from '@/modules/branding/kpm-branding.schema';
@@ -223,6 +223,28 @@ import { PlatformSettings, PlatformSettingsSchema } from '@/modules/platform-set
 import { AnnouncementsController } from '@/modules/announcements/announcements.controller';
 import { AnnouncementsService } from '@/modules/announcements/announcements.service';
 import { Announcement, AnnouncementSchema } from '@/modules/announcements/announcement.schema';
+// P19.40 (ADR-0299): *Agency Update* — a KPM's posts and N4 — and *Tanya Boost*, answered without a model.
+import { AgencyUpdate, AgencyUpdateSchema } from '@/modules/agency-updates/agency-update.schema';
+import { AgencyUpdateRepository } from '@/modules/agency-updates/agency-update.repository';
+import { AgencyUpdateNotice } from '@/modules/agency-updates/agency-update-notice';
+import { AgencyUpdatesController } from '@/modules/agency-updates/agency-updates.controller';
+import { AgencyUpdatesService } from '@/modules/agency-updates/agency-updates.service';
+import { BoostAnswerer } from '@/modules/tanya-boost/boost-answerer.port';
+import { BoostFacts, BoostPoints } from '@/modules/tanya-boost/boost-facts';
+import { GamificationBoostPoints } from '@/modules/tanya-boost/boost-points';
+import { IntentBoostAnswerer } from '@/modules/tanya-boost/intent-answerer';
+import { TanyaBoostController } from '@/modules/tanya-boost/tanya-boost.controller';
+import { TanyaBoostService } from '@/modules/tanya-boost/tanya-boost.service';
+// P19.41 (ADR-0300): web push — subscriptions, *Profil › Notifikasi*, N1–N12, quiet hours and the daily cap.
+import { PushController } from '@/modules/push/push.controller';
+import { PushDelivery, PushLanguages } from '@/modules/push/push-delivery';
+import { PushNotices, PushOffices } from '@/modules/push/push-notices';
+import { PushNoticeRepository, PushSettingRepository, PushSubscriptionRepository } from '@/modules/push/push.repositories';
+import {
+  PushNotice, PushNoticeSchema, PushSetting, PushSettingSchema, PushSubscription, PushSubscriptionSchema,
+} from '@/modules/push/push.schema';
+import { PushService } from '@/modules/push/push.service';
+import { FetchPushTransport, vapidKeysFrom, WebPushSender } from '@/modules/push/web-push/web-push.sender';
 import { ActivationEvents } from '@/modules/activation/activation-events.port';
 import { ActivationItemRecords } from '@/modules/activation/activation-records.service';
 import { FirstSaleService } from '@/modules/activation/first-sale.service';
@@ -259,6 +281,26 @@ import { EventReadings } from '@/modules/events/event-readings';
 import { EventGuestService } from '@/modules/events/event-guest.service';
 import { EventRollCallService } from '@/modules/events/event-roll-call.service';
 import { EventGuestController } from '@/modules/events/event-guest.controller';
+// P19.34-T2 (ADR-0293): QR check-in — the code, the scan, *Check-in manual*, the Home card and the hook points listen on.
+import { EventCheckInController, EventCheckInSettingsController } from '@/modules/events/event-check-in.controller';
+import { EventCheckInService } from '@/modules/events/event-check-in.service';
+import { EventCheckInHooks } from '@/modules/events/event-check-in.port';
+// P19.34-T3 (ADR-0293 §6): activity counted from Calendar, once per item and person.
+import { ActivityCredit, ActivityCreditSchema } from '@/modules/activity/activity-credit.schema';
+import { ActivityCreditRepository } from '@/modules/activity/activity-credit.repository';
+import { ActivityCredits } from '@/modules/activity/activity-credits';
+// P19.35 (ADR-0294): the points ledger, the streak, tiers, the leaderboard and Bintang KPM.
+import { GamificationController } from '@/modules/gamification/gamification.controller';
+import { GamificationService } from '@/modules/gamification/gamification.service';
+import { PointEntry, PointEntrySchema } from '@/modules/gamification/point-entry.schema';
+import {
+  PointAccount, PointAccountSchema, PointSettlement, PointSettlementSchema,
+} from '@/modules/gamification/point-account.schema';
+import {
+  PointAccountRepository, PointLedgerRepository, PointSettlementRepository,
+} from '@/modules/gamification/point-ledger.repository';
+import { PointsLedger } from '@/modules/gamification/points-ledger.service';
+import { PointsEvents } from '@/modules/gamification/points-events.port';
 import { EventAnalyticsController } from '@/modules/events/event-analytics.controller';
 import { EventAnalytics } from '@/modules/events/event-analytics.service';
 import { ActivityLog, ActivityLogSchema } from '@/modules/activity/activity-log.schema';
@@ -318,6 +360,17 @@ import { ProductRulesService } from '@/modules/product-data/product-rules.servic
 import { ProductDataService } from '@/modules/product-data/product-data.service';
 import { ProductDataAccess } from '@/modules/product-data/product-data-access.service';
 import { ProductDataController } from '@/modules/product-data/product-data.controller';
+// P19.37 (ADR-0296): the product page — the package's premium tables, *Aktif*, *Ilustrasi & manfaat*, *Laporan agen* —
+// and the premium calculation the sales tools call.
+import { ProductPageController } from '@/modules/product-data/product-page.controller';
+import { PremiumController } from '@/modules/product-data/premium.controller';
+import { PremiumImportService } from '@/modules/product-data/premium-import.service';
+import { PremiumQuoteService } from '@/modules/product-data/premium-quote.service';
+import { PremiumReport, PremiumReportSchema } from '@/modules/product-data/premium-report.schema';
+import { PremiumReportRepository } from '@/modules/product-data/premium-report.repository';
+import { PremiumReportService } from '@/modules/product-data/premium-report.service';
+import { ProductPageService } from '@/modules/product-data/product-page.service';
+import { ProductOffer } from '@/modules/products/product-offer';
 import { IllustrationSummaries } from '@/modules/product-data/illustration-summaries.port';
 // P19.15-T2, T3 (ADR-0259): *Unggah file* read by Claude, *Yang kami pahami*, and the *Ilustrasi* tab.
 import { UploadIntake, UploadIntakeSchema, IntakeItem, IntakeItemSchema } from '@/modules/product-data/upload-intake.schema';
@@ -354,6 +407,11 @@ import { AnggotaWaiting } from '@/modules/reporting/platform/anggota-waiting';
 import { AnggotaWaitingController } from '@/modules/reporting/platform/anggota-waiting.controller';
 import { UserInvitationRepository } from '@/modules/org/user-invitation.repository';
 import { UserInvitation, UserInvitationSchema } from '@/modules/org/user-invitation.schema';
+// P19.32-T3 (ADR-0291 §4): a KPM's office staff as its admins — the email invitation and its link.
+import { StaffInvitation, StaffInvitationSchema } from '@/modules/org/staff-invitation.schema';
+import { StaffInvitationRepository } from '@/modules/org/staff-invitation.repository';
+import { StaffAdminsService } from '@/modules/org/staff-admins.service';
+import { StaffInvitationsController, StaffInviteLinkController } from '@/modules/org/staff-admins.controller';
 import { OwnerInvitesController, OwnerWhatsAppInvitationController } from '@/modules/tenants/owner-invites.controller';
 import { KpmRequest, KpmRequestSchema } from '@/modules/tenants/kpm-request.schema';
 import { KpmRequestService } from '@/modules/tenants/kpm-request.service';
@@ -459,6 +517,11 @@ import { UnitDashboardController } from '@/modules/unit-dashboard/unit-dashboard
 import { UnitDashboardService } from '@/modules/unit-dashboard/unit-dashboard.service';
 import { HomeController } from '@/modules/home/home.controller';
 import { HomeService } from '@/modules/home/home.service';
+// P19.36-T2 (ADR-0295 §5): the welcome tour, kept per membership.
+import { MemberTour, MemberTourSchema } from '@/modules/home/member-tour.schema';
+import { MemberTourRepository } from '@/modules/home/member-tour.repository';
+import { TourController } from '@/modules/home/tour.controller';
+import { TourService } from '@/modules/home/tour.service';
 import {
   RecruitmentController, RecruitmentPitchController,
 } from '@/modules/recruitment/recruitment.controller';
@@ -516,6 +579,16 @@ import { AdminKpmReportController, KpmReportLinkController } from '@/modules/kpm
 import { KpmReportBuilder } from '@/modules/kpm-report/kpm-report.builder';
 import { KpmReportReadings } from '@/modules/kpm-report/kpm-report.readings';
 import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
+// P19.39 (ADR-0298): the Financial Needs Analysis — the formulas' service, the patokan, the premium estimates, the record
+// saved on a lead, the lead card's reading and the three-page PDF.
+import { FnaController, FnaPatokanController } from '@/modules/fna/fna.controller';
+import { FnaService } from '@/modules/fna/fna.service';
+import { FnaPatokanService } from '@/modules/fna/fna-patokan.service';
+import { FnaRatesService } from '@/modules/fna/fna-rates.service';
+import { FnaRepository } from '@/modules/fna/fna.repository';
+import { FnaReadings } from '@/modules/fna/fna-readings';
+import { FnaPdfBuilder } from '@/modules/fna/fna-pdf.builder';
+import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
 
 @Module({
   imports: [
@@ -573,6 +646,8 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
       { name: TransferRequest.name, schema: TransferRequestSchema },
       // P19.28-T1 (ADR-0286 §2): *Tambah user*'s invitations — the placement, until the person accepts.
       { name: UserInvitation.name, schema: UserInvitationSchema },
+      // P19.32-T3 (ADR-0291 §4): a staff admin's invitation, until they make their account.
+      { name: StaffInvitation.name, schema: StaffInvitationSchema },
       // P19.20-T5 (ADR-0273 §6): *Riwayat unggah*, one record per member file saved.
       { name: RosterImportRecord.name, schema: RosterImportRecordSchema },
       { name: Group.name, schema: GroupSchema },
@@ -592,6 +667,8 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
       // P18.2-T1: one member's progress on one training module.
       { name: TrainingProgress.name, schema: TrainingProgressSchema },
       { name: ActivationTemplate.name, schema: ActivationTemplateSchema },
+      // P19.36-T2 (ADR-0295 §5): the welcome tour, one per membership.
+      { name: MemberTour.name, schema: MemberTourSchema },
       { name: Product.name, schema: ProductSchema },
       { name: KpmProductConfig.name, schema: KpmProductConfigSchema },
       { name: EventType.name, schema: EventTypeSchema },
@@ -599,6 +676,11 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
       { name: EventRsvp.name, schema: EventRsvpSchema },
       { name: EventFeedback.name, schema: EventFeedbackSchema },
       { name: ActivityLog.name, schema: ActivityLogSchema },
+      { name: ActivityCredit.name, schema: ActivityCreditSchema },
+      // P19.35 (ADR-0294 §1–§4): one row per unit of points; a member's year; an office's year.
+      { name: PointEntry.name, schema: PointEntrySchema },
+      { name: PointAccount.name, schema: PointAccountSchema },
+      { name: PointSettlement.name, schema: PointSettlementSchema },
       { name: Campaign.name, schema: CampaignSchema },
       { name: QualificationRule.name, schema: QualificationRuleSchema },
       // Phase 18.2: a member's chase of a campaign, and a final standing once its window is final.
@@ -641,13 +723,22 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
       // P19.23-T6 (ADR-0279): the platform's one settings document, and the announcements sent.
       { name: PlatformSettings.name, schema: PlatformSettingsSchema },
       { name: Announcement.name, schema: AnnouncementSchema },
+      { name: AgencyUpdate.name, schema: AgencyUpdateSchema },
+      // P19.41 (ADR-0300 §3, §5): a device's push subscription, a member's switches, and the push notice ledger.
+      { name: PushSubscription.name, schema: PushSubscriptionSchema },
+      { name: PushSetting.name, schema: PushSettingSchema },
+      { name: PushNotice.name, schema: PushNoticeSchema },
       // P19.15-T1 (ADR-0258): a product's premium table versions and their rows, company data like `products`.
       { name: RateTable.name, schema: RateTableSchema },
       { name: RateRow.name, schema: RateRowSchema },
+      // P19.37 (ADR-0296 §8): *Laporan agen*.
+      { name: PremiumReport.name, schema: PremiumReportSchema },
       // P19.15-T2, T3 (ADR-0259): *Unggah file*'s uploads and cards, and the illustrations — company data like `products`.
       { name: UploadIntake.name, schema: UploadIntakeSchema },
       { name: IntakeItem.name, schema: IntakeItemSchema },
       { name: Illustration.name, schema: IllustrationSchema },
+      // P19.39 (ADR-0298 §6): a Financial Needs Analysis saved on a lead.
+      { name: FnaRecord.name, schema: FnaRecordSchema },
     ]),
   ],
   controllers: [
@@ -671,6 +762,9 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     AddUserController,
     PlacementController,
     UserInviteLinkController,
+    // P19.32-T3 (ADR-0291 §4): *Tambah admin* › *Undang via email*, and the staff admin's link.
+    StaffInvitationsController,
+    StaffInviteLinkController,
     AnggotaWaitingController,
     // P13.2-T6: a company's named templates (ADR-0115).
     NamedTemplateController,
@@ -719,6 +813,10 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     AttackPlanController,
     EventController,
     EventGuestController,
+    EventCheckInController,
+    EventCheckInSettingsController,
+    // P19.35 (ADR-0294): Pencapaian, Leaderboard, the Streak sheet, Bintang KPM and the celebration.
+    GamificationController,
     // P19.25-T1, T2 (ADR-0281): Advanced analytics › Event — Kehadiran and Feedback.
     EventAnalyticsController,
     ActivityController,
@@ -750,6 +848,9 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     PlatformTeamController,
     PlatformSettingsController,
     AnnouncementsController,
+    AgencyUpdatesController,
+    TanyaBoostController,
+    PushController,
     // Phase 15: a leader's unit, and *Update production*.
     UnitDashboardController,
     // UI V1 (Phase 18.11 T4, UI-001): the Unit Dashboard's Activities tab.
@@ -758,6 +859,8 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     UnitPotensiController,
     // UI V1, Phase 18.11 T11 (UI-100, UI-101): Home's one read.
     HomeController,
+    // P19.36-T2 (ADR-0295 §5): the welcome tour, `GET` / `POST /home/tour`.
+    TourController,
     // Phase 17: the agents' Recruitment and the office's pitch settings. The playbook is a template section since
     // P19.4-T5 (ADR-0210), written through the template's kind routes.
     RecruitmentController,
@@ -785,6 +888,8 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     AbGroupTargetsController,
     // P19.7-T2: the simple proposal.
     ProposalController,
+    // P19.38-T3 (ADR-0297 §7): the PDF a *Kirim* link opens, public.
+    ProposalLinkController,
     BrandingSettingsController,
     TemplateBrandingController,
     PublicBrandingController,
@@ -794,10 +899,15 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     ProductDataCompaniesController,
     // P19.15-T1, T4 AC-1 (ADR-0258): the Proposal tab — overview, Isian, Tabel premi, Uji coba.
     ProductDataController,
+    ProductPageController,
+    PremiumController,
     // P19.15-T2, T3 (ADR-0259): *Unggah file* and the *Ilustrasi* tab.
     IntakeController,
     IllustrationController,
     // P19.24 (ADR-0280): *Laporan KPM*.
+    // P19.39 (ADR-0298): the Financial Needs Analysis and its patokan.
+    FnaController,
+    FnaPatokanController,
     AdminKpmReportController,
     TemporaryPasswordsController,
     AccountRetirementController,
@@ -896,8 +1006,19 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     EventReadings,
     EventGuestService,
     EventRollCallService,
+    EventCheckInService,
+    EventCheckInHooks,
     EventAnalytics,
     ActivityLogRepository,
+    ActivityCreditRepository,
+    ActivityCredits,
+    // P19.35 (ADR-0294 §3): the ledger settles on a write (`PointsEvents`), a check-in (the hook) and a read.
+    PointLedgerRepository,
+    PointAccountRepository,
+    PointSettlementRepository,
+    PointsLedger,
+    { provide: PointsEvents, useExisting: PointsLedger },
+    GamificationService,
     ActivityService,
     ActivityReadings,
     // UI V1 (Phase 18.11 T4): the ratios over sets of members — the Ratio page's and the Unit Dashboard's.
@@ -1005,12 +1126,41 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     // P19.28 (ADR-0286): *Tambah user* and *Masukkan*, and their invitations.
     AddUserService,
     UserInvitationRepository,
+    // P19.32-T3 (ADR-0291 §4): a KPM's staff admins.
+    StaffInvitationRepository,
+    StaffAdminsService,
     AnggotaWaiting,
     // P19.4-T3 (ADR-0211), P19.23-T5 (ADR-0279): Langganan per KPM, Konfirmasi paket and the offer's PDF.
     BillingService,
     PlatformTeamService,
     PlatformSettingsService,
     AnnouncementsService,
+    AgencyUpdateRepository,
+    AgencyUpdateNotice,
+    AgencyUpdatesService,
+    /*
+     * P19.41 (ADR-0300 §2): web push, **off without the three VAPID keys** (OD-499) — the sender then reports itself off,
+     * nothing is asked, written or sent, and every other notice goes as before.
+     */
+    {
+      provide: WebPushSender,
+      inject: [ConfigService, Clock],
+      useFactory: (config: ConfigService, clock: Clock) =>
+        new WebPushSender(vapidKeysFrom((key) => config.get<string>(key)), new FetchPushTransport(), clock),
+    },
+    PushSubscriptionRepository,
+    PushSettingRepository,
+    PushNoticeRepository,
+    PushLanguages,
+    PushOffices,
+    PushDelivery,
+    PushNotices,
+    PushService,
+    // P19.40-T3 (ADR-0299 §5; OD-493): the answerer is the intent matcher — no model; another is switched in here.
+    BoostFacts,
+    { provide: BoostPoints, useClass: GamificationBoostPoints },
+    { provide: BoostAnswerer, useClass: IntentBoostAnswerer },
+    TanyaBoostService,
     KpmRequestService,
     OrgLevelService,
     // P19.4-T5 (ADR-0213 §2): what names a rung, asked before one is deleted — behind its port, so the ladder's readers
@@ -1122,6 +1272,8 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     UnitActivitiesService,
     UnitPotensiService,
     HomeService,
+    MemberTourRepository,
+    TourService,
     /*
      * Phase 17: recruitment tools — the company's playbook (read live, written by the Super Admin, given to a
      * company started from the defaults by `TenantService`), the plan built from it, and an office's pitch.
@@ -1214,6 +1366,12 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     PremiumCalculator,
     ProductRulesService,
     ProductDataService,
+    PremiumImportService,
+    PremiumQuoteService,
+    PremiumReportService,
+    PremiumReportRepository,
+    ProductPageService,
+    ProductOffer,
     // P19.15-T2 (ADR-0259 §8): the *Ilustrasi* column, from the published illustrations.
     { provide: IllustrationSummaries, useClass: PublishedIllustrations },
     // P19.15-T2, T3 (ADR-0259): the reading (Claude with `ANTHROPIC_API_KEY`, refused without), the intake and its cards,
@@ -1228,6 +1386,13 @@ import { KpmReportService } from '@/modules/kpm-report/kpm-report.service';
     KpmReportReadings,
     KpmReportBuilder,
     KpmReportService,
+    // P19.39 (ADR-0298): the Financial Needs Analysis.
+    FnaRepository,
+    FnaReadings,
+    FnaPatokanService,
+    FnaRatesService,
+    FnaPdfBuilder,
+    FnaService,
   ],
   exports: [Clock, AuditService],
 })

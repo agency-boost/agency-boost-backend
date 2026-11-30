@@ -18,6 +18,7 @@
     "test:storage-live": "jest --testPathPattern='\\.live\\.spec\\.ts$' --testPathIgnorePatterns='/node_modules/'",
     "seed:demo": "ts-node -r tsconfig-paths/register src/seed/demo.ts",
     "openapi": "ts-node -r tsconfig-paths/register tools/write-openapi.ts",
+    "premium-tables:load": "ts-node -r tsconfig-paths/register tools/load-premium-tables.ts",
     "migrate": "ts-node -r dotenv/config -r tsconfig-paths/register src/migrations/run.ts"
   },
   "dependencies": {

@@ -297,6 +297,9 @@ export const NOTICE_MESSAGES = messages('modules/notifications: notices', {
   }),
   // P19.23-T6 AC-4 (ADR-0279): *Pengumuman*'s inbox line; its detail is the message as the Super Admin wrote it.
   platformAnnouncement: { en: 'Announcement from AgencyBoost', id: 'Pengumuman dari AgencyBoost' },
+  // P19.40-T1 AC-2 (ADR-0299 §3; R12 N4): *Agency Update baru*; its detail is the post's title as written.
+  agencyUpdatePosted: { en: 'New Agency Update', id: 'Agency Update baru' },
+  anAgencyUpdate: { en: 'An update for the whole KPM', id: 'Pengumuman untuk seluruh KPM' },
   somethingHappened: { en: 'Something happened', id: 'Ada sesuatu yang terjadi' },
 });
 

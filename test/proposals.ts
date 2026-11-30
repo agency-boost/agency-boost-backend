@@ -130,12 +130,13 @@ function products() {
       ],
     }),
     base(P.WITHDRAWN, 'WITHDRAWN', 'PRUlama', { lifecycle: 'withdrawn' }),
-    base(P.CLOSED, 'CLOSED', 'PRUtutup', { lifecycle: 'closed_to_new_business' }),
+    // P19.37 (ADR-0296 §2): *Aktif* is the one switch; migration 0083 turned a closed product off, as here.
+    base(P.CLOSED, 'CLOSED', 'PRUtutup', { lifecycle: 'closed_to_new_business', offered: false }),
     base(P.RIDER, 'RIDER', 'PRU Personal Accident', { kind: 'rider', attachesTo: [P.HEALTH], category: 'health' }),
     // P19.14-T2: the entry ages decide (ADR-0255 §8), no longer the age bands.
     base(P.SENIOR, 'SENIOR', 'PRUsenja', { eligibleAgeBands: [5], entryAge: { min: 65, max: 100 } }),
     base(P.DELETED, 'DELETED', 'PRUhilang', { lifecycle: 'withdrawn', deletedAt: new Date('2026-10-01T00:00:00Z') }),
-    base(P.OFF, 'OFF', 'PRUmati', { activeByDefault: false }),
+    base(P.OFF, 'OFF', 'PRUmati', { activeByDefault: false, offered: false }),
     base(P.OTHER_CO, 'OTHER_CO', 'Asing Sehat', { companyId: OTHER_COMPANY }),
     base(P.LIFE, 'LIFE', 'PRUlink', {}),
     base(P.CI, 'CI', 'PCB88', {

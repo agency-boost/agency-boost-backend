@@ -199,6 +199,31 @@ const CALLERS: Record<string, Record<string, string>> = {
       + 'and its activity types — configuration, never a log — to show on the KPM page; since P19.4-T3 the rebind is the '
       + 'Owner\'s and the Admin\'s, through the scoped repositories (ADR-0206 §1)',
   },
+  // The permission review of Phases 19.32–19.41, finding 6 (ADR-0291 §4, OD-505): *Undang via email* uses an account again
+  // only when nothing but this flow ever touched it.
+  'org/staff-admins.service.ts': {
+    tiesOfAccountAcrossTenants:
+      '*Undang via email* (P19.32-T3, ADR-0291 §4): whether a staff invitation ever made the account, and whether one waits '
+      + 'for it in another KPM — two booleans, never a row, an office or a name — before the account is used again',
+    waitingForAccountAcrossTenants:
+      '*Undang via email* (P19.32-T3, ADR-0291 §4): whether any KPM\'s *Tambah user* invitation waits for the account or its '
+      + 'address — a boolean, never a row, an office or a name — so another KPM\'s invitee is never taken over',
+  },
+  // The permission review of Phases 19.32–19.41, finding 1 (ADR-0296 §8): *Laporan agen*, the insurer's tab.
+  'product-data/premium-report.service.ts': {
+    listForCompanyAcrossTenants:
+      '*Laporan agen* (P19.37-T3, ADR-0296 §8): the company\'s reports from every KPM of it, newest first, read by the Super '
+      + 'Admin and the holders of *Kelola data produk* for that company — the repository refuses anybody else',
+    countOpenForCompanyAcrossTenants:
+      '*Laporan agen*\'s number on the tab and the product list (ADR-0296 §8): the company\'s open reports — a count, never a '
+      + 'row — for the same readers',
+    findForCompanyAcrossTenants:
+      '*Lihat* and the answer on one report (ADR-0296 §8): the company\'s report in whichever KPM its agent made it, for '
+      + 'the same readers',
+    resolveForCompanyAcrossTenants:
+      '*Sudah benar* or *Perbaiki tabel* (ADR-0296 §8): the company\'s open report answered once, in whichever KPM it was '
+      + 'made, by the same readers; audited for the company',
+  },
 };
 
 /**
