@@ -252,6 +252,8 @@ describe('inbox copy', () => {
         NotificationTemplate.ANALYTICS_TEMPLATE_PUBLISHED,
         // P19.15-T4 (ADR-0261 §2): a premium table ending opens the company's Proposal tab.
         NotificationTemplate.PREMIUM_TABLE_ENDING,
+        // P19.40-T1 (ADR-0299 §3; N4): a new Agency Update opens the post.
+        NotificationTemplate.AGENCY_UPDATE_POSTED,
       ];
       for (const id of IN_APP_TEMPLATES.filter((t) => !ADDRESSED.includes(t))) {
         expect([id, inboxAddress(id, { sessionId: SESSION, entryId: SESSION, date: '2026-10-05' })]).toEqual([id, null]);
@@ -653,5 +655,22 @@ describe('P19.15-T4 AC-4 the premium table notices', () => {
   it('P19.15-T4 AC-4 both are in-app only (ADR-0261 §4)', () => {
     expect(TEMPLATE_CHANNELS[NotificationTemplate.PREMIUM_TABLE_ENDING]).toEqual(['in_app']);
     expect(TEMPLATE_CHANNELS[NotificationTemplate.PREMIUM_TABLE_STARTED]).toEqual(['in_app']);
+  });
+});
+
+describe('P19.40-T1 AC-2 N4, a new Agency Update (ADR-0299 §3)', () => {
+  const UPDATE = '6740000000000000000000a1';
+
+  it('says Agency Update baru with the post’s title, and opens the post in the in-app viewer', () => {
+    const payload = { updateId: UPDATE, title: 'Kontes Q4 · Trip Bali' };
+    expect(describeNotification(NotificationTemplate.AGENCY_UPDATE_POSTED, payload, readerIn('id')))
+      .toEqual({ title: 'Agency Update baru', detail: 'Kontes Q4 · Trip Bali' });
+    expect(describeNotification(NotificationTemplate.AGENCY_UPDATE_POSTED, payload))
+      .toEqual({ title: 'New Agency Update', detail: 'Kontes Q4 · Trip Bali' });
+    expect(inboxAddress(NotificationTemplate.AGENCY_UPDATE_POSTED, { updateId: UPDATE })).toBe(`/agency-update/${UPDATE}`);
+  });
+
+  it('opens the list when the payload names no post well', () => {
+    expect(inboxAddress(NotificationTemplate.AGENCY_UPDATE_POSTED, { updateId: 'nope' })).toBe('/agency-update');
   });
 });

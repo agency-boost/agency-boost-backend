@@ -32,6 +32,7 @@ import { WHOLE_OFFICE_SEED } from '../whole-office-fixture';
 import { PEOPLE_SEED } from '../people-fixture';
 import { OWNER_WHATSAPP_SEED } from '../owner-whatsapp-invite-fixture';
 import { PLATFORM_CONSOLE_SEED } from '../platform-console-fixture';
+import { STAFF_ADMINS_SEED } from '../staff-admins-fixture';
 
 /** The people the subscription fixture makes, by pronoun — 0603's leaders past its limit among them (ADR-0157). */
 const subscriptionPeople = (pronoun: 'she' | 'he') =>
@@ -203,6 +204,13 @@ const OPERATORS = [
   'wilson@agencyboost.test',
 ];
 
+/**
+ * P19.32-T4 (ADR-0291 §4, `staff-admins-fixture.ts`): a KPM's staff admins — Nadia, accepted, and Dewi Lestari's account,
+ * invited — office staff, not agents: no agent code, join month, birth date or way of working, no `joined` edge, and
+ * coached by nobody.
+ */
+const STAFF = [STAFF_ADMINS_SEED.accepted.email, STAFF_ADMINS_SEED.pending.email];
+
 /** The emails holding each pronoun, sorted. */
 async function pronouns(): Promise<Record<string, string[]>> {
   const users = await col('users').find({}).sort({ email: 1 }).toArray();
@@ -305,8 +313,14 @@ describe('P11-T2 the early coaching demo seed — a run on 2 October 2026, 10:00
     ]).toArray();
     expect(open.filter((m) => m.events.length > 1)).toEqual([]);
 
-    const memberships = await col('memberships').find({ deletedAt: null }).project({ _id: 1 }).toArray();
-    expect(open.map((m) => String(m._id)).sort()).toEqual(memberships.map((m) => String(m._id)).sort());
+    // *Amended 2026-11-30 (P19.32-T4; ADR-0291 §4):* a staff membership has no leader and no `joined` edge — an
+    // `admin_granted` row instead — so it holds none; every other membership exactly one.
+    const memberships = await col('memberships').find({ deletedAt: null }).project({ _id: 1, staff: 1 }).toArray();
+    const staff = memberships.filter((m) => m.staff === true).map((m) => String(m._id));
+    expect(staff).toHaveLength(1);
+    expect(open.map((m) => String(m._id)).filter((id) => staff.includes(id))).toEqual([]);
+    expect(open.map((m) => String(m._id)).sort())
+      .toEqual(memberships.filter((m) => m.staff !== true).map((m) => String(m._id)).sort());
 
     // The four that had two: each earlier row closed at the instant the later one opened.
     const kpmId = await office();
@@ -408,7 +422,8 @@ describe('P11-T2 the early coaching demo seed — a run on 2 October 2026, 10:00
     expect(leftBlank.length).toBeLessThanOrEqual(1);
     const blankUsers = new Set(leftBlank.map((m) => String(m.userId)));
     for (const u of people.filter((p) => !blankUsers.has(String(p._id)))) {
-      if (u.platformRole === 'super_admin') {
+      // *Amended 2026-11-30 (P19.32-T4; ADR-0291 §4):* a staff admin is office staff — none of an agent's four either.
+      if (u.platformRole === 'super_admin' || STAFF.includes(u.email)) {
         expect({ email: u.email, dateOfBirth: u.dateOfBirth ?? null, gender: u.gender ?? null }).toEqual({
           email: u.email, dateOfBirth: null, gender: null,
         });
@@ -420,7 +435,8 @@ describe('P11-T2 the early coaching demo seed — a run on 2 October 2026, 10:00
       // Digits on every code the seed writes (ADR-0158 §4).
       expect({ email: u.email, agentCode: AGENT_CODE_PATTERN.test(u.agentCode) }).toEqual({ email: u.email, agentCode: true });
     }
-    const memberships = await col('memberships').find({ deletedAt: null }).toArray();
+    // A staff membership has no way of working (ADR-0291 §4): it is nobody's figure.
+    const memberships = await col('memberships').find({ deletedAt: null, staff: { $ne: true } }).toArray();
     expect(memberships.filter((m) => !WORK_STATUSES.includes(m.workStatus)).map((m) => String(m._id)))
       .toEqual(leftBlank.map((m) => String(m._id)));
     // Both ways of working are in the demo office, and the gender follows the pronoun the seed gives.
@@ -450,7 +466,7 @@ describe('P11-T2 the early coaching demo seed — a run on 2 October 2026, 10:00
   it('P11-T7 the demo people have their own pronouns, so coaching writes she and he; the operators keep they', async () => {
     // Phase 18's reporting cast states no pronoun (`reporting-fixture.ts`): coaching writes *they* of them.
     expect(await pronouns()).toEqual({
-      she: [...WOMEN].sort(), he: [...MEN].sort(), they: [...OPERATORS, ...REPORTING_CAST.map((p) => p.email)].sort(),
+      she: [...WOMEN].sort(), he: [...MEN].sort(), they: [...OPERATORS, ...STAFF, ...REPORTING_CAST.map((p) => p.email)].sort(),
     });
     for (const person of COACHING_CAST) {
       expect(await col('users').findOne({ email: person.email })).toMatchObject({ pronoun: person.pronoun });

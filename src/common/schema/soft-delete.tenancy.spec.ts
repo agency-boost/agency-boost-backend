@@ -16,6 +16,7 @@ import { JoinRequestSchema } from '@/modules/org/join-request.schema';
 import { LeaderLimitRequestSchema } from '@/modules/org/leader-limit-request.schema';
 import { MemberInviteSchema } from '@/modules/org/member-invite.schema';
 import { UserInvitationSchema } from '@/modules/org/user-invitation.schema';
+import { StaffInvitationSchema } from '@/modules/org/staff-invitation.schema';
 import { TransferRequestSchema } from '@/modules/org/transfer-request.schema';
 import { RosterImportRecordSchema } from '@/modules/tenants/roster-import-record.schema';
 import { MembershipHistorySchema } from '@/modules/org/membership-history.schema';
@@ -56,11 +57,16 @@ import {
 } from '@/modules/events/event.schema';
 import { EventRsvpSchema } from '@/modules/events/event-rsvp.schema';
 import { EventFeedbackSchema } from '@/modules/events/event-feedback.schema';
+import { ActivityCreditSchema } from '@/modules/activity/activity-credit.schema';
+import { PointEntrySchema } from '@/modules/gamification/point-entry.schema';
+import { PointAccountSchema, PointSettlementSchema } from '@/modules/gamification/point-account.schema';
+import { MemberTourSchema } from '@/modules/home/member-tour.schema';
 import {
   ActivityLogCorrectionSchema, ActivityLogEntrySchema, ActivityLogSchema,
 } from '@/modules/activity/activity-log.schema';
 import {
-  LeadCommitmentSchema, LeadContactSchema, LeadNextActionDoneSchema, LeadSchema, LeadTransitionSchema,
+  LeadClientAnswersSchema, LeadCommitmentSchema, LeadContactSchema, LeadNextActionDoneSchema, LeadNoteSchema, LeadSchema,
+  LeadTransitionSchema,
 } from '@/modules/leads/lead.schema';
 import {
   GoalCascadeMappingSchema, GoalMonthApeSchema, GoalRevisionSchema, GoalSchema, GoalSnapshotSchema,
@@ -90,7 +96,7 @@ import { CoachingProfileRevisionSchema, CoachingProfileSchema } from '@/modules/
 import { LeaderNoteRevisionSchema, LeaderNoteSchema } from '@/modules/coaching/leader-note.schema';
 import { CalendarAttendeeSchema, CalendarEventSchema } from '@/modules/calendar/calendar-event.schema';
 import {
-  ActivationItemStateSchema, ActivationNoteSchema, ActivationProgressSchema,
+  ActivationAddedItemSchema, ActivationItemStateSchema, ActivationNoteSchema, ActivationProgressSchema,
 } from '@/modules/activation/activation-progress.schema';
 import { RecruitmentPlaybookSchema } from '@/modules/recruitment/recruitment-playbook.schema';
 import { PitchConfirmationSchema, RecruitmentPitchSlotSchema } from '@/modules/recruitment/recruitment-pitch.schema';
@@ -106,13 +112,17 @@ import { AnalyticsTargetSchema } from '@/modules/reporting/advanced-analytics/an
 import { QuantRunSchema } from '@/modules/reporting/advanced-analytics/quant-run.schema';
 import { AbGroupTargetSchema } from '@/modules/reporting/ab-group-targets/ab-group-target.schema';
 import { ProposalSchema } from '@/modules/proposals/proposal.schema';
+import { FnaRecordSchema } from '@/modules/fna/fna.schema';
 import { KpmBrandingSchema } from '@/modules/branding/kpm-branding.schema';
 import { AnnouncementSchema } from '@/modules/announcements/announcement.schema';
+import { AgencyUpdateFileSchema, AgencyUpdateSchema } from '@/modules/agency-updates/agency-update.schema';
+import { PushNoticeSchema, PushSettingSchema, PushSubscriptionSchema } from '@/modules/push/push.schema';
 import { PlatformSettingsSchema } from '@/modules/platform-settings/platform-settings.schema';
 import { KpmRecruitTargetSchema } from '@/modules/reporting/kpm-recruit-target.schema';
 import { KpmSetupMarkSchema } from '@/modules/reporting/kpm-setup-mark.schema';
 import { IntakeItemSchema, UploadIntakeSchema } from '@/modules/product-data/upload-intake.schema';
 import { IllustrationSchema } from '@/modules/product-data/illustration.schema';
+import { PremiumReportSchema } from '@/modules/product-data/premium-report.schema';
 import { RateRowSchema, RateTableSchema } from '@/modules/product-data/rate-table.schema';
 import { ProductDataGrantSchema } from '@/modules/product-data/product-data-grant.schema';
 
@@ -144,6 +154,8 @@ const SOFT_DELETABLE: ReadonlyArray<[string, Schema]> = [
   ['memberInvites', MemberInviteSchema],
   // ADR-0286 §4: *Tambah user*'s invitation — a cancelled or accepted one stays, as the record of who invited whom.
   ['userInvitations', UserInvitationSchema],
+  // P19.32-T3 (ADR-0291 §4): a KPM's staff admins, invited by email — opened by `(kpmId, tokenHash)`.
+  ['staffInvitations', StaffInvitationSchema],
   ['transferRequests', TransferRequestSchema],
   // P19.20-T5 (ADR-0273 §6): *Riwayat unggah*, one record per member file saved.
   ['rosterImports', RosterImportRecordSchema],
@@ -170,6 +182,14 @@ const SOFT_DELETABLE: ReadonlyArray<[string, Schema]> = [
   ['eventRsvps', EventRsvpSchema],
   ['eventFeedback', EventFeedbackSchema],
   ['activityLogs', ActivityLogSchema],
+  // P19.34-T3 (ADR-0293 §6): a Calendar item's receipt in Log Activity, kept as the count's idempotency; P20-T1 reaches it.
+  ['activityCredits', ActivityCreditSchema],
+  // P19.35 (ADR-0294 §2): a withdrawn point is voided, never deleted; erasure is P20-T1's cascade.
+  ['pointLedger', PointEntrySchema],
+  ['pointAccounts', PointAccountSchema],
+  ['pointSettlements', PointSettlementSchema],
+  // P19.36-T2 (ADR-0295 §5): the welcome tour, one per membership.
+  ['memberTours', MemberTourSchema],
   ['leads', LeadSchema],
   ['goals', GoalSchema],
   ['policies', PolicySchema],
@@ -197,6 +217,12 @@ const SOFT_DELETABLE: ReadonlyArray<[string, Schema]> = [
   // document is replaced, never removed — *Replace* is the only change (D-replace) — and P20-T1 reaches it.
   ['recruitmentPlaybooks', RecruitmentPlaybookSchema],
   ['kpmRecruitmentPitchDocuments', RecruitmentPitchSlotSchema],
+  // P19.40-T1 (ADR-0299 §1): a KPM's Agency Update posts, `kpmId`-led.
+  ['agencyUpdates', AgencyUpdateSchema],
+  // P19.41 (ADR-0300 §3, §5): a device's push subscription, a member's switches, the push notice ledger — `kpmId`-led.
+  ['pushSubscriptions', PushSubscriptionSchema],
+  ['pushSettings', PushSettingSchema],
+  ['pushNotices', PushNoticeSchema],
   // Phase 18 (D-recruit): an office's recruitment target per month, unique per (office, month), `kpmId`-led.
   ['kpmRecruitTargets', KpmRecruitTargetSchema],
   // P19.3-T2 (UI-149): an office's setup marks, unique per (office, mark), `kpmId`-led.
@@ -205,6 +231,8 @@ const SOFT_DELETABLE: ReadonlyArray<[string, Schema]> = [
   ['uploadIntakes', UploadIntakeSchema],
   ['intakeItems', IntakeItemSchema],
   ['illustrations', IllustrationSchema],
+  // P19.37-T3 (ADR-0296 §8): an agent's *Premi tidak sesuai?*, answered by status, never removed.
+  ['premiumReports', PremiumReportSchema],
   // P19.15-T1 (ADR-0258): a premium table version is turned off or deleted by `deletedAt`, its rows with it.
   ['rateTables', RateTableSchema],
   ['rateRows', RateRowSchema],
@@ -227,6 +255,8 @@ const SOFT_DELETABLE: ReadonlyArray<[string, Schema]> = [
   ['abGroupTargets', AbGroupTargetSchema],
   // P19.7-T2 (ADR-0221 §1): an agent's proposals, items inside; every index `kpmId`-led; deleted by `deletedAt`.
   ['proposals', ProposalSchema],
+  // P19.39 (ADR-0298 §6): a Financial Needs Analysis saved on a lead, one live per lead; every index `kpmId`-led.
+  ['fnaAnalyses', FnaRecordSchema],
   // P19.6-T1 (ADR-0218 §1, §12): a KPM's own branding, one live row; `kpmId`-led; *Kembalikan ke default* soft-deletes it.
   ['kpmBranding', KpmBrandingSchema],
   // P19.23-T6 (ADR-0279): the platform's settings document and the announcements sent; neither is hard-deleted.
@@ -316,6 +346,18 @@ const NOT_SOFT_DELETABLE: ReadonlyArray<[string, Schema, string]> = [
     LeadNextActionDoneSchema,
     'the latest ticked next action inside a lead (UI-104): *Urungkan* clears it, and the lead holds it, so it '
       + 'goes with the lead',
+  ],
+  [
+    'leadClientAnswers (subdocument)',
+    LeadClientAnswersSchema,
+    'the client\'s age, gender and smoking answers on a lead (P19.42-T4, ADR-0302): the latest replaces it, and the '
+      + 'lead holds it, so it goes with the lead',
+  ],
+  [
+    'leadNote (subdocument)',
+    LeadNoteSchema,
+    'one Riwayat line on a lead (P19.43-T3 AC-4, ADR-0303): written once, never removed apart from the lead, which is '
+      + 'soft-deleted whole',
   ],
   [
     'leadTransition (subdocument)',
@@ -471,10 +513,21 @@ const NOT_SOFT_DELETABLE: ReadonlyArray<[string, Schema, string]> = [
       + 'activation, which P20-T1\'s erasure cascade reaches whole',
   ],
   [
+    'activationAddedItem (subdocument)',
+    ActivationAddedItemSchema,
+    'an item the office added after the hire started (P19.33-T3, ADR-0292 §4): written by the re-pin, never removed '
+      + 'apart from the activation, which is soft-deleted whole',
+  ],
+  [
     'pitchConfirmation (subdocument)',
     PitchConfirmationSchema,
     'one tick of a pitch slot\'s checklist: cleared by the next attach or an untick, inside the slot it '
       + 'belongs to, which is soft-deleted whole',
+  ],
+  [
+    'agencyUpdate.file (subdocument)',
+    AgencyUpdateFileSchema,
+    'an Agency Update\'s one PDF (P19.40-T1, ADR-0299 §1): replaced by *Ganti PDF*, inside the post, which is soft-deleted whole',
   ],
   [
     'leaderMeetingAgendaItem (subdocument)',
@@ -533,10 +586,17 @@ const EXPORT_NAMES = new Map<Schema, string>([
   [EventFeedbackSchema, 'EventFeedbackSchema'],
   [EventAudienceSchema, 'EventAudienceSchema'],
   [ActivityLogSchema, 'ActivityLogSchema'],
+  [ActivityCreditSchema, 'ActivityCreditSchema'],
+  [PointEntrySchema, 'PointEntrySchema'],
+  [PointAccountSchema, 'PointAccountSchema'],
+  [PointSettlementSchema, 'PointSettlementSchema'],
+  [MemberTourSchema, 'MemberTourSchema'],
   [LeadSchema, 'LeadSchema'],
   [LeadContactSchema, 'LeadContactSchema'],
   [LeadTransitionSchema, 'LeadTransitionSchema'],
   [LeadNextActionDoneSchema, 'LeadNextActionDoneSchema'],
+  [LeadClientAnswersSchema, 'LeadClientAnswersSchema'],
+  [LeadNoteSchema, 'LeadNoteSchema'],
   [LeadCommitmentSchema, 'LeadCommitmentSchema'],
   [GoalSchema, 'GoalSchema'],
   [GoalSnapshotSchema, 'GoalSnapshotSchema'],
@@ -572,6 +632,7 @@ const EXPORT_NAMES = new Map<Schema, string>([
   [LeaderLimitRequestSchema, 'LeaderLimitRequestSchema'],
   [MemberInviteSchema, 'MemberInviteSchema'],
   [UserInvitationSchema, 'UserInvitationSchema'],
+  [StaffInvitationSchema, 'StaffInvitationSchema'],
   [KpmOwnerSchema, 'KpmOwnerSchema'],
   [TransferRequestSchema, 'TransferRequestSchema'],
   [RosterImportRecordSchema, 'RosterImportRecordSchema'],
@@ -597,6 +658,7 @@ const EXPORT_NAMES = new Map<Schema, string>([
   [ActivationProgressSchema, 'ActivationProgressSchema'],
   [ActivationItemStateSchema, 'ActivationItemStateSchema'],
   [ActivationNoteSchema, 'ActivationNoteSchema'],
+  [ActivationAddedItemSchema, 'ActivationAddedItemSchema'],
   [RecruitmentPlaybookSchema, 'RecruitmentPlaybookSchema'],
   [RecruitmentPitchSlotSchema, 'RecruitmentPitchSlotSchema'],
   [KpmRecruitTargetSchema, 'KpmRecruitTargetSchema'],
@@ -604,6 +666,7 @@ const EXPORT_NAMES = new Map<Schema, string>([
   [UploadIntakeSchema, 'UploadIntakeSchema'],
   [IntakeItemSchema, 'IntakeItemSchema'],
   [IllustrationSchema, 'IllustrationSchema'],
+  [PremiumReportSchema, 'PremiumReportSchema'],
   [RateTableSchema, 'RateTableSchema'],
   [RateRowSchema, 'RateRowSchema'],
   [ProductDataGrantSchema, 'ProductDataGrantSchema'],
@@ -620,9 +683,15 @@ const EXPORT_NAMES = new Map<Schema, string>([
   [QuantRunSchema, 'QuantRunSchema'],
   [AbGroupTargetSchema, 'AbGroupTargetSchema'],
   [ProposalSchema, 'ProposalSchema'],
+  [FnaRecordSchema, 'FnaRecordSchema'],
   [KpmBrandingSchema, 'KpmBrandingSchema'],
   [PlatformSettingsSchema, 'PlatformSettingsSchema'],
   [AnnouncementSchema, 'AnnouncementSchema'],
+  [AgencyUpdateSchema, 'AgencyUpdateSchema'],
+  [AgencyUpdateFileSchema, 'AgencyUpdateFileSchema'],
+  [PushSubscriptionSchema, 'PushSubscriptionSchema'],
+  [PushSettingSchema, 'PushSettingSchema'],
+  [PushNoticeSchema, 'PushNoticeSchema'],
 ]);
 
 describe('soft delete', () => {

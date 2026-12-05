@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   CAMPAIGN_KINDS, CAMPAIGN_POSTER_COLORS, CAMPAIGN_SUBTYPES, CAMPAIGN_WINDOWS, METRIC_UNITS, REQUIREMENT_COMPARATORS,
   type CampaignPosterColor,
@@ -15,6 +15,13 @@ export class AgentCampaignPosterDto {
 
   @ApiProperty({ enum: CAMPAIGN_POSTER_COLORS, description: 'A design-token name, never a hex.' })
   color!: CampaignPosterColor;
+
+  @ApiPropertyOptional({
+    type: String, nullable: true,
+    description: 'The campaign’s picture (UI-227, ADR-0292 §7), a link signed for this read; `null` without one, '
+      + 'the card then drawing the emoji tile. Absent on a chased row, which draws the tile.',
+  })
+  imageUrl?: string | null;
 }
 
 export class AgentCampaignRequirementDto implements AgentRequirementView {

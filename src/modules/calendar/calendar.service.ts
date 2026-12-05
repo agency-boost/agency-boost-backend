@@ -1,11 +1,10 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { FilterQuery, isValidObjectId } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import {
   DomainException, NoMembershipException, NotFoundException, VersionConflictException,
 } from '@/common/errors/domain.exception';
-import { ErrorCode } from '@/common/errors/error-codes';
 import type { ResourceName } from '@/common/errors/resources';
 import { addDays, isLocalDate, type LocalDate } from '@/common/time/local-day';
 import { refuseWith, type FieldSentence } from '@/common/validation/fields';
@@ -190,10 +189,14 @@ export class CalendarService {
     const start = startOfOfficeDay(timezone, period.from);
     const endExclusive = startOfOfficeDay(timezone, addDays(period.to, 1));
     const [rows, tasks, joined] = await Promise.all([
-      this.entries.overlapping(ctx, onCalendarOf(subject.membershipId), start, endExclusive),
+      // P19.34-T1: the reader's own calendar keeps what they declined, drawn faded and struck; a compared pane does not.
+      this.entries.overlapping(ctx, onCalendarOf(subject.membershipId, !compared), start, endExclusive),
       // What other features put on the calendar, read from their sources now (UI-104 point 1).
       this.auto.tasksOf(ctx, subject.membershipId, period.from, period.to),
-      this.auto.joinedEventsOf(ctx, subject.membershipId, start, endExclusive, timezone),
+      // P19.34-T1: one's own calendar holds every event one is invited to, with one's answer; a compared pane the joined.
+      compared
+        ? this.auto.joinedEventsOf(ctx, subject.membershipId, start, endExclusive, timezone)
+        : this.auto.invitedEventsOf(ctx, subject.membershipId, start, endExclusive, timezone, this.clock.now()),
     ]);
     const [coaches, names, labels, hidden, phones] = await Promise.all([
       compared || rows.some((e) => e.type === 'coaching') ? this.coachedBy(ctx, me) : Promise.resolve(new Set<string>()),
@@ -481,14 +484,7 @@ export class CalendarService {
       _id: entryId, 'attendees.membershipId': me,
     } as FilterQuery<CalendarEventDocument>);
     if (!entry) throw new NotFoundException(ENTRY);
-    if (entry.attendees.some((a) => a.membershipId === me && a.placed)) {
-      throw new DomainException(
-        ErrorCode.CALENDAR_BLOCK_NOT_ANSWERABLE,
-        CALENDAR_REFUSALS.CALENDAR_BLOCK_NOT_ANSWERABLE.placedByLeader,
-        HttpStatus.CONFLICT,
-        { entryId },
-      );
-    }
+    // P19.34-T1 (ADR-0293 §1): the member a block was placed on answers too — `CALENDAR_BLOCK_NOT_ANSWERABLE` is retired.
     const updated = await this.entries.answer(ctx, entryId, me, answer, this.clock.now());
     if (!updated) throw new NotFoundException(ENTRY);
     await this.record(ctx, 'calendar_entry.answered', updated);
@@ -653,19 +649,27 @@ function soonestFirst(a: CalendarTodayItem, b: CalendarTodayItem): number {
   return startOf(a).localeCompare(startOf(b)) || idOf(a).localeCompare(idOf(b));
 }
 
-/** A member's calendar: every entry they organise, and every one they attend but have not declined. */
-function onCalendarOf(membershipId: string): FilterQuery<CalendarEventDocument> {
+/**
+ * A member's calendar: every entry they organise, and every one they attend but have not declined — or, for their own
+ * calendar (`withDeclined`, P19.34-T1), every one they are on, a declined one drawn faded and struck (UI-231).
+ */
+function onCalendarOf(membershipId: string, withDeclined = false): FilterQuery<CalendarEventDocument> {
   return {
     $or: [
       { organiserMembershipId: membershipId },
-      { attendees: { $elemMatch: { membershipId, answer: { $ne: 'declined' } } } },
+      withDeclined
+        ? { 'attendees.membershipId': membershipId }
+        : { attendees: { $elemMatch: { membershipId, answer: { $ne: 'declined' } } } },
     ],
   } as FilterQuery<CalendarEventDocument>;
 }
 
-/** An attendee as added now: an invitee `pending`, or the placed member with no answer. */
+/**
+ * An attendee as added now, `pending` until they answer — **the member a block was placed on too** (P19.34-T1; ADR-0293
+ * §1, amending ADR-0098: the time is placed without asking, and they answer *Hadir* or *Tolak* like an invitee).
+ */
 function attendee(membershipId: string, now: Date, placed: boolean): CalendarAttendee {
-  return { membershipId, placed, answer: placed ? null : 'pending', answeredAt: null, addedAt: now };
+  return { membershipId, placed, answer: 'pending', answeredAt: null, addedAt: now };
 }
 
 /** Everybody on an entry who is told it changed: every attendee who has not declined. */

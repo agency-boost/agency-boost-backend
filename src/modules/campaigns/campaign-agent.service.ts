@@ -1,4 +1,5 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Optional } from '@nestjs/common';
+import { AssetService } from '@/modules/assets/asset.service';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import { DomainException, NoMembershipException, NotFoundException } from '@/common/errors/domain.exception';
@@ -9,7 +10,7 @@ import {
   type CampaignKind, type CampaignPosterColor, type CampaignSubtype, type CampaignWindow, type MetricUnit,
 } from '@/domain/constants';
 import type { RequirementState } from '@/domain/metrics/campaign-qualification';
-import { campaignPhase, durationWords, runsWords } from '@/domain/metrics/campaign-window';
+import { campaignPhase, chasedRunsWords, durationWords } from '@/domain/metrics/campaign-window';
 import { AuditService } from '@/modules/audit/audit.service';
 import { CoachResolver } from '@/modules/org/coach-resolver';
 import { MembershipRepository } from '@/modules/org/membership.repository';
@@ -45,7 +46,8 @@ export interface CampaignCardView {
   startsAt: string;
   endsAt: string | null;
   duration: string;
-  poster: { emoji: string; color: CampaignPosterColor };
+  /** The emoji tile, and since P19.33-T4 (ADR-0292 §7) the picture: `imageUrl`, signed for this read, `null` without. */
+  poster: { emoji: string; color: CampaignPosterColor; imageUrl?: string | null };
   blurb: string;
   reward: string;
   requirements: AgentRequirementView[];
@@ -120,7 +122,17 @@ export class CampaignAgentService {
     private readonly audit: AuditService,
     private readonly days: TenantDay,
     private readonly clock: Clock,
+    /** P19.33-T4 (ADR-0292 §7): the campaigns' pictures, signed per read. Optional, the token named; without it, none. */
+    @Optional() @Inject(AssetService) private readonly assets: AssetService | null = null,
   ) {}
+
+  /** The pictures `rows` hold, signed for this read, by key (P19.33-T4). */
+  private async imageUrls(ctx: RequestContext, rows: readonly CampaignDocument[]): Promise<Map<string, string>> {
+    const keys = [...new Set(rows.map((r) => r.poster?.imageKey).filter((k): k is string => Boolean(k)))];
+    if (!this.assets || keys.length === 0) return new Map();
+    const signed = await Promise.all(keys.map(async (key) => [key, await this.assets!.urlFor(ctx, key).catch(() => null)] as const));
+    return new Map(signed.filter((e): e is readonly [string, string] => e[1] !== null));
+  }
 
   /** `GET /campaigns`: the office's active campaigns, in D-lists' order, each with the reader's chase. */
   async list(ctx: RequestContext): Promise<CampaignListView> {
@@ -129,12 +141,14 @@ export class CampaignAgentService {
       this.campaigns.find(ctx, { status: 'active' }),
       this.days.timezoneOf(ctx),
     ]);
-    const chasing = await this.chasingCodes(ctx, me, rows.map((r) => r.code));
+    const [chasing, urls] = await Promise.all([
+      this.chasingCodes(ctx, me, rows.map((r) => r.code)), this.imageUrls(ctx, rows),
+    ]);
     const now = this.clock.now();
     const cards = rows
       .map((row) => ({ row, phase: campaignPhase(row.startsAt, row.endsAt, now) }))
       .sort((a, b) => campaignOrder(orderable(a.row, a.phase), orderable(b.row, b.phase)))
-      .map(({ row, phase }) => this.card(ctx, row, phase, chasing.has(row.code), timezone));
+      .map(({ row, phase }) => this.card(ctx, row, phase, chasing.has(row.code), timezone, urls));
     return { campaigns: cards, can: { chase: can(ctx, 'campaign:chase') } };
   }
 
@@ -144,7 +158,7 @@ export class CampaignAgentService {
     const row = await this.find(ctx, code);
     const [timezone, chasing] = await Promise.all([this.days.timezoneOf(ctx), this.chasingCodes(ctx, me, [row.code])]);
     const phase = campaignPhase(row.startsAt, row.endsAt, this.clock.now());
-    const card = this.card(ctx, row, phase, chasing.has(row.code), timezone);
+    const card = this.card(ctx, row, phase, chasing.has(row.code), timezone, await this.imageUrls(ctx, [row]));
 
     let progress: CampaignDetailView['progress'] = null;
     if (phase !== 'upcoming') {
@@ -263,6 +277,7 @@ export class CampaignAgentService {
 
   private card(
     ctx: RequestContext, row: CampaignDocument, phase: CampaignPhase, chasing: boolean, timezone: string,
+    urls: ReadonlyMap<string, string> = new Map(),
   ): CampaignCardView {
     const eligible = isEligible(row.appliesToOrgLevelCodes, ctx.membership!.orgLevelCode);
     return {
@@ -275,7 +290,7 @@ export class CampaignAgentService {
       startsAt: row.startsAt.toISOString(),
       endsAt: row.endsAt ? row.endsAt.toISOString() : null,
       duration: durationWords({ window: row.window, startsAt: row.startsAt, endsAt: row.endsAt }, timezone, ctx.reader),
-      poster: posterOf(row),
+      poster: { ...posterOf(row), imageUrl: row.poster.imageKey ? urls.get(row.poster.imageKey) ?? null : null },
       blurb: row.blurb,
       reward: row.reward,
       requirements: row.requirements.map((r) => ({
@@ -311,7 +326,8 @@ function chasedView(c: ChasedCampaign, timezone: string, reader: Reader): Chased
     subtype: c.subtype,
     phase: c.phase,
     duration: durationWords({ window: c.window, startsAt: c.startsAt, endsAt: c.endsAt }, timezone, reader),
-    runs: runsWords({ window: c.window, startsAt: c.startsAt, endsAt: c.endsAt }, timezone, reader),
+    // P19.33-T4 (UI-227, Appendix A): *Mulai 1 Des* for a campaign not begun, never *Berlangsung*.
+    runs: chasedRunsWords({ window: c.window, startsAt: c.startsAt, endsAt: c.endsAt }, c.phase, timezone, reader),
     poster: c.poster,
   };
 }

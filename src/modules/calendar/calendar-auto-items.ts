@@ -7,6 +7,7 @@ import type { CoachingSessionDocument } from '@/modules/coaching/coaching-sessio
 import { CoachingSessionRepository } from '@/modules/coaching/coaching-session.repository';
 import { latestFinalized } from '@/modules/coaching/coaching-session.rules';
 import { EventRepository, EventRsvpRepository, EventTypeRepository } from '@/modules/events/event.repository';
+import { EventAudienceReader } from '@/modules/events/event-audience';
 import type { EventDocument } from '@/modules/events/event.schema';
 import type { LeadDocument } from '@/modules/leads/lead.schema';
 import { LeadRepository } from '@/modules/leads/lead.repository';
@@ -78,6 +79,14 @@ export interface CalendarJoinedEventView extends OfficeTiming {
   location: string;
   startsAt: string;
   endsAt: string;
+  /**
+   * **The reader's answer to the event's invitation** (P19.34-T1; ADR-0293 §1): `accepted` — *Hadir* (`going`),
+   * `declined` — *Tolak* (`cancelled`), `pending` — no answer; the reader's own calendar draws it solid, faded and struck,
+   * or hatched. Absent on a compared person's pane, which holds their joined events only.
+   */
+  myAnswer?: 'pending' | 'accepted' | 'declined';
+  /** The reader has checked in (ADR-0293 §3). Absent on a compared person's pane. */
+  checkedIn?: boolean;
 }
 
 /** An instant span's timing: never all-day, so its date and both its times are always there. */
@@ -148,6 +157,8 @@ export class CalendarAutoItems {
     private readonly memberships: MembershipRepository,
     private readonly names: MemberNames,
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
+    // P19.34-T1: the events a member is invited to — their audience as at the start (ADR-0039), whatever they answered.
+    private readonly audiences: EventAudienceReader,
   ) {}
 
   /**
@@ -228,6 +239,53 @@ export class CalendarAutoItems {
       startsAt: event.startsAt.toISOString(),
       endsAt: event.endsAt.toISOString(),
     }));
+  }
+
+  /**
+   * **The events a member is invited to**, overlapping `[start, endExclusive)`, by start (P19.34-T1; ADR-0293 §1; the 24
+   * Nov brief UI-231 and R9): every active event whose audience holds them as at its start — *the invitation is the RSVP*
+   * (ADR-0281 §2) — each with their answer, *Hadir* drawn solid, *Tolak* faded and struck, none hatched, and whether they
+   * have checked in. The reader's own calendar reads this; a compared pane keeps `joinedEventsOf`.
+   */
+  async invitedEventsOf(
+    ctx: RequestContext, membershipId: string, start: Date, endExclusive: Date, timezone: string, now: Date,
+  ): Promise<JoinedEvent[]> {
+    const events = await this.events.find(
+      ctx,
+      { status: 'active', startsAt: { $lt: endExclusive }, endsAt: { $gt: start } } as FilterQuery<EventDocument>,
+      { sort: { startsAt: 1, _id: 1 } },
+    );
+    if (events.length === 0) return [];
+    const questions = events.map((event) => ({
+      scope: event.audience.scope,
+      inviteeMembershipIds: event.audience.inviteeMembershipIds,
+      startsAt: event.startsAt,
+      upcoming: now.getTime() < event.startsAt.getTime(),
+    }));
+    const audience = await this.audiences.read(ctx, questions);
+    const mine = events.filter((_, i) => audience.holds(questions[i], membershipId));
+    if (mine.length === 0) return [];
+    const ids = mine.map((event) => String(event._id));
+    const [rows, types] = await Promise.all([
+      this.rsvps.find(ctx, { membershipId, eventId: { $in: ids } }),
+      this.eventTypes.find(ctx, { code: { $in: [...new Set(mine.map((e) => e.typeCode))] } }),
+    ]);
+    const rowOf = new Map(rows.map((row) => [row.eventId, row]));
+    const labels = new Map(types.map((t) => [t.code, t.label]));
+    return mine.map((event) => {
+      const row = rowOf.get(String(event._id));
+      return {
+        eventId: String(event._id),
+        title: event.title,
+        type: { code: event.typeCode, label: labels.get(event.typeCode) ?? event.typeCode },
+        location: event.location,
+        ...instantTiming(event.startsAt, event.endsAt, timezone),
+        startsAt: event.startsAt.toISOString(),
+        endsAt: event.endsAt.toISOString(),
+        myAnswer: row?.rsvpStatus === 'going' ? 'accepted' : row?.rsvpStatus === 'cancelled' ? 'declined' : 'pending',
+        checkedIn: Boolean(row?.checkedInAt),
+      };
+    });
   }
 
   /**

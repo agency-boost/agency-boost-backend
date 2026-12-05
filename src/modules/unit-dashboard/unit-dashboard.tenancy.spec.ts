@@ -246,36 +246,40 @@ describe('the Unit Dashboard (Phase 15)', () => {
   });
 
   describe('P15-T1 AC-3 — each row’s figures, from the functions the person’s own screens use', () => {
-    it('P15-T1 AC-5 goal figures are the Summary’s, for the month and the year, row by row', async () => {
+    it('P15-T1 AC-5 P19.33-T1 AC-1 goal figures are the Summary’s, for the month and the year, row by row (R3)', async () => {
       const agus = office.as('AGUS');
       const [month, year] = await Promise.all([read('AGUS'), read('AGUS', { period: 'year' })]);
       for (const row of everyRow(month)) {
         const summary = await wired.summary.read(agus, row.isReader ? undefined : row.membershipId);
         const yearly = everyRow(year).find((r) => r.membershipId === row.membershipId)!;
-        const { source: mSource, ...mFigures } = row.goal;
-        const { source: ySource, ...yFigures } = yearly.goal;
-        expect({ who: row.name, ...mFigures }).toEqual({
-          who: row.name, set: summary.goal.set, period: 'month', caseSizeMinor: summary.caseSizeMinor,
-          targetMinor: summary.monthly.targetMinor, actualMinor: summary.monthly.actualMinor,
-          attainmentPct: summary.monthly.attainmentPct, gapMinor: summary.monthly.gapMinor, overMinor: summary.monthly.overMinor,
-          policiesNeeded: summary.monthly.policiesNeeded, targetMet: summary.monthly.targetMet,
-        });
+        const { source: mSource, achievedApe: mApe, ...mFigures } = row.goal;
+        const { source: ySource, achievedApe: yApe, ...yFigures } = yearly.goal;
         /*
-         * **The office's figure, or nothing** (P19.1-T4 AC-12, ADR-0195): where the Summary's year is the member's own
-         * (`self_reported` — an estimate, or nothing typed), the dashboard holds no APE produced for the year and no
-         * source; the target is the same.
+         * **The member's own number** (P19.33-T1; R3, ADR-0292 §1): the month the Summary's *Bulanan*, the year its
+         * *Tahunan* — one `ACHIEVED_APE`. Where the Summary's month holds nothing yet (*Belum diunggah*, its headline the
+         * invitation to type), the row reads Rp 0 against the same target.
          */
-        const own = summary.yearly.source.provenance === 'self_reported';
+        expect({ who: row.name, ape: mApe }).toEqual({ who: row.name, ape: summary.monthly.achievedApe });
+        expect({ who: row.name, ape: yApe }).toEqual({ who: row.name, ape: summary.yearly.achievedApe });
+        if (summary.monthly.actualMinor === null) {
+          expect({ who: row.name, target: mFigures.targetMinor, actual: mFigures.actualMinor })
+            .toEqual({ who: row.name, target: summary.monthly.targetMinor, actual: 0 });
+        } else {
+          expect({ who: row.name, ...mFigures }).toEqual({
+            who: row.name, set: summary.goal.set, period: 'month', caseSizeMinor: summary.caseSizeMinor,
+            targetMinor: summary.monthly.targetMinor, actualMinor: summary.monthly.actualMinor,
+            attainmentPct: summary.monthly.attainmentPct, gapMinor: summary.monthly.gapMinor, overMinor: summary.monthly.overMinor,
+            policiesNeeded: summary.monthly.policiesNeeded, targetMet: summary.monthly.targetMet,
+          });
+          expect({ who: row.name, source: mSource }).toEqual({ who: row.name, source: summary.monthly.source });
+        }
         expect({ who: row.name, ...yFigures }).toEqual({
           who: row.name, set: summary.goal.set, period: 'year', caseSizeMinor: summary.caseSizeMinor,
-          targetMinor: summary.yearly.targetMinor, actualMinor: own ? null : summary.yearly.actualMinor,
-          attainmentPct: own ? null : summary.yearly.attainmentPct, gapMinor: own ? null : summary.yearly.gapMinor,
-          overMinor: own ? null : summary.yearly.overMinor,
-          policiesNeeded: own ? null : summary.yearly.policiesNeeded, targetMet: own ? false : summary.yearly.targetMet,
+          targetMinor: summary.yearly.targetMinor, actualMinor: summary.yearly.actualMinor,
+          attainmentPct: summary.yearly.attainmentPct, gapMinor: summary.yearly.gapMinor,
+          overMinor: summary.yearly.overMinor, policiesNeeded: summary.yearly.policiesNeeded, targetMet: summary.yearly.targetMet,
         });
-        // Where the figure came from, and who corrected it — the Summary's `FigureSource`, whole, when it is the office's.
-        expect({ who: row.name, source: mSource }).toEqual({ who: row.name, source: summary.monthly.source });
-        expect({ who: row.name, source: ySource }).toEqual({ who: row.name, source: own ? null : summary.yearly.source });
+        expect({ who: row.name, source: ySource }).toEqual({ who: row.name, source: summary.yearly.source });
       }
     });
 
@@ -297,13 +301,17 @@ describe('the Unit Dashboard (Phase 15)', () => {
         set: true, period: 'month', targetMinor: 85 * M, actualMinor: 80 * M, attainmentPct: 94, gapMinor: 5 * M,
         overMinor: 0, policiesNeeded: 1, caseSizeMinor: 18 * M, targetMet: false,
         source: { provenance: 'imported', month: UNIT_MONTH, correctedBy: null, correctedAt: null },
+        achievedApe: { minor: 80 * M, source: 'uploaded', uploaded: true, edited: false },
       });
     });
 
-    it('P15-T1 AC-3 Not uploaded yet and No goal set are null, never 0', async () => {
+    it('P15-T1 AC-3 P19.33-T1 AC-2 No goal set is null; not uploaded is Rp 0 with *belum diunggah*, never blank', async () => {
       const view = await read('AGUS');
       const dodi = rowFor(view, 'DODI');
-      expect(dodi.goal).toMatchObject({ set: false, targetMinor: null, actualMinor: null, attainmentPct: null, source: null });
+      expect(dodi.goal).toMatchObject({
+        set: false, targetMinor: null, actualMinor: 0, attainmentPct: null, source: null,
+        achievedApe: { minor: 0, source: 'own', uploaded: false, edited: false },
+      });
       expect(dodi.production).toEqual({
         monthly: { valueMinor: null, provenance: null, correctedBy: null, correctedAt: null },
         ytd: { valueMinor: null, provenance: null, correctedBy: null, correctedAt: null },
@@ -398,15 +406,14 @@ describe('the Unit Dashboard (Phase 15)', () => {
           const rows = everybody.filter((r) => !r.newHireBeforeFirstSale);
           expect(total.newHires).toBe(everybody.length - rows.length);
           const actual = held(rows.map((r) => r.goal.actualMinor));
-          // Paired (ADR-0165 §1, P18.5-T15 AC-6): a target counts only beside production held — every target when
-          // nobody's is, so the total reads *Not uploaded yet* beside them as a row does.
-          const counted = actual === null ? rows : rows.filter((r) => r.goal.actualMinor !== null);
-          const target = held(counted.map((r) => r.goal.targetMinor));
+          // P19.33-T1 AC-2 (R3, ADR-0292 §2): every row holds its own number, so every goal is in the target, uploaded or
+          // not; `missing` counts who is not uploaded.
+          const target = held(rows.map((r) => r.goal.targetMinor));
           const both = target !== null && actual !== null;
           expect(total.goal).toEqual({
             targetMinor: target, actualMinor: actual,
             attainmentPct: target && actual !== null ? Math.min(999, Math.round((actual / target) * 100)) : null,
-            missing: rows.filter((r) => r.goal.actualMinor === null).length,
+            missing: rows.filter((r) => !r.goal.achievedApe.uploaded).length,
             gapMinor: both ? Math.max(0, target - actual) : null,
             overMinor: both ? Math.max(0, actual - target) : null,
           });
@@ -460,15 +467,24 @@ describe('the Unit Dashboard (Phase 15)', () => {
       expect(view.tiles.directGroupProduction).toMatchObject({ actualMinor: 270 * M, missing: 7, period: 'month' });
     });
 
-    it('P18.5-T15 AC-6 Agus’s Direct Group production pairs: the seven with no production are out of the target too', async () => {
-      const view = await read('AGUS');
-      const all = everyRow(view);
-      const held = all.filter((r) => r.goal.actualMinor !== null);
-      expect(held.map((r) => r.name).sort()).toEqual(['Dimas Pratama', 'Indah Permatasari', 'Rina Wijaya', 'Sari Puspita'].sort());
-      const pairedTarget = held.reduce((s, r) => s + (r.goal.targetMinor ?? 0), 0);
+    it('P19.33-T1 AC-2 Agus’s Direct Group production: every goal is in the target, whether uploaded or not (R3, superseding the pairing)', async () => {
+      // Dodi, with nothing uploaded, sets a goal of Rp 120 M: *Rp 0 / 120 Jt* on his row, and his goal in the target.
+      await wired.goals.save(office.as('DODI'), {
+        period: '2026', mode: 'direct', annualApeTargetMinor: 120 * M, savingsTargetMinor: 12 * M, commissionRatePct: 10,
+        monthsLeft: null, caseSizeMinor: 18 * M, leadsToApptPct: 30, closingRatePct: 30,
+      });
+      const view = await read('AGUS', { period: 'year' });
+      expect(rowFor(view, 'DODI').goal).toMatchObject({
+        targetMinor: 120 * M, actualMinor: 0, achievedApe: { minor: 0, uploaded: false },
+      });
+      const all = everyRow(view).filter((r) => !r.newHireBeforeFirstSale);
+      const uploaded = all.filter((r) => r.goal.achievedApe.uploaded);
+      expect(uploaded.map((r) => r.name).sort()).toEqual(['Dimas Pratama', 'Indah Permatasari', 'Rina Wijaya', 'Sari Puspita'].sort());
+      const everyGoal = all.reduce((s, r) => s + (r.goal.targetMinor ?? 0), 0);
+      const pairedTarget = uploaded.reduce((s, r) => s + (r.goal.targetMinor ?? 0), 0);
+      expect(everyGoal).toBeGreaterThan(pairedTarget);
       expect(view.tiles.directGroupProduction).toMatchObject({
-        targetMinor: pairedTarget, actualMinor: 270 * M, missing: 7,
-        gapMinor: Math.max(0, pairedTarget - 270 * M), overMinor: Math.max(0, 270 * M - pairedTarget),
+        targetMinor: everyGoal, actualMinor: all.reduce((s, r) => s + r.goal.achievedApe.minor, 0), missing: 7,
       });
     });
 

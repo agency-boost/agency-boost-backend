@@ -160,11 +160,20 @@ describe('P13.1-T3 the seed follows the prototype — a run at 10:00 on 7 Octobe
 
   it('P18.5-T7 AC-1 Rina’s /leads opens in the order she dragged, and every seeded lead has a place', async () => {
     const page = await wired.leadRecords.list(await as('rina@kpm0417.test'), { outcome: 'open' });
-    expect(page.rows.map((lead) => lead.name).slice(0, 6)).toEqual([
+    const names = page.rows.map((lead) => lead.name);
+    // *Amended 2026-12-05 (P19.43-T4 AC-1; ADR-0303):* the five leads of the document icon's states
+    // (`lead-tools-fixture.ts`), seeded last, take the top in the mockup's order.
+    expect(names.slice(0, 5)).toEqual(['MICHAEL', 'SITI', 'ALIF', 'SALIM', 'JONI']);
+    // *Amended 2026-11-30 (P19.38-T4 AC-1; ADR-0297):* BUDI CONTOH (`proposal-flow-fixture.ts`), added after she dragged
+    // them, takes the place a new lead takes — above them — and then her dragged order. (A fixture seeded between the two
+    // places its leads between them.)
+    const budi = names.indexOf('Budi Contoh');
+    expect(names.slice(budi, budi + 7)).toEqual([
+      'Budi Contoh',
       'Ibu Wulan Sari', 'Pak Hendro Gunawan', 'Ibu Rosa Damayanti', 'Ibu Kartika Dewanti', 'Pak Surya Dharma', 'Pak Bambang',
     ]);
     // P19.1-T3 AC-12: this week's Tugas (`tugas-fixture.ts`), which the dragged order does not name, after it.
-    expect(page.rows.map((lead) => lead.name).slice(6).sort())
+    expect(names.slice(budi + 7).sort())
       .toEqual(['Ibu Shinta Wardhani', 'Ibu Wening Sari', 'Pak Gunawan Saleh']);
     // Not the order registration would give: that is the point of seeding it.
     const byRegistration = await wired.leadRecords.list(await as('rina@kpm0417.test'), { outcome: 'open', sort: 'dateRegistered' });

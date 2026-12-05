@@ -61,7 +61,9 @@ describe.each([
   it('Seed: dates are the office’s — this week is the Jakarta Monday holding the run’s Jakarta today', () => {
     expect(first.calendar.today).toBe(today);
     expect(first.calendar.monday).toBe(monday);
-    expect(first.written.calendarEvents).toBe(first.calendar.entries.length);
+    // *Amended 2026-11-30 (P19.34-T4 AC-1; ADR-0293):* and Rina's four from `check-in-fixture.ts` — yesterday's 1:1 and
+    // client meeting, tomorrow's placed 1:1 and the Unit meeting she declined.
+    expect(first.written.calendarEvents).toBe(first.calendar.entries.length + 4);
   });
 
   it('Seed: Agus’s week in the prototype’s rhythm — two standups, the goal review, a task, a two-day trip, his client review', async () => {
@@ -88,7 +90,9 @@ describe.each([
 
     const rinaCtx = await as('rina@kpm0417.test');
     const rina = await wired.calendar.read(rinaCtx, {});
-    expect(titles(rina)).not.toContain(T.huddle);
+    // *Amended 2026-11-30 (P19.34-T1; UI-231, ADR-0293 §1, OD-521):* a declined entry stays on her own grid, faded and
+    // struck through — no longer gone from it.
+    expect(named(rina, T.huddle)).toMatchObject({ readerIs: 'invitee', myAnswer: 'declined' });
     expect(titles(rina)).toEqual(expect.arrayContaining([T.clientMeeting, T.spaj]));
     await expect(wired.calendar.readOne(rinaCtx, first.calendar.marked.declinedHuddle)).resolves.toMatchObject({ myAnswer: 'declined' });
   });
@@ -117,9 +121,11 @@ describe.each([
     expect(pane.entries.filter((e) => 'busy' in e)).toEqual([expect.objectContaining({ date: addDays(monday, 3), start: '15:00' })]);
   });
 
-  it('Seed: Agus’s block on Indah is placed, read with Close alone, and announced once', async () => {
+  it('Seed: Agus’s block on Indah is placed, not answered yet, and announced once', async () => {
     const indah = await wired.calendar.read(await as('indah@kpm0417.test'), {});
-    expect(named(indah, T.blockOnIndah)).toMatchObject({ readerIs: 'placed', myAnswer: null });
+    // *Amended 2026-11-30 (P19.34-T1; OD-520, amending ADR-0098):* the member a block was placed on answers it too —
+    // *Tolak* · *Hadir* — so hers reads *pending*, hatched, where it read with *Close* alone.
+    expect(named(indah, T.blockOnIndah)).toMatchObject({ readerIs: 'placed', myAnswer: 'pending' });
     const member = await memberOf('indah@kpm0417.test');
     const notices = await col('notifications').find({ userId: String(member.userId), templateId: NotificationTemplate.CALENDAR_BLOCK_PLACED }).toArray();
     expect(notices.map((n) => n.payload)).toEqual([{ entryId: first.calendar.marked.agusBlockOnIndah, date: addDays(monday, 2) }]);

@@ -444,6 +444,23 @@ const COMPUTATIONS: Record<string, MetricComputation> = {
   // ---- The console's one count (Phase 19.26, P19.26-T1; ADR-0284 §1) ----
   // As of now: the memberships that are active, no test account, in a KPM that is not archived (`counted-members.ts`).
   COUNTED_MEMBERS: { period: 'POINT_IN_TIME', threshold: null },
+
+  // ---- One achieved number, and one activation count (Phase 19.33, P19.33-T1, T3; ADR-0292 §1, §5) ----
+  // The period asked — the year to date, or a month (`achieved-ape.ts`); the office's calendar year to its today
+  // (`activation-3m.ts`, `newHiresActivated`).
+  ACHIEVED_APE: { period: 'CALENDAR_YEAR', threshold: null },
+  NEW_HIRES_ACTIVATED: { period: 'CALENDAR_YEAR', threshold: null },
+
+  // ---- Points, the streak, tiers, the leaderboard and Bintang KPM (Phase 19.35, P19.35-T1; ADR-0294) ----
+  // The office's calendar year, reset each 1 January (R6); the month or Monday-to-Sunday week (R7); the streak as of the
+  // office's today (R4); *Bintang KPM* and *Naik tier* the running month, the 1st to today (R8).
+  POINTS_YEAR: { period: 'CALENDAR_YEAR', threshold: null },
+  POINTS_PERIOD: { period: 'CALENDAR_MONTH', threshold: null },
+  STREAK_CURRENT: { period: 'POINT_IN_TIME', threshold: null },
+  STREAK_RECORD: { period: 'POINT_IN_TIME', threshold: null },
+  TIER: { period: 'CALENDAR_YEAR', threshold: null },
+  TIER_RAISED_IN_MONTH: { period: 'CALENDAR_MONTH', threshold: null },
+  KPM_STAR: { period: 'CALENDAR_MONTH', threshold: null },
 };
 
 export const METRIC_REGISTRY = define(join(SERVED, COMPUTATIONS));

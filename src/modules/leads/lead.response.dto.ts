@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { LEAD_GENDERS } from '@/domain/constants';
-import { ProposalClientDetailsDto } from '@/modules/proposals/proposal.response.dto';
+import type { ProposalInsured } from '@/modules/proposals/proposal-insured';
+import { ProposalClientDetailsDto, ProposalInsuredViewDto } from '@/modules/proposals/proposal.response.dto';
 import { LEAD_OUTCOMES, LEAD_TYPES } from './lead.schema';
 import type { LeadDetailView, LeadFlag, LeadMoveView, LeadPage, LeadView } from './lead.service';
 
@@ -88,6 +89,15 @@ export class LeadProposalsDto {
       + 'Never the lead’s own — a lead holds no age or gender (ADR-0254).',
   })
   client!: LeadProposalClientDto | null;
+
+  @ApiProperty({
+    type: ProposalInsuredViewDto,
+    nullable: true,
+    description: '(ADR-0303 §1) What ② *Data* starts from after the lead’s own `clientAnswers` — '
+      + 'the insured of the proposal updated last, the age today — now that no draft exists before the first product.',
+  })
+  // The document's shape (`ProposalInsuredViewDto`); the service's type is the stored one it answers.
+  insured!: ProposalInsured | null;
 }
 
 export class LeadResponseDto implements LeadView {
@@ -210,17 +220,59 @@ export class LeadResponseDto implements LeadView {
       + 'not yours**: a leader reads a downline’s lead, never what was proposed on it.',
   })
   proposals!: LeadProposalsDto | null;
+
+  @ApiProperty({
+    type: () => LeadFnaDto,
+    nullable: true,
+    description:
+      'The Financial Needs Analysis saved on the lead (P19.39; ADR-0298 §6): when — the card’s *Financial Needs Analysis · '
+      + '<date>*. **`null` on a lead with none, and on every lead that is not yours.**',
+  })
+  fna!: LeadFnaDto | null;
+}
+
+/** Where the saved analysis' ladder stands (P19.43-T2 AC-3; ADR-0303 §3): read from the result as it was saved. */
+export class LeadFnaLadderDto {
+  @ApiProperty({ type: Number, minimum: 0, maximum: 5, description: 'How many tangga are done, each with every one below it.' })
+  reached!: number;
+
+  @ApiProperty({
+    type: Number, nullable: true, minimum: 1, maximum: 5,
+    description: 'The first tangga not done — *Tangga n dari 5* — or `null` when all five are (*Kelima tangga sudah terpenuhi*).',
+  })
+  focus!: number | null;
+}
+
+/** A lead's saved Financial Needs Analysis, for its owner alone (P19.39; ADR-0298 §6). */
+export class LeadFnaDto {
+  @ApiProperty({ type: String, format: 'date-time', description: 'The last *Simpan di lead*.' })
+  savedAt!: string;
+
+  @ApiProperty({
+    type: () => LeadFnaLadderDto, nullable: true,
+    description: 'The saved result\'s ladder — the document icon\'s sheet draws *Laporan <date> · Tangga n '
+      + 'dari 5 · <layer>* and the staircase from it. `null` on a record whose result holds none.',
+  })
+  ladder!: LeadFnaLadderDto | null;
 }
 
 /**
  * One entry of a lead's *Riwayat* (UI V1, UI-105; P19.7-T2 AC-11): a move along its ladder (`kind: 'stage'`), or — on the
- * owner's own read — a proposal first saved as a PDF (`kind: 'proposal'`). One shape, the other kind's fields absent.
+ * owner's own read — a proposal first saved (`kind: 'proposal'`), and since P19.43-T3 AC-4 an analysis saved (`fna`) and
+ * a proposal sent (`proposal_sent`). One shape, the other kinds' fields absent.
  */
 export class LeadMoveDto implements Omit<LeadMoveView, 'kind'> {
-  @ApiProperty({ enum: ['stage', 'proposal'], description: '`stage`: a move. `proposal`: *"Proposal dibuat · …"*, derived.' })
-  kind!: 'stage' | 'proposal';
+  @ApiProperty({
+    enum: ['stage', 'proposal', 'fna', 'proposal_sent'],
+    description: '`stage`: a move. `proposal`: *"Proposal dibuat · …"*. `fna`: *"Financial Needs Analysis disimpan"*. '
+      + '`proposal_sent`: *"Proposal dikirim lewat WhatsApp"*. The last three on the owner\'s own read only (ADR-0303 §5).',
+  })
+  kind!: 'stage' | 'proposal' | 'fna' | 'proposal_sent';
 
-  @ApiProperty({ type: String, format: 'date-time', description: 'A move’s time, or the proposal’s first *Simpan PDF*.' })
+  @ApiProperty({
+    type: String, format: 'date-time',
+    description: 'A move’s time; the proposal’s first save (its first *Simpan PDF* for one made before P19.43); the save; the send.',
+  })
   at!: string;
 
   @ApiPropertyOptional({ type: String, nullable: true, description: '`stage` only. `null` on the lead’s first move.' })
@@ -231,7 +283,7 @@ export class LeadMoveDto implements Omit<LeadMoveView, 'kind'> {
 
   @ApiPropertyOptional({
     type: String, nullable: true,
-    description: '`proposal` only: the proposal to open, or `null` once it is deleted — the note stays, its link goes.',
+    description: '`proposal` and `proposal_sent`: the proposal to open, or `null` once it is deleted — the note stays, its link goes.',
   })
   proposalId?: string | null;
 
@@ -239,12 +291,51 @@ export class LeadMoveDto implements Omit<LeadMoveView, 'kind'> {
   products?: string[];
 }
 
+/**
+ * **The client's answers the two flows share, as both read them** (P19.42-T4 AC-3; ADR-0302 §6; OD-618): the latest from
+ * Proposal ② (*Diri sendiri*) or the Financial Needs Analysis' *Tentang klien*.
+ */
+export class LeadClientAnswersDto {
+  @ApiProperty({ type: Number, nullable: true, example: 36, description: 'The age at the next birthday **today**: from the date of birth, else moved up by the years since it was set.' })
+  age!: number | null;
+
+  @ApiProperty({ type: String, nullable: true, example: '1990-12-20' })
+  birthDate!: string | null;
+
+  @ApiProperty({ enum: LEAD_GENDERS, nullable: true })
+  gender!: 'male' | 'female' | null;
+
+  @ApiProperty({ type: Boolean, nullable: true })
+  smoker!: boolean | null;
+
+  @ApiProperty({ type: String, format: 'date-time', description: 'When the latest answer was given: the latest wins.' })
+  setAt!: string;
+
+  @ApiProperty({ enum: ['proposal', 'fna'], description: 'Which flow gave it.' })
+  from!: 'proposal' | 'fna';
+}
+
+/** `PUT /leads/:id/client-answers`'s answer. */
+export class LeadClientAnswersAnswerDto {
+  @ApiProperty({ type: LeadClientAnswersDto })
+  clientAnswers!: LeadClientAnswersDto;
+}
+
 /** `GET /leads/:id`: the list's lead, and its moves (UI V1, UI-105). The list never carries them. */
 export class LeadDetailResponseDto extends LeadResponseDto implements LeadDetailView {
   @ApiProperty({
+    type: LeadClientAnswersDto, nullable: true,
+    description: '(OD-618) The client’s age, gender and smoker answer Proposal and the Financial Needs '
+      + 'Analysis share — **your own lead only**; `null` on a lead without them and on every lead you do not own.',
+  })
+  clientAnswers!: LeadClientAnswersDto | null;
+
+  @ApiProperty({
     type: [LeadMoveDto],
     description: 'Every move along its ladder, oldest first. Append-only: a reopen or a type change adds none. On your own '
-      + 'lead, the proposals ever saved as a PDF are interleaved by date (`kind: \'proposal\'`).',
+      + 'lead, interleaved by date: each proposal first saved (`kind: \'proposal\'`; one made before P19.43 at its first PDF), '
+      + 'and since P19.43 each *Simpan di lead* (`fna`) and each *Kirim* (`proposal_sent`) — written by the server as they '
+      + 'happen; none is back-filled (OD-632).',
   })
   // The DTO is one shape for both kinds (the document's); the service's type is the union it answers.
   history!: LeadDetailView['history'];

@@ -227,6 +227,8 @@ export class ContextResolver {
        * class, so tagging or untagging somebody, or moving them off a leader rung, takes effect on their next call.
        */
       isCoreLeader: isEffectiveCoreLeader(membership),
+      // ADR-0291 §4: a KPM's staff admin — the KPM Admin's grants, and no hierarchy grant (`holds`).
+      isStaff: membership.staff === true,
     };
   }
 }

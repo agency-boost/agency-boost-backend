@@ -3,6 +3,9 @@ import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
+import { DomainException } from '@/common/errors/domain.exception';
+import { ErrorCode } from '@/common/errors/error-codes';
+import { HttpStatus } from '@nestjs/common';
 import { AuditService } from '@/modules/audit/audit.service';
 import { MembershipRepository } from '@/modules/org/membership.repository';
 import { Company, type CompanyDocument } from '@/modules/tenants/company.schema';
@@ -13,6 +16,7 @@ import { ProposalPdfBuilder, ProposalPdfTooLong } from './proposal-pdf.builder';
 import { dispositionOf, proposalFileName } from './proposal-pdf.layout';
 import { pdfModelOf, type PdfModelInput } from './proposal-pdf.model';
 import { ProposalService } from './proposal.service';
+import { PROPOSAL_LINK_REFUSALS } from './proposals.messages';
 
 /** The file a route answers: its bytes, its `Content-Disposition`, and how many pages it has. */
 export interface ProposalPdfFile { bytes: Buffer; disposition: string; pages: number }
@@ -49,10 +53,43 @@ export class ProposalPdfService {
     @InjectModel(Company.name) private readonly companies: Model<CompanyDocument>,
   ) {}
 
-  async pdf(ctx: RequestContext, id: string): Promise<ProposalPdfFile> {
+  /**
+   * **The PDF a short link names** (P19.38-T3 AC-2; ADR-0297 §7): the link whole, alive, and naming a proposal still
+   * *Terkirim* and unchanged since (`ProposalService.linked`) — built as its owner would build it, **read-only** (nothing
+   * is written by opening it), `inline` so the client's phone shows it. Anything else is one sentence, `404
+   * PROPOSAL_NOT_FOUND`, whatever the reason. Audited `proposal.link_opened` in the owner's office, with no name.
+   */
+  async pdfOfLink(token: string): Promise<ProposalPdfFile> {
+    const linked = await this.proposals.linked(token);
+    const gone = () => new DomainException(ErrorCode.PROPOSAL_NOT_FOUND, PROPOSAL_LINK_REFUSALS.PROPOSAL_NOT_FOUND.link, HttpStatus.NOT_FOUND);
+    if (!linked) throw gone();
+    const scoped = RequestContext.forJob(linked.kpmId, 'proposal-link');
+    const owner = await this.memberships.findOne(scoped, { _id: linked.ownerMembershipId });
+    /*
+     * **Only while its agent is still in the KPM** (the permission review of Phases 19.32–19.41, finding 5): a client
+     * does not keep fetching the proposal of an agent who has left or been removed — the same `404` as a dead link.
+     */
+    if (!owner || owner.status !== 'active') throw gone();
+    const ctx = new RequestContext(String(owner.userId), 'none', {
+      membershipId: String(owner._id),
+      kpmId: linked.kpmId,
+      orgLevelCode: owner.orgLevelCode ?? 'AGENT',
+      hierarchyRole: 'agent',
+      status: owner.status as 'active' | 'pending' | 'removed',
+      isKpmOwner: false,
+      isKpmAdmin: false,
+      directCount: 0,
+    }, null, null, false, true);
+    const file = await this.pdf(ctx, linked.proposalId, 'link');
+    return { ...file, disposition: file.disposition.replace(/^attachment/, 'inline') };
+  }
+
+  async pdf(ctx: RequestContext, id: string, via: 'app' | 'link' = 'app'): Promise<ProposalPdfFile> {
     const proposal = await this.proposals.read(ctx, id);
     const [agent, office, branding] = await Promise.all([this.agentOf(ctx), this.officeOf(ctx), this.branding.of(ctx)]);
-    const input: PdfModelInput = { proposal, agent, insurer: office.insurer, kpmName: office.name, branding };
+    // P19.38 (ADR-0297 §4): ② *Data*'s insured prints under *Tentang …* — the lead the policy holder (Case 2b).
+    const source = { ...proposal, client: { ...proposal.client, insured: proposal.insured } };
+    const input: PdfModelInput = { proposal: source, agent, insurer: office.insurer, kpmName: office.name, branding };
     let built;
     try {
       built = await this.builder.build(pdfModelOf(input), this.clock.now());
@@ -61,7 +98,7 @@ export class ProposalPdfService {
       if (err instanceof ProposalPdfTooLong) this.logger.error(`proposal ${proposal.id}: ${err.message}`);
       throw err;
     }
-    await this.recordBuilt(ctx, proposal.id, proposal.items.length, built.pages);
+    await this.recordBuilt(ctx, proposal.id, proposal.items.length, built.pages, via);
     return { bytes: built.bytes, disposition: dispositionOf(proposalFileName(proposal.client.name, proposal.date)), pages: built.pages };
   }
 
@@ -88,9 +125,11 @@ export class ProposalPdfService {
     return { name: kpm?.branchName ?? '', insurer: company?.name ?? '' };
   }
 
-  private async recordBuilt(ctx: RequestContext, id: string, items: number, pages: number): Promise<void> {
+  private async recordBuilt(ctx: RequestContext, id: string, items: number, pages: number, via: 'app' | 'link'): Promise<void> {
     try {
-      await this.audit.record(ctx, { action: 'proposal.pdf_built', targetCollection: 'proposals', targetId: id, after: { items, pages } });
+      await this.audit.record(ctx, {
+        action: via === 'link' ? 'proposal.link_opened' : 'proposal.pdf_built', targetCollection: 'proposals', targetId: id, after: { items, pages },
+      });
     } catch (err) {
       this.logger.warn(`proposal.pdf_built not recorded for ${id}: ${(err as Error).message}`);
     }

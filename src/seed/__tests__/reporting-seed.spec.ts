@@ -127,7 +127,7 @@ describe('the Owner’s reporting seed — a run at 10:00 on 9 October 2026 in J
       new TrainingComplianceCategory(wired.offeredTraining, wired.trainingReadings, wired.clock),
       new GoalsComplianceCategory(wired.goals, wired.clock),
       new ActivityComplianceCategory(wired.activityReadings),
-      new ActivationComplianceCategory(new ActivationReadings(wired.activationRows, wired.activationProgress, wired.clock)),
+      new ActivationComplianceCategory(new ActivationReadings(wired.activationRows, wired.activationProgress, wired.clock), wired.memberships),
       new EventsComplianceCategory(wired.eventReadings),
       new CampaignsComplianceCategory(wired.campaignStandingsReader, names),
       new LeadsComplianceCategory(wired.leadReadings),

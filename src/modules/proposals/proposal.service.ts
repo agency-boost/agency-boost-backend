@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model, Types } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
@@ -9,23 +10,38 @@ import {
 import { ErrorCode } from '@/common/errors/error-codes';
 import { localDayOf } from '@/common/time/local-day';
 import {
-  PROPOSAL, type ProductCurrency, type ProposalRefusalReason, type ProposalStatus,
+  PROPOSAL, type ProductCurrency, type ProposalBox, type ProposalRefusalReason, type ProposalResumeStep, type ProposalStatus,
 } from '@/domain/constants';
 import { AuditService } from '@/modules/audit/audit.service';
 import { goalKeyOf, type ItemCalc } from '@/modules/product-data/item-calculation';
 import { PremiumCalculator } from '@/modules/product-data/premium-calculator.service';
 import type { FixedAmount } from '@/modules/product-data/premium-engine';
+import { PremiumQuoteService } from '@/modules/product-data/premium-quote.service';
+import type { PackageSummary } from '@/modules/product-data/package-table';
+import { RateTableService } from '@/modules/product-data/rate-table.service';
 import { LeadRepository } from '@/modules/leads/lead.repository';
 import type { LeadDocument } from '@/modules/leads/lead.schema';
 import { KpmProductService, type OfficeShelfEntry } from '@/modules/products/kpm-product.service';
 import { Product, type ProductDocument } from '@/modules/products/product.schema';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
-import { clientAfter, clientPrefillOf, detailsOf, type ClientInput, type ProposalClient } from './proposal-client';
-import { catalogOf, refusalOf, type CatalogProductView } from './proposal-offer';
+import {
+  checkClientDetails, clientAfter, clientPrefillOf, detailsOf, type ClientInput, type ProposalClient,
+} from './proposal-client';
+import {
+  clientWith, insuredAfter, insuredOfProposal, insuredPrefillOf, itemInsuredOf, sameInsured,
+  type InsuredInput, type ProposalInsured,
+} from './proposal-insured';
+import { ProposalLinkSigner } from './proposal-link';
+import { catalogOf, offeredToAgents, refusalOf, type CatalogProductView, type CatalogTableView } from './proposal-offer';
+import { WITH_A_PRODUCT } from './proposal-readings';
+import { clientAnswersView, sameClientAnswers, type LeadClientAnswers } from '@/modules/leads/lead-client-answers';
+import {
+  isPackageAnswer, NO_SELECTION, selectionAfter, withQuote, type ItemQuote, type QuoteSelection,
+} from './proposal-quote';
 import { proposalFileName } from './proposal-pdf.layout';
 import {
-  applyItemPatch, currencyOf, itemName, missingOf, newItem, planOf, settlePayTerm, totalPaidOf, totalsOf,
-  type ItemPatch, type ItemSnapshot, type ProposalTotal, type StoredItem,
+  applyItemPatch, currencyOf, itemName, missingOf, newItem, perYearOf, planOf, settlePayTerm, totalPaidOf, totalsOf,
+  type ItemPatch, type ItemSnapshot, type ProposalTotal, type ProposalYearTotal, type StoredItem,
 } from './proposal-items';
 import { ProposalRepository } from './proposal.repository';
 import type { ProposalDocument } from './proposal.schema';
@@ -55,6 +71,8 @@ export interface ProposalItemView {
   calcNote: string | null;
   /** **What the card shows of its calculation** (P19.15-T1; ADR-0258 §5), or `null` on a typed (`manual`) item. */
   calc: ItemCalc | null;
+  /** **The package calculation** (P19.38; ADR-0297 §6): the choices, the table's answer and its version — or `null`. */
+  quote: ItemQuote | null;
   /** *Total dibayar* (§B.34), computed here and never on the screen. */
   totalPaid: { amountMinor: number; years: number } | null;
   choice: null;
@@ -67,10 +85,25 @@ export interface ProposalView {
   leadId: string;
   leadDeleted: boolean;
   client: ProposalClient;
+  /**
+   * **② *Data*: the *Tertanggung*** (P19.38; ADR-0297 §4), as ② entered them; `null` until it is — on a draft made at ①,
+   * and on a proposal made before P19.38, whose products each carry their own *Tertanggung* (ADR-0255 §2).
+   */
+  insured: ProposalInsured | null;
+  /**
+   * **What ② starts from** while `insured` is `null`: a proposal made before P19.38, its own client; else the lead's last
+   * proposal's insured, the age today (Case 1).
+   */
+  prefill: ProposalInsured | null;
   showTotal: boolean;
   status: ProposalStatus;
   doneAt: string | null;
   firstDoneAt: string | null;
+  /** The last *Kirim* (P19.38-T3; R2 *Send*): *Terkirim* while `status` is `done`. */
+  sentAt: string | null;
+  firstSentAt: string | null;
+  /** Where a tap on it in *Proposal saya* opens it (R4): ② *Data*, ③ *Produk*, or its PDF. */
+  resumeStep: ProposalResumeStep;
   /** `YYYY-MM-DD`, the KPM's calendar: the day of `doneAt`, else today. The PDF's date and its file name's (ADR-0222 §6). */
   date: string;
   /** **The PDF's file name**, `Proposal-{Nama klien}-{date}.pdf` (ADR-0222 §6): the one the screen saves it as. */
@@ -78,6 +111,8 @@ export interface ProposalView {
   items: ProposalItemView[];
   /** Per currency and per *Cara bayar* (ADR-0255 §7). */
   totals: ProposalTotal[];
+  /** **③'s bar, per year** (P19.43-T1 AC-8): monthly × 12, plus yearly, per currency — worked out here (`perYearOf`). */
+  perYear: ProposalYearTotal[];
   duplicatedFrom: string | null;
   createdAt: string;
   updatedAt: string;
@@ -96,12 +131,17 @@ export interface ProposalRowView {
   totals: ProposalTotal[];
   leadId: string;
   leadDeleted: boolean;
+  /** P19.38-T3 (R4): the last *Kirim*, and where a tap resumes it. */
+  sentAt: string | null;
+  resumeStep: ProposalResumeStep;
   updatedAt: string;
 }
 
 export interface ProposalQuery {
   search?: string;
   status?: ProposalStatus;
+  /** *Proposal saya*'s tab (R4): `draft` — not sent since its last change; `sent` — *Terkirim*. */
+  box?: ProposalBox;
   leadId?: string;
   page?: number;
   pageSize?: number;
@@ -112,6 +152,30 @@ export interface ProposalSettingsPatch {
   showTotal?: boolean;
   leadId?: string;
   client?: ClientInput;
+  /** ② *Data* (P19.38-T2 AC-2). */
+  insured?: InsuredInput;
+}
+
+/** **What `POST /proposals` may carry** (P19.38): the lead, and — from Simulasi premi's *Jadikan proposal* — the data and one product. */
+export interface CreateProposalInput {
+  client?: ClientInput;
+  insured?: InsuredInput;
+  items?: { productId: string; quote?: unknown }[];
+  /** Where it was made: Simulasi premi's *Jadikan proposal* (R5) is audited as such. */
+  from?: 'simulasi';
+}
+
+/** *Proposal saya*'s two tabs as a filter (R4): *Terkirim* is a finished proposal sent since; *Draf* every other. */
+export function boxFilter(box: ProposalBox): Record<string, unknown> {
+  return box === 'sent'
+    ? { status: 'done', sentAt: { $ne: null } }
+    : { $or: [{ status: 'draft' }, { sentAt: null }] };
+}
+
+/** **Where a proposal opens again** (R4): its PDF once finished; ③ once the insured is entered; else ②. */
+export function resumeStepOf(doc: { status: ProposalStatus; insured?: unknown; client: { age: number | null; gender: unknown } }): ProposalResumeStep {
+  if (doc.status === 'done') return 'pdf';
+  return doc.insured || (doc.client.age !== null && doc.client.age !== undefined && doc.client.gender) ? 'product' : 'data';
 }
 
 /**
@@ -149,7 +213,23 @@ export class ProposalService {
      * Optional so a spec about something else builds the service without it: every product is then typed.
      */
     @Optional() private readonly calculator?: PremiumCalculator,
-  ) {}
+    /**
+     * **The package calculation** (P19.38-T2; ADR-0296 §5, ADR-0297 §6): an item of a product whose table in force is in
+     * the package format is priced by it. Optional, as the calculator is.
+     */
+    @Optional() private readonly quotes?: PremiumQuoteService,
+    @Optional() config?: ConfigService,
+    /** The versions in force, for the catalogue's *Tabel premi* and *Ketentuan* (P19.38-T2 AC-3). */
+    @Optional() private readonly rateTables?: RateTableService,
+  ) {
+    const secret = config?.get<string>('JWT_ACCESS_SECRET') ?? '';
+    this.links = secret.length >= 32 ? new ProposalLinkSigner(secret) : null;
+    this.appOrigin = (config?.get<string>('APP_ORIGIN') ?? 'http://localhost:3000').replace(/\/+$/, '');
+  }
+
+  /** *Kirim*'s short link (ADR-0297 §7); `null` where the API runs without a signing secret (a spec). */
+  private readonly links: ProposalLinkSigner | null;
+  private readonly appOrigin: string;
 
   // ------------------------------------------------------------------------------------------------ reads
 
@@ -161,20 +241,25 @@ export class ProposalService {
    */
   async list(ctx: RequestContext, query: ProposalQuery = {}): Promise<{ rows: ProposalRowView[]; total: number; page: number; pageSize: number }> {
     const me = this.me(ctx);
-    const filter: Record<string, unknown> = { ownerMembershipId: me };
+    // P19.43-T3 AC-2 (ADR-0303 §4): no list shows a proposal without a product — none is saved since, 0086 removed the rest.
+    const filter: Record<string, unknown> = { ownerMembershipId: me, ...WITH_A_PRODUCT };
+    const all: Record<string, unknown>[] = [];
     if (query.status) filter.status = query.status;
     if (query.leadId) filter.leadId = query.leadId;
+    // P19.38-T3 AC-1 (R4): *Proposal saya*'s tabs.
+    if (query.box) all.push(boxFilter(query.box));
     if (query.search?.trim()) {
       // Escaped: a client's name is typed text, and `(` in a pattern is not a bracket.
       const needle = new RegExp(query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$or = [{ 'client.name': needle }, { 'items.snapshot.name': needle }, { 'items.snapshot.syariahName': needle }];
+      all.push({ $or: [{ 'client.name': needle }, { 'items.snapshot.name': needle }, { 'items.snapshot.syariahName': needle }] });
     }
+    if (all.length > 0) filter.$and = all;
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(Math.max(1, query.pageSize ?? PROPOSAL.LIST_PAGE_SIZE), PROPOSAL.LIST_PAGE_SIZE_MAX);
     const [total, rows, day] = await Promise.all([
       this.proposals.count(ctx, filter),
       this.proposals.find(ctx, filter, {
-        sort: query.status === 'done' ? { doneAt: -1, _id: -1 } : { updatedAt: -1, _id: -1 },
+        sort: query.box === 'sent' ? { sentAt: -1, _id: -1 } : query.status === 'done' ? { doneAt: -1, _id: -1 } : { updatedAt: -1, _id: -1 },
         skip: (page - 1) * pageSize,
         limit: pageSize,
       }),
@@ -195,6 +280,8 @@ export class ProposalService {
           totals: totalsOf(row.items ?? []),
           leadId: row.leadId,
           leadDeleted: !live.has(row.leadId),
+          sentAt: row.sentAt ? row.sentAt.toISOString() : null,
+          resumeStep: resumeStepOf(row),
           updatedAt: row.updatedAt.toISOString(),
         };
       }),
@@ -213,60 +300,98 @@ export class ProposalService {
    * `GET /proposals/catalog`: **what step 2 may add** (ADR-0225 §7; ADR-0255 §8; P19.14-T2 AC-2): every product on the
    * office's shelf on sale, a base, **each with `outOfAge` for this client's age** — listed and greyed, never hidden. A
    * KPM with nothing to offer gets an empty list, which the screen says in its own words — never an error.
+   *
+   * *Since P19.42-T2 AC-1 (ADR-0302 §3; OD-616):* **only products whose package table is in force on the office's day**
+   * (`offeredToAgents`): Proposal ③ and Simulasi premi read this list, and a product without a table is no longer typed.
    */
   async catalog(ctx: RequestContext, age: number | null): Promise<{ products: CatalogProductView[] }> {
     this.me(ctx);
-    const { entries } = await this.shelf.shelfOf(ctx);
-    return { products: catalogOf(entries, age) };
+    const { companyId, entries } = await this.shelf.salesShelfOf(ctx);
+    const products = catalogOf(entries, age, await this.tablesInForce(ctx, companyId));
+    return { products: this.rateTables ? products.filter(offeredToAgents) : products };
   }
 
   // ------------------------------------------------------------------------------------------------ writes
 
   /**
-   * `POST /proposals`: **the draft, created at step 1's *Lanjut*** (ADR-0221 §3; ADR-0254 §1, §2) for one of the
-   * caller's own live Sales leads: the client's name copied from the lead, **the age, the gender and the details from
-   * step 1 — never from the lead, and never written to it**. Another member's lead, or another KPM's, is `404 NOT_FOUND`
-   * (*Lead*); a Recruit lead or one with no type `400`; a client without an age or a gender `400`, an age outside 1–100
-   * `422 LEAD_AGE_OUT_OF_RANGE`.
-   *
-   * **Never a second empty draft for the same lead** (P19.11-T3 AC-8; UX-11): where the caller already has a live draft
-   * on this lead **with no product chosen**, that draft is the answer, its client taken again from this write, instead
-   * of another row. A draft with a product is the agent's work and is never reused; a finished one never either.
+   * **A draft with no product yet, for the specs alone — never routed** (P19.7-T2's `create`, kept as the fixture path the
+   * service's specs fill in step by step). *Since P19.43-T3 AC-2 (ADR-0303 §4; §4.4 (2 Dec): "No empty drafts")* the API
+   * saves no proposal without a product — `POST /proposals` is `start`, which refuses one — so nothing a person does
+   * reaches this. The lead and the client are checked as `start` checks them: another member's or another KPM's lead
+   * `404 NOT_FOUND` (*Lead*), a Recruit lead `400`, a client without an age or a gender `400`.
    */
-  async create(ctx: RequestContext, leadId: string, input: ClientInput): Promise<ProposalView> {
+  async create(ctx: RequestContext, leadId: string, client: ClientInput): Promise<ProposalView> {
+    return this.open(ctx, leadId, { client }, false);
+  }
+
+  /**
+   * **`POST /proposals`: a proposal is saved with its first product** (P19.43-T3 AC-2; ADR-0303 §4, superseding ADR-0297
+   * §3's draft at ① *Lanjut* and the empty-draft reuse ADR-0241 §3 kept). ① *Klien* and ② *Data* save nothing; ③'s first
+   * product sends the lead, ② and that product in one call, and the draft is written **once, with the product in it** —
+   * priced and checked before anything is written, so a refused product (`422 PROPOSAL_PRODUCT_WITHDRAWN`, `no_table`
+   * among them) leaves nothing behind. Without `items` it is `400 VALIDATION_FAILED`, `details.field: "items"`; more than
+   * one, the same. Simulasi premi's *Jadikan proposal* (R5) is the same call. The lead's *Riwayat* gains *"Proposal dibuat
+   * · <produk>"* (`LeadRepository.addNote`), and ② answered for *Diri sendiri* is kept on the lead (OD-618).
+   */
+  async start(ctx: RequestContext, leadId: string, input: CreateProposalInput = {}): Promise<ProposalView> {
+    if ((input.items ?? []).length === 0) {
+      throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.needsProduct, { field: 'items' });
+    }
+    return this.open(ctx, leadId, input, true);
+  }
+
+  /** `start`, and the specs' `create`: the lead checked, the client and ② laid down, the first product priced, one write. */
+  private async open(ctx: RequestContext, leadId: string, input: CreateProposalInput, routed: boolean): Promise<ProposalView> {
     const me = this.me(ctx);
     const lead = await this.salesLead(ctx, me, leadId);
     const day = await this.days.for(ctx);
-    const [empty] = await this.proposals.find(
-      ctx,
-      { ownerMembershipId: me, leadId, status: 'draft', 'items.0': { $exists: false } },
-      { sort: { updatedAt: -1, _id: -1 }, limit: 1 },
-    );
-    if (empty) {
-      const client = clientAfter(empty.client, input, lead.name, day.today);
-      if (sameClient(empty.client, client)) return this.answer(ctx, empty, false);
-      const refreshed = await this.write(ctx, empty, { client });
-      await this.record(ctx, 'proposal.updated', String(empty._id), { fields: ['client'], reused: true });
-      return this.answer(ctx, refreshed, false);
+    const wanted = input.items ?? [];
+    if (wanted.length > 1) {
+      throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.tooManyItemsAtOnce, { field: 'items' });
     }
-    const client = clientAfter(null, input, lead.name, day.today);
-    const created = await this.proposals.create(ctx, {
+    // P19.38-T2 AC-2 (ADR-0297 §4): ② *Data* comes with the draft — ③'s first product, Simulasi premi's *Jadikan proposal*.
+    const insured = input.insured !== undefined ? insuredAfter(null, input.insured, day.today) : null;
+    if (wanted.length > 0 && insured === null && input.client === undefined) {
+      throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.insuredNeedsAgeAndGender, { field: 'insured' });
+    }
+    const sent = input.client as Record<string, unknown> | undefined;
+    const detailsOnly = insured !== null && sent !== undefined && sent !== null && typeof sent === 'object'
+      && sent.age === undefined && sent.gender === undefined;
+    let client: ProposalClient = detailsOnly
+      // P19.43 (ADR-0297 §4; OD-567): ② with *+ Detail klien* — the policy holder's details, the age and gender ②'s.
+      ? { name: lead.name, age: null, ageSetOn: null, gender: null, details: sent!.details === undefined ? detailsOf(null) : checkClientDetails(sent!.details) }
+      : input.client !== undefined
+        ? clientAfter(null, input.client, lead.name, day.today)
+        : { name: lead.name, age: null, ageSetOn: null, gender: null, details: detailsOf((await this.lastOf(ctx, me, leadId, null))?.client.details) };
+    if (insured) client = clientWith(client, insured);
+    const items: StoredItem[] = wanted.length > 0
+      ? [await this.itemFor(ctx, { items: [], insured, client }, wanted[0].productId, wanted[0].quote)]
+      : [];
+    const doc = await this.proposals.create(ctx, {
       ownerMembershipId: me,
       leadId,
       client,
+      insured,
       showTotal: false,
       status: 'draft',
       doneAt: null,
       firstDoneAt: null,
       firstDoneProducts: [],
-      items: [],
+      sentAt: null,
+      firstSentAt: null,
+      items,
       duplicatedFrom: null,
       version: 1,
       createdBy: me,
       updatedBy: me,
     } as Partial<ProposalDocument>);
-    await this.record(ctx, 'proposal.created', String(created._id), { leadId, items: 0 });
-    return this.answer(ctx, created, false);
+    await this.record(ctx, 'proposal.created', String(doc._id), {
+      leadId, items: items.length, ...(input.from ? { from: input.from } : {}), ...(routed ? {} : { fixture: true }),
+    });
+    if (items.length > 0) await this.noteMade(ctx, doc);
+    // ② started from the lead's own answers (OD-635): only what the agent changed from them is written back.
+    if (insured) await this.shareWithLead(ctx, leadId, me, insured, await this.leadAnswersPrefill(ctx, leadId, me, day.today));
+    return this.answer(ctx, doc, false);
   }
 
   /**
@@ -294,9 +419,24 @@ export class ProposalService {
       name = (await this.salesLead(ctx, me, body.leadId)).name;
       set.leadId = body.leadId;
       changed.push('leadId');
+      // P19.38 (ADR-0297 §4): another lead keeps ② — the name follows the lead.
+      if (body.client === undefined) set.client = { ...doc.client, name };
     }
     let removedItemIds: string[] = [];
-    if (body.leadId !== undefined || body.client !== undefined) {
+    const client0 = body.client as Record<string, unknown> | undefined;
+    if (client0 !== undefined && client0 !== null && typeof client0 === 'object'
+      && client0.age === undefined && client0.gender === undefined && client0.details !== undefined) {
+      /*
+       * P19.38 (ADR-0297 §4; OD-567): *Detail klien* alone, under ② — the policy holder's, whose own age is not asked
+       * where somebody else is insured, so it is laid over the client as it is.
+       */
+      const current = (set.client as ProposalClient | undefined) ?? doc.client;
+      const next: ProposalClient = { ...current, details: checkClientDetails(client0.details) };
+      if (!sameClient(doc.client, next)) {
+        set.client = next;
+        changed.push('client');
+      }
+    } else if (body.client !== undefined) {
       const day = await this.days.for(ctx);
       const client = clientAfter(doc.client, body.client ?? {}, name, day.today);
       if (!sameClient(doc.client, client)) {
@@ -304,12 +444,16 @@ export class ProposalService {
         changed.push('client');
       }
       if (client.age !== doc.client.age && items.length > 0) {
-        const { entries } = await this.shelf.shelfOf(ctx);
+        const { entries } = await this.shelf.salesShelfOf(ctx);
         const fits = (item: StoredItem) => {
           const entry = entries.find((e) => String(e.product._id) === item.productId);
           return entry !== undefined && refusalOf(entry, client.age) === null;
         };
         removedItemIds = items.filter((item) => !fits(item)).map((item) => item.itemId);
+        // P19.43-T3 AC-2 (ADR-0303 §4): an age that would leave no product is refused, and nothing is written.
+        if (removedItemIds.length === items.length) {
+          throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.lastProduct, { field: 'client.age' });
+        }
         items = items.filter(fits).map((item) => settlePayTerm(item, client.age));
         set.items = items;
       }
@@ -323,8 +467,35 @@ export class ProposalService {
       }
     }
 
+    /*
+     * P19.38-T2 AC-2, AC-4 (ADR-0297 §4, §6): ② *Data*. The insured is the proposal's, every product priced for them; a
+     * change of age, gender, *Merokok* or *Tertanggung* **prices every product again and clears none** (R2: *"going back
+     * never clears later steps: product cards keep their choices and recalculate"*) — an age a table has no row for
+     * reads `age_outside` on its card.
+     */
+    let insuredBefore: ProposalInsured | null = null;
+    if (body.insured !== undefined) {
+      const day = await this.days.for(ctx);
+      const before = insuredOfProposal({ insured: doc.insured, client: (set.client as ProposalClient | undefined) ?? doc.client });
+      insuredBefore = before;
+      const insured = insuredAfter(doc.insured ?? null, body.insured, day.today);
+      if (!sameInsured(doc.insured ?? null, insured)) {
+        set.insured = insured;
+        changed.push('insured');
+      }
+      const client = clientWith((set.client as ProposalClient | undefined) ?? doc.client, insured);
+      if (!sameClient(doc.client, client)) set.client = client;
+      if (items.length > 0 && !sameInsured(before, insured)) {
+        const company = await this.companyOf(ctx);
+        items = await Promise.all(items.map((item) => this.priced(ctx, company, insured, { ...item, insured: itemInsuredOf(insured) },
+          item.quote ? item.quote.asked : undefined, {})));
+        set.items = items;
+      }
+    }
+
     const written = await this.write(ctx, doc, { ...set, status: 'draft' });
     await this.record(ctx, 'proposal.updated', id, { fields: changed, removedItems: removedItemIds.length });
+    if (set.insured) await this.shareWithLead(ctx, written.leadId, me, set.insured as ProposalInsured, insuredBefore);
     return { ...(await this.answer(ctx, written)), removedItemIds };
   }
 
@@ -335,18 +506,42 @@ export class ProposalService {
    * `400`; one not offered — the client outside its entry ages among them — `422 PROPOSAL_PRODUCT_WITHDRAWN` with the
    * reason.
    */
-  async addItem(ctx: RequestContext, id: string, expectedVersion: number, productId: string): Promise<ProposalView> {
+  async addItem(ctx: RequestContext, id: string, expectedVersion: number, productId: string, quote?: unknown): Promise<ProposalView> {
     const doc = await this.pinned(ctx, id, expectedVersion);
     const items = doc.items ?? [];
+    const item = await this.itemFor(ctx, { items, insured: doc.insured ?? null, client: doc.client }, productId, quote);
+    const written = await this.write(ctx, doc, { items: [...items, item], status: 'draft' });
+    await this.record(ctx, 'proposal.updated', id, { fields: ['items'], added: item.productId, items: items.length + 1 });
+    // A specs' draft (`create`) is first saved with its first product: *Proposal dibuat* then (ADR-0303 §5).
+    if (items.length === 0) await this.noteMade(ctx, written);
+    return this.answer(ctx, written);
+  }
+
+  /**
+   * **A product made into an item for a proposal, or refused** (ADR-0225 §6; ADR-0255 §2; P19.38; P19.42-T2 AC-1): a
+   * product already in, or a sixth, `400`; one not offered — the insured outside its entry ages, or no package table in
+   * force (`no_table`) among them — `422 PROPOSAL_PRODUCT_WITHDRAWN`; else its snapshot priced for the insured. **Nothing
+   * is written here**, so `start` prices its first product before the draft exists (P19.43-T3 AC-2).
+   */
+  private async itemFor(
+    ctx: RequestContext, held: { items: readonly StoredItem[]; insured: ProposalInsured | null; client: ProposalClient },
+    productId: string, quote?: unknown,
+  ): Promise<StoredItem> {
+    // P19.38 (ADR-0297 §6): a selection carried over — *Urungkan*, *Jadikan proposal* — checked before anything is read.
+    const asked = quote === undefined ? undefined : selectionAfter(NO_SELECTION, quote);
+    const items = held.items;
     if (items.some((item) => item.productId === productId)) {
       throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.alreadyAdded, { field: 'productId' });
     }
     if (items.length >= PROPOSAL.ITEMS_MAX) {
       throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.tooManyItems({ max: PROPOSAL.ITEMS_MAX }), { field: 'productId' });
     }
-    const { companyId, entries } = await this.shelf.shelfOf(ctx);
+    const { companyId, entries } = await this.shelf.salesShelfOf(ctx);
     const entry = entries.find((e) => String(e.product._id) === productId);
-    const reason = entry ? refusalOf(entry, doc.client.age) : await this.offShelf(companyId, productId);
+    const stored = held.insured;
+    let reason = entry ? refusalOf(entry, stored?.age ?? held.client.age) : await this.offShelf(companyId, productId);
+    // P19.42-T2 AC-1 (OD-616): a product with no package table in force is refused here as on the screen — not typed.
+    if (reason === null && !(await this.packageTableInForce(ctx, productId))) reason = 'no_table';
     if (reason !== null) {
       throw new DomainException(
         ErrorCode.PROPOSAL_PRODUCT_WITHDRAWN,
@@ -356,12 +551,23 @@ export class ProposalService {
       );
     }
     const { product, view } = entry as OfficeShelfEntry;
-    const made = newItem(new Types.ObjectId().toHexString(), product, view.displayName.value, doc.client.age);
-    // P19.15-T1: a product with a table in force says so from the start — the card calculates once an amount is typed.
-    const item = await this.calculated(ctx, doc, made, {});
-    const written = await this.write(ctx, doc, { items: [...items, item], status: 'draft' });
-    await this.record(ctx, 'proposal.updated', id, { fields: ['items'], added: item.productId, items: items.length + 1 });
-    return this.answer(ctx, written);
+    const made = newItem(new Types.ObjectId().toHexString(), product, view.displayName.value, stored?.age ?? held.client.age);
+    /*
+     * P19.38 (ADR-0297 §6): priced for the proposal's insured — a package table at once (its one-value choices made,
+     * the rest greyed or asked), else, P19.15-T1, a template-format table once an amount is typed, else typed. A
+     * proposal made before ② existed keeps each product's own *Tertanggung* (ADR-0255 §2): priced for the client only
+     * where the product insures the client.
+     */
+    const insured = stored ?? (made.insured.relation === 'client' ? insuredOfProposal(held) : null);
+    return this.priced(ctx, companyId, insured, stored ? { ...made, insured: itemInsuredOf(stored) } : made, asked, {});
+  }
+
+  /** ***"Proposal dibuat · <produk>"*** in the lead's *Riwayat* (P19.43-T3 AC-4; ADR-0303 §5): when it is first saved. */
+  private async noteMade(ctx: RequestContext, doc: ProposalDocument): Promise<void> {
+    await this.leads.addNote(ctx, doc.leadId, {
+      kind: 'proposal_made', at: this.clock.now(), byMembershipId: doc.ownerMembershipId, proposalId: String(doc._id),
+      products: (doc.items ?? []).map((item) => itemName(item.snapshot)),
+    });
   }
 
   /**
@@ -373,6 +579,29 @@ export class ProposalService {
     const items = [...(doc.items ?? [])];
     const at = this.itemAt(items, itemId);
     const before = items[at];
+    /*
+     * P19.38-T2 AC-3 (ADR-0297 §6): **a package item takes its choices only** — *Jenis*, *Plan*, *Ownrisk*, the UP,
+     * *Masa bayar*, *Cara bayar* — and the table prices them; its insured is ② *Data*'s. A product with no package table
+     * takes no choices (`400`): its premium is typed.
+     */
+    if (patch.quote !== undefined) {
+      const others = (['insured', 'fieldValues', 'smoker', 'payTerm', 'payFrequency', 'up', 'premium'] as const).find((key) => patch[key] !== undefined);
+      if (others) throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.quoteShape({ field: others }), { field: others });
+      const asked = selectionAfter(before.quote?.asked ?? NO_SELECTION, patch.quote);
+      const insured = insuredOfProposal(doc);
+      if (!insured) {
+        throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.insuredNeedsAgeAndGender, { field: 'insured' });
+      }
+      const priced = await this.priced(ctx, await this.companyOf(ctx), insured, before, asked, {}, true);
+      items[at] = priced;
+      const written = await this.write(ctx, doc, { items, status: 'draft' });
+      await this.record(ctx, 'proposal.updated', id, { fields: (['quote'] as const).map((f) => `items.${f}`), itemId });
+      return this.answer(ctx, written);
+    }
+    if (before.quote) {
+      const sent = (['insured', 'fieldValues', 'smoker', 'payTerm', 'payFrequency', 'up', 'premium'] as const).find((key) => patch[key] !== undefined);
+      if (sent) throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.quoteShape({ field: sent }), { field: sent });
+    }
     const applied = applyItemPatch(before, patch, doc.client.age);
     /*
      * P19.15-T1 AC-5 (ADR-0258 §5): **the server calculates on every save**, so the rates never leave it. The amount just
@@ -395,7 +624,10 @@ export class ProposalService {
   async removeItem(ctx: RequestContext, id: string, itemId: string, expectedVersion: number): Promise<ProposalView> {
     const doc = await this.pinned(ctx, id, expectedVersion);
     const items = [...(doc.items ?? [])];
-    items.splice(this.itemAt(items, itemId), 1);
+    const at = this.itemAt(items, itemId);
+    // P19.43-T3 AC-2 (ADR-0303 §4): a proposal keeps a product — ③'s ⇄ swaps the last one (add, then remove).
+    if (items.length === 1) throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.lastProduct, { field: 'itemId' });
+    items.splice(at, 1);
     const written = await this.write(ctx, doc, { items, status: 'draft' });
     await this.record(ctx, 'proposal.updated', id, { fields: ['items'], removed: itemId, items: items.length });
     return this.answer(ctx, written);
@@ -412,7 +644,56 @@ export class ProposalService {
    *   lead's *"Proposal dibuat · …"* note and `PROPOSALS_MADE` read those, and nothing is written to the lead.
    */
   async done(ctx: RequestContext, id: string, expectedVersion: number): Promise<ProposalView> {
+    return this.answer(ctx, await this.finish(ctx, await this.pinned(ctx, id, expectedVersion), expectedVersion));
+  }
+
+  /**
+   * `POST /proposals/:proposalId/send`: ***Kirim*** (P19.38-T3 AC-2; ADR-0297 §7; R2 *Send*) — the proposal moves to
+   * ***Terkirim***. A draft is finished first, by *Simpan PDF*'s own checks (`422 PROPOSAL_INCOMPLETE`,
+   * `PROPOSAL_PRODUCT_WITHDRAWN`); **a proposal already finished is sent as it is** — *Kirim ulang* of an old one whose
+   * product was since switched off works (Case 12). `link: true` — the phone cannot share the file — also answers the
+   * short link for the WhatsApp message, alive `PROPOSAL_LINK.DAYS` days. Nothing is sent by AgencyBoost: the agent's
+   * own WhatsApp carries it.
+   */
+  async send(
+    ctx: RequestContext, id: string, expectedVersion: number, opts: { link?: boolean } = {},
+  ): Promise<ProposalView & { link: { url: string; expiresAt: string } | null }> {
     const pinned = await this.pinned(ctx, id, expectedVersion);
+    const doc = pinned.status === 'done' ? pinned : await this.finish(ctx, pinned, expectedVersion);
+    const now = this.clock.now();
+    const set: Record<string, unknown> = { sentAt: now };
+    if (!doc.firstSentAt) set.firstSentAt = now;
+    const written = await this.write(ctx, doc, set);
+    let link: { url: string; expiresAt: string } | null = null;
+    if (opts.link) {
+      if (!this.links || !written.doneAt) throw new Error('The proposal link has no signing secret.');
+      const made = this.links.sign({ kpmId: written.kpmId, proposalId: String(written._id), doneAt: written.doneAt }, now);
+      link = { url: `${this.appOrigin}/p/${made.token}`, expiresAt: made.expiresAt.toISOString() };
+    }
+    await this.record(ctx, 'proposal.sent', id, { items: (doc.items ?? []).length, first: !doc.firstSentAt, link: link !== null });
+    // P19.43-T3 AC-4 (ADR-0303 §5): every *Kirim* is a line in the lead's *Riwayat*, *Kirim ulang* included.
+    await this.leads.addNote(ctx, written.leadId, {
+      kind: 'proposal_sent', at: now, byMembershipId: written.ownerMembershipId, proposalId: id,
+    });
+    return { ...(await this.answer(ctx, written)), link };
+  }
+
+  /**
+   * **A proposal a short link names, as its owner reads it** (ADR-0297 §7), for the PDF: the link whole and alive, the
+   * office in it (the read is scoped by it), the proposal live, *Terkirim*, and finished at the moment the link was made.
+   * Anything else is `null` — the route answers one sentence for all of them.
+   */
+  async linked(token: string): Promise<{ kpmId: string; proposalId: string; ownerMembershipId: string } | null> {
+    const claims = this.links?.open(token, this.clock.now()) ?? null;
+    if (!claims) return null;
+    const scoped = RequestContext.forJob(claims.kpmId, 'proposal-link');
+    const doc = await this.proposals.findOne(scoped, { _id: claims.proposalId, status: 'done', sentAt: { $ne: null } });
+    if (!doc || !doc.doneAt || doc.doneAt.getTime() !== claims.doneAtMs) return null;
+    return { kpmId: claims.kpmId, proposalId: claims.proposalId, ownerMembershipId: doc.ownerMembershipId };
+  }
+
+  /** *Simpan PDF*'s checks and write, for `done` and for a draft's *Kirim*. */
+  private async finish(ctx: RequestContext, pinned: ProposalDocument, expectedVersion: number): Promise<ProposalDocument> {
     /*
      * P19.15-T1 AC-6: **stale numbers never print.** Where another version took effect since the draft was read, it is
      * calculated again and written, and the save is a `409` — the screen reads the draft again and shows *"Premi
@@ -432,10 +713,11 @@ export class ProposalService {
         ErrorCode.PROPOSAL_INCOMPLETE, PROPOSAL_REFUSALS.PROPOSAL_INCOMPLETE.fillGaps, HttpStatus.UNPROCESSABLE_ENTITY, { items: gaps },
       );
     }
-    const { entries } = await this.shelf.shelfOf(ctx);
+    const { entries } = await this.shelf.salesShelfOf(ctx);
+    const insuredAge = insuredOfProposal(doc)?.age ?? doc.client.age;
     const unoffered = items.filter((item) => {
       const entry = entries.find((e) => String(e.product._id) === item.productId);
-      return !entry || refusalOf(entry, doc.client.age) !== null;
+      return !entry || refusalOf(entry, insuredAge) !== null;
     }).map((item) => item.itemId);
     if (unoffered.length > 0) {
       throw new DomainException(
@@ -445,15 +727,20 @@ export class ProposalService {
         { itemIds: unoffered },
       );
     }
-    const now = this.clock.now();
+    /*
+     * P19.38 (ADR-0297 §7): **every finish moves `doneAt` on** — by a millisecond where the clock has not — so a short link
+     * made for the PDF finished before never opens the one finished after an edit.
+     */
+    const clock = this.clock.now();
+    const now = doc.doneAt && doc.doneAt.getTime() >= clock.getTime() ? new Date(doc.doneAt.getTime() + 1) : clock;
     const set: Record<string, unknown> = { status: 'done', doneAt: now };
     if (!doc.firstDoneAt) {
       set.firstDoneAt = now;
       set.firstDoneProducts = items.map((item) => itemName(item.snapshot));
     }
     const written = await this.write(ctx, doc, set);
-    await this.record(ctx, 'proposal.done', id, { items: items.length, first: !doc.firstDoneAt });
-    return this.answer(ctx, written);
+    await this.record(ctx, 'proposal.done', String(doc._id), { items: items.length, first: !doc.firstDoneAt });
+    return written;
   }
 
   /**
@@ -468,29 +755,49 @@ export class ProposalService {
     const lead = await this.ownLead(ctx, me, source.leadId);
     const day = await this.days.for(ctx);
     const prefill = clientPrefillOf(source.client, day.today);
-    const client = clientAfter(null, prefill, lead.name, day.today);
-    const { entries } = await this.shelf.shelfOf(ctx);
+    // P19.38: a copy made before ② was entered has no client age yet — it is copied as it is.
+    let client: ProposalClient = source.client.age !== null && source.client.gender
+      ? clientAfter(null, prefill, lead.name, day.today)
+      : { ...source.client, name: lead.name, details: detailsOf(source.client.details) };
+    const sourceInsured = insuredOfProposal(source);
+    const insured = sourceInsured ? insuredPrefillOf(sourceInsured, day.today) : null;
+    if (insured) client = clientWith(client, insured);
+    const insuredAge = insured?.age ?? client.age;
+    const { companyId, entries } = await this.shelf.salesShelfOf(ctx);
     const kept: StoredItem[] = [];
     const droppedProductIds: string[] = [];
     for (const item of source.items ?? []) {
       const entry = entries.find((e) => String(e.product._id) === item.productId);
-      if (entry && refusalOf(entry, client.age) === null) {
+      // P19.42-T2 AC-1 (OD-616): a copy is a new proposal — a product with no package table in force is left out too.
+      if (entry && refusalOf(entry, insuredAge) === null && await this.packageTableInForce(ctx, item.productId)) {
         const copy = settlePayTerm({ ...item, itemId: new Types.ObjectId().toHexString() }, client.age);
-        // P19.15-T1: a new draft calculates with today's version, never the source's (ADR-0258 §5).
-        kept.push(await this.calculated(ctx, { client } as ProposalDocument, copy, {}));
+        // P19.15-T1: a new draft calculates with today's version, never the source's (ADR-0258 §5); P19.38 a package
+        // item is priced again with the choices it asked.
+        kept.push(await this.priced(ctx, companyId, insured, insured ? { ...copy, insured: itemInsuredOf(insured) } : copy,
+          item.quote ? item.quote.asked : undefined, {}));
       } else {
         droppedProductIds.push(item.productId);
       }
+    }
+    // P19.43-T3 AC-2 (ADR-0303 §4): a copy is saved only with a product — nothing left to copy is refused, nothing written.
+    if (kept.length === 0) {
+      throw new DomainException(
+        ErrorCode.PROPOSAL_PRODUCT_WITHDRAWN, PROPOSAL_REFUSALS.PROPOSAL_PRODUCT_WITHDRAWN.noneLeftToCopy,
+        HttpStatus.UNPROCESSABLE_ENTITY, { productIds: droppedProductIds },
+      );
     }
     const created = await this.proposals.create(ctx, {
       ownerMembershipId: me,
       leadId: source.leadId,
       client,
+      insured: source.insured ? insured : null,
       showTotal: source.showTotal,
       status: 'draft',
       doneAt: null,
       firstDoneAt: null,
       firstDoneProducts: [],
+      sentAt: null,
+      firstSentAt: null,
       items: kept,
       duplicatedFrom: String(source._id),
       version: 1,
@@ -500,6 +807,7 @@ export class ProposalService {
     await this.record(ctx, 'proposal.created', String(created._id), {
       leadId: source.leadId, duplicatedFrom: String(source._id), items: kept.length, dropped: droppedProductIds.length,
     });
+    await this.noteMade(ctx, created);
     return { ...(await this.answer(ctx, created, false)), droppedProductIds };
   }
 
@@ -514,6 +822,143 @@ export class ProposalService {
   }
 
   // ------------------------------------------------------------------------------------------------ internals
+
+  /**
+   * **An item priced for the insured** (P19.38; ADR-0297 §6): by the product's package table in force today where it
+   * has one (`PremiumQuoteService.quoteFor`, ADR-0296 §5) — the selection asked, else the one the item asked before —
+   * else as P19.15 prices it (a template-format table once an amount is typed), else typed. `strict`: the card asked
+   * for a package choice, so a product without a package table is `400` — its premium is typed instead.
+   */
+  private async priced(
+    ctx: RequestContext, companyId: string | null, insured: ProposalInsured | null, item: StoredItem,
+    asked: QuoteSelection | undefined, opts: Parameters<PremiumCalculator['calculate']>[3], strict = false,
+  ): Promise<StoredItem> {
+    if (this.quotes && companyId && insured) {
+      const selection = asked ?? item.quote?.asked ?? NO_SELECTION;
+      const day = (await this.days.for(ctx)).today;
+      const view = await this.quotes.quoteFor(companyId, item.productId, {
+        ...selection, age: insured.age, gender: insured.gender, smoker: insured.smoker,
+      }, { day });
+      if (isPackageAnswer(view)) return withQuote({ ...item, smoker: insured.smoker }, selection, view, insured.age);
+      if (strict) throw new InvalidRequestException(PROPOSAL_REFUSALS.VALIDATION_FAILED.noPremiumTable, { field: 'quote' });
+      if (item.quote) {
+        // Its table is gone (turned off, none in force): the choices stay, the premium is typed from here on.
+        item = { ...item, quote: null, premium: null, up: null, rateTableVersionId: null, rateTableEffectiveFrom: null, fixedField: 'none' };
+      }
+    }
+    const client = insured
+      ? { age: insured.relation === 'client' ? insured.age : null, gender: insured.relation === 'client' ? insured.gender : null }
+      : null;
+    if (!this.calculator) return item;
+    const day = (await this.days.for(ctx)).today;
+    return this.calculator.calculate(item, {
+      clientAge: client?.age ?? null, clientGender: client?.gender ?? null,
+    }, day, opts);
+  }
+
+  /**
+   * **Each product's premium table in force on the office's day** (P19.38-T2 AC-3): one read of the company's versions,
+   * the state worked out as the product page works it out (`RateTableService.statusOf`).
+   */
+  private async tablesInForce(ctx: RequestContext, companyId: string): Promise<Map<string, CatalogTableView>> {
+    const out = new Map<string, CatalogTableView>();
+    if (!this.rateTables) return out;
+    const today = (await this.days.for(ctx)).today;
+    const versions = await this.rateTables.versionsOfCompany(companyId);
+    const byProduct = new Map<string, typeof versions>();
+    for (const v of versions) byProduct.set(String(v.productId), [...(byProduct.get(String(v.productId)) ?? []), v]);
+    for (const [productId, siblings] of byProduct) {
+      const active = siblings.find((v) => this.rateTables!.statusOf(v, today, siblings) === 'active');
+      if (!active) continue;
+      const summary = active.format === 'package' ? (active.packageSummary as unknown as PackageSummary | null) : null;
+      out.set(productId, {
+        id: String(active._id),
+        version: active.version,
+        effectiveFrom: active.effectiveFrom,
+        format: active.format === 'package' ? 'package' : 'template',
+        ages: summary?.ages ?? null,
+        ups: summary && summary.ups.length > 0 ? { min: summary.ups[0], max: summary.ups[summary.ups.length - 1] } : null,
+        smokerRated: summary ? summary.smokerRated : null,
+        kind: summary?.kind ?? null,
+      });
+    }
+    return out;
+  }
+
+  /**
+   * **② *Data* answered for *Diri sendiri*, kept on the lead** (P19.42-T4 AC-3; ADR-0302 §6; OD-618; §3 (2 Dec):
+   * *"Answering in one fills in the other"*): the age with its day or the date of birth, the gender and *Merokok*, as the
+   * client's answers the Financial Needs Analysis reads — the latest wins. **An insured who is not the lead writes nothing
+   * to the lead**; the proposal keeps its own insured either way (the 11 Nov rule). The owner's own lead only, scoped;
+   * no lead `version` moves.
+   */
+  private async shareWithLead(
+    ctx: RequestContext, leadId: string, owner: string, insured: ProposalInsured, before: ProposalInsured | null,
+  ): Promise<void> {
+    if (insured.relation !== 'client') return;
+    const lead = await this.leads.findOne(ctx, { _id: leadId, ownerMembershipId: owner, deletedAt: null });
+    if (!lead) return;
+    const stored = lead.clientAnswers ?? null;
+    /*
+     * **Only what ② changed** (OD-618, OD-624: *"the latest answer wins"*, per answer): against what ② started from —
+     * the proposal's insured before this write, or the lead's own answers for a new one — the age (with its day or birth
+     * date), the gender and *Merokok* each written only where ② changed it. An answer the Financial Needs Analysis gave
+     * since ② was drawn is kept: changing the age alone never takes back a newer *Merokok*. With nothing stored, or ② for
+     * somebody else before, every answer is ②'s.
+     */
+    const fresh = stored === null || before === null || before.relation !== 'client';
+    const ageChanged = fresh || before!.age !== insured.age || (before!.birthDate ?? null) !== (insured.birthDate ?? null);
+    const genderChanged = fresh || before!.gender !== insured.gender;
+    const smokerChanged = fresh || (before!.smoker ?? false) !== insured.smoker;
+    if (!ageChanged && !genderChanged && !smokerChanged) return;
+    const next: LeadClientAnswers = {
+      age: ageChanged ? insured.age : stored!.age,
+      ageSetOn: ageChanged ? insured.ageSetOn || null : stored!.ageSetOn,
+      birthDate: ageChanged ? insured.birthDate ?? null : stored!.birthDate,
+      gender: genderChanged ? insured.gender : stored!.gender,
+      smoker: smokerChanged ? insured.smoker : stored!.smoker,
+      setAt: this.clock.now(), from: 'proposal',
+    };
+    if (sameClientAnswers(stored, next)) return;
+    await this.leads.setClientAnswers(ctx, leadId, owner, next);
+  }
+
+  /**
+   * **② starts from the client's answers on the lead** (P19.42-T4 AC-3; OD-618), where the lead holds an age and a
+   * gender: *Diri sendiri*, the age as it is today. `null` otherwise — ② then starts from the lead's last proposal.
+   */
+  private async leadAnswersPrefill(ctx: RequestContext, leadId: string, owner: string, today: string): Promise<ProposalInsured | null> {
+    const lead = await this.leads.findOne(ctx, { _id: leadId, ownerMembershipId: owner, deletedAt: null });
+    const view = clientAnswersView(lead?.clientAnswers ?? null, today);
+    if (!view || view.age === null || view.gender === null) return null;
+    return {
+      relation: 'client', name: null, age: view.age, ageSetOn: today, birthDate: view.birthDate, gender: view.gender,
+      smoker: view.smoker ?? false,
+    };
+  }
+
+  /**
+   * **Whether a product's package table is in force on the office's day** (P19.42-T2 AC-1; OD-616) — what an agent may
+   * add. A service built without the tables (a spec about something else) answers yes, as every product was typed then.
+   */
+  private async packageTableInForce(ctx: RequestContext, productId: string): Promise<boolean> {
+    if (!this.rateTables) return true;
+    const version = await this.rateTables.inForce(productId, (await this.days.for(ctx)).today);
+    return version?.format === 'package';
+  }
+
+  /** The caller's office's company: whose package tables price its proposals. */
+  private async companyOf(ctx: RequestContext): Promise<string | null> {
+    return (await this.days.office(ctx)).companyId;
+  }
+
+  /** **The lead's last proposal of the caller's** — updated last, any status — `except` one. */
+  private async lastOf(ctx: RequestContext, me: string, leadId: string, except: string | null): Promise<ProposalDocument | null> {
+    const filter: Record<string, unknown> = { ownerMembershipId: me, leadId };
+    if (except) filter._id = { $ne: except };
+    const [last] = await this.proposals.find(ctx, filter, { sort: { updatedAt: -1, _id: -1 }, limit: 1 });
+    return last ?? null;
+  }
 
   /** **An item calculated** with the version in force on the KPM's day (P19.15-T1); as it is without the calculator. */
   private async calculated(
@@ -538,6 +983,11 @@ export class ProposalService {
     let changed = 0;
     const items: StoredItem[] = [];
     for (const item of doc.items) {
+      // P19.38 (R3; ADR-0297 §6): a package item keeps the version it was priced with — a read never prices it again.
+      if (item.quote) {
+        items.push(item);
+        continue;
+      }
       const was = item.calc?.mode === 'table' ? item.calc.tableId : item.rateTableVersionId;
       if (was === null || was === undefined) {
         items.push(item);
@@ -641,6 +1091,26 @@ export class ProposalService {
     const leadDeleted = readLead ? !(await this.liveLeads(ctx, [doc.leadId])).has(doc.leadId) : false;
     const date = doc.status === 'done' && doc.doneAt ? localDayOf(doc.doneAt, day.timezone) : day.today;
     const client = doc.client;
+    const insured = doc.insured ?? null;
+    /*
+     * ② starts from (R2; Case 1), while this one has no insured of its own: a proposal made before ② existed, its own
+     * client; else the lead's last proposal's insured, the age today.
+     */
+    let prefill: ProposalInsured | null = null;
+    if (!insured) {
+      const own = insuredOfProposal(doc);
+      if (own) {
+        prefill = own;
+      } else if (doc.status === 'draft') {
+        // P19.42-T4 AC-3 (OD-618): the client's answers on the lead first — the latest, from either flow.
+        prefill = await this.leadAnswersPrefill(ctx, doc.leadId, doc.ownerMembershipId, day.today);
+        if (!prefill) {
+          const last = await this.lastOf(ctx, doc.ownerMembershipId, doc.leadId, String(doc._id));
+          const from = last ? insuredOfProposal(last) : null;
+          prefill = from ? insuredPrefillOf(from, day.today) : null;
+        }
+      }
+    }
     return {
       id: String(doc._id),
       version: doc.version,
@@ -653,10 +1123,15 @@ export class ProposalService {
         gender: client.gender ?? null,
         details: detailsOf(client.details),
       },
+      insured,
+      prefill,
       showTotal: doc.showTotal,
       status: doc.status,
       doneAt: doc.doneAt ? doc.doneAt.toISOString() : null,
       firstDoneAt: doc.firstDoneAt ? doc.firstDoneAt.toISOString() : null,
+      sentAt: doc.sentAt ? doc.sentAt.toISOString() : null,
+      firstSentAt: doc.firstSentAt ? doc.firstSentAt.toISOString() : null,
+      resumeStep: resumeStepOf(doc),
       date,
       fileName: proposalFileName(client.name, date).name,
       items: (doc.items ?? []).map((item) => ({
@@ -680,10 +1155,12 @@ export class ProposalService {
         rateTableEffectiveFrom: item.rateTableEffectiveFrom ?? null,
         calcNote: item.calcNote ?? null,
         calc: item.calc ?? null,
+        quote: item.quote ?? null,
         totalPaid: totalPaidOf(item),
         choice: null,
       })),
       totals: totalsOf(doc.items ?? []),
+      perYear: perYearOf(doc.items ?? []),
       duplicatedFrom: doc.duplicatedFrom ?? null,
       createdAt: doc.createdAt.toISOString(),
       updatedAt: doc.updatedAt.toISOString(),

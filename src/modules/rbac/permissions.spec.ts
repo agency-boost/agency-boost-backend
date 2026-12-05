@@ -2483,3 +2483,55 @@ describe('P19.15-T4 Kelola data produk — the grant grantee', () => {
     expect(holder.withReader({ language: 'en', figures: 'en' }).productDataCompanyIds).toEqual([PRU]);
   });
 });
+
+/**
+ * **A KPM's staff admin** (ADR-0291 §4; P19.32-T3 AC-3; UI-221 (24 Nov)): an admin who is not an agent holds the KPM
+ * Admin's grants and **no hierarchy grant** — whatever rung its row stands on — and never a core leader's.
+ */
+describe('a KPM’s staff admin (ADR-0291 §4)', () => {
+  const staffCtx = (over: { isCoreLeader?: boolean; hierarchyRole?: HierarchyRole } = {}) => new RequestContext('u-staff', 'none', {
+    membershipId: 'm-staff', kpmId: 'k1', orgLevelCode: 'AGENT', hierarchyRole: over.hierarchyRole ?? 'agent', status: 'active',
+    isKpmOwner: false, isKpmAdmin: true, directCount: 0, isCoreLeader: over.isCoreLeader ?? false, isStaff: true,
+  });
+
+  it('holds the KPM Admin’s grants', () => {
+    expect(can(staffCtx(), 'kpm_admin:list')).toBe(true);
+    expect(can(staffCtx(), 'leader:search_directory')).toBe(true);
+  });
+
+  it('subscribes to push and sets their own switches, as the Owner and an Admin do — and never in a support session', () => {
+    // The permission review of Phases 19.32–19.41, finding 3: a staff admin is sent N4, N5 and N10.
+    for (const permission of ['push_subscription:manage', 'notification_preference:manage'] as const) {
+      expect([permission, scopeFor(staffCtx(), permission)]).toEqual([permission, 'own']);
+      expect([permission, scopeFor(ctx({ role: NO_CLASS, owner: true }), permission)]).toEqual([permission, 'own']);
+      expect([permission, scopeFor(ctx({ role: NO_CLASS, admin: true }), permission)]).toEqual([permission, 'own']);
+      // Nobody else's: no class and no office role, nothing; and a support session as the staff admin, refused.
+      expect([permission, can(ctx({ role: NO_CLASS }), permission)]).toEqual([permission, false]);
+      expect([permission, isBlockedWhileImpersonating(permission)]).toEqual([permission, true]);
+    }
+  });
+
+  it('holds no Agent, AAB or AB grant, on whatever rung its row stands', () => {
+    expect(can(staffCtx(), 'activity_log:create')).toBe(false);
+    expect(can(staffCtx({ hierarchyRole: 'ab' }), 'activity_log:create')).toBe(false);
+    expect(can(staffCtx(), 'leader_request:cancel')).toBe(false);
+  });
+
+  it('is never a core leader, even carrying the tag on a leader rung', () => {
+    const tagged = staffCtx({ hierarchyRole: 'ab', isCoreLeader: true });
+    const member = new RequestContext('u-ab', 'none', {
+      membershipId: 'm-ab', kpmId: 'k1', orgLevelCode: 'AB', hierarchyRole: 'ab', status: 'active',
+      isKpmOwner: false, isKpmAdmin: false, directCount: 1, isCoreLeader: true,
+    });
+    const coreOnly = (Object.keys(PERMISSIONS) as Permission[])
+      .filter((p) => PERMISSIONS[p].some((g) => g.grantee.kind === 'core_leader'));
+    expect(coreOnly.length).toBeGreaterThan(0);
+    // Whatever a core leader holds through the tag alone, a staff admin does not hold through it.
+    for (const p of coreOnly) {
+      if (!PERMISSIONS[p].some((g) => g.grantee.kind === 'tenant' && g.grantee.role === 'kpm_admin')) {
+        expect([p, can(tagged, p)]).toEqual([p, false]);
+      }
+    }
+    expect(coreOnly.some((p) => can(member, p))).toBe(true);
+  });
+});

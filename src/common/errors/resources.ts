@@ -14,6 +14,8 @@ export const RESOURCE_NAMES = {
   'Activity type': 'Jenis aktivitas',
   /* P19.5-T4: the KPM's *Advanced analytics* reads, to a field member who is not a Core Leader (roles §3.9 ¶). */
   'Advanced analytics': 'Advanced analytics',
+  /* P19.40-T1 (ADR-0299 §1): a KPM's *Agency Update* post — another KPM's, or one deleted, is not found. */
+  'Agency update': 'Agency Update',
   Asset: 'File',
   'Calendar entry': 'Entri kalender',
   Campaign: 'Campaign',
@@ -23,6 +25,8 @@ export const RESOURCE_NAMES = {
   Company: 'Perusahaan',
   Document: 'Dokumen',
   Event: 'Event',
+  /* P19.39 (ADR-0298 §6): no Financial Needs Analysis saved on the lead — or on another member's lead. */
+  'Financial Needs Analysis': 'Financial Needs Analysis',
   EventType: 'Jenis event',
   Goal: 'Goal',
   Group: 'Grup',
@@ -49,6 +53,9 @@ export const RESOURCE_NAMES = {
   'Product data access': 'Akses Kelola data produk',
   /* P19.15-T1 (ADR-0258): a premium table version, by its id, within its company. */
   'Premium table': 'Tabel premi',
+  /* P19.37 (ADR-0296 §8): a *Laporan agen* report, and the photo it carries. */
+  'Agent report': 'Laporan agen',
+  'Report photo': 'Foto ilustrasi',
   /* P19.15-T3 (ADR-0259): *Unggah file*'s upload, one of its cards, and an original file it kept. */
   Intake: 'Unggahan',
   'Intake item': 'Kartu unggahan',

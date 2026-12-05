@@ -39,6 +39,32 @@ export const INVITES = {
 } as const;
 
 /**
+ * **Search, never browse** (ADR-0291 §3; P19.32-T2; UI-232 (24 Nov)): how a newcomer finds their KPM and, inside it, their
+ * leader. A search answers only once something is typed — `MIN_QUERY` characters after trimming — and never more than
+ * `MAX_SUGGESTIONS` rows, so no request lists every KPM, or every leader of a KPM. Enforced on the server
+ * (`OnboardingService.searchKpms`, `leaders`); documented once in `docs/00-product/metrics-and-definitions.md` and pinned
+ * by `joining.spec.ts`.
+ */
+export const JOIN_SEARCH = {
+  /** *1 huruf langsung menampilkan saran*: the first letter is enough; nothing typed answers nothing. */
+  MIN_QUERY: 1,
+  /** *Maks. 5 saran*. */
+  MAX_SUGGESTIONS: 5,
+} as const;
+
+/**
+ * **A KPM's office staff, invited as admins by email** (ADR-0291 §4; P19.32-T3; UI-221 (24 Nov)): the link works for
+ * `EXPIRY_DAYS`, as a leader's invite does, and *Kirim ulang* gives it a new link and the days again. Documented once in
+ * `docs/00-product/metrics-and-definitions.md` and pinned by `joining.spec.ts`.
+ */
+export const STAFF_INVITES = {
+  /** The link's lifetime, from when it was sent or last sent again: 14 days, `INVITES.EXPIRY_DAYS`. */
+  EXPIRY_DAYS: 14,
+  /** *Nama* as typed, at most: a person's full name, `INVITES.NAME_MAX`. */
+  NAME_MAX: 120,
+} as const;
+
+/**
  * **Sign-ups from one address** (the P18.8 exit review, L2): `POST /auth/register` — on an invite's link or without
  * one — is limited per client address, as an invite link's banner is, so one place cannot script accounts or walk a
  * list of agent codes against `AGENT_CODE_TAKEN`. Twenty an hour lets an office's onboarding session sign up on one
@@ -48,6 +74,33 @@ export const INVITES = {
 export const REGISTRATION = {
   /** Sign-up attempts one client address may make in a window, refused or not. */
   MAX_PER_ADDRESS: 20,
+  /** The window: one hour. */
+  WINDOW_SECONDS: 60 * 60,
+} as const;
+
+/**
+ * **Opening an invite link from one address** (ADR-0291 §1, OD-501; P19.32-T1, T3): `GET /join/invite` — a leader's
+ * link — and `GET /staff-invites/:token` — a staff admin's — are public, since the person opening one may have no
+ * account yet, so each is limited per client address, sixty openings an hour, as an invite's banner is. The sixty-first
+ * in the hour is `429 AUTH_RATE_LIMITED`. Documented once in `docs/00-product/metrics-and-definitions.md` and pinned by
+ * `joining.spec.ts`.
+ */
+export const JOIN_LINK_READS = {
+  /** Openings of one kind of invite link one client address may make in a window. */
+  MAX_PER_ADDRESS: 60,
+  /** The window: one hour. */
+  WINDOW_SECONDS: 60 * 60,
+} as const;
+
+/**
+ * **Redeeming a leader's code from one account** (P4-T13): `POST /join/redeem` is limited per signed-in account. The
+ * code space is 32⁶ and a right guess joins a stranger's unit; somebody opening a link from a WhatsApp message gets it
+ * wrong twice, not twenty times. Documented once in `docs/00-product/metrics-and-definitions.md` and pinned by
+ * `joining.spec.ts`.
+ */
+export const LEADER_CODE_REDEEMS = {
+  /** Redeem attempts one account may make in a window, refused or not. */
+  MAX_PER_ACCOUNT: 20,
   /** The window: one hour. */
   WINDOW_SECONDS: 60 * 60,
 } as const;

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Optional, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Ctx, RequirePermission } from '@/common/auth/auth.decorators';
 import { RequestContext } from '@/common/context/request-context';
@@ -12,6 +12,7 @@ import {
   ActivityDashboardDto, ActivityDayDto, ActivityRatiosDto, ActivitySummaryDto,
 } from './activity.response.dto';
 import { ActivityService } from './activity.service';
+import { ActivityCredits } from './activity-credits';
 
 /**
  * What an agent did, day by day (P6).
@@ -29,7 +30,12 @@ const NOT_YOURS = (field: string) =>
 @ApiBearerAuth()
 @Controller('activity')
 export class ActivityController {
-  constructor(private readonly activity: ActivityService) {}
+  constructor(
+    private readonly activity: ActivityService,
+    // P19.34-T3 (ADR-0293 §6): the reader's ended Calendar items counted before their own day is read.
+    // Optional, the token named: a harness that wires the controller over its service alone counts nothing.
+    @Optional() @Inject(ActivityCredits) private readonly credits: ActivityCredits | null = null,
+  ) {}
 
   @Get('log')
   @RequirePermission('activity_log:read_raw')
@@ -41,10 +47,15 @@ export class ActivityController {
       + 'included — the rows Log Activity draws from `/kpm/config`, so a type with no count still has a '
       + 'row to type into. `editable` says whether the Save button is live for this caller on this day.'
       + ' **Another member’s day is audited**: the read writes `activity_log.read_raw` with the '
-      + 'subject, the day and the surface (§3.5). Your own writes nothing.',
+      + 'subject, the day and the surface (§3.5). Your own writes nothing.\n\n'
+      + '**Your own read first counts what Calendar owes you** (ADR-0293 §6): each *1:1 coaching* and '
+      + '*Pertemuan nasabah* you organised or answered *Hadir* to that has ended inside the correction window adds one '
+      + 'to its row, once; a row so counted carries `fromCalendar`.',
   })
   @ApiResponse({ status: 200, type: ActivityDayDto })
   async readDay(@Ctx() ctx: RequestContext, @Query() query: ReadActivityDayQueryDto) {
+    // Their own day only: a leader's read counts nothing for the person read (ADR-0293 §6).
+    if (!query.membershipId || query.membershipId === ctx.membershipId) await this.credits?.settle(ctx);
     return this.activity.readDay(ctx, query);
   }
 

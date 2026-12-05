@@ -1288,7 +1288,9 @@ describe('auth and admin over HTTP', () => {
         .set(asJoiner).send({ kpmId }).expect(200);
       expect(registered.body).toMatchObject({ kpmId, status: 'pending', leaderMembershipId: null });
 
-      const leaders = await api().get('/api/v1/join/leaders').set(asJoiner).expect(200);
+      // P19.32-T2 AC-2 (ADR-0291 §3): nothing typed answers nothing — a search, never a list of the KPM's leaders.
+      expect((await api().get('/api/v1/join/leaders').set(asJoiner).expect(200)).body).toEqual([]);
+      const leaders = await api().get('/api/v1/join/leaders?q=t').set(asJoiner).expect(200);
       // The Owner is an AB at the root, so they are the leader on offer.
       expect(leaders.body).toHaveLength(1);
       expect(leaders.body[0].role).toBe('ab');
@@ -1297,8 +1299,10 @@ describe('auth and admin over HTTP', () => {
         .set(asJoiner).send({ leaderMembershipId: leaders.body[0].membershipId }).expect(200);
       expect(asked.body.pendingRequestTo).toBe(leaders.body[0].membershipId);
 
-      const after = await api().get('/api/v1/join/leaders').set(asJoiner).expect(200);
+      const after = await api().get('/api/v1/join/leaders?q=t').set(asJoiner).expect(200);
       expect(after.body[0].requestSent).toBe(true);
+      // *Menunggu persetujuan <LEADER>* (UI-232): the state names whom the request is to.
+      expect((await api().get('/api/v1/join/me').set(asJoiner).expect(200)).body.pendingRequestToName).toBe('Test Person');
 
       // And the leader is told. `owner` is who was asked.
       expect(owner.id).toBeDefined();
@@ -1488,15 +1492,19 @@ describe('auth and admin over HTTP', () => {
       expect(me.body.pendingRequestTo).toBeNull();
     });
 
-    it('needs an account before it will say whose code this is', async () => {
-      // Settled 2026-09-09. The code space is 32^6 and the preview names a real office
-      // and a real person, so a prober must have an account first — and an account is
-      // auditable. `request-context.ts` claimed the opposite in a comment for two phases
-      // while the route was never `@Public()`.
+    it('P19.32-T1 AC-1: says who invites before anybody signs in, and joins nobody without an account', async () => {
+      // *Changed 2026-11-29 (ADR-0291 §1; UI-219 (24 Nov)):* settled 2026-09-09 as signed-in only; the owner's rule is
+      // that the link opens signed out on the inviter's card. Limited per client address instead. Redeeming still needs
+      // an account.
       const { auth } = await leaderInOffice();
       const mine = await api().get('/api/v1/join/my-code').set(auth).expect(200);
 
-      await api().get(`/api/v1/join/invite?code=${mine.body.code}`).expect(401);
+      const card = await api().get(`/api/v1/join/invite?code=${mine.body.code}`).expect(200);
+      expect(card.body).toMatchObject({ kpmName: expect.stringContaining('Invite Branch'), leaderRole: expect.any(String) });
+      expect(Object.keys(card.body).sort()).toEqual([
+        'code', 'companyId', 'companyName', 'kpmCode', 'kpmLabel', 'kpmName', 'leaderLevelCode', 'leaderName',
+        'leaderPhotoUrl', 'leaderRole',
+      ]);
       await api().post('/api/v1/join/redeem').send({ code: mine.body.code }).expect(401);
     });
 

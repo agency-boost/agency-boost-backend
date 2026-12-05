@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   Allow, ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsMongoId, IsOptional, IsString, MaxLength, Min,
 } from 'class-validator';
+import { LEAD_GENDERS } from '@/domain/constants';
 import { LEAD_FLAGS, type LeadFlag } from './lead-attention';
 import { LEAD_SORT_KEYS, type LeadSortKey } from './lead-order';
 import { LEAD_OUTCOMES, LEAD_TYPES } from './lead.schema';
@@ -143,6 +144,29 @@ export class SetNextActionDoneDto {
   @IsInt()
   @Min(1)
   version!: number;
+}
+
+/**
+ * **The client's answers the two flows share** (P19.42-T4 AC-3; OD-618): *Umur* — the age at the next birthday **or**
+ * the date of birth it is worked out from on the office's day — *Kelamin* and *Merokok*; any of them, the rest kept.
+ * Not pinned: the latest answer wins.
+ */
+export class SetLeadClientAnswersDto {
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 1, maximum: 100, example: 36, description: 'The age at the next birthday; clears a stored date of birth. Outside 1–100: `422 LEAD_AGE_OUT_OF_RANGE`.' })
+  @IsOptional() @IsInt()
+  age?: number | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '1990-12-20', description: '`YYYY-MM-DD`, no later than today: the age is worked out from it (Asia/Jakarta). Wins over `age`.' })
+  @IsOptional() @IsString() @MaxLength(10)
+  birthDate?: string | null;
+
+  @ApiPropertyOptional({ enum: LEAD_GENDERS, nullable: true })
+  @IsOptional() @IsIn([...LEAD_GENDERS])
+  gender?: 'male' | 'female' | null;
+
+  @ApiPropertyOptional({ type: Boolean, nullable: true })
+  @IsOptional() @IsBoolean()
+  smoker?: boolean | null;
 }
 
 /**

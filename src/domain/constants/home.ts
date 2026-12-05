@@ -60,7 +60,67 @@ export const HOME = {
   CHART_DAYS: PERIOD.ROLLING_7D_DAYS,
   /** *Coaching 7 hari*: `COACHED_7D`'s window, `DAYS_SINCE_LAST_COACHING ≤ 7` (§A.3) — never a second rule. */
   COACHED_WINDOW_DAYS: PERIOD.ROLLING_7D_DAYS,
+  /**
+   * **`SENIOR_AGENT`'s threshold** (P19.36-T1 AC-2; UI-240 (24 Nov): *"Senior agent (≥ 1 year)"*; R10 step 5; §B.51):
+   * whole calendar months from the month the member joined their **insurer** (`users.companyJoinMonth`, *Bergabung di
+   * perusahaan asuransi*) to the office's month. At least this many is a senior agent; fewer is a new agent.
+   */
+  SENIOR_AGENT_MIN_MONTHS: 12,
+  /**
+   * **How long the welcome tour is offered after joining** (P19.36-T2 AC-1; R10; OD-541): days from the membership's
+   * `joinedAt` — the instant it was made active — in which a new hire placed under a leader is asked *Mulai / Nanti*.
+   * After it the tour is never offered; one already started or put off keeps its state.
+   */
+  TOUR_OFFER_DAYS: 30,
 } as const;
+
+/**
+ * **The welcome tour's steps, in R10's order** (P19.36-T2 AC-1; UI-237 (24 Nov)): Goal Setting → Log Activity → Leads
+ * (one lead with its next action) → Calendar → 90-Day Activation. Codes, never positions (invariant §4): the screen maps
+ * each to its page and its words. `activation` is the fifth only for a new agent with an activation running
+ * (`tourStepsFor`).
+ */
+export const TOUR_STEPS = ['goal', 'activity', 'leads', 'calendar', 'activation'] as const;
+export type TourStep = (typeof TOUR_STEPS)[number];
+
+/** The tour's states as `GET /home/tour` names them (P19.36-T2; ADR-0295 §5). */
+export const TOUR_STATES = ['none', 'offered', 'later', 'running', 'skipped', 'done'] as const;
+export type TourState = (typeof TOUR_STATES)[number];
+
+/**
+ * **`SENIOR_AGENT`** (P19.36-T1 AC-2; UI-240 (24 Nov); §B.51): the insurer join month at least
+ * `HOME.SENIOR_AGENT_MIN_MONTHS` whole months before the office's month (`YYYY-MM`, in the office's zone — invariant
+ * §9). **An unrecorded month is not senior** (OD-542): nothing says the year has passed, and the tile and the tour then
+ * follow the activation, which is the office's own record of somebody new.
+ */
+export function isSeniorAgent(companyJoinMonth: string | null | undefined, officeMonth: string): boolean {
+  if (!companyJoinMonth || !/^\d{4}-\d{2}$/.test(companyJoinMonth)) return false;
+  const months = (month: string) => {
+    const [y, m] = month.split('-').map(Number);
+    return y * 12 + (m - 1);
+  };
+  return months(officeMonth) - months(companyJoinMonth) >= HOME.SENIOR_AGENT_MIN_MONTHS;
+}
+
+/**
+ * **The tour's steps for one member** (R10 step 5: *"only if 'Bergabung di perusahaan' is less than 1 year ago …
+ * Others finish after step 4"*): all five for a new agent whose 90-Day Activation is running, the first four otherwise —
+ * a senior agent, or one with no checklist to open (OD-542).
+ */
+export function tourStepsFor(withActivation: boolean): TourStep[] {
+  return withActivation ? [...TOUR_STEPS] : TOUR_STEPS.filter((step) => step !== 'activation');
+}
+
+/**
+ * **`HOME_ACTIVITY_AVERAGE_7D`** (P19.36-T1 AC-3; UI-240 (24 Nov): *"a dashed horizontal line at the 7-day average …
+ * 'rata-rata 2,9'"*; §B.51): the seven days' saved totals over seven — a day of nothing counted as 0 — to one decimal,
+ * half up. The chart's dashed line and its key; 0 when nothing was saved, and the chart then draws neither.
+ */
+export function averageOf(counts: readonly number[]): number {
+  if (counts.length === 0) return 0;
+  const sum = counts.reduce((total, n) => total + n, 0);
+  return Math.round((sum / counts.length) * 10) / 10;
+}
 
 /** 1 January 1970 as a calendar date: day number 0. */
 const EPOCH = Date.UTC(1970, 0, 1);

@@ -82,12 +82,26 @@ export interface PdfItemSource {
   /** The premium table the premium was read from (19.15); `null` — a `manual` item — reads *dari ilustrasi resmi*. */
   rateTableVersionId?: string | null;
   rateTableEffectiveFrom?: string | null;
+  /** P19.38: the plan as the proposal answers it (a package item's *Gold · Tanpa ownrisk*). */
+  plan?: string | null;
+  /**
+   * **A package item's calculation** (P19.38; ADR-0297 §6): its *Masa bayar* key (`10`, `to60`) and years for the insured,
+   * and its *Cara bayar* — `null` where the table does not state it (PCB88), so no period is printed.
+   */
+  quote?: { payTerm: string | null; payYears: number | null; frequency: string | null } | null;
 }
 
 export interface PdfClientSource {
   name: string;
   age: number | null;
   gender: 'male' | 'female' | null;
+  /**
+   * **② *Data*'s *Tertanggung*** (P19.38-T2 AC-2; ADR-0297 §4; Case 2b *"PDF names both"*): the lead is the policy holder;
+   * the age, gender and *Merokok* printed are the insured's. Absent on a proposal made before it.
+   */
+  insured?: {
+    relation: 'client' | 'spouse' | 'child' | 'other'; name: string | null; age: number; gender: 'male' | 'female'; smoker: boolean;
+  } | null;
   details?: {
     status?: 'single' | 'married' | null;
     dependants?: string | null;
@@ -173,6 +187,8 @@ export interface PdfRow {
   block?: PdfDetailBlockKind;
   base?: string;
   note?: string | null;
+  /** The pay term's row — *Lama bayar*, or a `paymentYears` field's — which *Bayar selama*'s box takes out on one page. */
+  term?: boolean;
 }
 
 export interface PdfStage { label: string; value: string | null }
@@ -199,9 +215,14 @@ export interface PdfItem {
   source: string;
   rows: PdfRow[];
   timeline: PdfStage[] | null;
-  /** One product only: *Perlindungan Anda*'s amounts (≤ `PDF_PROTECTION_MAX`) and *Yang perlu diketahui* (≤ `PDF_FACTS_MAX`). */
+  /**
+   * One product only: *Perlindungan Anda*'s boxes (≤ `PDF_PROTECTION_MAX`) — the amounts, then the premium a period and
+   * *Bayar selama* where room is left (the 26 Nov PDF mockup's three) — and *Yang perlu diketahui* (≤ `PDF_FACTS_MAX`).
+   */
   protection: PdfTile[];
   facts: { title: string; text: string | null }[];
+  /** One product only: ***Manfaat utama***, the catalogue's benefits as boxes (the 26 Nov PDF mockup) — not card rows. */
+  benefits: string[];
 }
 
 export interface PdfNeedTile { need: ProposalNeedTag; label: string; state: string; covered: boolean; icon: IconKind }
@@ -220,7 +241,8 @@ export interface PdfModel {
   meta: { title: string; author: string; producer: string };
   /** *11 November 2026*. */
   date: string;
-  client: { title: string; short: string; tiles: PdfTile[]; needs: string[] };
+  /** `insured`: *"Bapak Budi sendiri"*, *"ALYA (anak, 8 th) · Perempuan · Tidak merokok"* — P19.38's *Tertanggung* line. */
+  client: { title: string; short: string; tiles: PdfTile[]; needs: string[]; insured: string | null };
   items: PdfItem[];
   summary: PdfSummary | null;
   steps: { title: string; text: string }[];
@@ -255,6 +277,17 @@ export function moneyInFull(minor: number, currency: ProductCurrency): string {
 export function moneyInWords(minor: number, currency: ProductCurrency): string {
   if (currency === 'USD') return unbroken(usdInFull(minor));
   const compact = formatRupiahCompact(minor, {}, 'id').replace(/ rb$/, ' ribu').replace(/ Jt$/, ' juta').replace(/ M$/, ' miliar');
+  return unbroken(compact);
+}
+
+/**
+ * **A premium in a box: compact where that loses nothing, else in full** (*Rp 558 ribu*, *Rp 1.690.000*; the 26 Nov PDF
+ * mockup's *Kontribusi per bulan Rp558 ribu*): the lossless compact figure, so it never misstates the card's price.
+ */
+export function premiumInWords(minor: number, currency: ProductCurrency): string {
+  if (currency === 'USD') return unbroken(usdInFull(minor));
+  const compact = formatRupiahCompact(minor, { lossless: true }, 'id')
+    .replace(/ rb$/, ' ribu').replace(/ Jt$/, ' juta').replace(/ M$/, ' miliar');
   return unbroken(compact);
 }
 
@@ -340,15 +373,33 @@ const filled = (value: string | null | undefined): string | null => {
 /** *Tentang Bapak/Ibu …*'s tiles: each only when filled (AC-3). */
 export function clientTilesOf(client: PdfClientSource): PdfTile[] {
   const d = client.details ?? {};
+  // P19.38 (ADR-0297 §4): the policy holder's own age and gender print only where they are the insured — with *Merokok*.
+  const self = client.insured ? client.insured.relation === 'client' : true;
   const tiles: (PdfTile | null)[] = [
-    client.age === null ? null : { label: W.age, value: W.years(client.age) },
-    client.gender ? { label: W.gender, value: W.genders[client.gender] } : null,
+    !self || client.age === null ? null : { label: W.age, value: W.years(client.age) },
+    self && client.gender ? { label: W.gender, value: W.genders[client.gender] } : null,
+    self && client.insured ? { label: W.smoker, value: client.insured.smoker ? W.yes : W.no } : null,
     d.status ? { label: W.status, value: W.statuses[d.status] } : null,
     filled(d.dependants) ? { label: W.dependants, value: filled(d.dependants)! } : null,
     filled(d.occupation) ? { label: W.occupation, value: filled(d.occupation)! } : null,
     filled(d.city) ? { label: W.city, value: filled(d.city)! } : null,
   ];
   return tiles.filter((t): t is PdfTile => t !== null);
+}
+
+/**
+ * ***Tertanggung:*** (P19.38; the PDF mockup's line under *Tentang …*): *"Bapak Budi sendiri"*, or the insured with their
+ * relation, age, gender and *Merokok* — so a child's proposal names both (Case 2b). `null` on a proposal made before it.
+ */
+export function insuredLineOf(client: PdfClientSource, clientShort: string): string | null {
+  const insured = client.insured;
+  if (!insured) return null;
+  if (insured.relation === 'client') return W.insuredSelf(clientShort);
+  return [
+    W.insuredOf(insured.relation, filled(insured.name), insured.age),
+    W.genders[insured.gender],
+    insured.smoker ? W.smokerYes : W.smokerNo,
+  ].join(' · ');
 }
 
 /** *Yang dibahas*: step 1's chips, in the spec's order; *Lainnya* is the agent's own words where they typed some. */
@@ -412,12 +463,21 @@ function fieldValueOf(field: PdfFieldSource, item: PdfItemSource): string | null
 
 /** The plan, where the product has one: a `plan` field's chosen, fixed or derived value. */
 export function planOfItem(item: PdfItemSource): string | null {
+  if (item.quote) return printable(item.plan ?? null);
   const field = item.snapshot.fields.find((f) => f.plan);
   return field ? fieldValueOf(field, item) : null;
 }
 
 /** The pay term: the item's chosen one, else the product's only one, else its `paymentYears` field's. */
 export function payTermOfItem(item: PdfItemSource): { label: string; years: number | null; toAge: number | null; single: boolean } | null {
+  // P19.38: a package item's term is the table's key — *10 tahun*, *s/d usia 60*.
+  if (item.quote) {
+    const key = item.quote.payTerm;
+    if (!key) return null;
+    const to = /^to(\d+)$/.exec(key);
+    if (to) return { label: W.payToAge(Number(to[1])), years: null, toAge: Number(to[1]), single: false };
+    return /^\d+$/.test(key) ? { label: W.payYears(Number(key)), years: Number(key), toAge: null, single: false } : null;
+  }
   const terms = item.snapshot.payTerms ?? [];
   const chosen = terms.find((t) => t.key === item.payTerm) ?? (terms.length === 1 ? terms[0] : undefined);
   if (chosen) return chosen;
@@ -519,13 +579,15 @@ export function rowsOfItem(item: PdfItemSource, timeline: boolean): PdfRow[] {
   }
   for (const field of fields) {
     const value = fieldValueOf(field, item);
-    if (value) rows.push({ label: field.key === 'up' && syariah && !field.labelSyariah ? W.upLabel(true) : labelOf(field, syariah), value, kind: 'value' });
+    if (!value) continue;
+    const label = field.key === 'up' && syariah && !field.labelSyariah ? W.upLabel(true) : labelOf(field, syariah);
+    rows.push({ label, value, kind: 'value', ...(field.paymentYears ? { term: true } : {}) });
   }
   // 2. The pay term, where no field already said it.
   const term = payTermOfItem(item);
   if (term && !item.snapshot.fields.some((f) => f.paymentYears && f.showOnPdf !== false && fieldValueOf(f, item))) {
     const value = term.single ? 'Sekali bayar' : term.years ? W.payYears(term.years) : term.toAge ? W.payToAge(term.toAge) : printable(term.label);
-    if (value) rows.push({ label: W.payTerm, value, kind: 'value' });
+    if (value) rows.push({ label: W.payTerm, value, kind: 'value', term: true });
   }
   // 3–5. *Manfaat utama*, *Masa tunggu / berlaku*, *Jadwal* (its school stages drawn as the timeline instead).
   detail('manfaat', 'detail');
@@ -535,8 +597,11 @@ export function rowsOfItem(item: PdfItemSource, timeline: boolean): PdfRow[] {
   const frequency = frequencyOf(item);
   const perYear = (PROPOSAL.PAYMENTS_PER_YEAR as Readonly<Record<string, number>>)[frequency];
   const premium = item.premium?.amountMinor ?? null;
-  if (premium !== null && term?.years && !term.single && frequency !== 'single' && perYear) {
-    rows.push({ label: W.totalPaid, value: moneyInWords(premium * perYear * term.years, currencyOf(item)), kind: 'value' });
+  // P19.38: a package term to an age has its years for the insured; a premium with no stated *Cara bayar* has no total.
+  const years = term?.years ?? item.quote?.payYears ?? null;
+  const knownPeriod = !item.quote || item.quote.frequency !== null;
+  if (premium !== null && years && !term?.single && frequency !== 'single' && perYear && knownPeriod) {
+    rows.push({ label: W.totalPaid, value: moneyInWords(premium * perYear * years, currencyOf(item)), kind: 'value' });
   }
   // 7. The catalogue's benefits, then 8. *Yang tidak ditanggung*, and 9. *Nilai tunai* — dropped first.
   for (const benefit of (item.snapshot.benefits ?? []).slice(0, PROPOSAL.BENEFITS_ON_PDF_MAX)) {
@@ -570,6 +635,10 @@ export function itemOf(item: PdfItemSource, clientShort: string, single: boolean
   let rows = rowsOfItem(item, timeline !== null);
   const protection: PdfTile[] = [];
   const facts: { title: string; text: string | null }[] = [];
+  const benefits: string[] = [];
+  const frequency = frequencyOf(item);
+  // P19.38: an inverted table whose *Cara bayar* is not stated (PCB88) prints its premium with no period.
+  const per = item.quote && item.quote.frequency === null ? null : W.per[frequency];
   if (single) {
     // *Perlindungan Anda*: the sum assured and *Manfaat utama*'s amounts. *Yang perlu diketahui*: *Masa*, then exclusions.
     const amounts = rows.filter((r) => isMoney(r.value) && (r.block === 'manfaat' || (r.kind === 'value' && /pertanggungan|santunan/i.test(r.label))))
@@ -577,10 +646,24 @@ export function itemOf(item: PdfItemSource, clientShort: string, single: boolean
     const known = rows.filter((r) => r.block === 'masa' || r.block === 'pengecualian').slice(0, PROPOSAL.PDF_FACTS_MAX);
     for (const row of amounts) protection.push({ label: row.label, value: row.value });
     for (const row of known) facts.push({ title: `${row.base ?? row.label} ${row.value}`, text: row.note ?? null });
-    rows = rows.filter((r) => !amounts.includes(r) && !known.includes(r));
+    /*
+     * **The 26 Nov PDF mockup's three boxes** (the browser walk of 19.32–19.41, finding 4): after the amounts, where room
+     * is left, *Kontribusi per bulan* — the premium a period — and *Bayar selama* — the pay term, its row then taken out
+     * of the card. Each only from the proposal's own figures: no premium typed, no box; a single payment, no term box.
+     */
+    const premium = item.premium?.amountMinor ?? null;
+    if (protection.length < PROPOSAL.PDF_PROTECTION_MAX && premium !== null) {
+      protection.push({ label: W.premiumPer(syariah, per), value: premiumInWords(premium, item.premium!.currency) });
+    }
+    const term = payTermOfItem(item);
+    const paidFor = term && !term.single ? (term.years ? W.payYears(term.years) : term.toAge ? W.payToAge(term.toAge) : null) : null;
+    const termRows = paidFor && protection.length < PROPOSAL.PDF_PROTECTION_MAX ? rows.filter((r) => r.term) : null;
+    if (paidFor && termRows) protection.push({ label: W.paidFor, value: paidFor });
+    // ***Manfaat utama***: the catalogue's benefits, each a box of its own, out of the card's two narrow columns.
+    const listed = rows.filter((r) => r.kind === 'benefit');
+    benefits.push(...listed.map((r) => r.label));
+    rows = rows.filter((r) => !amounts.includes(r) && !known.includes(r) && !listed.includes(r) && !(termRows ?? []).includes(r));
   }
-  const frequency = frequencyOf(item);
-  const per = W.per[frequency];
   const pill = [per, termInPill(payTermOfItem(item))].filter(Boolean).join(' · ');
   const key = keyFigureOf(item);
   const type = typeLabel.toLowerCase();
@@ -593,7 +676,7 @@ export function itemOf(item: PdfItemSource, clientShort: string, single: boolean
     subtitle: plan ?? (type ? type.charAt(0).toUpperCase() + type.slice(1) : ''),
     who: W.forWhom([whoOf(item, clientShort), key].filter(Boolean).join(' · ')),
     premium: item.premium?.amountMinor != null ? moneyInFull(item.premium.amountMinor, item.premium.currency) : null,
-    per,
+    per: per ?? '',
     pill,
     source: item.rateTableVersionId
       ? W.fromTable(item.rateTableEffectiveFrom ? W.longDate(item.rateTableEffectiveFrom.slice(0, 10)) : '')
@@ -602,6 +685,7 @@ export function itemOf(item: PdfItemSource, clientShort: string, single: boolean
     timeline,
     protection,
     facts,
+    benefits,
   };
 }
 
@@ -641,6 +725,7 @@ export function totalOf(items: readonly PdfItemSource[], showTotal: boolean): Pd
   items.forEach((item, at) => {
     const frequency = frequencyOf(item);
     if (item.premium?.amountMinor == null || frequency === 'single') return;
+    if (item.quote && item.quote.frequency === null) return;
     const key = `${frequency}|${item.premium.currency}`;
     const group = groups.get(key) ?? { frequency, currency: item.premium.currency, at: [] };
     group.at.push(at);
@@ -671,6 +756,19 @@ export function initialsOf(name: string | null): string {
   return (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => [...w][0]?.toUpperCase() ?? '').join('');
 }
 
+/**
+ * **A KPM by its name alone** (P19.38-T3 AC-2): *"KPM 0417 · BSD City"* is *"BSD City"* — the code and the word *KPM*
+ * before it never print. A name that is nothing but a code is answered empty, and the caller keeps what it had.
+ */
+export function kpmNameOnly(name: string): string {
+  return name
+    .replace(/\bKPM\s*[-#]?\s*\d+\b/gi, ' ')
+    .replace(/^[\s·,\-–—:]+|[\s·,\-–—:]+$/g, '')
+    .replace(/\s*[·]\s*[·]\s*/g, ' · ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** **A logo-less KPM's mark**: the initials of its name's words, *KPM* and its code left out — *KPM 0417 · BSD City* is *BC*. */
 export function brandInitialsOf(name: string): string {
   const words = name.split(/[\s·,\-–—]+/).filter((w) => /^\p{L}/u.test(w) && !/^kpm$/i.test(w));
@@ -684,16 +782,29 @@ export function pdfModelOf(input: PdfModelInput): PdfModel {
   const single = p.items.length <= 1;
   const items = p.items.map((item) => itemOf(item, address.short, single));
   const word = premiumWordOf(p.items.map(isSyariah));
-  const name = b.branded ? b.name : W.agencyBoost;
-  const mark: PdfMark = !b.branded
-    ? { kind: 'agencyboost' }
-    : b.logo
-      ? { kind: 'logo', png: b.logo.png, width: b.logo.width, height: b.logo.height }
-      : { kind: 'initials', text: brandInitialsOf(b.name) || '·' };
+  /*
+   * P19.38-T3 AC-2 (the 26 Nov package: *"KPM name only, never the KPM code, in the header, agent bar and footer"*; the
+   * PDF mockup's *"Agen · BSD City · 0812-…"*): the agent's line names the KPM by its name, and no code is printed.
+   */
+  const office = kpmNameOnly(filled(input.kpmName) ?? '');
+  /*
+   * **The header names the KPM, branded or not** (ADR-0297 §11; the 26 Nov PDF mockup's *"BSD City"*; the browser walk of
+   * 19.32–19.41, finding 4): its name, its logo where it shows one, else its initials. Branding decides the colours and
+   * the logo; without it the colours are AgencyBoost's navy and orange. AgencyBoost's name and 3-dot mark stand only for
+   * an office with no name to print (ADR-0256 §5, superseded in part).
+   */
+  const name = b.branded ? kpmNameOnly(b.name) || b.name : office || W.agencyBoost;
+  const mark: PdfMark = b.branded && b.logo
+    ? { kind: 'logo', png: b.logo.png, width: b.logo.width, height: b.logo.height }
+    : b.branded
+      ? { kind: 'initials', text: brandInitialsOf(b.name) || '·' }
+      : office
+        ? { kind: 'initials', text: brandInitialsOf(office) || '·' }
+        : { kind: 'agencyboost' };
   const agentName = filled(input.agent.name);
-  const agentLine = [W.agent, filled(input.agent.code) ? W.agentCode(filled(input.agent.code)!) : null, filled(input.agent.phone)]
+  const agentLine = [W.agent, office || null, filled(input.agent.phone)]
     .filter((part): part is string => !!part).join(' · ');
-  const agent: PdfAgent | null = agentName || filled(input.agent.code) || filled(input.agent.phone)
+  const agent: PdfAgent | null = agentName || filled(input.agent.phone)
     ? { name: agentName, initials: initialsOf(agentName), line: agentLine, cta: W.callMe }
     : null;
   const prepared = [agentName, filled(input.agent.phone)].filter(Boolean).join(', ');
@@ -702,7 +813,7 @@ export function pdfModelOf(input: PdfModelInput): PdfModel {
     colours: coloursOf(b.main, b.second),
     meta: { title: W.title(address.title), author: filled(input.kpmName) ?? name, producer: name },
     date: W.longDate(p.date),
-    client: { ...address, tiles: clientTilesOf(p.client), needs: clientNeedsOf(p.client) },
+    client: { ...address, tiles: clientTilesOf(p.client), needs: clientNeedsOf(p.client), insured: insuredLineOf(p.client, address.short) },
     items,
     summary: single ? null : { total: totalOf(p.items, p.showTotal), tiles: needTilesOf(p.items, p.client) },
     steps: W.steps(word),

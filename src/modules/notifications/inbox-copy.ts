@@ -279,6 +279,9 @@ export function describeNotification(
     // P19.23-T6 AC-4 (ADR-0279): the Super Admin's announcement, its words as written.
     case NotificationTemplate.PLATFORM_ANNOUNCEMENT:
       return { title: say(SAY.platformAnnouncement), detail: name(payload, 'message', '') || null };
+    // P19.40-T1 AC-2 (ADR-0299 §3; N4): the KPM's post, its title as written.
+    case NotificationTemplate.AGENCY_UPDATE_POSTED:
+      return { title: say(SAY.agencyUpdatePosted), detail: name(payload, 'title', say(SAY.anAgencyUpdate)) };
     case NotificationTemplate.EVENT_REMINDER:
       return {
         title: say(SAY.eventComingUp({ title: name(payload, 'title', say(SAY.anEvent)) })),
@@ -417,6 +420,9 @@ export function inboxAddress(templateId: string, payload: Record<string, unknown
     // nothing: it asks nothing of anybody (`null`, below).
     case NotificationTemplate.PREMIUM_TABLE_ENDING:
       return wellFormed(payload.companyId, OBJECT_ID) ? `/admin/companies/${payload.companyId}/proposal` : '/admin/companies';
+    // P19.40 (ADR-0299 §3; R12 N4 *"Opens: post"*): the post in the in-app viewer.
+    case NotificationTemplate.AGENCY_UPDATE_POSTED:
+      return wellFormed(payload.updateId, OBJECT_ID) ? `/agency-update/${payload.updateId}` : '/agency-update';
     case NotificationTemplate.TEMPLATE_APPLIED: {
       const kinds = Array.isArray(payload.kinds) ? (payload.kinds as unknown[]).map(String) : [];
       const first = kinds.includes('training_taxonomy') ? 'training_taxonomy' : kinds.find((k) => SETTING_ROUTE[k]);

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model, Types } from 'mongoose';
 import { RequestContext } from '@/common/context/request-context';
@@ -25,6 +25,9 @@ import { catalogueRulesOf, RateTableService, tableFactsOf, type RateTableView } 
 import { RULE_KEYS } from './product-rules.service';
 import { ProductDataAccess } from './product-data-access.service';
 import { PRODUCT_DATA_REFUSALS } from './product-data.messages';
+import { isOffered } from '@/modules/products/product-offer';
+import { materialOf } from './product-page.service';
+import { PremiumReportService } from './premium-report.service';
 
 /** **One row of the Proposal tab's list** (P1b §2; P19.15-T4 AC-1). */
 export interface ProductDataRow {
@@ -47,9 +50,17 @@ export interface ProductDataRow {
     gapCount: number;
     /** *"Tarif baru mulai {date}"*. */
     scheduledFrom: string | null;
+    /** The version in force: ADR-0258's template or the package's long format (ADR-0296 §3); `null` with none. */
+    format: 'template' | 'package' | null;
   };
   /** *Ilustrasi*: *"Ada · 3 bagian"* or *"Belum ada"* (T2's, through `IllustrationSummaries`). */
   illustration: { state: 'published' | 'none'; blocks: number };
+  /** ***Aktif*** (P19.37; ADR-0296 §2): offered in the sales tools — `isOffered`. */
+  offered: boolean;
+  /** *Katalog & attack plan*: *Terisi* when the catalogue line and the plan's opening are written (OD-550). */
+  catalogue: 'filled' | 'empty';
+  /** *Ilustrasi & manfaat*: the *Ilustrasi manfaat* file and the bullets (R7) — *Ada* with either. */
+  materials: { illustration: boolean; benefits: number };
 }
 
 export interface ProductDataOverview {
@@ -58,6 +69,8 @@ export interface ProductDataOverview {
   counters: Record<ProductDataStatus, number>;
   /** *"Terakhir diperbarui: {date} oleh {name}"*: the latest change to a table or a product of the company. */
   lastUpdated: { at: string; by: { id: string; name: string | null } | null } | null;
+  /** *Laporan agen*'s number (P19.37-T3): the open reports, for a reader who manages the company; else `null`. */
+  openReports: number | null;
   products: ProductDataRow[];
 }
 
@@ -95,6 +108,8 @@ export class ProductDataService {
     private readonly calculator: PremiumCalculator,
     private readonly access: ProductDataAccess,
     private readonly illustrations: IllustrationSummaries,
+    /** *Laporan agen*'s count (P19.37); optional so a spec about the tab builds the service without it. */
+    @Optional() private readonly reports?: PremiumReportService,
   ) {}
 
   /**
@@ -148,8 +163,12 @@ export class ProductDataService {
           effectiveTo: inForce?.effectiveTo ?? null,
           gapCount: inForce?.gapCount ?? 0,
           scheduledFrom: scheduled?.effectiveFrom ?? null,
+          format: inForce ? inForce.format ?? 'template' : null,
         },
         illustration: shown ? { state: 'published', blocks: shown.blocks } : { state: 'none', blocks: 0 },
+        offered: isOffered(product),
+        catalogue: catalogueFilled(product) ? 'filled' : 'empty',
+        materials: { illustration: materialOf(product) !== null, benefits: (product.keyBenefits ?? []).length },
       };
       return row;
     });
@@ -161,6 +180,7 @@ export class ProductDataService {
       canManage,
       counters,
       lastUpdated: await this.lastUpdated(products, versions),
+      openReports: canManage && this.reports ? await this.reports.openCount(ctx, companyId) : null,
       products: rows,
     };
   }
@@ -186,6 +206,11 @@ export class ProductDataService {
         isSyariah: isSyariahProduct(product), lifecycle: product.lifecycle, version: product.version,
         currencies: [...(product.currencies ?? ['IDR'])], kind: product.kind,
         rules: { ...rules, ...calcSettingsOf(plain as unknown as Record<string, unknown>), proposalFields: plain.proposalFields ?? [], planOptions: plain.planOptions ?? [] },
+        // The product page (P19.37; ADR-0296): *Aktif*, *Katalog & attack plan*, *Ilustrasi & manfaat*.
+        offered: isOffered(plain),
+        catalogue: catalogueFilled(plain) ? 'filled' : 'empty',
+        keyBenefits: [...(plain.keyBenefits ?? [])],
+        illustration: materialOf(plain) ? { label: materialOf(plain)!.label, bytes: materialOf(plain)!.bytes } : null,
       },
       canManage: await this.access.canManage(ctx, companyId),
       catalogueRules: catalogueRulesOf(plain as unknown as Record<string, unknown>),
@@ -268,6 +293,14 @@ export class ProductDataService {
     }
     return { at: latest.at.toISOString(), by: latest.by ? { id: latest.by, name } : null };
   }
+}
+
+/**
+ * ***Katalog & attack plan* is *Terisi*** (OD-550): the catalogue line agents read (*Deskripsi singkat*) and the Sales
+ * attack plan's opening are both written; else *Belum*.
+ */
+export function catalogueFilled(product: { tagline?: string | null; defaultAttackPlan?: { opening?: string | null } | null }): boolean {
+  return (product.tagline ?? '').trim() !== '' && (product.defaultAttackPlan?.opening ?? '').trim() !== '';
 }
 
 function factsOf(t: RateTableDocument): VersionFacts & { doc: RateTableDocument } {

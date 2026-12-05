@@ -40,6 +40,10 @@ export const PRODUCT_DATA_REFUSALS = refusals('modules/product-data', {
       en: 'Check and save the rules read from the Ketentuan sheet first.',
       id: 'Periksa dan simpan dulu ketentuan dari sheet Ketentuan.',
     },
+    packageDraft: {
+      en: 'This table was uploaded in the package format: answer its questions and press Terapkan on the product page.',
+      id: 'Tabel ini diunggah dalam format paket: jawab pertanyaannya lalu tekan Terapkan di halaman produk.',
+    },
     tests: ({ max }: { max: number }) => ({
       en: `All ${max} test profiles must match the official illustration within Rp1, or write the reason for activating anyway.`,
       id: `Ketiga contoh (${max}) harus sama dengan ilustrasi resmi (selisih paling banyak Rp1), atau tulis alasan tetap mengaktifkan.`,
@@ -118,6 +122,10 @@ export const PRODUCT_DATA_REFUSALS = refusals('modules/product-data', {
       en: `${field}: the minimum cannot be larger than the maximum.`,
       id: `${field}: minimum tidak boleh lebih besar dari maksimum.`,
     }),
+    packageDraft: {
+      en: 'This table was uploaded in the package format: answer its questions and press Terapkan on the product page.',
+      id: 'Tabel ini diunggah dalam format paket: jawab pertanyaannya lalu tekan Terapkan di halaman produk.',
+    },
     tests: ({ max }: { max: number }) => ({
       en: `Enter exactly ${max} test profiles.`,
       id: `Isi tepat ${max} contoh.`,

@@ -401,6 +401,26 @@ export const METRIC_REGISTRY: readonly MetricDefinition[] = [
    * the Super Admin console reads it. Not requirable: a headcount, not something a rule asks of a person.
    */
   { key: 'COUNTED_MEMBERS', name: 'Anggota (counted member)', unit: 'count', phase: '19.26', requirable: false },
+  /*
+   * Phase 19.33 (P19.33-T1; R3 of 24 November, UI-225; ADR-0292 §1): *one achieved number* — Goal Setting, the Summary
+   * and the Unit Dashboard read one figure for a member's period (`domain/metrics/achieved-ape.ts`). And (T3; UI-226,
+   * ADR-0292 §5) the one activation count, the KPM Overview's *Activation* and New Hires' *Teraktivasi*
+   * (`activation-3m.ts`, `newHiresActivated`). Not requirable: campaigns keep reading the office's file.
+   */
+  { key: 'ACHIEVED_APE', name: 'Achieved APE (Angka Anda / Diunggah)', unit: 'idr_minor', phase: '19.33', requirable: false },
+  { key: 'NEW_HIRES_ACTIVATED', name: 'New hires activated (Teraktivasi)', unit: 'count', phase: '19.33', requirable: false },
+  /*
+   * Phase 19.35 (P19.35-T1; R4–R8 of 24 November; ADR-0294): points, the streak, tiers, the leaderboard and *Bintang KPM*
+   * (`gamification.ts`, `streak.ts`, `tiers.ts`; `metrics-and-definitions.md` §A.23). Not requirable: a campaign reads
+   * the office's own figures, never a game's.
+   */
+  { key: 'POINTS_YEAR', name: 'Points this year (Poin)', unit: 'count', phase: '19.35', requirable: false },
+  { key: 'POINTS_PERIOD', name: 'Points this month or week (Leaderboard)', unit: 'count', phase: '19.35', requirable: false },
+  { key: 'STREAK_CURRENT', name: 'Current streak', unit: 'days', phase: '19.35', requirable: false },
+  { key: 'STREAK_RECORD', name: 'Longest streak (Rekor)', unit: 'days', phase: '19.35', requirable: false },
+  { key: 'TIER', name: 'Tier this year', unit: 'enum', phase: '19.35', requirable: false },
+  { key: 'TIER_RAISED_IN_MONTH', name: 'Moved up a tier this month (Naik tier)', unit: 'boolean', phase: '19.35', requirable: false },
+  { key: 'KPM_STAR', name: 'Bintang KPM recognition', unit: 'count', phase: '19.35', requirable: false },
 ];
 
 /**

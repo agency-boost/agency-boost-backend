@@ -2,7 +2,7 @@ import { DomainException } from '@/common/errors/domain.exception';
 import type { PayTerm, ProposalField } from '@/modules/products/proposal-fields';
 import {
   applyItemPatch, currencyOf, defaultFrequencyOf, insuredAgeOf, itemName, longestAllowed, missingOf, newItem,
-  payTermAllowed, planOf, settlePayTerm, snapshotOf, totalPaidOf, totalsOf, withDerived,
+  payTermAllowed, perYearOf, planOf, settlePayTerm, snapshotOf, totalPaidOf, totalsOf, withDerived,
   type ProductForItem, type StoredItem,
 } from './proposal-items';
 
@@ -352,5 +352,28 @@ describe('P19.7-T2 / P19.14-T2 a proposal’s items (proposal-items.ts)', () => 
     expect(itemName({ name: 'PRU Anugerah Syariah' })).toBe('PRU Anugerah Syariah');
     const item: StoredItem = newItem('i2', EDU, 'PRUCerah', 30);
     expect(item.snapshot.isSyariah).toBe(true);
+  });
+});
+
+describe('P19.43-T1 AC-8 ③’s bar total, per year (ADR-0303 §1; PAYMENTS_PER_YEAR)', () => {
+  const premium = (amountMinor: number, currency: 'IDR' | 'USD' = 'IDR') => ({ amountMinor, currency });
+  it('P19.43-T1 AC-8 sums monthly items × 12 and yearly items, per currency, IDR first — Rp 558.000 a month and Rp 6.138.000 a year', () => {
+    expect(perYearOf([
+      { premium: premium(558_000_00), payFrequency: 'monthly' },
+      { premium: premium(6_138_000_00), payFrequency: 'annual' },
+      { premium: premium(100_00, 'USD'), payFrequency: 'quarterly' },
+      { premium: premium(1_000_000_00), payFrequency: 'semiannual' },
+    ] as never)).toEqual([
+      { currency: 'IDR', amountMinor: 558_000_00 * 12 + 6_138_000_00 + 1_000_000_00 * 2, items: 3 },
+      { currency: 'USD', amountMinor: 100_00 * 4, items: 1 },
+    ]);
+  });
+  it('P19.43-T1 AC-8 leaves out an unpriced item, Sekali bayar, and a premium whose Cara bayar the table does not state', () => {
+    expect(perYearOf([
+      { premium: null, payFrequency: 'monthly' },
+      { premium: premium(5_000_000_00), payFrequency: 'single' },
+      { premium: premium(2_000_000_00), payFrequency: 'annual', quote: { frequency: null } },
+    ] as never)).toEqual([]);
+    expect(perYearOf([])).toEqual([]);
   });
 });

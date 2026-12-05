@@ -753,7 +753,7 @@ function compliance(model: KpmReportModel): Content[] {
     tiles(items, 4),
     { ...(chapter('Status per orang', 'Semua anggota · ✓ SUDAH · ✗ BELUM · – tidak berlaku · urutan informal group → AB group → unit') as object), margin: [0, 10, 0, 6] } as Content,
     personTable(model.groups, columns, () => true, { compact: true }),
-    legend('Activation hanya untuk agent baru (90 hari); Events hanya untuk yang diundang; – = tidak berlaku. Definisi tiap item: halaman Compliance.'),
+    legend('Activation hanya untuk agent baru tahun ini; Events hanya untuk yang diundang; – = tidak berlaku. Definisi tiap item: halaman Compliance.'),
   ]);
 }
 

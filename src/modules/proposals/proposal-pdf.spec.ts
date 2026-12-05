@@ -18,7 +18,7 @@ import {
   type PdfLayout,
 } from './proposal-pdf.layout';
 import {
-  PDF_INK, addressOf, artOfItem, coloursOf, moneyInFull, moneyInWords, pdfModelOf, rowsOfItem, totalOf, usdInFull,
+  PDF_INK, addressOf, artOfItem, coloursOf, moneyInFull, moneyInWords, pdfModelOf, premiumInWords, rowsOfItem, totalOf, usdInFull,
   type PdfModelInput, type PdfItemSource,
 } from './proposal-pdf.model';
 
@@ -215,7 +215,7 @@ describe('P19.14-T3 the proposal’s PDF (ADR-0256)', () => {
   describe('AC-3: what each page says', () => {
     it('P19.14-T3 AC-3 heads page 1 with the logo, the name, the tagline and date, DISIAPKAN KHUSUS UNTUK and Bapak/Ibu {Nama}', async () => {
       const page = flat((await built(FOUR())).pages[0].text);
-      for (const part of ['AgencyBoost', 'Proposal perlindungan keluarga · 11 November 2026', 'DISIAPKAN KHUSUS UNTUK', 'Bapak Budi Contoh']) {
+      for (const part of ['BSD City', 'Proposal perlindungan keluarga · 11 November 2026', 'DISIAPKAN KHUSUS UNTUK', 'Bapak Budi Contoh']) {
         expect(page).toContain(part);
       }
     });
@@ -278,17 +278,67 @@ describe('P19.14-T3 the proposal’s PDF (ADR-0256)', () => {
         expect(page).toContain(part);
       }
       expect(page).toContain('Halaman 1 dari 2');
-      expect(page).toContain('AgencyBoost · disiapkan oleh Rina Wijaya, 0812 3456 7890');
+      expect(page).toContain('BSD City · disiapkan oleh Rina Wijaya, 0812 3456 7890');
     });
 
     it('P19.14-T3 AC-3 one product: the large card, Perlindungan Anda, Yang perlu diketahui, the steps, the disclaimer and the agent on its one page', async () => {
       const page = flat((await built(ONE())).pages[0].text);
       for (const part of ['KESEHATAN', 'PRUWell Medical · Silver A', 'Rp 828.000', 'Premi dari ilustrasi resmi', 'Wilayah', 'Asia kec. JPN, HK, SGP',
         'PERLINDUNGAN ANDA', 'Limit per tahun', 'Rp4 miliar', 'YANG PERLU DIKETAHUI', 'Masa tunggu 30 hari', 'LANGKAH:', '1 · Diskusikan',
-        'polis dari Prudential.', 'Rina Wijaya', 'Agen · Kode 80008 · 0812 3456 7890', 'Hubungi saya', 'Halaman 1 dari 1']) {
+        'polis dari Prudential.', 'Rina Wijaya', 'Agen · BSD City · 0812 3456 7890', 'Hubungi saya', 'Halaman 1 dari 1']) {
         expect(page).toContain(part);
       }
       expect(page).not.toContain('RINCIAN PROGRAM');
+    });
+
+    it('walk 19.41 finding 4: one product prints the mockup’s three Perlindungan Anda boxes from its own figures — the UP, the premium a period, Bayar selama', async () => {
+      const one = pdfModelOf(input(proposal([CRITICAL]))).items[0];
+      expect(one.protection.map((p) => [p.label, flat(p.value)])).toEqual([
+        ['Uang pertanggungan', 'Rp 500 juta'], ['Premi per bulan', 'Rp 1.690.000'], ['Bayar selama', '10 tahun'],
+      ]);
+      // Compact only where that loses nothing (the mockup's *Rp558 ribu*); a premium is never rounded.
+      expect(flat(premiumInWords(558_000_00, 'IDR'))).toBe('Rp 558 ribu');
+      expect(flat(premiumInWords(6_138_000_00, 'IDR'))).toBe('Rp 6.138.000');
+      // The term said by its box is not said again as a row of the card; the premium in full stays the card's price.
+      expect(one.rows.some((r) => r.label === 'Lama bayar')).toBe(false);
+      expect(flat(one.premium!)).toBe('Rp 1.690.000');
+      const pdf = await built(input(proposal([CRITICAL])));
+      expect(pdf.pages).toHaveLength(1);
+      const page = flat(pdf.pages[0].text);
+      for (const part of ['PERLINDUNGAN ANDA', 'Uang pertanggungan', 'Rp 500 juta', 'Premi per bulan', 'Rp 1.690.000', 'Bayar selama', '10 tahun']) {
+        expect(page).toContain(part);
+      }
+      // A syariah product's box says *Kontribusi*, as the mockup's PRUCinta does.
+      const syariah = pdfModelOf(input(proposal([SYARIAH]))).items[0].protection;
+      expect(syariah.map((p) => [p.label, flat(p.value)])).toEqual([
+        ['Santunan asuransi', 'Rp 250 juta'], ['Kontribusi per bulan', 'Rp 450 ribu'], ['Bayar selama', '10 tahun'],
+      ]);
+    });
+
+    it('walk 19.41 finding 4: a box only from a figure the proposal holds — no premium typed, no premium box; a single payment, no term box; three amounts, no room', () => {
+      const untyped = pdfModelOf(input(proposal([{ ...CRITICAL, premium: null }]))).items[0].protection;
+      expect(untyped.map((p) => p.label)).toEqual(['Uang pertanggungan', 'Bayar selama']);
+      const once = pdfModelOf(input(proposal([{ ...CRITICAL, payTerm: 'single', payFrequency: 'single' }]))).items[0];
+      expect(once.protection.map((p) => p.label)).toEqual(['Uang pertanggungan', 'Premi sekali bayar']);
+      expect(once.rows.find((r) => r.label === 'Lama bayar')?.value).toBe('Sekali bayar');
+      // PRUWell Medical's three amounts fill the boxes: its term stays a row of the card.
+      const health = pdfModelOf(input(proposal([HEALTH]))).items[0];
+      expect(health.protection.map((p) => p.label)).toEqual(['Limit per tahun', 'Cadangan limit', 'Total maksimal']);
+      // With two products, no box at all: each card keeps its rows.
+      expect(pdfModelOf(input(proposal([CRITICAL, HEALTH]))).items.every((i) => i.protection.length === 0 && i.benefits.length === 0)).toBe(true);
+    });
+
+    it('walk 19.41 finding 4: one product prints Manfaat utama — the catalogue’s benefits as boxes, whole, never a ✓ row cut short in the card', async () => {
+      const one = pdfModelOf(input(proposal([CRITICAL]))).items[0];
+      expect(one.benefits).toEqual(['Santunan 88 kondisi kritis', 'Manfaat meninggal dunia']);
+      expect(one.rows.some((r) => r.kind === 'benefit')).toBe(false);
+      const pdf = await built(input(proposal([CRITICAL])));
+      const page = flat(pdf.pages[0].text);
+      for (const part of ['MANFAAT UTAMA', 'Santunan 88 kondisi kritis', 'Manfaat meninggal dunia']) expect(page).toContain(part);
+      expect(page).not.toContain('✓ Santunan 88');
+      // At the roomiest density, every benefit; the page stays one A4.
+      expect(pdf.layout.pages[0].runs.filter((r) => r.text === 'Manfaat meninggal dunia')).toHaveLength(1);
+      expect(pdf.pages).toHaveLength(1);
     });
 
     it('P19.14-T3 AC-3 page 2: RINCIAN PROGRAM, a box per product with its rows and the school timeline, the steps, the disclaimer naming the insurer, the agent', async () => {
@@ -325,15 +375,33 @@ describe('P19.14-T3 the proposal’s PDF (ADR-0256)', () => {
   });
 
   describe('AC-4: the KPM’s branding, and AgencyBoost only without it', () => {
-    it('P19.14-T3 AC-4 without branding: the 3-dot logo, AgencyBoost’s name, a navy band and an orange stripe', async () => {
-      const pdf = await built(FOUR());
+    it('walk 19.41 finding 4: without branding the header still names the KPM — its name and initials, as the 26 Nov mockup draws it — on navy and orange', async () => {
+      for (const source of [ONE(), FOUR()]) {
+        const pdf = await built(source);
+        const svg = pdf.layout.pages[0].svg;
+        expect(svg).not.toContain(agencyBoostLogo());
+        expect(svg).toContain(`fill="${AGENCYBOOST_COLOURS.secondary}"`);
+        expect(svg).toContain(`fill="${AGENCYBOOST_COLOURS.primary}"`);
+        // The mark's initials on their circle, then the name.
+        expect(pdf.pages[0].text.split('\n').slice(0, 2)).toEqual(['BC', 'BSD City']);
+        expect(flat(textOf(pdf))).not.toMatch(/agencyboost/i);
+        expect(pdf.info).toMatchObject({ Title: 'Proposal untuk Bapak Budi Contoh', Producer: 'BSD City', Creator: 'BSD City' });
+        expect(pdf.bytes.toString('latin1')).not.toMatch(/\/Subtype \/Image/);
+      }
+      // *KPM 0417 · BSD City* prints as *BSD City*, its initials *BC*: the code never.
+      const coded = pdfModelOf(input(proposal([HEALTH]), { kpmName: 'KPM 0417 · BSD City' }));
+      expect(coded.brand).toMatchObject({ branded: false, name: 'BSD City', mark: { kind: 'initials', text: 'BC' } });
+      expect(coded.footer.name).toBe('BSD City');
+    });
+
+    it('P19.14-T3 AC-4 an office with no name to print: the 3-dot logo and AgencyBoost’s name, a navy band and an orange stripe', async () => {
+      const pdf = await built(input(proposal([HEALTH, CRITICAL]), { kpmName: '' }));
       const svg = pdf.layout.pages[0].svg;
       expect(svg).toContain(agencyBoostLogo());
       expect(svg).toContain(`fill="${AGENCYBOOST_COLOURS.secondary}"`);
       expect(svg).toContain(`fill="${AGENCYBOOST_COLOURS.primary}"`);
       expect(pdf.pages[0].text.split('\n')[0]).toBe('AgencyBoost');
-      expect(pdf.info).toMatchObject({ Title: 'Proposal untuk Bapak Budi Contoh', Producer: 'AgencyBoost', Creator: 'AgencyBoost' });
-      expect(pdf.bytes.toString('latin1')).not.toMatch(/\/Subtype \/Image/);
+      expect(pdf.info).toMatchObject({ Producer: 'AgencyBoost', Creator: 'AgencyBoost' });
     });
 
     it('P19.14-T3 AC-4 with branding: the KPM’s name, logo and colours on both pages — and “AgencyBoost” nowhere in the file', async () => {
@@ -347,8 +415,12 @@ describe('P19.14-T3 the proposal’s PDF (ADR-0256)', () => {
           expect(haystack.replace(/\0/g, '')).not.toMatch(/agencyboost/i);
           const info = Object.fromEntries(Object.entries(pdf.info).map(([k, v]) => [k, infoText(v)]));
           expect(Object.values(info).join(' ')).not.toMatch(/agencyboost/i);
-          expect(info).toMatchObject({ Producer: 'KPM 0417 · BSD City', Creator: 'KPM 0417 · BSD City', Author: 'BSD City' });
-          for (const page of pdf.pages) expect(flat(page.text)).toContain('KPM 0417 · BSD City');
+          // *Since P19.38-T3 AC-2 (ADR-0297 §7):* the KPM's name alone — its code never printed, nor in the file's metadata.
+          expect(info).toMatchObject({ Producer: 'BSD City', Creator: 'BSD City', Author: 'BSD City' });
+          for (const page of pdf.pages) {
+            expect(flat(page.text)).toContain('BSD City');
+            expect(flat(page.text)).not.toContain('0417');
+          }
           const band = coloursOf(KPM_GREEN.main, KPM_GREEN.second).band;
           for (const laid of pdf.layout.pages) {
             expect(laid.svg).toContain(`fill="${band}"`);
@@ -477,9 +549,14 @@ describe('P19.14-T3 the proposal’s PDF (ADR-0256)', () => {
         snapshot: { fields: [field({ key: 'masa', label: 'Masa bayar', type: 'fixed', options: [option('Bayar 10 th', 10)], paymentYears: true })] },
         premium: { amountMinor: 100_000_00, currency: 'IDR' },
       });
+      // With another product, the field's row says it; alone, *Bayar selama*'s box does, and the row is not said twice.
+      const beside = pdfModelOf(input(proposal([byField, HEALTH]))).items[0];
+      expect(beside.pill).toBe('per bulan · 10 tahun');
+      expect(beside.rows.map((r) => [r.label, flat(r.value)])).toEqual([['Masa bayar', 'Bayar 10 th'], ['Total dibayar', 'Rp 12 juta']]);
       const model = pdfModelOf(input(proposal([byField]))).items[0];
       expect(model.pill).toBe('per bulan · 10 tahun');
-      expect(model.rows.map((r) => [r.label, flat(r.value)])).toEqual([['Masa bayar', 'Bayar 10 th'], ['Total dibayar', 'Rp 12 juta']]);
+      expect(model.rows.map((r) => [r.label, flat(r.value)])).toEqual([['Total dibayar', 'Rp 12 juta']]);
+      expect(model.protection.map((p) => [p.label, flat(p.value)])).toEqual([['Premi per bulan', 'Rp 100 ribu'], ['Bayar selama', '10 tahun']]);
       const sentence = item({ snapshot: { payTerms: [{ key: 'k', label: 'Diperbarui tiap tahun', years: null, toAge: null, single: false }] }, payTerm: 'k' });
       expect(pdfModelOf(input(proposal([sentence]))).items[0].pill).toBe('per bulan');
     });
@@ -531,10 +608,12 @@ describe('P19.14-T3 the proposal’s PDF (ADR-0256)', () => {
       const text = flat(textOf(pdf));
       expect(text).not.toContain('TENTANG');
       expect(text).not.toContain('Hubungi saya');
-      // Code and phone without a name: the line alone, no initials.
-      const coded = pdfModelOf(input(proposal([HEALTH, CRITICAL]), { agent: { name: null, code: '80008', phone: null } }));
-      expect(coded.agent).toEqual({ name: null, initials: '', line: 'Agen · Kode 80008', cta: ['Hubungi saya', 'untuk diskusi'] });
-      expect((await built(input(proposal([HEALTH, CRITICAL]), { agent: { name: null, code: '80008', phone: null } }))).pages).toHaveLength(2);
+      // A phone without a name: the line alone, no initials. *Since P19.38-T3 AC-2:* no code is printed, so a code alone
+      // makes no block.
+      const phoned = pdfModelOf(input(proposal([HEALTH, CRITICAL]), { agent: { name: null, code: '80008', phone: '0812 3456 7890' } }));
+      expect(phoned.agent).toEqual({ name: null, initials: '', line: 'Agen · BSD City · 0812 3456 7890', cta: ['Hubungi saya', 'untuk diskusi'] });
+      expect(pdfModelOf(input(proposal([HEALTH, CRITICAL]), { agent: { name: null, code: '80008', phone: null } })).agent).toBeNull();
+      expect((await built(input(proposal([HEALTH, CRITICAL]), { agent: { name: null, code: '80008', phone: '0812 3456 7890' } }))).pages).toHaveLength(2);
     });
   });
 

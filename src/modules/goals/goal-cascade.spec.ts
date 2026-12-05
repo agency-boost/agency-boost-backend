@@ -20,8 +20,9 @@ describe('the goal cascade', () => {
   /** The prototype's own defaults, as the registry holds them (`Overall.html:2872-2996`). */
   const defaults: CascadeInputs = {
     mode: 'direct',
-    annualApeTargetMinor: GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR,
-    savingsTargetMinor: GOAL_DEFAULTS.ANNUAL_SAVINGS_TARGET_MINOR,
+    // The prototype's own figures (`Overall.html:2872`, `:2884`): the worked example. No default since P19.33-T2.
+    annualApeTargetMinor: 500_000_000_00,
+    savingsTargetMinor: 50_000_000_00,
     commissionRatePct: GOAL_DEFAULTS.COMMISSION_RATE_PCT,
     monthsLeft: 5,
     apeAchievedMinor: 0,
@@ -34,8 +35,9 @@ describe('the goal cascade', () => {
     it('holds the four numbers the screen opens with', () => {
       // `Overall.html:2872` / `:2884` / `:2893` / `:2954` — the default inputs, and `:5919`,
       // `:5935`, `:5940` where the calculator reads them back.
-      expect(GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR).toBe(500_000_000_00);
-      expect(GOAL_DEFAULTS.ANNUAL_SAVINGS_TARGET_MINOR).toBe(50_000_000_00);
+      // P19.33-T2 (UI-222): the targets start at Rp 0; the prototype's Rp 500 M and Rp 50 M are the fixture above.
+      expect(GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR).toBe(0);
+      expect(GOAL_DEFAULTS.ANNUAL_SAVINGS_TARGET_MINOR).toBe(0);
       expect(GOAL_DEFAULTS.COMMISSION_RATE_PCT).toBe(10);
       expect(GOAL_DEFAULTS.CASE_SIZE_MINOR).toBe(18_000_000_00);
     });
@@ -56,7 +58,7 @@ describe('the goal cascade', () => {
       // `goal-settings.md` §4: 50,000,000 / 0.10 = 500,000,000, matching the static result tile.
       const derived = annualTargetOf({ ...defaults, mode: 'from_savings' });
 
-      expect(derived).toBe(GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR);
+      expect(derived).toBe(500_000_000_00);
     });
   });
 
@@ -232,7 +234,7 @@ describe('the goal cascade', () => {
 
     it('is not met while there is real work left, and still asks for it', () => {
       const out = computeCascade({
-        ...defaults, apeAchievedMinor: GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR - 1_000_000_00,
+        ...defaults, apeAchievedMinor: defaults.annualApeTargetMinor - 1_000_000_00,
       });
 
       expect(out.targetMet).toBe(false);
@@ -249,7 +251,7 @@ describe('the goal cascade', () => {
        * plausible one.
        */
       const out = computeCascade({
-        ...defaults, apeAchievedMinor: GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR - 1,
+        ...defaults, apeAchievedMinor: defaults.annualApeTargetMinor - 1,
       });
 
       expect(out.targetMet).toBe(false);
@@ -257,9 +259,14 @@ describe('the goal cascade', () => {
       expect(out.leadsPerMonth).toBe(0);
     });
 
+    it('P19.33-T2 AC-1 a target of Rp 0 is no target: all zeroes, never met (UI-222)', () => {
+      const out = computeCascade({ ...defaults, annualApeTargetMinor: 0, savingsTargetMinor: 0 });
+      expect(out).toMatchObject({ annualApeTargetMinor: 0, monthlyApeTargetMinor: 0, policiesPerMonth: 0, leadsPerMonth: 0, targetMet: false });
+    });
+
     it('is met exactly on the target, not only past it', () => {
       const out = computeCascade({
-        ...defaults, apeAchievedMinor: GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR,
+        ...defaults, apeAchievedMinor: defaults.annualApeTargetMinor,
       });
 
       expect(out.targetMet).toBe(true);

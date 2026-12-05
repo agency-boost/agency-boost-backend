@@ -33,6 +33,8 @@ const ROUTES: Record<string, string> = {
   update: 'tenant_config:write',
   archive: 'tenant_config:write',
   restore: 'tenant_config:write',
+  // P19.33-T4 (UI-227, ADR-0292 §7): the picture's signed upload, the office's write as the campaign's own.
+  requestPosterUpload: 'tenant_config:write',
   // P18.3-T2 AC-5: the override of a final standing (its own spec: `campaign-standing-overrides.int.spec.ts`).
   override: 'campaign_qualification:override',
   clearOverride: 'campaign_qualification:override',
@@ -360,8 +362,7 @@ describe('campaigns and the metric registry over HTTP (P5-T7, P5-T9)', () => {
       ]);
       const partial = await post(aCampaign({ code: 'MID_MONTH', startsAt: '2026-10-14T17:00:00Z' })).expect(400);
       expect(partial.body.error.details.violations).toEqual([
-        'Campaign yang meminta angka dari file produksi bulanan berjalan dalam bulan penuh: mulai pada tanggal 1 dan akhiri pada hari '
-          + 'terakhir suatu bulan.',
+        'Campaign berjalan dalam bulan penuh: mulai pada tanggal 1 dan akhiri pada hari terakhir suatu bulan.',
       ]);
     });
   });

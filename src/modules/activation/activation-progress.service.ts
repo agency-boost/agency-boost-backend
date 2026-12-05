@@ -233,7 +233,7 @@ export class ActivationProgressService {
     const joins = await this.history.find(
       ctx, { membershipId: String(member._id), eventType: 'joined' }, { sort: { validFrom: 1, _id: 1 } },
     );
-    return joins.some((edge, i) => edge.toLeaderId !== null && (i > 0 || edge.actorUserId === member.userId));
+    return placedByALeaderIn(joins, member.userId);
   }
 
   private async requireOwn(ctx: RequestContext): Promise<ActivationProgressDocument> {
@@ -350,6 +350,7 @@ export class ActivationProgressService {
         done: aspect.done,
         total: aspect.total,
         items: aspect.items.map(({ item, done }): ActivationItemProgressView => {
+          const added = new Map((doc.addedItems ?? []).map((a) => [a.code, a.addedAt]));
           const state: ActivationItemState = states.get(item.code) ?? freshItemState(item.code);
           // D-orphan: a training link to a module no longer offered is ticked by hand, so it is not served live —
           // unless its link already completed it, which nobody hand-edits (`mayTickByHand`).
@@ -374,6 +375,8 @@ export class ActivationProgressService {
             record: done && isActivationDataLink(item.autoLink) && state.recordCollection && state.recordId
               ? { collection: state.recordCollection, id: state.recordId }
               : null,
+            // P19.33-T3 (UI-226, ADR-0292 §4): an item the office added after the hire started — *Baru*.
+            addedAt: added.get(item.code)?.toISOString() ?? null,
           };
         }),
       })),
@@ -612,6 +615,20 @@ export class ActivationProgressService {
   }
 
   /**
+   * **The reader's own activation while it runs** (P19.36-T1 AC-2, T2 AC-1; UI-240 (24 Nov)'s *90 hari* tile, R10 step
+   * 5): its items done and its items in all, as `GET /activation/me` counts them — the same `own` and `resolve` — or
+   * `null` with none, or once it is graduated or past its six months. Home's tile and the welcome tour's fifth step.
+   */
+  async runningOf(ctx: RequestContext): Promise<{ done: number; total: number } | null> {
+    if (ctx.membership?.status !== 'active') return null;
+    const doc = await this.own(ctx);
+    if (!doc) return null;
+    const office = await this.days.office(ctx);
+    const [resolved] = await this.resolve(ctx, [doc], office);
+    return resolved?.state === 'open' ? { done: resolved.progress.done, total: resolved.progress.total } : null;
+  }
+
+  /**
    * Whether the reader coaches a **new hire who joined this calendar year or last** (OD-122; P18.8-T6, ADR-0173 §1;
    * since ADR-0233, P19.9-T3 AC-3) — exactly when `GET /new-hires` answers anything rather than 404: the same reads
    * (`newHiresIn`), the ones who left included, over both years (`newHiresReach`).
@@ -671,4 +688,17 @@ export function peopleOn(doc: ActivationProgressDocument): string[] {
  */
 function startOf(member: MembershipDocument, timezone: string, clock: Clock): LocalDate {
   return member.joinDate ?? clock.localDateFor(timezone, member.joinedAt ?? undefined);
+}
+
+/**
+ * **Was a membership placed under a leader, rather than imported or made with its office?** (P13-T1 AC-2; read by the
+ * activation's healing and, since P19.36-T2, by the welcome tour — one rule, ADR-0295 §5): its `joined` edges, oldest
+ * first — a later edge naming a leader (an approval or a tag after registering), or a first edge naming one that the
+ * person wrote themselves (a leader's code or link, registering on an invitation). A roster import's edge is its
+ * importer's, and an office's creation names no leader.
+ */
+export function placedByALeaderIn(
+  joins: readonly { toLeaderId: string | null; actorUserId: string | null }[], memberUserId: string,
+): boolean {
+  return joins.some((edge, i) => edge.toLeaderId !== null && (i > 0 || edge.actorUserId === memberUserId));
 }

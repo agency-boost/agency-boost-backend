@@ -75,16 +75,23 @@ describe('calendarEvents, written through the tenant repository', () => {
       .toMatchObject({ deletedAt: NOW });
   });
 
-  it('P12-T4 AC-5 an answer is an invitee’s own attendance: never the placed member’s, and nothing else moves', async () => {
+  it('P12-T4 AC-5 an answer is an attendee’s own attendance, and nothing else moves', async () => {
     const entry = await seed();
     const id = String(entry._id);
     expect(await repo.answer(as(KPM_A, RINA), 'not-an-id', RINA, 'accepted', NOW)).toBeNull();
-    expect(await repo.answer(as(KPM_A, BUDI), id, BUDI, 'accepted', NOW)).toBeNull();
+    // Nobody on the entry, and another office, answer nothing.
+    expect(await repo.answer(as(KPM_A, SARI), id, SARI, 'accepted', NOW)).toBeNull();
     expect(await repo.answer(as(KPM_B, RINA), id, RINA, 'accepted', NOW)).toBeNull();
     const answered = await repo.answer(as(KPM_A, RINA), id, RINA, 'declined', NOW);
     expect(answered).toMatchObject({ version: 1, updatedBy: SARI });
     expect(answered!.attendees[0]).toMatchObject({ answer: 'declined', answeredAt: NOW });
+    expect(answered!.attendees[1]).toMatchObject({ answer: null, answeredAt: null });
     expect(answered!.get('updatedAt')).toEqual(entry.get('updatedAt'));
+    // *Amended 2026-11-30 (P19.34-T1; ADR-0293 §1, amending ADR-0098):* the member a block was placed on answers too —
+    // their own row alone.
+    const placed = await repo.answer(as(KPM_A, BUDI), id, BUDI, 'accepted', NOW);
+    expect(placed!.attendees.map((a) => [a.membershipId, a.answer])).toEqual([[RINA, 'declined'], [BUDI, 'accepted']]);
+    expect(placed).toMatchObject({ version: 1, updatedBy: SARI });
   });
 
   it('N3 D-leave a pull takes a member off the future entries of its own office alone, and off no entry that has ended', async () => {

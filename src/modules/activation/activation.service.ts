@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
@@ -7,7 +7,7 @@ import { InvalidRequestException } from '@/common/errors/domain.exception';
 import type { Reader } from '@/common/i18n/reader';
 import { joinSentences, render } from '@/common/i18n/sentence';
 import {
-  ACTIVATION_DATA_LINK_KINDS, ACTIVATION_LINK_KINDS, ACTIVATION_TRAINING_LINK, ACTIVATION_TRAINING_LINK_PREFIX,
+  ACTIVATION, ACTIVATION_DATA_LINK_KINDS, ACTIVATION_LINK_KINDS, ACTIVATION_TRAINING_LINK, ACTIVATION_TRAINING_LINK_PREFIX,
   effectiveAutoLink, isActivationDataLink, type ActivationFeatureLink, type ActivationRecordForm,
 } from '@/domain/constants';
 import { AuditService } from '@/modules/audit/audit.service';
@@ -22,6 +22,10 @@ import {
   activationSeedAspects, activationTrainingLinks, defaultActivationChecklist,
 } from './activation-payload';
 import { ActivationTemplateRepository } from './activation.repository';
+import { ActivationProgressRepository } from './activation-progress.repository';
+import {
+  activationDay, activationEndsOn, activationState, followsAdminEdits, itemsAddedOnRepin,
+} from './activation-rules';
 import { ACTIVATION_REFUSALS, completesWhenOf, dataLinkLabelOf } from './activation.messages';
 
 const SAY = ACTIVATION_REFUSALS.VALIDATION_FAILED;
@@ -130,6 +134,11 @@ export class ActivationService {
     private readonly clock: Clock,
     // The Phase 18.2 exit review (B2): a field reader's link titles come from what the office offers.
     private readonly offered: OfferedTraining,
+    /*
+     * P19.33-T3 (UI-226, ADR-0292 §4): the hires' activations a publish re-pins. Optional, the token named; without it a
+     * publish reaches new hires alone, as before.
+     */
+    @Optional() @Inject(ActivationProgressRepository) private readonly progress: ActivationProgressRepository | null = null,
   ) {}
 
   /** The office's published version, its draft, and the window both are read against. */
@@ -286,8 +295,55 @@ export class ActivationService {
       targetId: String(draft._id),
       after: { version: published!.version },
     });
+    await this.followEdits(ctx, published!, at);
 
     return this.read(ctx);
+  }
+
+  /**
+   * **The admin's edits reach the hires already inside their window** (P19.33-T3; UI-226 of 24 November, ADR-0292 §4,
+   * superseding P5-T3's *only the next new hire*): every open activation within the office's window on an older version
+   * is re-pinned to `published`. **Ticks are by code and kept** (invariant §4): an item both versions hold keeps its
+   * state, a removed one leaves the count, and each item the new version adds is listed in `addedItems` with this moment —
+   * the *Baru* tag. One past its window, graduated or expired keeps the version it was measured on. Bounded: one read of
+   * the open activations and one per older version, one write per hire moved. Audited once, the hires counted.
+   * Migration `0079` did the same once, for the publishes before it.
+   */
+  async followEdits(ctx: RequestContext, published: ActivationTemplateDocument, at: Date): Promise<number> {
+    if (!this.progress) return 0;
+    const kpm = await this.kpms.findById(ctx.kpmId).select('settings timezone').lean().exec() as
+      { settings?: { activationWindowDays?: number }; timezone?: string } | null;
+    const timezone = kpm?.timezone ?? 'Asia/Jakarta';
+    // The office's window, or the platform's default an office is provisioned with (`ACTIVATION.WINDOW_DAYS`).
+    const windowDays = kpm?.settings?.activationWindowDays ?? ACTIVATION.WINDOW_DAYS;
+    const today = this.clock.localDateFor(timezone, at);
+    const open = await this.progress.find(ctx, { graduatedAt: null, templateVersion: { $lt: published.version } });
+    const moving = open.filter((doc) => followsAdminEdits({
+      state: activationState(doc.graduatedAt, today, activationEndsOn(timezone, doc.startDate)),
+      day: activationDay(this.clock, timezone, doc.startDate, today),
+      windowDays,
+    }));
+    if (moving.length === 0) return 0;
+
+    const next = published.aspects.flatMap((a) => a.items.map((i) => i.code));
+    const versions = [...new Set(moving.map((doc) => doc.templateVersion))];
+    const older = await this.templates.find(ctx, { status: 'published', version: { $in: versions } });
+    const codesOf = new Map(older.map((t) => [t.version, t.aspects.flatMap((a) => a.items.map((i) => i.code))]));
+    for (const doc of moving) {
+      const added = itemsAddedOnRepin(codesOf.get(doc.templateVersion) ?? [], next, (doc.addedItems ?? []).map((a) => a.code));
+      await this.progress.updateById(ctx, String(doc._id), {
+        $set: { templateId: String(published._id), templateVersion: published.version },
+        ...(added.length ? { $push: { addedItems: { $each: added.map((code) => ({ code, addedAt: at })) } } } : {}),
+        $inc: { version: 1 },
+      });
+    }
+    await this.audit.record(ctx, {
+      action: 'activation_checklist.reached_open_hires',
+      targetCollection: 'activationTemplates',
+      targetId: String(published._id),
+      after: { version: published.version, hires: moving.length },
+    });
+    return moving.length;
   }
 
   // -------------------------------------------------------------------- internals

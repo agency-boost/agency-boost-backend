@@ -1,0 +1,21 @@
+# Every five minutes: the push notices (P19.41-T3, ADR-0300 §7). Each run writes the scheduled notices due now in every
+# active KPM and sends whatever is due. The interval is PUSH_RULES.TICK_MINUTES (src/domain/constants), which a test
+# compares with this line.
+#
+# Not Persistent: a missed run is caught up by the next one (a scheduled notice is written in the hour after its time),
+# and runs missed while the VM was down are not worth replaying.
+# `systemctl list-timers agencyboost-notify.timer` shows when it last ran and runs next.
+#
+# deploy.sh installs it, and since P19.45 (ADR-0305) **enables and starts it at every deploy**, idempotently, then checks
+# it is active — no step by hand; bootstrap.sh enables it on a new VM (docs/03-engineering/deployment-gcp.md §9.4).
+# One timer for the VM and both environments; it does nothing for an environment without its VAPID keys.
+
+[Unit]
+Description=AgencyBoost push notices, every five minutes
+
+[Timer]
+OnCalendar=*:0/5
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

@@ -20,6 +20,7 @@ const NOT_ACTIONS = new Map<string, string>([
   ['after.slot', 'a filter on the change a seed row records'],
   ['after.month', 'a filter on the change a row records'],
   ['after.surface', 'a filter on the change a row records'],
+  ['client.age', 'a proposal’s field path named in a validation refusal (proposal-client.ts)'],
   ['commitments.month', 'a lead’s field path in the demo seed'],
   ['discount.percent', 'a quote’s field, named by a refusal (`billing/price-quote.ts`)'],
   ['kpm.owner_failed', 'why a half-made KPM was undone, written in `kpm.discarded`’s `after.why`'],
@@ -39,6 +40,8 @@ const NOT_ACTIONS = new Map<string, string>([
   ['mascot.default', 'a branding field path a refusal names (`branding/branding.service.ts`, P19.6-T1)'],
   ['ilustrasi.pdf', 'an illustration’s default file name (`product-data/illustration.service.ts`, P19.15-T2)'],
   ['bulk.percent', 'a price offer’s field a refusal names (`billing/price-offer.ts`, ADR-0279 §2)'],
+  ['poster.emoji', 'a campaign poster’s field path an edit sets (`campaigns/campaign.service.ts`, P19.33-T4)'],
+  ['poster.color', 'a campaign poster’s field path an edit sets (`campaigns/campaign.service.ts`, P19.33-T4)'],
   [
     'advanced_analytics.demographics_upload',
     'the `via` a *Demografi* upload writes in `member.personal_completed`’s before and after (P19.22-T2), not an action',

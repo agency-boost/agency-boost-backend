@@ -23,6 +23,7 @@ import { DirectCounts, HierarchyRole, MembershipDocument } from './membership.sc
 import { ORG_REFUSALS } from './org.messages';
 import { readLadder, type LadderRung } from './role-rules';
 import { HeldRowsPort, signalCodeRegistered } from './held-rows.port';
+import { PointsEvents, signalPoints } from '@/modules/gamification/points-events.port';
 import type { WorkStatus } from '@/domain/constants';
 
 export interface CreateMembershipInput {
@@ -102,6 +103,8 @@ export class HierarchyService {
      * A port the production module answers; optional, so the specs built before it keep their constructor.
      */
     @Optional() @Inject(HeldRowsPort) private readonly heldRows: HeldRowsPort | null = null,
+    // P19.35 (ADR-0294 §3): a recruit made active earns whoever registered them +20. A port, failing open.
+    @Optional() @Inject(PointsEvents) private readonly points: PointsEvents | null = null,
   ) {}
 
   /**
@@ -410,6 +413,9 @@ export class HierarchyService {
     const code = (written as { agentCode?: string } | null)?.agentCode
       ?? ((await this.members.findById(ctx, membershipId)) as { agentCode?: string } | null)?.agentCode;
     await signalCodeRegistered(this.heldRows, ctx, membershipId, code);
+    const recruiter = (written as { registeredByMembershipId?: string | null } | null)?.registeredByMembershipId
+      ?? ((await this.members.findById(ctx, membershipId)) as { registeredByMembershipId?: string | null } | null)?.registeredByMembershipId;
+    if (recruiter) await signalPoints(this.points, ctx, { membershipIds: [recruiter], sources: ['recruit'] });
   }
 
   /** What the leader limit's check reads and holds (`leader-limit.ts`). */
@@ -506,6 +512,46 @@ export class HierarchyService {
     return { leader, companyId, agentCode, level, status, joining };
   }
 
+  /**
+   * **A KPM's staff admin, in** (ADR-0291 §4; P19.32-T3 AC-2): the membership an admin who is not an agent holds — so the
+   * KPM's admin rights have somewhere to live — `staff`, `active`, an Admin from this instant, and nothing an agent has:
+   * no agent code, no number in the KPM's order (`agentSeq` 0), no join date, no leader and nobody under them. It stands on
+   * the ladder's entry rung only because a membership must (ADR-0012), and holds that rung's rights not at all (`holds`).
+   * **No `joined` edge**: an edge is a place in the hierarchy, and a staff admin has none; the grant's own history row is
+   * the caller's (`StaffAdminsService.accept`). Its leader code admits nobody (`LeaderCodeService.resolve`).
+   */
+  async createStaff(ctx: RequestContext, userId: string, grantedByUserId: string | null, now: Date): Promise<MembershipDocument> {
+    const kpmId = ctx.kpmId;
+    if (!kpmId) {
+      throw new DomainException(
+        ErrorCode.TENANT_NO_MEMBERSHIP,
+        ORG_REFUSALS.TENANT_NO_MEMBERSHIP.notInOffice,
+        HttpStatus.FORBIDDEN,
+      );
+    }
+    const companyId = await this.companyOf(kpmId);
+    const level = await this.orgLevels.resolveByCode(companyId, await this.orgLevels.entryRungCode(companyId, 'joiner'));
+    return this.members.create(ctx, {
+      userId,
+      staff: true,
+      agentCode: '',
+      agentSeq: 0,
+      leaderCode: await this.freshLeaderCode(),
+      orgLevelId: String(level._id),
+      orgLevelCode: level.code,
+      role: classOfRung(level),
+      leaderId: null,
+      ancestorIds: [],
+      depth: 0,
+      status: 'active',
+      joinedAt: now,
+      joinDate: null,
+      joinedAs: null,
+      adminAccess: { isKpmAdmin: true, grantedByUserId, grantedAt: now, revokedAt: null },
+      testAccount: false,
+    });
+  }
+
   /** `create`'s write, once every refusal it can meet has been met. */
   private async insert(
     ctx: RequestContext,
@@ -558,6 +604,9 @@ export class HierarchyService {
     if (membership.status === 'active') await this.refreshCounts(ctx, membership.leaderId);
     // P19.5-T2 (ADR-0214 §8): an active member's code registers in the KPM; its *Belum terdaftar* months move onto them.
     if (membership.status === 'active') await signalCodeRegistered(this.heldRows, ctx, String(membership._id), agentCode);
+    if (membership.status === 'active' && membership.registeredByMembershipId) {
+      await signalPoints(this.points, ctx, { membershipIds: [membership.registeredByMembershipId], sources: ['recruit'] });
+    }
     return membership;
   }
 

@@ -19,6 +19,8 @@ export class ProductDataGrantRowDto implements ProductDataGrantRow {
   kpmId!: string | null;
 
   @ApiProperty({ type: String, nullable: true }) kpmLabel!: string | null;
+  @ApiProperty({ enum: ['owner', 'admin'], nullable: true, description: '*Akses*’ role: an owner of their KPM, else a KPM Admin.' })
+  role!: 'owner' | 'admin' | null;
   @ApiProperty({
     type: Boolean,
     description: 'Whether it grants anything today: they are an active KPM Owner or KPM Admin (ADR-0260 §2).',

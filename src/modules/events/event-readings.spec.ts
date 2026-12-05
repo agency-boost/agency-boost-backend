@@ -62,9 +62,10 @@ describe('the events port for many events (P18.3-T1 AC-3)', () => {
     expect(Object.keys(reading.event).sort()).toEqual([
       'audience', 'code', 'ended', 'endsAt', 'id', 'phase', 'startsAt', 'startsOn', 'status', 'title', 'typeCode',
     ]);
+    // *Amended 2026-11-30 (P19.34-T2; ADR-0293 §3):* each row says whether, when, how and by whom it was checked in.
     expect(Object.keys(reading.rows[0]).sort()).toEqual([
-      'claimed', 'confirmed', 'confirmedAt', 'confirmedByMembershipId', 'gaveFeedback', 'membershipId', 'orgLevelCode',
-      'rowId', 'rsvp', 'status',
+      'checkInMethod', 'checkedInAt', 'checkedInByMembershipId', 'claimed', 'confirmed', 'confirmedAt',
+      'confirmedByMembershipId', 'gaveFeedback', 'membershipId', 'orgLevelCode', 'rowId', 'rsvp', 'status',
     ]);
     const row = (who: EventsWho) => reading.rows.find((r) => r.membershipId === office.id[who]);
     expect(row('RINA')).toMatchObject({ status: 'attended', gaveFeedback: true });

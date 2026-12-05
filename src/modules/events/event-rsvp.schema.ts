@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { baseSchemaOptions } from '@/common/schema/base.schema';
+import { EVENT_CHECK_IN_METHODS, type EventCheckInMethod } from '@/domain/constants';
 
 export type EventRsvpDocument = HydratedDocument<EventRsvp>;
 
@@ -68,6 +69,23 @@ export class EventRsvp {
   @Prop({ type: Date, default: null })
   confirmedAt!: Date | null;
 
+  /**
+   * **The check-in** (P19.34-T2; ADR-0293 §3; R9: *"QR check-in = actually came"*): when the member was checked in —
+   * by scanning the steward's rotating code (`qr`), or by a steward from *Daftar hadir* (`manual`) — and by whom
+   * (`checkedInByMembershipId`: the member themselves for `qr`, the steward for `manual`; `null` for the Super Admin
+   * inside the KPM). **Written once and never cleared**: a second scan answers the first. A check-in also writes the
+   * roll call's mark (`confirmedAttended: true`) where nobody had marked the row, so every reading of *hadir* sees it;
+   * **only a check-in counts** for Activity, Activation and points (R9). `null` on a row older than the fields.
+   */
+  @Prop({ type: Date, default: null })
+  checkedInAt!: Date | null;
+
+  @Prop({ type: String, enum: [...EVENT_CHECK_IN_METHODS, null], default: null })
+  checkInMethod!: EventCheckInMethod | null;
+
+  @Prop({ type: String, default: null })
+  checkedInByMembershipId!: string | null;
+
   @Prop({ type: Date, default: null, index: true })
   deletedAt!: Date | null;
 
@@ -86,3 +104,5 @@ EventRsvpSchema.index(
 );
 /** The reader's own rows, for their list. */
 EventRsvpSchema.index({ kpmId: 1, membershipId: 1, eventId: 1 });
+/** An event's check-ins, newest first: the live list under the QR and *Daftar hadir* (P19.34-T2). */
+EventRsvpSchema.index({ kpmId: 1, eventId: 1, checkedInAt: -1 });

@@ -26,13 +26,19 @@ describe('P19.7-T2 / P19.14-T2 what a proposal offers (proposal-offer.ts)', () =
     ['rider', { kind: 'rider' }, {}],
     ['withdrawn', { lifecycle: 'withdrawn' }, {}],
     ['withdrawn', { lifecycle: 'withdrawn', deletedAt: new Date() }, {}],
-    ['closed', { lifecycle: 'closed_to_new_business' }, {}],
-    ['not_on_shelf', {}, { active: { value: false } }],
-    ['not_on_shelf', {}, { sellable: false }],
+    // *Since 2026-11-29 (P19.37-T1 AC-2; ADR-0296 §2):* Aktif off is the one way off the shelf.
+    ['not_on_shelf', { offered: false }, {}],
     ['age', { entryAge: { min: 40, max: 60 } }, {}],
     ['age', { entryAge: { min: 1, max: 35 } }, {}],
   ])('P19.14-T2 AC-2 refuses %s', (reason, product, view) => {
     expect(refusalOf(entry({ code: 'A', ...product }, view), 36)).toBe(reason);
+  });
+
+  it('P19.37-T1 AC-2 Aktif is the one switch: the office\'s own switch, the release and Ditutup no longer hide a product', () => {
+    expect(refusalOf(entry({ code: 'A' }, { active: { value: false } }), 36)).toBeNull();
+    expect(refusalOf(entry({ code: 'A' }, { sellable: false }), 36)).toBeNull();
+    expect(refusalOf(entry({ code: 'A', lifecycle: 'closed_to_new_business' }), 36)).toBeNull();
+    expect(refusalOf(entry({ code: 'A', offered: false }), 36)).toBe('not_on_shelf');
   });
 
   it('P19.14-T2 AC-2 the entry ages decide, inclusive; no range, or no age yet, is never outside — the age bands no longer do', () => {
@@ -55,7 +61,7 @@ describe('P19.7-T2 / P19.14-T2 what a proposal offers (proposal-offer.ts)', () =
       entry({ code: 'SYARIAH', name: 'Anugerah', channel: 'syariah' }),
       entry({ code: 'CI', name: 'PCB88', category: 'ci', calcType: 'up_premium', smokerRated: true, entryAge: { min: 1, max: 60 },
         payTerms: [{ key: 'y10', label: '10 tahun', years: 10, toAge: null, single: false, maxEntryAge: 60, default: true }] }),
-      entry({ code: 'OFF', name: 'Off' }, { sellable: false }),
+      entry({ code: 'OFF', name: 'Off', offered: false }),
     ];
 
     it('P19.14-T2 AC-1 lists conventional and syariah products together, in the company’s order; a rider is never a card', () => {

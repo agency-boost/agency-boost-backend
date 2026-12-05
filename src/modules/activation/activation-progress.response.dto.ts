@@ -85,6 +85,13 @@ export class ActivationItemProgressDto implements ActivationItemProgressView {
       + 'the coaching session, or the production file’s month. `null` for every other item, and for one not done.',
   })
   record!: ActivationItemRecordDto | null;
+
+  @ApiProperty({
+    type: String, nullable: true, example: '2026-11-24T03:00:00.000Z',
+    description: '**Added by the office after the hire started** (UI-226, ADR-0292 §4): when its publish reached '
+      + 'this activation — the *Baru* tag. `null` for an item the hire’s checklist began with.',
+  })
+  addedAt!: string | null;
 }
 
 export class ActivationClosingDto implements ActivationClosingView {

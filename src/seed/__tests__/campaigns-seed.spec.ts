@@ -45,11 +45,13 @@ describe('Phase 18.2 the campaigns seed — a run at 10:00 on 10 October 2026 in
 
   it('P18.2-T7 AC-11 writes eight campaigns and eight chases in 0417, one campaign in 0555, and no standing of its own', async () => {
     const codes = (await col('campaigns').find({ kpmId: kpm0417 }).toArray()).map((c) => c.code).sort();
+    // *Amended 2026-11-30 (P19.33-T6, UI-227):* `one-number-fixture.ts` adds *Pruprosper*, next month's, and Rina's chase
+    // of it — not this fixture's, so not in `seeded.campaigns.written`.
     expect(codes).toEqual([
       'APE_CHALLENGE_NEXT', 'APE_SPRINT', 'ARCHIVED_DRIVE', 'MDRT_QUALIFICATION', 'NEW_HIRE_BLITZ', 'PERSISTENCY_PUSH',
-      'PROMOTION_AAB_AB', 'PROMOTION_AGENT_AAB', 'RECRUIT_SPRINT', 'YEAR_END_DRIVE',
+      'PROMOTION_AAB_AB', 'PROMOTION_AGENT_AAB', 'PRUPROSPER', 'RECRUIT_SPRINT', 'YEAR_END_DRIVE',
     ]);
-    expect(await col('campaignChases').countDocuments({ kpmId: kpm0417 })).toBe(8);
+    expect(await col('campaignChases').countDocuments({ kpmId: kpm0417, campaignCode: { $ne: 'PRUPROSPER' } })).toBe(8);
     const kpm0555 = String((await col('kpms').findOne({ code: '0555' }))!._id);
     expect(await col('campaigns').countDocuments({ kpmId: kpm0555, code: 'GADING_PUSH' })).toBe(1);
     // *Amended 2026-10-10 (P18.3-T3, D-seed a):* the compliance fixture runs after this one and overrides Budi's final
@@ -69,6 +71,8 @@ describe('Phase 18.2 the campaigns seed — a run at 10:00 on 10 October 2026 in
       ['APE_SPRINT', 'running', true],
       ['NEW_HIRE_BLITZ', 'running', false],
       ['YEAR_END_DRIVE', 'running', false],
+      // P19.33-T6 (UI-227): next month's *Pruprosper*, which Rina chases (`one-number-fixture.ts`).
+      ['PRUPROSPER', 'upcoming', true],
       ['APE_CHALLENGE_NEXT', 'upcoming', false],
       ['PERSISTENCY_PUSH', 'ended', true],
       ['RECRUIT_SPRINT', 'ended', false],
@@ -105,9 +109,10 @@ describe('Phase 18.2 the campaigns seed — a run at 10:00 on 10 October 2026 in
       .toEqual([rina.membershipId, budi.membershipId].sort());
   });
 
-  it('P18.2-T7 AC-6 the Summary cards: Rina two rows, the ended one dropped; Budi none', async () => {
+  it('P18.2-T7 AC-6 the Summary cards: Rina two rows and next month’s Pruprosper, the ended one dropped; Budi none', async () => {
     const rina = await wired.campaignAgent.chasing(await as('0417', 'rina@kpm0417.test'), undefined);
-    expect(rina.campaigns.map((c) => c.code)).toEqual(['APE_SPRINT', 'MDRT_QUALIFICATION']);
+    // P19.33-T6 (UI-227): next month's *Pruprosper*, which Rina chases, reads *Mulai 1 …* (`one-number-fixture.ts`).
+    expect(rina.campaigns.map((c) => c.code)).toEqual(['APE_SPRINT', 'PRUPROSPER', 'MDRT_QUALIFICATION']);
     expect((await wired.campaignAgent.chasing(await as('0417', 'budi@kpm0417.test'), undefined)).campaigns).toEqual([]);
   });
 

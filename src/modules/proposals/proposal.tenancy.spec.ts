@@ -81,7 +81,7 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
 
     it('P19.7-T2 AC-1 the Owner and an Admin make their own in Akun saya, which nobody else reads', async () => {
       const lead = await wired.leadRecords.create(owner(), { name: 'Klien Owner', type: 'sales'});
-      const theirs = await wired.proposals.create(owner(), lead.id, CLIENT);
+      const theirs = await completeProposal(wired, owner(), lead.id);
       expect((await wired.proposals.list(owner(), {})).rows.map((r) => r.id)).toEqual([theirs.id]);
       expect(await refusal(wired.proposals.read(agent(), theirs.id))).toMatchObject({ status: 404 });
     });
@@ -141,7 +141,11 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
     it('P19.14-T1 AC-5 the lead list answers the last proposal’s client, the age moved up after a year — the first starts empty', async () => {
       const row = async () => (await wired.leadRecords.list(agent(), { pageSize: 50 })).rows.find((r) => r.id === leads.budi)!;
       expect((await row()).proposals).toBeNull();
-      await wired.proposals.create(agent(), leads.budi, { age: 35, gender: 'male', details: { status: 'married', needs: ['HOSPITAL'] } });
+      const made = await wired.proposals.create(agent(), leads.budi, { age: 35, gender: 'male', details: { status: 'married', needs: ['HOSPITAL'] } });
+      // P19.43-T3 AC-2: a proposal counts once it holds a product.
+      expect((await row()).proposals).toBeNull();
+      await wired.proposals.addItem(agent(), made.id, made.version, P.HEALTH);
+      expect((await row()).proposals!.insured).toMatchObject({ relation: 'client', age: 35, gender: 'male' });
       expect((await row()).proposals!.client).toEqual({
         age: 35, gender: 'male',
         details: { status: 'married', dependants: null, occupation: null, city: null, needs: ['HOSPITAL'], needsOther: null },
@@ -188,9 +192,19 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
       const elder = await wired.leadRecords.create(agent(), { name: 'Opa', type: 'sales' });
       let p = await wired.proposals.create(agent(), elder.id, { age: 70, gender: 'male' });
       p = await wired.proposals.addItem(agent(), p.id, p.version, P.SENIOR);
+      p = await wired.proposals.addItem(agent(), p.id, p.version, P.HEALTH);
       const changed = await wired.proposals.update(agent(), p.id, { expectedVersion: p.version, leadId: leads.budi, client: { age: 36 } });
-      expect(changed).toMatchObject({ leadId: leads.budi, client: { name: 'Pak Budi Santoso', age: 36, gender: 'male' }, items: [] });
+      expect(changed).toMatchObject({ leadId: leads.budi, client: { name: 'Pak Budi Santoso', age: 36, gender: 'male' }, items: [{ productCode: 'HEALTH' }] });
       expect(changed.removedItemIds).toEqual([p.items[0].itemId]);
+    });
+
+    it('P19.43-T3 AC-2 an age that would leave no product is refused: 400 client.age, nothing written', async () => {
+      const elder = await wired.leadRecords.create(agent(), { name: 'Opa', type: 'sales' });
+      let p = await wired.proposals.create(agent(), elder.id, { age: 70, gender: 'male' });
+      p = await wired.proposals.addItem(agent(), p.id, p.version, P.SENIOR);
+      expect(await refusal(wired.proposals.update(agent(), p.id, { expectedVersion: p.version, client: { age: 36 } })))
+        .toMatchObject({ code: 'VALIDATION_FAILED', status: 400, details: { field: 'client.age' } });
+      expect(await wired.proposals.read(agent(), p.id)).toMatchObject({ version: p.version, client: { age: 70 }, items: [{ productCode: 'SENIOR' }] });
     });
 
     it('P19.7-T2 AC-11 any write to a Selesai proposal makes it a Draf again', async () => {
@@ -230,7 +244,8 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
     });
 
     it.each([
-      ['withdrawn', P.WITHDRAWN], ['withdrawn', P.DELETED], ['closed', P.CLOSED], ['rider', P.RIDER],
+      // *Since P19.37 (ADR-0296 §2):* a closed product is refused because *Aktif* is off, not because it is closed.
+      ['withdrawn', P.WITHDRAWN], ['withdrawn', P.DELETED], ['not_on_shelf', P.CLOSED], ['rider', P.RIDER],
       ['not_on_shelf', P.OFF], ['not_on_shelf', P.OTHER_CO], ['not_on_shelf', '66f0000000000000000009aa'],
       ['not_on_shelf', 'nonsense'], ['age', P.SENIOR],
     ])('P19.14-T2 AC-2 refuses a product that is %s: 422 PROPOSAL_PRODUCT_WITHDRAWN, nothing written', async (reason, productId) => {
@@ -280,8 +295,12 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
         .toMatchObject({ status: 400, details: { field: 'itemId' } });
       p = await wired.proposals.updateItem(agent(), p.id, itemId, p.version, { premium: { amountMinor: 1_000_000_00 }, fieldValues: { up: 25_000_000_000 } });
       expect(p.items[0]).toMatchObject({ totalPaid: { amountMinor: 1_000_000_00 * 12 * 18, years: 18 } });
+      // P19.43-T3 AC-2 (ADR-0303 §4): the last product stays — a proposal is never left without one.
+      expect(await refusal(wired.proposals.removeItem(agent(), p.id, itemId, p.version)))
+        .toMatchObject({ code: 'VALIDATION_FAILED', status: 400, details: { field: 'itemId' } });
+      p = await wired.proposals.addItem(agent(), p.id, p.version, P.HEALTH);
       p = await wired.proposals.removeItem(agent(), p.id, itemId, p.version);
-      expect(p.items).toEqual([]);
+      expect(p.items.map((i) => i.productCode)).toEqual(['HEALTH']);
     });
   });
 
@@ -303,7 +322,7 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
         .toMatchObject({ code: 'PROPOSAL_PRODUCT_WITHDRAWN', status: 422, details: { itemIds: [p.items[1].itemId] } });
     });
 
-    it('P19.7-T2 AC-11 marks it Selesai, writes the first save once, and the lead’s Riwayat gains the note (owner only)', async () => {
+    it('P19.7-T2 AC-11 marks it Selesai, writes the first save once, and the lead’s Riwayat gains the note (owner only) — P19.43-T3 AC-4 at its first save', async () => {
       let p = await completeProposal(wired, agent(), leads.budi, [P.HEALTH, P.CONV_SYARIAH_NAME]);
       p = await wired.proposals.done(agent(), p.id, p.version);
       expect(p).toMatchObject({ status: 'done', doneAt: NOW.toISOString(), firstDoneAt: NOW.toISOString(), date: '2026-11-05' });
@@ -315,8 +334,10 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
 
       const lead = await wired.leadRecords.read(agent(), leads.budi);
       const note = lead.history.find((h) => h.kind === 'proposal');
-      expect(note).toEqual({ kind: 'proposal', at: NOW.toISOString(), proposalId: p.id, products: ['PRUWell Medical', 'PRUCinta'] });
-      // Derived: the lead's own version did not move, and its leader reads no note.
+      // P19.43-T3 AC-4 (ADR-0303 §5): *Proposal dibuat* when it was first saved — with its first product — and once.
+      expect(note).toEqual({ kind: 'proposal', at: NOW.toISOString(), proposalId: p.id, products: ['PRUWell Medical'] });
+      expect(lead.history.filter((h) => h.kind === 'proposal')).toHaveLength(1);
+      // Not a change to the lead: its own version did not move, and its leader reads no note.
       expect(lead.version).toBe(1);
       expect((await wired.leadRecords.read(aab(), leads.budi)).history.some((h) => h.kind === 'proposal')).toBe(false);
     });
@@ -341,7 +362,7 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
       first = await wired.proposals.done(agent(), first.id, first.version);
       clock().set(new Date('2026-11-06T03:00:00Z'));
       const lead = await wired.leadRecords.create(agent(), { name: 'Ibu Wulan', type: 'sales'});
-      const second = await wired.proposals.create(agent(), lead.id, CLIENT);
+      const second = await completeProposal(wired, agent(), lead.id, [P.EDU]);
       const page = await wired.proposals.list(agent(), {});
       expect(page).toMatchObject({ total: 2, page: 1, pageSize: 20 });
       expect(page.rows.map((r) => r.id)).toEqual([second.id, first.id]);
@@ -353,7 +374,7 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
       // A draft's date is its last change's day in the office's calendar. The change's time is the row's `updatedAt`,
       // which the database stamps from the wall clock, not the service's clock set above: derived, so it holds any day.
       expect(page.rows[0]).toMatchObject({
-        date: localDayOf(new Date(page.rows[0].updatedAt), DEFAULT_TENANT_TIMEZONE), status: 'draft', products: [],
+        date: localDayOf(new Date(page.rows[0].updatedAt), DEFAULT_TENANT_TIMEZONE), status: 'draft', products: [{ name: 'PRUCerah' }],
       });
       expect(page.rows[0].updatedAt).toBe(
         ((await db().collection('proposals').findOne({ _id: new mongoose.Types.ObjectId(second.id) }))!.updatedAt as Date).toISOString(),
@@ -363,6 +384,8 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
     it('P19.7-T2 AC-10 searches the client’s and the products’ names, as typed, and filters status and lead', async () => {
       await completeProposal(wired, agent(), leads.budi);
       const lead = await wired.leadRecords.create(agent(), { name: 'Ibu (Wulan)', type: 'sales'});
+      await completeProposal(wired, agent(), lead.id, [P.EDU]);
+      // P19.43-T3 AC-2 (ADR-0303 §4): a draft with no product is listed nowhere, its lead's name searched or not.
       await wired.proposals.create(agent(), lead.id, CLIENT);
       expect((await wired.proposals.list(agent(), { search: 'budi' })).rows.map((r) => r.client.name)).toEqual(['Pak Budi Santoso']);
       expect((await wired.proposals.list(agent(), { search: 'pruwell' })).total).toBe(1);
@@ -431,36 +454,16 @@ describe('P19.7-T2 the proposal (service, tenancy)', () => {
       expect((await wired.proposals.list(agent(), { leadId: leads.budi, status: 'done' })).rows).toEqual([]);
     });
 
-    it('P19.11-T3 AC-8 a second create on the same lead answers the empty draft, never another row', async () => {
-      const first = await wired.proposals.create(agent(), leads.budi, CLIENT);
-      const again = await wired.proposals.create(agent(), leads.budi, CLIENT);
-      expect(again).toMatchObject({ id: first.id, version: 1, status: 'draft', items: [] });
-      expect(await db().collection('proposals').countDocuments()).toBe(1);
-      expect((await wired.proposals.list(agent(), {})).total).toBe(1);
-    });
-
-    it('P19.14-T1 AC-3 the reused draft takes the lead’s current name and the client this write sends', async () => {
-      const first = await wired.proposals.create(agent(), leads.budi, CLIENT);
-      const lead = await wired.leadRecords.read(agent(), leads.budi);
-      await wired.leadRecords.update(agent(), leads.budi, { name: 'Pak Budi S.', version: lead.version });
-      const again = await wired.proposals.create(agent(), leads.budi, { age: 40, gender: 'male' });
-      expect(again).toMatchObject({ id: first.id, version: 2, client: { name: 'Pak Budi S.', age: 40, gender: 'male' } });
-      expect(await db().collection('proposals').countDocuments()).toBe(1);
-      // Recorded as a change to the draft, by field name only.
-      const entry = await db().collection('auditLog').findOne({ action: 'proposal.updated', targetId: first.id });
-      expect(entry?.after).toEqual({ fields: ['client'], reused: true });
-    });
-
-    it('P19.11-T3 AC-8 a draft with a product is never reused, nor a finished one: those leave a new draft', async () => {
-      const worked = await completeProposal(wired, agent(), leads.budi);
-      const fresh = await wired.proposals.create(agent(), leads.budi, CLIENT);
-      expect(fresh.id).not.toBe(worked.id);
-      let finished = await completeProposal(wired, agent(), leads.budi, [P.EDU]);
-      expect(finished.id).toBe(fresh.id); // the empty one, filled
-      finished = await wired.proposals.done(agent(), finished.id, finished.version);
-      const third = await wired.proposals.create(agent(), leads.budi, CLIENT);
-      expect([worked.id, finished.id]).not.toContain(third.id);
-      expect(await db().collection('proposals').countDocuments()).toBe(3);
+    it('P19.43-T3 AC-2 supersedes P19.11-T3 AC-8: no draft is reused — start makes a new proposal, its product in it', async () => {
+      const first = await wired.proposals.start(agent(), leads.budi, { client: CLIENT, items: [{ productId: P.HEALTH }] });
+      const again = await wired.proposals.start(agent(), leads.budi, { client: CLIENT, items: [{ productId: P.EDU }] });
+      expect(again.id).not.toBe(first.id);
+      expect([first, again].map((p) => [p.version, p.items.length])).toEqual([[1, 1], [1, 1]]);
+      expect(await refusal(wired.proposals.start(agent(), leads.budi, { client: CLIENT })))
+        .toMatchObject({ code: 'VALIDATION_FAILED', status: 400, details: { field: 'items' } });
+      expect((await wired.proposals.list(agent(), {})).total).toBe(2);
+      // Each written once, with its product: no `proposal.updated` after a `proposal.created`.
+      expect(await db().collection('auditLog').countDocuments({ action: 'proposal.updated' })).toBe(0);
     });
 
     it('P19.11-T3 AC-8 another member’s empty draft on another lead, or another office’s, is never answered (tenancy)', async () => {

@@ -196,6 +196,35 @@ export const EVENTS_REFUSALS = refusals('modules/events', {
       id: 'Tidak ada yang mengonfirmasi kehadirannya sendiri. Administrator lain yang mengonfirmasi kehadiran Anda.',
     },
   },
+  EVENT_CHECK_IN_CODE_INVALID: {
+    invalid: {
+      en: 'This QR code is not valid. Scan the code on the organiser’s screen.',
+      id: 'Kode QR ini tidak berlaku. Scan kode di layar penyelenggara.',
+    },
+  },
+  EVENT_CHECK_IN_CODE_EXPIRED: {
+    expired: {
+      en: 'This code has expired. Scan the QR on the organiser’s screen again.',
+      id: 'Kode ini sudah kedaluwarsa. Scan lagi QR di layar penyelenggara.',
+    },
+  },
+  EVENT_CHECK_IN_CLOSED: {
+    notYet: ({ minutes }: { minutes: number }) => ({
+      en: `Check-in opens ${minutes} minutes before the event starts.`,
+      id: `Check-in dibuka ${minutes} menit sebelum event dimulai.`,
+    }),
+    ended: {
+      en: 'This event has ended, so check-in is closed.',
+      id: 'Event ini sudah berakhir, jadi check-in ditutup.',
+    },
+  },
+  EVENT_CHECK_IN_NOT_INVITED: {
+    /** R9: *"Not invited (e.g. 'Khusus leader' and an agent scans): 'Event ini khusus leader'"* — by the event's audience. */
+    leaders: { en: 'This event is for leaders only.', id: 'Event ini khusus leader' },
+    selectLeaders: { en: 'This event is for the chosen leaders only.', id: 'Event ini khusus leader terpilih' },
+    selectAgents: { en: 'This event is for the chosen agents only.', id: 'Event ini khusus agent terpilih' },
+    invitees: { en: 'This event is for its invitees only.', id: 'Event ini khusus yang diundang' },
+  },
   EVENT_HAS_RESPONSES: {
     answered: {
       en: 'People have already answered this event, so its start, its audience and an end in the future cannot change. '

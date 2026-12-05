@@ -5,7 +5,11 @@ import { CALENDAR_ENTRY_TYPES, type CalendarEntryType } from '@/domain/constants
 
 export type CalendarEventDocument = HydratedDocument<CalendarEvent>;
 
-/** An invitee's answer. A placed member has none: a block is a placement, not a request (ADR-0098). */
+/**
+ * An attendee's answer — *Belum menjawab*, *Hadir*, *Tolak* (P19.34-T1; the 24 Nov brief UI-231). **The member a block
+ * was placed on answers too** since ADR-0293 §1: the time is placed without asking (ADR-0098), and its member says
+ * whether they will be there; migration 0080 gave every placed member `pending`.
+ */
 export const CALENDAR_ANSWERS = ['pending', 'accepted', 'declined'] as const;
 export type CalendarAnswer = (typeof CALENDAR_ANSWERS)[number];
 
@@ -25,7 +29,7 @@ export class CalendarAttendee {
   @Prop({ type: Boolean, default: false })
   placed!: boolean;
 
-  /** `null` on a placed member; otherwise `pending` until the invitee answers. */
+  /** `pending` until the attendee answers — the placed member too (ADR-0293 §1); `null` only on a row before migration 0080. */
   // A null passes the enum: Mongoose runs no validator on a null that is not required.
   @Prop({ type: String, enum: CALENDAR_ANSWERS, default: 'pending' })
   answer!: CalendarAnswer | null;

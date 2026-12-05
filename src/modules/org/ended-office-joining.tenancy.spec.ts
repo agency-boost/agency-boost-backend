@@ -128,7 +128,7 @@ describe('joining an ended office (P13.2 exit review, S1)', () => {
       await office('0602', '2026-10-07', { status: 'suspended' });
       await office('0603', '2026-10-08');
       await office('0604', '2026-10-07');
-      expect((await onboarding.searchKpms()).map((k) => k.code)).toEqual(['0603', '0604']);
+      expect((await onboarding.searchKpms('06')).map((k) => k.code)).toEqual(['0603', '0604']);
       expect(await onboarding.searchKpms('0601')).toEqual([]);
     });
 
@@ -163,14 +163,26 @@ describe('joining an ended office (P13.2 exit review, S1)', () => {
 
     it('kept active, it is offered, joined and redeemed into as any other office', async () => {
       const id = await office('0601', '2026-10-07', kept);
-      expect((await onboarding.searchKpms()).map((k) => k.code)).toEqual(['0601']);
+      expect((await onboarding.searchKpms('06')).map((k) => k.code)).toEqual(['0601']);
       await expect(onboarding.registerKpm(await newcomer(), id)).resolves.toMatchObject({ status: 'pending' });
       const code = await leaderCodeIn(id);
       await expect(leaderCodes.redeem(await newcomer(), code)).resolves.toMatchObject({ kpmId: id });
     });
   });
 
-  describe('the directory’s fifty (exit review)', () => {
+  describe('a KPM’s staff admin (ADR-0291 §4; P19.32-T3)', () => {
+    it('opens and admits nothing by the leader code its membership carries — it leads nobody', async () => {
+      const kpmId = await office('0610', null);
+      const working = await leaderCodeIn(kpmId);
+      const staffRow = await hierarchy.createStaff(RequestContext.superAdminInTenant('sa-1', kpmId), await person(), null, new Date());
+      await expect(leaderCodes.preview(staffRow.leaderCode)).rejects.toMatchObject({ code: 'ORG_INVITE_EXPIRED' });
+      await expect(leaderCodes.redeem(await newcomer(), staffRow.leaderCode)).rejects.toMatchObject({ code: 'ORG_INVITE_EXPIRED' });
+      // A leader's code in the same KPM works, and its card names the KPM and the insurer for a signed-out reader.
+      expect(await leaderCodes.preview(working)).toMatchObject({ kpmName: 'Branch 0610', kpmCode: '0610', companyName: 'Prudential' });
+    });
+  });
+
+  describe('the directory’s cut (exit review; five since ADR-0291 §3)', () => {
     it('ended offices sorted ahead never hide an active one', async () => {
       // Sixty ended long ago and two just past their grace in Jakarta, all sorting before the three that work.
       for (let i = 0; i < 60; i += 1) await office(`0${100 + i}`, '2026-09-01');
@@ -180,15 +192,21 @@ describe('joining an ended office (P13.2 exit review, S1)', () => {
       await office('0901', null);
       await office('0902', '2026-09-01', kept);
 
-      expect((await onboarding.searchKpms()).map((k) => k.code)).toEqual(['0900', '0901', '0902']);
+      expect((await onboarding.searchKpms('0')).map((k) => k.code)).toEqual(['0900', '0901', '0902']);
     });
 
-    it('still answers fifty, and no more, when more than fifty work', async () => {
+    it('P19.32-T2 AC-2: answers five, and no more, when more than five match', async () => {
       await office('0000', '2026-09-01');
       for (let i = 0; i < 55; i += 1) await office(`0${100 + i}`, null);
-      const found = await onboarding.searchKpms();
-      expect(found).toHaveLength(50);
+      const found = await onboarding.searchKpms('0');
+      expect(found).toHaveLength(5);
       expect(found[0].code).toBe('0100');
+    });
+
+    it('P19.32-T2 AC-2: answers nothing at all when nothing is typed — never the directory', async () => {
+      for (let i = 0; i < 3; i += 1) await office(`0${100 + i}`, null);
+      expect(await onboarding.searchKpms()).toEqual([]);
+      expect(await onboarding.searchKpms('   ')).toEqual([]);
     });
   });
 });

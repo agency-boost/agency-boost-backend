@@ -1,14 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import { NoMembershipException } from '@/common/errors/domain.exception';
 import { addDays, rollingWindow, type LocalDate } from '@/common/time/local-day';
-import { HOME, quoteOfTheDay, type HomeQuotePose } from '@/domain/constants/home';
+import {
+  averageOf, HOME, HOME_QUOTES, isSeniorAgent, quoteOfTheDay, type HomeQuotePose,
+} from '@/domain/constants/home';
 import type { UnitView } from '@/domain/constants';
 import type { ViewsOffered } from '@/domain/metrics/unit-view';
 import { coachingCoverage } from '@/domain/metrics/coaching-coverage';
+import { ActivationProgressService } from '@/modules/activation/activation-progress.service';
 import { NewHiresService } from '@/modules/activation/new-hires.service';
 import { ActivityReadings } from '@/modules/activity/activity-readings';
 import { SubjectReadAudit } from '@/modules/audit/subject-read-audit';
@@ -18,6 +21,7 @@ import { CalendarService, type CalendarTodayItem } from '@/modules/calendar/cale
 import { CoachingReadings } from '@/modules/coaching/coaching-readings';
 import { LeadReadings } from '@/modules/leads/lead-readings';
 import { MembershipRepository } from '@/modules/org/membership.repository';
+import { SummaryService } from '@/modules/summary/summary.service';
 import { OrgLevelService } from '@/modules/tenants/org-level.service';
 import { TenantDay, type Office } from '@/modules/tenants/tenant-day.service';
 import { UnitDashboardService, type UnitPeople } from '@/modules/unit-dashboard/unit-dashboard.service';
@@ -99,8 +103,17 @@ export interface HomeView {
    */
   now: { minute: number; at: string };
   quote: { index: number; text: string; person: string; pose: HomeQuotePose };
-  /** *Aktivitas saya* and the chart: the reader's saved totals, the seven days ending today, oldest first. */
-  activity: { today: number; yesterday: number; days: { date: LocalDate; count: number }[]; total: number };
+  /**
+   * **The 20 approved quotes, in the owner's order** (P19.36-T1 AC-1; UI-244 (24 Nov): *"tap → next of the 20 approved
+   * quotes fades in"*): the card turns to `quotes[(quote.index + 1) % 20]` on a tap, the list never re-declared on the
+   * screen (invariant §7). Content, in the language each was said in.
+   */
+  quotes: { text: string; person: string }[];
+  /**
+   * *Aktivitas saya* and the chart: the reader's saved totals, the seven days ending today, oldest first — and
+   * `average`, **`HOME_ACTIVITY_AVERAGE_7D`** (P19.36-T1 AC-3; §B.51), the chart's dashed line and its key.
+   */
+  activity: { today: number; yesterday: number; days: { date: LocalDate; count: number }[]; total: number; average: number };
   /** *Jadwal hari ini*: timed items today, and today's open *Tugas*. */
   schedule: { meetings: number; tasks: number };
   /**
@@ -129,6 +142,25 @@ export interface HomeView {
    * for an Agent who leads nobody.
    */
   leader: HomeLeader | null;
+  /**
+   * **The agent's fourth tile** (P19.36-T1 AC-2; UI-240 (24 Nov)): *90 hari* — the reader's own 90-Day Activation while
+   * it runs, for a new agent — or *Goal tahun ini* — the Personal Summary's *Tahunan* attainment — for a senior agent
+   * (`SENIOR_AGENT`) and for anybody with no activation running (OD-542). `null` for a leader, whose tiles are the AB's.
+   */
+  agentTile: HomeAgentTile | null;
+}
+
+/** *90 hari* or *Goal tahun ini* (P19.36-T1 AC-2): which, and its number. */
+export interface HomeAgentTile {
+  kind: 'activation' | 'goal';
+  /** `activation`: the checklist's items done; 0 for `goal`. */
+  done: number;
+  /** `activation`: the checklist's items in all; 0 for `goal`. */
+  total: number;
+  /** `goal`: the *Tahunan* attainment, whole percent, as `/summary` shows it; `null` with no goal to measure (*–*). */
+  percent: number | null;
+  /** `SENIOR_AGENT`: joined the insurer 12 whole months or more before the office's month. */
+  senior: boolean;
 }
 
 /**
@@ -199,6 +231,13 @@ export class HomeService {
     private readonly orgLevels: OrgLevelService,
     // P19.9-T3 AC-6 (OD-288): *New hires* is `/new-hires`' own count of this calendar year.
     private readonly newHires: NewHiresService,
+    /*
+     * P19.36-T1 AC-2 (UI-240 (24 Nov)): the agent's fourth tile — the activation's own count and the Summary's own
+     * *Tahunan* percent, never a third reading of either. Optional, the tokens named: a harness that wires Home without
+     * them answers *Goal tahun ini* at *–*.
+     */
+    @Optional() @Inject(ActivationProgressService) private readonly activations: ActivationProgressService | null = null,
+    @Optional() @Inject(SummaryService) private readonly summaries: SummaryService | null = null,
   ) {}
 
   async read(ctx: RequestContext, query: { scope?: UnitView } = {}): Promise<HomeView> {
@@ -232,6 +271,8 @@ export class HomeService {
     const officeView = isOfficeReader(ctx) && people.head.isReader && people.scopes.offered.length > 1;
     const group = !people.empty || officeView ? await this.leaderOf(ctx, me, office, people, yesterday) : null;
     const leader = group?.leader ?? (leadsByRole(ctx) ? zeroLeader() : null);
+    // P19.36-T1 AC-2: an agent's fourth tile — never a leader's, whose six are the AB's.
+    const agentTile = leader === null ? await this.agentTileOf(ctx, office.month) : null;
 
     const view: HomeView = {
       today: office.today,
@@ -239,17 +280,20 @@ export class HomeService {
       month: office.month,
       now: { minute: officeClockOf(office.timezone, now).minute, at: now.toISOString() },
       quote: quoteOfTheDay(office.today),
+      quotes: HOME_QUOTES.map(({ text, person }) => ({ text, person })),
       activity: {
         today: days[days.length - 1].count,
         yesterday: days[days.length - 2]?.count ?? 0,
         days,
         total: days.reduce((sum, d) => sum + d.count, 0),
+        average: averageOf(days.map((d) => d.count)),
       },
       schedule: { meetings: schedule.meetings, tasks: schedule.tasks },
       actions: schedule.actions,
       leads: own,
       newHires,
       leader,
+      agentTile,
     };
 
     // Last, once the answer exists: the team list discloses each person's yesterday and today.
@@ -336,6 +380,28 @@ export class HomeService {
         },
       },
     };
+  }
+
+  /**
+   * **The agent's fourth tile** (P19.36-T1 AC-2; UI-240 (24 Nov); OD-542): a new agent with an activation running reads
+   * *90 hari* — its done / total, `GET /activation/me`'s own count; everybody else *Goal tahun ini* — `/summary`'s
+   * *Tahunan* attainment, `null` (the tile's *–*) with no goal saved or nothing to measure yet. Senior by
+   * `users.companyJoinMonth` (`SENIOR_AGENT`), read through the reader's membership.
+   */
+  private async agentTileOf(ctx: RequestContext, officeMonth: string): Promise<HomeAgentTile> {
+    // The account reached through the reader's membership, never by the session's id alone (invariant §2).
+    const [member] = await this.memberships.find(ctx, { _id: ctx.membershipId }, { projection: { userId: 1 }, limit: 1 });
+    const account = member ? await this.users.findById(member.userId).select('companyJoinMonth').lean().exec() as
+      { companyJoinMonth?: string | null } | null : null;
+    const senior = isSeniorAgent(account?.companyJoinMonth ?? null, officeMonth);
+    const running = senior || !this.activations ? null : await this.activations.runningOf(ctx);
+    if (running) return { kind: 'activation', done: running.done, total: running.total, percent: null, senior };
+    let percent: number | null = null;
+    if (this.summaries) {
+      const summary = await this.summaries.read(ctx);
+      percent = summary.goal.set ? summary.yearly.attainmentPct : null;
+    }
+    return { kind: 'goal', done: 0, total: 0, percent, senior };
   }
 
   /**

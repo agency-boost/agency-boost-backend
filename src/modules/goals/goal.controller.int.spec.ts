@@ -148,8 +148,10 @@ describe('goals over HTTP (P8-T3)', () => {
       const res = await http().get(url).expect(200);
 
       expect(res.body.savedAt).toBeNull();
-      expect(res.body.annualApeTargetMinor).toBe(500_000_000_00);
-      expect(res.body.projected.leadsPerMonth).toBeGreaterThan(0);
+      // P19.33-T2 AC-1 (UI-222): the target starts at Rp 0 — nothing to do yet, never *met* — the assumptions prefilled.
+      expect(res.body.annualApeTargetMinor).toBe(0);
+      expect(res.body.caseSizeMinor).toBe(18_000_000_00);
+      expect(res.body.projected).toMatchObject({ leadsPerMonth: 0, targetMet: false });
       // P10-T9: the measured line, with not enough data sent as null rather than dropped or zeroed.
       expect(res.body.measured).toMatchObject({ days: 30, leadToAppointmentRate: null, closingRate: null });
       expect(res.body.measured).toHaveProperty('closingRate', null);
@@ -195,7 +197,7 @@ describe('goals over HTTP (P8-T3)', () => {
         session.current = who;
         const res = await http().get(url).query({ for: SUBJECT }).expect(200);
         expect(res.body).toHaveProperty('measured', null);
-        expect(res.body.annualApeTargetMinor).toBe(500_000_000_00);
+        expect(res.body.annualApeTargetMinor).toBe(0);
       }
     });
 

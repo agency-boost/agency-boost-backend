@@ -489,7 +489,8 @@ describe('the goal record (P8-T1)', () => {
       // AC-5: months left is derived for the office rather than left at a floor, and the cascade
       // still runs — or the screen would open on five empty cards.
       expect(offered.monthsLeft).toBeGreaterThan(GOAL_DEFAULTS.MONTHS_LEFT_MIN);
-      expect(offered.projected!.leadsPerMonth).toBeGreaterThan(0);
+      // P19.33-T2 AC-1 (UI-222): the target starts at Rp 0, so the plan is all zeroes and not met.
+      expect(offered.projected).toMatchObject({ annualApeTargetMinor: 0, leadsPerMonth: 0, targetMet: false });
 
       expect(offered.annualApeTargetMinor).toBe(GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR);
       expect(offered.caseSizeMinor).toBe(GOAL_DEFAULTS.CASE_SIZE_MINOR);
@@ -521,8 +522,14 @@ describe('the goal record (P8-T1)', () => {
       it('opens a new plan on the office’s two benchmarks, as percentages', async () => {
         const offered = await wired.goals.defaults(A(), '2026');
         expect(offered).toMatchObject({ closingRatePct: 30, leadsToApptPct: 50 });
-        // With 3.2 months left: 9 policies at 30% is 30 sales meetings, and 30 at 50% is 60 appointments to set.
-        expect(offered.projected).toMatchObject({ policiesPerMonth: 9, appointmentsPerMonth: 30, leadsPerMonth: 60 });
+        // The target starts at Rp 0 (P19.33-T2): the benchmarks are what a typed target is then worked out at —
+        // Rp 500 M over 3.2 months: 9 policies at 30% is 30 sales meetings, and 30 at 50% is 60 appointments to set.
+        const worked = await wired.goals.preview(A(), '2026', {
+          period: '2026', mode: 'direct', annualApeTargetMinor: 500_000_000_00, savingsTargetMinor: 0, commissionRatePct: 10,
+          monthsLeft: null, caseSizeMinor: offered.caseSizeMinor, leadsToApptPct: offered.leadsToApptPct,
+          closingRatePct: offered.closingRatePct,
+        });
+        expect(worked.projected).toMatchObject({ policiesPerMonth: 9, appointmentsPerMonth: 30, leadsPerMonth: 60 });
       });
 
       it('reads each office’s own, never another’s', async () => {

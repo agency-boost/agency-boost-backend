@@ -274,7 +274,7 @@ describe('the agent’s campaigns over HTTP (P18.2-T7, T8, T9)', () => {
       expect(res.body.membershipId).toBe(office.id.RINA);
       expect(res.body.campaigns).toEqual([
         { code: 'APE_SPRINT', title: 'APE Sprint', kind: 'seasonal', subtype: null, phase: 'running', duration: '1 Aug – 30 Sep 2026', runs: 'Runs Aug – Sep 2026', poster: { emoji: '🚀', color: 'amber' } },
-        { code: 'NEXT_PUSH', title: 'Q4 Push', kind: 'seasonal', subtype: null, phase: 'upcoming', duration: '1 Oct – 31 Dec 2026', runs: 'Runs Oct – Dec 2026', poster: { emoji: '🎯', color: 'navy' } },
+        { code: 'NEXT_PUSH', title: 'Q4 Push', kind: 'seasonal', subtype: null, phase: 'upcoming', duration: '1 Oct – 31 Dec 2026', runs: 'From 1 Oct', poster: { emoji: '🎯', color: 'navy' } },
         { code: 'MDRT_QUALIFICATION', title: 'MDRT Qualification', kind: 'structural', subtype: 'ongoing', phase: 'running', duration: 'Standing — evaluated per calendar year (1 Jan – 31 Dec)', runs: 'Runs Jan – Dec', poster: { emoji: '🏆', color: 'gold' } },
       ]);
       // Naming herself is her own read.

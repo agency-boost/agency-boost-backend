@@ -11,7 +11,8 @@ const VIEW_KEYS = [
   'aspects', 'day', 'done', 'endsOn', 'firstCaseClosed', 'graduatedAt', 'graduatedBy', 'hire', 'note', 'overdue',
   'pct', 'startCorrected', 'startDate', 'state', 'today', 'total', 'window',
 ];
-const ITEM_KEYS = ['code', 'date', 'done', 'doneAt', 'doneBy', 'label', 'link', 'note', 'record', 'source', 'waiting'];
+// P19.33-T3: `addedAt`, an item the office added after the hire started (ADR-0292 §4).
+const ITEM_KEYS = ['addedAt', 'code', 'date', 'done', 'doneAt', 'doneBy', 'label', 'link', 'note', 'record', 'source', 'waiting'];
 const MANUAL = [
   'INSURANCE_BASICS', 'CAREER_MINDSET', 'COMPANY_PROFILE', 'KPM_INTRO_SESSION', 'CRM_SETUP', 'CHECK_CONTEST',
   'MANDATORY_TRAINING', 'CERTIFY_PRODUCTS', 'ROLE_PLAY', 'JOINT_FIELD_WORK',

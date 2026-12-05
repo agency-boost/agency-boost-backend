@@ -1,0 +1,20 @@
+# The push notices' run in each deployed environment's API container (P19.41-T3, ADR-0300 §7). Started by
+# agencyboost-notify.timer every five minutes; `systemctl start agencyboost-notify` runs one now, and a second run
+# writes nothing twice.
+
+[Unit]
+Description=AgencyBoost push notices: the scheduled notices due now, and whatever is due sent, in each environment
+Requires=docker.service
+After=docker.service agencyboost.service
+# A failed run is otherwise silent: nobody's phone buzzed, and nothing else shows it.
+OnFailure=agencyboost-notify-failed.service
+# Nothing to run before the first deploy has started an API.
+ConditionPathExistsGlob=/opt/agencyboost/state/*/current
+
+[Service]
+Type=oneshot
+ExecStart=/opt/agencyboost/bin/notify.sh
+# Below the APIs in the queue for CPU: a push a few seconds late is fine, a slow request is not.
+Nice=10
+# Well inside the five minutes to the next run.
+TimeoutStartSec=240

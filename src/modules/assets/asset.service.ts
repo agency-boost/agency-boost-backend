@@ -8,7 +8,7 @@ import { AssetDocument } from './asset.schema';
 import { AssetRepository } from './asset.repository';
 import { ASSET_LIMITS, DEFAULT_UPLOAD_MIME_TYPES } from '@/domain/constants';
 import { ASSETS_REFUSALS } from './assets.messages';
-import { SignedUpload, StoragePort, StoredObject } from './storage.port';
+import { isKeyInFolder, SignedUpload, StoragePort, StoredObject } from './storage.port';
 
 @Injectable()
 export class AssetService {
@@ -78,7 +78,16 @@ export class AssetService {
     storageKey: string,
     /** The narrower list the upload was signed under, checked again against what storage reports. */
     allowed: readonly string[] = DEFAULT_UPLOAD_MIME_TYPES,
+    /**
+     * **The flow's own folder, when it signs into one** (the permission review of Phases 19.32–19.41, finding 8): a key
+     * the office was signed for another purpose — a training file, a pitch document — is `404 NOT_FOUND`, as a key it was
+     * never signed is, and storage is not asked. Absent, any of the office's keys.
+     */
+    folder?: string,
   ): Promise<AssetDocument> {
+    if (folder !== undefined && !(ctx.kpmId && isKeyInFolder(storageKey, { kind: 'kpm', kpmId: ctx.kpmId }, folder))) {
+      throw new NotFoundException('Asset');
+    }
     const asset = await this.assets.findOne(ctx, { storageKey });
     if (!asset) {
       throw new NotFoundException('Asset');

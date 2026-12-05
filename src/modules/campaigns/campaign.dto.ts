@@ -46,7 +46,7 @@ export class RequirementDto {
  * them — which is the duplication ADR-0030 exists to prevent.
  */
 export class SaveCampaignDto {
-  @ApiPropertyOptional({ example: 'YEAR_END_DRIVE' })
+  @ApiPropertyOptional({ example: 'YEAR_END_DRIVE', description: 'Optional on a create (UI-227): left out, one is generated from the title — PRUPROSPER, PRUPROSPER_2… Never changed by an edit.' })
   @Allow()
   code?: string;
 
@@ -91,11 +91,12 @@ export class SaveCampaignDto {
   appliesToOrgLevelCodes?: string[];
 
   @ApiPropertyOptional({
-    description: `The card's poster: \`{ emoji, color }\`, the colour one of ${CAMPAIGN_POSTER_COLORS.join(', ')}.`,
+    description: `The card's poster: \`{ emoji, color }\`, the colour one of ${CAMPAIGN_POSTER_COLORS.join(', ')} — or `
+      + '(UI-227, ADR-0292 §7) `{ image }` alone: the key of a picture from `POST …/poster-uploads`, `null` to take it off.',
     example: { emoji: '🚀', color: 'amber' },
   })
   @Allow()
-  poster?: { emoji: string; color: string };
+  poster?: { emoji?: string; color?: string; image?: string | null };
 
   @ApiPropertyOptional({ maxLength: CAMPAIGN_LIMITS.BLURB_MAX, description: 'The card\'s one line. Plain text.' })
   @Allow()

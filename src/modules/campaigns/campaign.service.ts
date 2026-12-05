@@ -12,6 +12,11 @@ import {
 import { campaignPhase, inclusiveEnd } from '@/domain/metrics/campaign-window';
 import { OrgLevelService } from '@/modules/tenants/org-level.service';
 import { AuditService } from '@/modules/audit/audit.service';
+import { AssetService } from '@/modules/assets/asset.service';
+import type { SignedUpload } from '@/modules/assets/storage.port';
+import {
+  CAMPAIGN_LIMITS, CAMPAIGN_POSTER_FOLDER, CAMPAIGN_POSTER_IMAGE_TYPES, campaignCodeFrom, RESERVED_CAMPAIGN_CODES,
+} from '@/domain/constants/campaigns';
 import { Kpm } from '@/modules/tenants/kpm.schema';
 import { CampaignDocument, QualificationRule, QualificationRuleDocument } from './campaign.schema';
 import { CampaignRepository } from './campaign.repository';
@@ -51,7 +56,11 @@ export interface CampaignView {
   subtype: CampaignSubtype | null;
   window: CampaignWindow;
   appliesToOrgLevelCodes: string[];
-  poster: { emoji: string; color: CampaignPosterColor };
+  /**
+   * The card's emoji and colour, and since P19.33-T4 (ADR-0292 §7) **its picture**: `imageUrl`, a link signed for this
+   * read — `null` without one, the card then drawing the emoji tile.
+   */
+  poster: { emoji: string; color: CampaignPosterColor; imageUrl: string | null };
   blurb: string;
 }
 
@@ -88,23 +97,92 @@ export class CampaignService {
     private readonly clock: Clock,
     /** P18.2-T7: the company's ladder, which a campaign's rungs are checked against. */
     @Optional() @Inject(OrgLevelService) private readonly orgLevels: OrgLevelService | null = null,
+    /**
+     * P19.33-T4 (UI-227, ADR-0292 §7): the office's uploads, for a campaign's picture. Optional, the token named; without
+     * it a picture cannot be attached and none is drawn.
+     */
+    @Optional() @Inject(AssetService) private readonly assets: AssetService | null = null,
   ) {}
+
+  /**
+   * `POST /kpm/settings/campaigns/poster-uploads` (P19.33-T4; UI-227, ADR-0292 §7): a signed upload into the office's own
+   * `campaign-posters` folder — **a PNG, a JPEG or a WebP of at most 5 MB**, refused before the signature otherwise
+   * (`ASSET_TYPE_NOT_ALLOWED`, `ASSET_TOO_LARGE`). The save names its key as `poster.image`.
+   */
+  async requestPosterUpload(
+    ctx: RequestContext, params: { filename: string; mimeType: string; bytes: number },
+  ): Promise<SignedUpload> {
+    requireOffice(ctx);
+    if (!this.assets) throw new NotFoundException('Asset');
+    if (params.bytes > CAMPAIGN_LIMITS.POSTER_IMAGE_MAX_BYTES) {
+      throw new DomainException(
+        ErrorCode.ASSET_TOO_LARGE, CAMPAIGNS_REFUSALS.ASSET_TOO_LARGE.poster({ mb: CAMPAIGN_LIMITS.POSTER_IMAGE_MAX_BYTES / (1024 * 1024) }),
+        HttpStatus.PAYLOAD_TOO_LARGE, { maxBytes: CAMPAIGN_LIMITS.POSTER_IMAGE_MAX_BYTES },
+      );
+    }
+    return this.assets.requestUpload(ctx, { folder: CAMPAIGN_POSTER_FOLDER, ...params }, CAMPAIGN_POSTER_IMAGE_TYPES);
+  }
+
+  /**
+   * **The picture a save names** (P19.33-T4): confirmed against storage — another office's key, one nobody signed, or
+   * one of the office's keys outside its `campaign-posters` folder (the permission review of Phases 19.32–19.41, finding
+   * 8) is 404, bytes that never arrived `409 ASSET_NOT_UPLOADED`, anything but the three image types refused — then held;
+   * the one it replaces is released, never deleted. `undefined` leaves the stored picture; `null` takes it off.
+   */
+  private async posterImage(
+    ctx: RequestContext, asked: string | null | undefined, stored: string | null,
+  ): Promise<string | null | undefined> {
+    if (asked === undefined || asked === stored) return undefined;
+    if (asked !== null) {
+      if (!this.assets) throw new NotFoundException('Asset');
+      await this.assets.confirmUpload(ctx, asked, CAMPAIGN_POSTER_IMAGE_TYPES, CAMPAIGN_POSTER_FOLDER);
+      await this.assets.retain(ctx, asked);
+    }
+    if (stored && this.assets) await this.assets.release(ctx, stored);
+    return asked;
+  }
+
+  /** The signed links of the pictures `rows` hold, by key — one per picture, none for a campaign without. */
+  private async imageUrls(ctx: RequestContext, rows: readonly CampaignDocument[]): Promise<Map<string, string>> {
+    const keys = [...new Set(rows.map((r) => r.poster?.imageKey).filter((k): k is string => Boolean(k)))];
+    if (!this.assets || keys.length === 0) return new Map();
+    const signed = await Promise.all(keys.map(async (key) => [key, await this.assets!.urlFor(ctx, key).catch(() => null)] as const));
+    return new Map(signed.filter((e): e is readonly [string, string] => e[1] !== null));
+  }
+
+  /**
+   * **A code for a campaign saved without one** (P19.33-T4; UI-227: *Kode hidden (generated)*): from its title
+   * (`campaignCodeFrom`), then `_2`, `_3`… until the office holds none of that name and it is not reserved.
+   */
+  private async generatedCode(ctx: RequestContext, title: string): Promise<string> {
+    const base = campaignCodeFrom(title);
+    for (let n = 1; n <= CAMPAIGN_LIMITS.GENERATED_CODE_TRIES; n += 1) {
+      const code = n === 1 ? base : `${base.slice(0, 36)}_${n}`;
+      if (!RESERVED_CAMPAIGN_CODES.includes(code) && !(await this.campaigns.exists(ctx, { code }))) return code;
+    }
+    return `${base.slice(0, 27)}_${this.clock.now().getTime().toString(36).toUpperCase()}`;
+  }
 
   async list(ctx: RequestContext, includeArchived = false): Promise<CampaignView[]> {
     requireOffice(ctx);
     const rows = await this.campaigns.find(
       ctx, includeArchived ? {} : { status: 'active' }, { sort: { startsAt: -1 } },
     );
-    return rows.map((row) => this.view(row));
+    const urls = await this.imageUrls(ctx, rows);
+    return rows.map((row) => this.view(row, urls));
   }
 
   async create(ctx: RequestContext, body: unknown): Promise<CampaignView> {
-    const input = checkCampaign(body);
+    const input = checkCampaign(body, { codeOptional: true });
+    // P19.33-T4 (UI-227): the form hides the code — one is generated from the title.
+    if (input.code === undefined) input.code = await this.generatedCode(ctx, input.title ?? '');
     const timezone = await this.timezoneOf(ctx);
     // P18.2-T7, D-fields: a campaign written without the new fields is a seasonal one over its own dates.
+    const { image: askedImage, ...posterAsked } = input.poster ?? {};
     const whole = {
       kind: 'seasonal' as const, subtype: null, window: 'campaign_dates' as const, appliesToOrgLevelCodes: [],
-      poster: { ...DEFAULT_CAMPAIGN_POSTER }, blurb: '', endsAt: null, requirements: [], ...input,
+      blurb: '', endsAt: null, requirements: [], ...input,
+      poster: { ...DEFAULT_CAMPAIGN_POSTER, ...posterAsked, imageKey: null as string | null },
     };
     // The last instant inclusive: an end typed to the minute keeps its last minute (the review, item 8).
     if (whole.endsAt) whole.endsAt = inclusiveEnd(whole.endsAt, timezone);
@@ -116,12 +194,14 @@ export class CampaignService {
         HttpStatus.BAD_REQUEST, { field: 'code', violations: [CAMPAIGNS_REFUSALS.VALIDATION_FAILED.codeTakenField({ code })] },
       );
     }
+    // The picture last, once every other refusal is behind it: a held asset is never left with no campaign.
+    whole.poster.imageKey = (await this.posterImage(ctx, askedImage, null)) ?? null;
     const created = await this.campaigns.create(ctx, {
       ...whole, version: 1, status: 'active',
     } as never);
     // Before and after (the audit rule): nothing before a create, every field it was written with after.
     await this.record(ctx, 'campaign.created', created, null, auditFields(created, Object.keys(whole)));
-    return this.view(created);
+    return this.view(created, await this.imageUrls(ctx, [created]));
   }
 
   async update(ctx: RequestContext, id: string, body: unknown): Promise<CampaignView> {
@@ -136,6 +216,17 @@ export class CampaignService {
     });
     // The code is the identity: a standing that already names it must keep resolving.
     delete (input as { code?: string }).code;
+    /*
+     * P19.33-T4 (ADR-0292 §7): the poster's fields set one by one — a picture alone leaves the emoji and the colour as
+     * stored — and the picture confirmed and held, the one it replaces released.
+     */
+    const posterAsked = input.poster;
+    delete (input as { poster?: unknown }).poster;
+    const image = await this.posterImage(ctx, posterAsked?.image, stored.poster?.imageKey ?? null);
+    const posterSet: Record<string, unknown> = {};
+    if (posterAsked?.emoji !== undefined) posterSet['poster.emoji'] = posterAsked.emoji;
+    if (posterAsked?.color !== undefined) posterSet['poster.color'] = posterAsked.color;
+    if (image !== undefined) posterSet['poster.imageKey'] = image;
     const timezone = await this.timezoneOf(ctx);
     if (input.endsAt) input.endsAt = inclusiveEnd(input.endsAt, timezone);
     // P18.2-T7: the rules across fields, over the campaign as it will be stored — the whole-month rule and the rungs
@@ -150,13 +241,13 @@ export class CampaignService {
       appliesToOrgLevelCodes: input.appliesToOrgLevelCodes ?? stored.appliesToOrgLevelCodes,
     }, changedFields(input as Record<string, unknown>, stored), timezone);
     const updated = await this.campaigns.updateById(ctx, id, {
-      $set: input as never, $inc: { version: 1 },
+      $set: { ...input, ...posterSet } as never, $inc: { version: 1 },
     });
     if (!updated) throw new NotFoundException('Campaign');
     // Before and after of the fields this edit sent (the audit rule).
-    const changed = Object.keys(input);
+    const changed = [...Object.keys(input), ...(Object.keys(posterSet).length ? ['poster'] : [])];
     await this.record(ctx, 'campaign.updated', updated, auditFields(stored, changed), auditFields(updated, changed));
-    return this.view(updated);
+    return this.view(updated, await this.imageUrls(ctx, [updated]));
   }
 
   async archive(ctx: RequestContext, id: string): Promise<CampaignView> {
@@ -355,7 +446,7 @@ export class CampaignService {
     };
   }
 
-  private view(row: CampaignDocument): CampaignView {
+  private view(row: CampaignDocument, urls: ReadonlyMap<string, string> = new Map()): CampaignView {
     return {
       id: String(row._id),
       code: row.code,
@@ -374,7 +465,10 @@ export class CampaignService {
       subtype: row.subtype,
       window: row.window,
       appliesToOrgLevelCodes: [...row.appliesToOrgLevelCodes],
-      poster: { emoji: row.poster.emoji, color: row.poster.color },
+      poster: {
+        emoji: row.poster.emoji, color: row.poster.color,
+        imageUrl: row.poster.imageKey ? urls.get(row.poster.imageKey) ?? null : null,
+      },
       blurb: row.blurb,
     };
   }

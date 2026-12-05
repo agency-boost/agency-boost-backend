@@ -131,7 +131,7 @@ export async function startComplianceHarness(): Promise<ComplianceHarness> {
     new TrainingComplianceCategory(wired.offeredTraining, wired.trainingReadings, wired.clock),
     new GoalsComplianceCategory(wired.goals, wired.clock),
     new ActivityComplianceCategory(wired.activityReadings),
-    new ActivationComplianceCategory(activationReadings),
+    new ActivationComplianceCategory(activationReadings, wired.memberships),
     // P18.3-T2's two (BE-ec), over the readers their contract names.
     new EventsComplianceCategory(wired.eventReadings),
     new CampaignsComplianceCategory(wired.campaignStandingsReader, new MemberNames(wired.memberships, wired.users as never)),

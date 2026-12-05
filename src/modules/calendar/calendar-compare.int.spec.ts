@@ -254,18 +254,18 @@ describe('compare and Block time (P12-T5)', () => {
       expect(placed).toMatchObject({
         type: 'coaching', title: '1:1 with Indah Permatasari', version: 1, readerIs: 'organiser',
         organiser: { membershipId: h.id('AGUS'), name: 'Agus Salim' },
-        // A placed member has no answer, even to the organiser.
-        invitees: [{ membershipId: h.id('INDAH'), name: 'Indah Permatasari', placed: true, readerCoaches: true }],
+        // P19.34-T1 (ADR-0293 §1): the placed member answers; the organiser reads it, *Belum menjawab* until they do.
+        invitees: [{ membershipId: h.id('INDAH'), name: 'Indah Permatasari', placed: true, answer: 'pending', readerCoaches: true }],
       });
       expect(await h.col('calendarEvents').findOne({})).toMatchObject({
-        organiserMembershipId: h.id('AGUS'), attendees: [{ membershipId: h.id('INDAH'), placed: true, answer: null }],
+        organiserMembershipId: h.id('AGUS'), attendees: [{ membershipId: h.id('INDAH'), placed: true, answer: 'pending' }],
       });
-      // On the member's calendar, read with Close alone; nothing to answer.
+      // On the member's calendar, hatched until they answer *Hadir* or *Tolak* (UI-231).
       h.as('INDAH');
       const [onIndah] = (await h.http().get('/calendar/entries').expect(200)).body.entries;
-      expect(onIndah).toMatchObject({ entryId: placed.entryId, readerIs: 'placed', myAnswer: null });
-      const answered = await h.http().post(`/calendar/entries/${placed.entryId}/answer`).send({ answer: 'declined' }).expect(409);
-      expect(answered.body.error).toMatchObject({ code: 'CALENDAR_BLOCK_NOT_ANSWERABLE', details: { entryId: placed.entryId } });
+      expect(onIndah).toMatchObject({ entryId: placed.entryId, readerIs: 'placed', myAnswer: 'pending' });
+      const answered = await h.http().post(`/calendar/entries/${placed.entryId}/answer`).send({ answer: 'declined' }).expect(200);
+      expect(answered.body).toMatchObject({ readerIs: 'placed', myAnswer: 'declined' });
       await h.http().patch(`/calendar/entries/${placed.entryId}`).send({ version: 1, title: 'Mine' }).expect(404);
       // Nor does the member delete it: only its organiser writes it (calendar_only_the_organiser_writes).
       expect((await h.http().delete(`/calendar/entries/${placed.entryId}`).query({ version: 1 }).expect(404)).body.error.code)
@@ -329,7 +329,7 @@ describe('compare and Block time (P12-T5)', () => {
     it('P12-T5 AC-6 an AAB blocks time on a nested unit’s agent; others may be invited beside the member, and are invited', async () => {
       const placed = (await block('SARI', h.id('DODI'), { inviteeIds: [h.id('NINA')] }).expect(201)).body;
       expect(placed.invitees.map((i: Doc) => [i.name, i.placed, i.answer])).toEqual([
-        ['Dodi Kurniawan', true, undefined], ['Nina Lestari', false, 'pending'],
+        ['Dodi Kurniawan', true, 'pending'], ['Nina Lestari', false, 'pending'],
       ]);
       expect((await inbox('DODI')).map((r) => r.templateId)).toEqual([NotificationTemplate.CALENDAR_BLOCK_PLACED]);
       expect((await inbox('NINA')).map((r) => r.templateId)).toEqual([NotificationTemplate.CALENDAR_INVITATION]);

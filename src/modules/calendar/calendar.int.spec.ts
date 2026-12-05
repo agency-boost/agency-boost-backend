@@ -426,37 +426,25 @@ describe('the calendar over HTTP (P12-T2, P12-T3)', () => {
       ]);
     });
 
-    it('P18.10-T5 AC-7 tells the member a block was placed on, in Indonesian, that there is nothing to answer', async () => {
-      h.as('OWNER');
-      const placed = (await h.http().post('/calendar/blocks')
-        .send({ ...timed(2, '11:00', '11:30', { type: 'coaching', title: '1:1 with Agus Salim' }), membershipId: h.id('AGUS') })
-        .expect(201)).body;
-      h.as('AGUS');
-      const res = await h.http().post(`/calendar/entries/${placed.entryId}/answer`).set('Accept-Language', 'id')
-        .send({ answer: 'accepted' }).expect(409);
-      expect(res.body.error).toMatchObject({
-        code: 'CALENDAR_BLOCK_NOT_ANSWERABLE',
-        message: 'Waktu ini diblok di kalender Anda oleh leader di atas Anda. Tidak ada yang perlu diterima atau ditolak.',
-        details: { entryId: placed.entryId },
-      });
-    });
-
-    it('calendar_block_is_not_answered P12-T2 AC-15 an AB a block is placed on is answered 409: the Owner, the AB above Agus, blocks his time', async () => {
+    it('P19.34-T1 AC-1 the member a block was placed on answers Hadir or Tolak, and changes it (ADR-0293 §1, amending ADR-0098)', async () => {
       h.as('OWNER');
       const placed = (await h.http().post('/calendar/blocks')
         .send({ ...timed(2, '11:00', '11:30', { type: 'coaching', title: '1:1 with Agus Salim' }), membershipId: h.id('AGUS') })
         .expect(201)).body;
       h.as('AGUS');
       for (const answer of ['accepted', 'declined']) {
-        const res = await h.http().post(`/calendar/entries/${placed.entryId}/answer`).send({ answer }).expect(409);
-        expect([answer, res.body.error]).toEqual([answer, expect.objectContaining({
-          code: 'CALENDAR_BLOCK_NOT_ANSWERABLE', details: { entryId: placed.entryId },
-        })]);
+        const res = await h.http().post(`/calendar/entries/${placed.entryId}/answer`).send({ answer }).expect(200);
+        expect(res.body).toMatchObject({ readerIs: 'placed', myAnswer: answer });
       }
       expect((await h.col('calendarEvents').findOne({}))!.attendees).toEqual([
-        expect.objectContaining({ membershipId: h.id('AGUS'), placed: true, answer: null, answeredAt: null }),
+        expect.objectContaining({ membershipId: h.id('AGUS'), placed: true, answer: 'declined' }),
       ]);
-      expect((await calendarRows()).map((r) => r.action)).toEqual(['calendar_entry.block_placed']);
+      // A declined entry stays on the member's own calendar, drawn faded and struck (UI-231).
+      const read = (await h.http().get('/calendar/entries').query({ date: placed.date, view: 'week' }).expect(200)).body;
+      expect(read.entries.find((e: { entryId: string }) => e.entryId === placed.entryId)).toMatchObject({ myAnswer: 'declined' });
+      expect((await calendarRows()).map((r) => r.action)).toEqual(
+        ['calendar_entry.block_placed', 'calendar_entry.answered', 'calendar_entry.answered'],
+      );
     });
   });
 
@@ -505,7 +493,7 @@ describe('the calendar over HTTP (P12-T2, P12-T3)', () => {
       }
     });
 
-    it('B1 a refused write records nothing: a stale version, somebody else’s entry, an invitee who is not invitable, a placed member’s answer', async () => {
+    it('B1 a refused write records nothing: a stale version, somebody else’s entry, an invitee who is not invitable, an answer to somebody else’s', async () => {
       const entry = await create('AGUS', timed(1, '09:00', '10:00', { inviteeIds: [h.id('INDAH')] }));
       h.as('AGUS');
       const placed = (await h.http().post('/calendar/blocks').send({ ...timed(2, '11:00', '11:30'), membershipId: h.id('DIMAS') }).expect(201)).body;
@@ -519,8 +507,9 @@ describe('the calendar over HTTP (P12-T2, P12-T3)', () => {
       await h.http().post(`/calendar/entries/${entry.entryId}/answer`).send({ answer: 'accepted' }).expect(404);
       h.as('INDAH');
       await h.http().patch(`/calendar/entries/${entry.entryId}`).send({ version: 1, title: 'Mine' }).expect(404);
-      h.as('DIMAS');
-      await h.http().post(`/calendar/entries/${placed.entryId}/answer`).send({ answer: 'declined' }).expect(409);
+      // P19.34-T1: the placed member answers now (ADR-0293 §1); somebody not on the block is still 404.
+      h.as('INDAH');
+      await h.http().post(`/calendar/entries/${placed.entryId}/answer`).send({ answer: 'declined' }).expect(404);
 
       expect(await calendarRows()).toEqual([]);
     });

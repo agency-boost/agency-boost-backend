@@ -1,7 +1,8 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
+import { PushNotices } from '@/modules/push/push-notices';
 import { RequestContext } from '@/common/context/request-context';
 import { DomainException, NotFoundException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
@@ -13,6 +14,7 @@ import { NotificationTemplate } from '@/modules/notifications/notification.types
 import { Company, CompanyDocument } from '@/modules/tenants/company.schema';
 import { Kpm, KpmDocument } from '@/modules/tenants/kpm.schema';
 import { isEnded } from '@/modules/tenants/subscription';
+import { JOIN_SEARCH } from '@/domain/constants';
 import { User, UserDocument } from '@/modules/users/user.schema';
 import { HierarchyService } from './hierarchy.service';
 import { JoinRequestRepository } from './org.repositories';
@@ -20,11 +22,26 @@ import { MembershipRepository } from './membership.repository';
 import { MembershipDocument } from './membership.schema';
 import { ONBOARDING_REFUSALS } from './onboarding.messages';
 import { ORG_MESSAGES } from './org.messages';
+import { NOT_A_TEST_ACCOUNT } from './counted-members';
 
 const SAY = ONBOARDING_REFUSALS;
 
-/** How many offices one directory search answers. */
-const DIRECTORY_PAGE = 50;
+/**
+ * **How many offices one directory search answers: five** (ADR-0291 §3; UI-232 (24 Nov)). It was fifty, and an empty
+ * search answered the first fifty — every office of a small company: a list to browse, which the owner ruled out.
+ */
+const DIRECTORY_PAGE = JOIN_SEARCH.MAX_SUGGESTIONS;
+
+/** `term` safe inside a regular expression. */
+const escapeRegExp = (term: string): string => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * **A word of `text` starts with `term`**, ignoring case (ADR-0291 §3): *k* finds *KAIZEN FAMILY* and *Agency Kebayoran*,
+ * never *Lukas*. What a suggestion box does — the first letter typed is the first letter of a word.
+ */
+export function startsAWord(text: string, term: string): boolean {
+  return new RegExp(`(^|\\s)${escapeRegExp(term.trim())}`, 'i').test(text);
+}
 
 /**
  * The zone whose today is the earliest anywhere (UTC−12): an end date before **its** today has passed
@@ -50,11 +67,16 @@ export interface KpmDirectoryEntry {
   city: string | null;
 }
 
+/**
+ * A leader a newcomer may ask (ADR-0291 §3): the NAME and the AB / AAB label, and where the reader stands with them —
+ * **never a count**: *n people in unit* went with UI-232 (24 Nov), as the KPM's member counts never came.
+ */
 export interface LeaderChoice {
   membershipId: string;
   fullName: string;
   role: 'ab' | 'aab';
-  unitSize: number;
+  /** The rung's code on the company's ladder (`AB`, `AAB`, or a rung the company named) — the orange label's. */
+  orgLevelCode: string;
   isCurrentLeader: boolean;
   requestSent: boolean;
 }
@@ -67,6 +89,8 @@ export interface JoinState {
   leaderName: string | null;
   status: 'none' | 'pending' | 'active' | 'removed';
   pendingRequestTo: string | null;
+  /** *Menunggu persetujuan <LEADER>* (ADR-0291 §3; UI-232): the name of the leader the open request is to, or `null`. */
+  pendingRequestToName: string | null;
 }
 
 /**
@@ -89,6 +113,8 @@ export class OnboardingService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationService,
     private readonly clock: Clock,
+    /** P19.41-T3 (ADR-0300 §5): N5's push. Absent where a spec builds this by hand. */
+    @Optional() private readonly push?: PushNotices,
   ) {}
 
   /**
@@ -102,28 +128,31 @@ export class OnboardingService {
    * `reader`: the request's, for the word written in place of a company with no name (P18.10-T5 AC-4).
    */
   async searchKpms(q?: string, reader: Reader = readerOf(), companyId?: string): Promise<KpmDirectoryEntry[]> {
-    const term = q?.trim();
+    const term = q?.trim() ?? '';
+    /*
+     * **Search, never browse** (ADR-0291 §3; P19.32-T2 AC-2; UI-232 (24 Nov)): nothing typed answers nothing, so no request
+     * lists the directory. The first letter is enough, and it is the first letter of a word of the KPM's name, or of its
+     * code — *k* finds *KAIZEN FAMILY* — never a letter inside one.
+     */
+    if (term.length < JOIN_SEARCH.MIN_QUERY) return [];
     const filter: Record<string, unknown> = { deletedAt: null, status: 'active' };
     // One company's offices (ADR-0191 §1, P19-T2 AC-1), when the caller names it — `searchKpmsFor` always does.
     if (companyId) filter.companyId = companyId;
-    if (term) {
-      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      // Code substring or branch-name substring, as the prototype's own filter does.
-      filter.$or = [
-        { code: new RegExp(escaped, 'i') },
-        { branchName: new RegExp(escaped, 'i') },
-      ];
-    }
+    const escaped = escapeRegExp(term);
+    filter.$or = [
+      { code: new RegExp(`^${escaped}`, 'i') },
+      { branchName: new RegExp(`(^|\\s)${escaped}`, 'i') },
+    ];
 
     /*
      * **An ended office is not offered** (ADR-0112 §3, P13.2-T3 AC-6): to an outsider it reads as a
      * suspended one does — absent. The exact rule is the office's own date in its own zone, which only
      * the clock port can say, so it is applied here, to each row.
      *
-     * **Filtered before the fifty, not after** (P13.2 exit review). Cutting at fifty and then dropping
-     * the ended ones hid active offices behind them: fifty ended offices answered an empty directory.
+     * **Filtered before the cut, not after** (P13.2 exit review). Cutting first and then dropping the
+     * ended ones hid active offices behind them: fifty ended offices answered an empty directory.
      * The query drops every office ended in **every** zone — an end date before today in the earliest
-     * zone on Earth, not kept active — and the rows are then read one at a time until fifty pass the
+     * zone on Earth, not kept active — and the rows are then read one at a time until five pass the
      * exact rule, so the few it cannot settle (ended in Jakarta, not yet west of it) cost a row each.
      */
     filter.$nor = [{
@@ -171,7 +200,7 @@ export class OnboardingService {
   async myState(ctx: RequestContext): Promise<JoinState> {
     const empty: JoinState = {
       kpmId: null, kpmLabel: null, registeredAt: null,
-      leaderMembershipId: null, leaderName: null, status: 'none', pendingRequestTo: null,
+      leaderMembershipId: null, leaderName: null, status: 'none', pendingRequestTo: null, pendingRequestToName: null,
     };
     if (!ctx.membership) return empty;
 
@@ -198,6 +227,7 @@ export class OnboardingService {
       leaderName: membership.leaderId ? await this.nameOfMembership(ctx, membership.leaderId) : null,
       status: membership.status,
       pendingRequestTo: request?.leaderMembershipId ?? null,
+      pendingRequestToName: request?.leaderMembershipId ? await this.nameOfMembership(ctx, request.leaderMembershipId) : null,
     };
   }
 
@@ -287,6 +317,14 @@ export class OnboardingService {
     }
 
     /*
+     * **Search, never browse** (ADR-0291 §3; P19.32-T2 AC-2; UI-232 (24 Nov)): *Cari leader Anda* answers once a letter is
+     * typed, and only inside the reader's own KPM (`ctx.kpmId`, the scoped repository) — five at most, by a word of the
+     * name. Nothing typed answers nothing, so no request lists a KPM's leaders.
+     */
+    const term = q?.trim() ?? '';
+    if (term.length < JOIN_SEARCH.MIN_QUERY) return [];
+
+    /*
      * **Never the reader, and never anybody below them** (ADR-0170 §6, P18.8-T3 AC-6; UI-006). Somebody in the
      * reader's downline carries the reader's membership in `ancestorIds`, and asking one of them to lead you is a loop
      * — refused when it was approved, and since T3 when it is sent; offering it was the defect. `$ne` on an array is
@@ -297,6 +335,8 @@ export class OnboardingService {
       {
         role: { $in: ['ab', 'aab'] },
         status: 'active',
+        // Nobody who is no member's figure: never a test account, never a KPM's staff admin (ADR-0291 §4).
+        ...NOT_A_TEST_ACCOUNT,
         ...(ctx.membershipId ? { ancestorIds: { $ne: ctx.membershipId } } : {}),
       },
       { sort: { agentSeq: 1 } },
@@ -309,21 +349,20 @@ export class OnboardingService {
       : null;
     const self = ctx.membershipId ? await this.members.findById(ctx, ctx.membershipId) : null;
 
-    const term = q?.trim().toLowerCase();
     const unknown = render(ORG_MESSAGES.unknownName, ctx.reader);
     return rows
       .map((r) => ({
         membershipId: String(r._id),
         fullName: byUser.get(r.userId)?.fullName ?? unknown,
         role: r.role as 'ab' | 'aab',
-        unitSize: r.subtreeCount ?? 0,
+        orgLevelCode: r.orgLevelCode,
         isCurrentLeader: self?.leaderId === String(r._id),
         requestSent: mine?.leaderMembershipId === String(r._id),
       }))
-      // Name only, as the prototype's own filter does — code and role are not searchable
-      // here, and adding them would diverge without a reason.
-      .filter((l) => !term || l.fullName.toLowerCase().includes(term))
-      .filter((l) => l.membershipId !== ctx.membershipId);
+      // Name only, as the prototype's own filter does — a word of it, from its first letter (ADR-0291 §3).
+      .filter((l) => startsAWord(l.fullName, term))
+      .filter((l) => l.membershipId !== ctx.membershipId)
+      .slice(0, JOIN_SEARCH.MAX_SUGGESTIONS);
   }
 
   /** Ask a leader to take you. Notifies them; they decide (P3-T5). */
@@ -418,6 +457,8 @@ export class OnboardingService {
         membershipId: ctx.membershipId,
       },
     });
+    // N5's push (R12: leader, owner, admin · immediately · approvals) — the leader asked, and the office's Owners and Admins.
+    await this.push?.joinRequestReceived(ctx.kpmId, { askerMembershipId: ctx.membershipId, leaderMembershipId });
 
     await this.audit.record(ctx, {
       action: 'leader_request.created',

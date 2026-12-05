@@ -29,6 +29,7 @@ const VALUE_COLUMNS = (['monthly', 'ytd'] as const).flatMap((cadence) =>
 import { TEMPLATE_HEADER_V1 } from '../production/production-template';
 import { SummaryController } from '../summary/summary.controller';
 import { SummaryService } from '../summary/summary.service';
+import { madeFigures, periodFigures } from '../summary/summary-figures';
 import { UnitActivitiesController } from './unit-activities.controller';
 import { UnitActivitiesService } from './unit-activities.service';
 import { UnitDashboardController } from './unit-dashboard.controller';
@@ -552,18 +553,20 @@ describe('the Unit Dashboard over HTTP (Phase 15)', () => {
         });
         /*
          * The Summary's figures, less what the Summary adds for its own reader (UI-157: `production`, the helpers
-         * without it; P19.11-T4: `realised`, which figure the month's is) — and **the office's figure or nothing** (P19.1-T4
-         * AC-12, ADR-0195): where the Summary's year is the member's own (`self_reported`), the dashboard holds no APE
-         * produced for the year and no source.
+         * without it; P19.11-T4: `realised`, which figure the month's is) — **the member's own number** since P19.33-T1
+         * (R3, ADR-0292 §1): the same `achievedApe`, and where the Summary's month holds nothing yet the row reads Rp 0
+         * against the same target (`periodFigures` at 0).
          */
-        const official = (period: Record<string, unknown> & { source: { provenance: string } | null }) => {
-          const { production: _production, withoutProduction: _without, realised: _realised, ...rest } = period;
-          return period.source?.provenance === 'self_reported'
-            ? { ...rest, actualMinor: null, attainmentPct: null, gapMinor: null, overMinor: null, policiesNeeded: null, targetMet: false, source: null }
-            : rest;
+        const own = (period: Record<string, unknown> & { source: unknown; actualMinor: number | null; targetMinor: number | null }) => {
+          const { production: _production, withoutProduction: _without, realised: _realised, achievedApe: _ape, ...rest } = period;
+          if (period.actualMinor !== null) return rest;
+          const zero = period.targetMinor === 0 ? madeFigures(0) : periodFigures(period.targetMinor, 0, summary.caseSizeMinor);
+          return { ...zero, source: period.source };
         };
         expect({ leader, who: row.name, month: figures(row.goal), year: figures(yearly.goal), set: row.goal.set })
-          .toEqual({ leader, who: row.name, month: official(summary.monthly), year: official(summary.yearly), set: summary.goal.set });
+          .toEqual({ leader, who: row.name, month: own(summary.monthly), year: own(summary.yearly), set: summary.goal.set });
+        expect({ leader, who: row.name, month: row.goal.achievedApe, year: yearly.goal.achievedApe })
+          .toEqual({ leader, who: row.name, month: summary.monthly.achievedApe, year: summary.yearly.achievedApe });
 
         if (!row.isReader) {
           const theirs = coached.find((r) => r.membershipId === row.membershipId)!;

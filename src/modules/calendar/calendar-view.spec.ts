@@ -24,12 +24,14 @@ describe('calendar-view', () => {
     expect(['sari', 'rina', 'indah', 'agus'].map((id) => standingOf(entry(), id))).toEqual(['organiser', 'invitee', 'placed', null]);
   });
 
-  it('P12-T4 AC-5 the answers are the organiser’s alone; an invitee reads their own as myAnswer', () => {
+  it('P12-T4 AC-5, P19.34-T1 the answers are the organiser’s alone — the placed member’s too; an invitee reads their own as myAnswer', () => {
     const organiser = entryView(entry(), reader('sari'), 'organiser');
     expect(organiser.invitees).toEqual([
       { membershipId: 'rina', name: 'Rina Wijaya', placed: false, answer: 'accepted', readerCoaches: false },
-      { membershipId: 'indah', name: '', placed: true, readerCoaches: false },
+      // A placed member with no answer on the row (before migration 0080) reads as not answered yet (ADR-0293 §1).
+      { membershipId: 'indah', name: '', placed: true, answer: 'pending', readerCoaches: false },
     ]);
+    expect(entryView(entry(), reader('indah'), 'placed').myAnswer).toBe('pending');
     expect(organiser.myAnswer).toBeNull();
     const invitee = entryView(entry(), reader('rina'), 'invitee');
     expect(invitee.invitees.every((i) => !('answer' in i))).toBe(true);

@@ -21,10 +21,16 @@ export {
   defaultDisplayUnitFor,
 } from './ratio-display';
 
-/** Goal calculator defaults. Overall.html:2872-2996, :5919-5940. All tenant-configurable. */
+/**
+ * Goal calculator defaults. Overall.html:2872-2996, :5919-5940. All tenant-configurable.
+ *
+ * **The two targets start at Rp 0** (P19.33-T2; UI-222 of 24 November 2026, ADR-0292 §3): somebody who never saved a goal
+ * no longer opens on the prototype's Rp 500 Jt — or the Rp 50 Jt savings target that makes it — as though it were theirs.
+ * The assumptions below stay prefilled. The prototype's own figures are the specs' worked example, not a default.
+ */
 export const GOAL_DEFAULTS = {
-  ANNUAL_APE_TARGET_MINOR: 500_000_000_00,
-  ANNUAL_SAVINGS_TARGET_MINOR: 50_000_000_00,
+  ANNUAL_APE_TARGET_MINOR: 0,
+  ANNUAL_SAVINGS_TARGET_MINOR: 0,
   COMMISSION_RATE_PCT: 10,
   CASE_SIZE_MINOR: 18_000_000_00,
   /**
@@ -508,6 +514,8 @@ export {
   CAMPAIGN_QUALIFICATION_STATUSES,
   type CampaignQualificationStatus,
   RESERVED_CAMPAIGN_CODES,
+  // P19.33-T4 (ADR-0292 §7): the picture and the generated code.
+  CAMPAIGN_POSTER_IMAGE_TYPES, CAMPAIGN_POSTER_FOLDER, campaignCodeFrom,
 } from './campaigns';
 
 // Phase 18: the Owner's reporting — since P19.19 (ADR-0272) *Produksi 6 bulan*'s months and the compliance cards' splits.
@@ -585,8 +593,14 @@ export {
 export {
   JOINING,
   INVITES,
+  // P19.32 (ADR-0291 §3, §4): a newcomer's search answers from the first letter, five at most; a staff admin's link.
+  JOIN_SEARCH,
+  STAFF_INVITES,
   // The P18.8 exit review, L2: sign-ups from one address an hour.
   REGISTRATION,
+  // ADR-0291 §1 (P19.32): a public invite link's openings from one address an hour; P4-T13: code redeems per account.
+  JOIN_LINK_READS,
+  LEADER_CODE_REDEEMS,
   // P18.8-T6 (ADR-0171 §2, ADR-0173): the 90 days a first sale activates in, and the year `/new-hires` lists.
   ACTIVATION_3M,
   JOINED_AS,
@@ -675,6 +689,8 @@ export {
   PROPOSAL_FIXED_FIELDS, type ProposalFixedField, PROPOSAL_CLIENT_STATUSES, type ProposalClientStatus,
   PROPOSAL_CLIENT_NEEDS, type ProposalClientNeed, PROPOSAL_NEED_TAGS, type ProposalNeedTag, needTagFor,
   PROPOSAL_CLIENT_TEXT_MAX, PROPOSAL_CATALOGUE, PROPOSAL_PAY_TERM_KEY_PATTERN,
+  // P19.38 (ADR-0297): where a draft resumes, *Proposal saya*'s tabs, the short link.
+  PROPOSAL_RESUME_STEPS, type ProposalResumeStep, PROPOSAL_BOXES, type ProposalBox, PROPOSAL_LINK,
 } from './proposal';
 
 // Phase 19.4: the Super Admin's reads across KPMs — the page, the purposes, the actions (§B.35; ADR-0207).
@@ -717,3 +733,35 @@ export { CONSOLE, KPM_ISSUES, KPM_ACTION_ISSUES, type KpmIssue } from './console
 
 // P19.24 (ADR-0280): the KPM report's months, smallest text, table chunks and its shared link's life (§B.46).
 export { KPM_REPORT } from './kpm-report';
+
+// P19.34 (ADR-0293): the rotating check-in code, when check-in opens, and which activity a Calendar item counts as (§B.48).
+export {
+  EVENT_CHECK_IN, EVENT_CHECK_IN_METHODS, type EventCheckInMethod, ACTIVITY_FROM_CALENDAR, ACTIVITY_CREDIT_SOURCES,
+  type ActivityCreditSource,
+} from './event-check-in';
+
+// P19.35 (ADR-0294): points per source, tiers, the streak's flame, the leaderboard, Bintang KPM and the ledger (§B.50).
+export {
+  POINTS, POINT_SOURCES, type PointSource, POINT_RULES, GAMIFICATION_ACTIVITY, CLOSING_COLUMN, TIERS, type TierCode,
+  TIER_CODES, STREAK, type FlameBand, STREAK_STATES, type StreakState, LEADERBOARD, type LeaderboardPeriod,
+  RECOGNITIONS, type Recognition, NAIK_TIER, POINTS_LEDGER,
+} from './gamification';
+
+// P19.39 (ADR-0298): the Financial Needs Analysis' patokan defaults and ranges, its kinds and its bounds (§B.53).
+export {
+  FNA, FNA_PATOKAN_DEFAULTS, FNA_PATOKAN_BOUNDS, FNA_PATOKAN_KEYS, type FnaPatokan, FNA_GOAL_TYPES, type FnaGoalType,
+  FNA_ASSET_TYPES, type FnaAssetType, FNA_TANGGA, type FnaTangga, FNA_LIFE_STAGES, type FnaLifeStage,
+  // P19.44 (ADR-0304): Pekerjaan, the cicilan by type, the credit cover, the pension's assets, the move, the layers' products.
+  FNA_PATOKAN_RETIRED_KEYS, FNA_JOBS, type FnaJob, FNA_INSTALLMENT_TYPES, type FnaInstallmentType, FNA_CREDIT_COVER,
+  type FnaCreditCover, FNA_PENSION_ASSET_TYPES, FNA_MOVE_TARGETS, type FnaMoveTarget, FNA_LAYER_PRODUCTS, FNA_LIMITS,
+  type FnaLimits,
+} from './fna';
+
+// P19.40 (ADR-0299): *Agency Update*'s seven days, its title and its one PDF, and *Tanya Boost*'s limits (§B.54).
+export { AGENCY_UPDATE, TANYA_BOOST, TANYA_BOOST_KINDS, type TanyaBoostKind } from './agency-update';
+
+// P19.41 (ADR-0300): the twelve push notices, their switches and times, quiet hours, the daily cap and the ask (§B.57).
+export {
+  PUSH_KINDS, type PushKind, PUSH_SWITCHES, type PushSwitch, PUSH_SWITCH_OF, PUSH_TIMES, PUSH_RULES, PUSH_ASK,
+  PUSH_SERVICE_HOSTS, isPushServiceEndpoint, PUSH_STAFF_SWITCHES,
+} from './push';

@@ -220,3 +220,15 @@ function daysUpTo(from: LocalDate, to: LocalDate, today: LocalDate): { from: Loc
   if (today < from) return null;
   return { from, to: to < today ? to : today };
 }
+
+/**
+ * **The Personal Summary row's line, by the campaign's phase** (P19.33-T4; UI-227 of 24 November, Appendix A): a campaign
+ * that has not begun reads ***Mulai 1 Des*** — the day it starts — never *Berlangsung Des 2026*, which says it is running;
+ * one that has, `runsWords`.
+ */
+export function chasedRunsWords(
+  campaign: CampaignDates, phase: string, timezone: string, reader: Reader = SOURCE_READER,
+): string {
+  if (phase === 'upcoming') return render(CAMPAIGN_WINDOW_MESSAGES.from({ day: localDayOf(campaign.startsAt, timezone) }), reader);
+  return runsWords(campaign, timezone, reader);
+}

@@ -1,12 +1,21 @@
 import { Injectable } from '@nestjs/common';
+import { isValidObjectId } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import type { LocalDate } from '@/common/time/local-day';
 import { proposalsMade } from '@/domain/metrics/proposals-made';
 import { clientPrefillOf, type ProposalClientDetails } from './proposal-client';
+import { insuredOfProposal, insuredPrefillOf, type ProposalInsured } from './proposal-insured';
 import { itemName, type StoredItem } from './proposal-items';
 import { ProposalRepository } from './proposal.repository';
 import type { ProposalDocument } from './proposal.schema';
+
+/**
+ * **A proposal that holds a product** (P19.43-T3 AC-2; ADR-0303 §4; §4.4 (2 Dec): *"No empty drafts"*): the only kind a
+ * list counts or shows. None other is saved since 19.43, and migration 0086 removed the ones before; the filter keeps a
+ * stray one out of every count all the same.
+ */
+export const WITH_A_PRODUCT = { 'items.0': { $exists: true } } as const;
 
 /** A lead's proposals, as the lead list's row carries them (ADR-0221 §6; ADR-0257 §1, §2). */
 export interface LeadProposals {
@@ -27,6 +36,12 @@ export interface LeadProposals {
    * updated last, its age moved up by the whole years since it was entered. Never the lead's: the lead holds none.
    */
   client: { age: number | null; gender: 'male' | 'female' | null; details: ProposalClientDetails } | null;
+  /**
+   * **What ② *Data* starts from after the lead's own answers** (P19.43-T1 AC-2; ADR-0303 §1): no draft exists before the
+   * first product, so ② reads the lead — its `clientAnswers` first, then this: the proposal updated last's insured, its
+   * age today (`insuredPrefillOf`, as a stored draft's `prefill` worked it out). `null` where it has none.
+   */
+  insured: ProposalInsured | null;
 }
 
 /** One *"Proposal dibuat · …"* note in a lead's *Riwayat*: derived, never written to the lead (ADR-0221 §6). */
@@ -61,10 +76,11 @@ export class ProposalReadings {
     if (leadIds.length === 0) return out;
     const rows = await this.proposals.find(
       ctx,
-      { ownerMembershipId, leadId: { $in: [...leadIds] } },
+      // P19.43-T3 AC-2 (ADR-0303 §4): a proposal with no product is nobody's proposal — never counted, never the pill.
+      { ownerMembershipId, leadId: { $in: [...leadIds] }, ...WITH_A_PRODUCT },
       {
         sort: { updatedAt: -1, _id: -1 },
-        projection: { leadId: 1, client: 1, items: 1, updatedAt: 1, status: 1, doneAt: 1 },
+        projection: { leadId: 1, client: 1, insured: 1, items: 1, updatedAt: 1, status: 1, doneAt: 1 },
       },
     );
     /** The `doneAt` of each lead's `latestDone`, to compare the next finished one against. */
@@ -80,6 +96,7 @@ export class ProposalReadings {
           done: 0,
           latestDone: null,
           client: row.client ? clientPrefillOf(row.client, today) : null,
+          insured: insuredPrefill(row, today),
         };
         out.set(row.leadId, held);
       }
@@ -101,19 +118,36 @@ export class ProposalReadings {
 
   /** **The owner's leads that hold a live proposal** — *Sudah ada proposal* and, by its complement, *Belum ada*. */
   async leadIdsWithProposals(ctx: RequestContext, ownerMembershipId: string): Promise<Set<string>> {
-    const rows = await this.proposals.find(ctx, { ownerMembershipId }, { projection: { leadId: 1 } });
+    const rows = await this.proposals.find(ctx, { ownerMembershipId, ...WITH_A_PRODUCT }, { projection: { leadId: 1 } });
     return new Set(rows.map((row) => row.leadId));
   }
 
-  /** **The owner's *"Proposal dibuat"* notes on one lead**, oldest first: each proposal ever finished, deleted ones unlinked. */
-  async notesOfLead(ctx: RequestContext, ownerMembershipId: string, leadId: string): Promise<LeadProposalNote[]> {
-    const rows = await this.proposals.finishedOfLead(ctx, ownerMembershipId, leadId);
+  /**
+   * **The owner's *"Proposal dibuat"* notes on one lead**, oldest first: each proposal ever finished, deleted ones unlinked.
+   * *Since P19.43-T3 AC-4 (ADR-0303 §5):* the note a proposal made before 19.43 still reads — one made since has the lead's
+   * own *Proposal dibuat* line, written when it was first saved, and is named in `except` so it is not said twice.
+   */
+  async notesOfLead(
+    ctx: RequestContext, ownerMembershipId: string, leadId: string, except: ReadonlySet<string> = new Set(),
+  ): Promise<LeadProposalNote[]> {
+    const rows = (await this.proposals.finishedOfLead(ctx, ownerMembershipId, leadId)).filter((row) => !except.has(String(row._id)));
     return rows.map((row: ProposalDocument) => ({
       kind: 'proposal' as const,
       at: (row.firstDoneAt as Date).toISOString(),
       proposalId: row.deletedAt ? null : String(row._id),
       products: [...(row.firstDoneProducts ?? [])],
     }));
+  }
+
+  /**
+   * **Which of these proposals of the owner's are live** (P19.43-T3 AC-4): a *Riwayat* line links to its proposal while it
+   * exists, and keeps its words without the link once it is deleted. One query.
+   */
+  async liveOf(ctx: RequestContext, ownerMembershipId: string, ids: readonly string[]): Promise<Set<string>> {
+    const wanted = [...new Set(ids)].filter((id) => isValidObjectId(id));
+    if (wanted.length === 0) return new Set();
+    const rows = await this.proposals.find(ctx, { ownerMembershipId, _id: { $in: wanted } }, { projection: { _id: 1 } });
+    return new Set(rows.map((row) => String(row._id)));
   }
 
   /**
@@ -143,4 +177,11 @@ export class ProposalReadings {
     for (const id of ids) out.set(id, proposalsMade(byOwner.get(id) ?? [], window, timezone));
     return out;
   }
+}
+
+/** A proposal's insured as the next one starts from it — the age today — or `null` (a client with no age or gender). */
+function insuredPrefill(row: Pick<ProposalDocument, 'insured' | 'client'>, today: string): ProposalInsured | null {
+  if (!row.client) return null;
+  const own = insuredOfProposal(row);
+  return own ? insuredPrefillOf(own, today) : null;
 }

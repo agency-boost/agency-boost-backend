@@ -65,6 +65,8 @@ describe('P19.7-T2 the proposal’s routes (HTTP)', () => {
       list: 'proposal:read', catalog: 'proposal:read', read: 'proposal:read', create: 'proposal:create',
       update: 'proposal:update', addItem: 'proposal:update', updateItem: 'proposal:update', removeItem: 'proposal:update',
       done: 'proposal:update', duplicate: 'proposal:create', remove: 'proposal:delete', pdf: 'proposal:download',
+      // P19.38-T3 AC-2 (ADR-0297 §7): *Kirim*.
+      send: 'proposal:update',
     });
   });
 
@@ -73,7 +75,9 @@ describe('P19.7-T2 the proposal’s routes (HTTP)', () => {
       'P19.7-T2 AC-1 lets %s make, read, change and delete their own proposal', async (_who, who) => {
         session.current = who();
         const lead = await wired.leadRecords.create(who(), { name: 'Klien', type: 'sales' });
-        const created = await http().post('/proposals').send({ leadId: lead.id, client: { age: 40, gender: 'male' } }).expect(201);
+        // P19.43-T3 AC-2 (ADR-0303 §4): a proposal is saved with its first product.
+        const created = await http().post('/proposals')
+          .send({ leadId: lead.id, client: { age: 40, gender: 'male' }, items: [{ productId: P.EDU }] }).expect(201);
         await http().get('/proposals').expect(200);
         await http().get(`/proposals/${created.body.id}`).expect(200);
         await http().get('/proposals/catalog?age=40').expect(200);
@@ -151,7 +155,8 @@ describe('P19.7-T2 the proposal’s routes (HTTP)', () => {
   describe('the pipe’s refusals (400 VALIDATION_FAILED)', () => {
     it.each([
       ['POST /proposals without a leadId', () => http().post('/proposals').send({ client: CLIENT })],
-      ['POST /proposals without a client', () => http().post('/proposals').send({ leadId: leads.budi })],
+      // *Since P19.38 (ADR-0297 §3):* ① makes the draft with the lead alone — a client sent is still checked whole.
+      ['POST /proposals with a client of the wrong shape', () => http().post('/proposals').send({ leadId: leads.budi, client: 'x' })],
       ['POST /proposals with a malformed leadId', () => http().post('/proposals').send({ leadId: 'x', client: CLIENT })],
       ['POST /proposals with an unknown field', () => http().post('/proposals').send({ leadId: leads.budi, client: CLIENT, share: true })],
       ['POST /proposals with a client of the wrong shape', () => http().post('/proposals').send({ leadId: leads.budi, client: 'Pak Budi' })],
@@ -212,12 +217,13 @@ describe('P19.7-T2 the proposal’s routes (HTTP)', () => {
     });
 
     it('P19.14-T1 AC-3 POST /proposals takes the client — the age and gender required, an age out of range 422 — and writes nothing to the lead', async () => {
-      const missing = await http().post('/proposals').send({ leadId: leads.budi, client: { age: 36 } }).expect(400);
+      const first = [{ productId: P.HEALTH }];
+      const missing = await http().post('/proposals').send({ leadId: leads.budi, client: { age: 36 }, items: first }).expect(400);
       expect(missing.body.error).toMatchObject({ code: 'VALIDATION_FAILED', details: { field: 'client.gender' } });
-      const old = await http().post('/proposals').send({ leadId: leads.budi, client: { age: 101, gender: 'male' } }).expect(422);
+      const old = await http().post('/proposals').send({ leadId: leads.budi, client: { age: 101, gender: 'male' }, items: first }).expect(422);
       expect(old.body.error).toMatchObject({ code: 'LEAD_AGE_OUT_OF_RANGE', details: { min: 1, max: 100, field: 'client.age' } });
       const res = await http().post('/proposals').send({
-        leadId: leads.budi,
+        leadId: leads.budi, items: first,
         client: { age: 36, gender: 'male', details: { status: 'married', dependants: 'Istri, 2 anak', needs: ['HOSPITAL', 'EDUCATION'] } },
       }).expect(201);
       expect(res.body.client).toEqual({
@@ -244,11 +250,36 @@ describe('P19.7-T2 the proposal’s routes (HTTP)', () => {
       expect(senior.body.error).toMatchObject({ code: 'PROPOSAL_PRODUCT_WITHDRAWN', details: { reason: 'age' } });
     });
 
-    it('P19.11-T3 AC-8 POST /proposals twice on one lead answers the same empty draft, 201 both times', async () => {
-      const first = await http().post('/proposals').send({ leadId: leads.budi, client: CLIENT }).expect(201);
-      const again = await http().post('/proposals').send({ leadId: leads.budi, client: CLIENT }).expect(201);
-      expect(again.body).toMatchObject({ id: first.body.id, status: 'draft', items: [] });
-      expect((await http().get(`/proposals?leadId=${leads.budi}`).expect(200)).body.total).toBe(1);
+    it('P19.43-T3 AC-2 POST /proposals without a product is 400 items — nothing saved, in either language', async () => {
+      for (const body of [{ leadId: leads.budi, client: CLIENT }, { leadId: leads.budi, client: CLIENT, items: [] }]) {
+        const res = await http().post('/proposals').send(body).expect(400);
+        expect(res.body.error).toMatchObject({ code: 'VALIDATION_FAILED', details: { field: 'items' } });
+        expect(res.body.error.message).toBe('A proposal is saved with its first product. Choose a product.');
+      }
+      const id = await http().post('/proposals').set('Accept-Language', 'id').send({ leadId: leads.budi, client: CLIENT }).expect(400);
+      expect(id.body.error.message).toBe('Proposal disimpan bersama produk pertamanya. Pilih produk dulu.');
+      // A product refused leaves nothing behind either: it is priced before the draft is written.
+      await http().post('/proposals').send({ leadId: leads.budi, client: CLIENT, items: [{ productId: P.RIDER }] }).expect(422);
+      expect(await mongoose.connection.db!.collection('proposals').countDocuments({})).toBe(0);
+      expect((await http().get(`/proposals?leadId=${leads.budi}`).expect(200)).body.total).toBe(0);
+    });
+
+    it('P19.43-T3 AC-2 POST /proposals twice on one lead makes two proposals, each with its product', async () => {
+      const first = await http().post('/proposals').send({ leadId: leads.budi, client: CLIENT, items: [{ productId: P.HEALTH }] }).expect(201);
+      const again = await http().post('/proposals').send({ leadId: leads.budi, client: CLIENT, items: [{ productId: P.EDU }] }).expect(201);
+      expect(again.body.id).not.toBe(first.body.id);
+      expect([first.body.items.length, again.body.items.length]).toEqual([1, 1]);
+      expect((await http().get(`/proposals?leadId=${leads.budi}`).expect(200)).body.total).toBe(2);
+    });
+
+    it('P19.43-T3 AC-2 DELETE …/items/:itemId refuses the last product: 400 itemId, nothing written', async () => {
+      const made = (await http().post('/proposals').send({ leadId: leads.budi, client: CLIENT, items: [{ productId: P.HEALTH }] }).expect(201)).body;
+      const res = await http().delete(`/proposals/${made.id}/items/${made.items[0].itemId}?expectedVersion=${made.version}`).expect(400);
+      expect(res.body.error).toMatchObject({ code: 'VALIDATION_FAILED', details: { field: 'itemId' } });
+      expect((await http().get(`/proposals/${made.id}`).expect(200)).body).toMatchObject({ version: made.version, items: [{ productId: P.HEALTH }] });
+      // With two, one goes.
+      const two = (await http().post(`/proposals/${made.id}/items`).send({ expectedVersion: made.version, productId: P.EDU }).expect(201)).body;
+      await http().delete(`/proposals/${made.id}/items/${two.items[0].itemId}?expectedVersion=${two.version}`).expect(200);
     });
 
     it('P19.11-T3 AC-7 GET /proposals?leadId=&status=done&pageSize=1 answers the lead’s last finished proposal, never a draft', async () => {
@@ -317,8 +348,10 @@ describe('P19.7-T2 the proposal’s routes (HTTP)', () => {
       const res = await http().patch(`/proposals/${p.id}`).send({ expectedVersion: p.version, client: { age: 55 } }).expect(200);
       expect(res.body).toMatchObject({ client: { age: 55 }, removedItemIds: [] });
       expect(res.body.items[0].payTerm).toBe('y10');
-      const out = await http().patch(`/proposals/${p.id}`).send({ expectedVersion: res.body.version, client: { age: 61 } }).expect(200);
-      expect(out.body).toMatchObject({ items: [], removedItemIds: [p.items[0].itemId] });
+      // P19.43-T3 AC-2 (ADR-0303 §4): an age that would leave no product is refused, and nothing is written.
+      const out = await http().patch(`/proposals/${p.id}`).send({ expectedVersion: res.body.version, client: { age: 61 } }).expect(400);
+      expect(out.body.error).toMatchObject({ code: 'VALIDATION_FAILED', details: { field: 'client.age' } });
+      expect((await http().get(`/proposals/${p.id}`).expect(200)).body).toMatchObject({ version: res.body.version, client: { age: 55 } });
     });
   });
 });

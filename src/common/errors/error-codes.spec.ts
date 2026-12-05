@@ -81,6 +81,10 @@ describe('P18.10-T5 every code’s refusal, in both languages', () => {
     'modules/tenants roster rows:cell',
     // *Proposal*, the audit log's kind of target (P19.7-T3): the product's word, kept English in both (glossary §A).
     'modules/audit/targets:proposals',
+    // *Agency Update*, the audit log's kind of target (P19.40-T1): the client's word, kept English in both (glossary §A).
+    'modules/audit/targets:agencyUpdates',
+    // *Financial Needs Analysis*, the audit log's kind of target (P19.39): the glossary's Indonesian term is the English.
+    'modules/audit/targets:fnaAnalyses',
   ]);
 
   /**

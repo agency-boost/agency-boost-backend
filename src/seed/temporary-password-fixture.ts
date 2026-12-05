@@ -9,7 +9,7 @@ import { isOwnerOf } from '@/modules/tenants/kpm-owners';
  *
  * | Who | Password | What they see |
  * |---|---|---|
- * | the first member of 0417 who has never signed in and was never invited (on a fresh seed, the guide names them) | `TEMPORARY_DEMO_PASSWORD` (*Sementara7*) | sign in → *Buat kata sandi Anda sendiri*; choose one, and they are in |
+ * | the first member of 0417 who has never signed in and was never invited, and whom no walk signs in as (on a fresh seed Lukman; the guide names them) | `TEMPORARY_DEMO_PASSWORD` (*Sementara7*) | sign in → *Buat kata sandi Anda sendiri*; choose one, and they are in |
  *
  * **A demo credential, never a real one**: the password is written here for the walk and is in `local-development.md`
  * with the demo's other logins. It is the shape a real one has (ten characters, no look-alike), but chosen, not drawn.
@@ -60,11 +60,17 @@ export async function seedTemporaryPasswordFixture(deps: TemporaryPasswordFixtur
       && row.adminAccess?.isKpmAdmin !== true);
   /*
    * The one an earlier run left on the demo password first — a later run's sign-ins may have stamped it (the reporting
-   * fixture signs in, where none is, members a later fixture made) — else the first who never signed in with no proven
-   * address. A walk that chose a password made that account its person's own, so the next run picks the next one.
+   * fixture signs in, where none is, members a later fixture made) — else the first who never signed in. A walk that
+   * chose a password made that account its person's own, so the next run picks the next one.
+   *
+   * *Changed 2026-11-30 (the browser walk of Phases 19.32–19.41, finding 3):* it also asked for no proven address. Every
+   * account of 0417 that never signed in and that no walk signs in as had one cleared by the member page's fixture — and
+   * those were Hilmy and Zahra, whose welcome tour is walked signed in as them, so they are spared now. The one left is
+   * an account the seed proved for a walk that reads it from somebody else's screen (`demo.ts` names it); this clears
+   * its proof as the PDF leaves an account, below.
    */
   const chosen = candidates.find(({ account }) => account!.mustChangePassword === true)
-    ?? candidates.find(({ account }) => !account!.lastLoginAt && !account!.emailVerifiedAt);
+    ?? candidates.find(({ account }) => !account!.lastLoginAt);
   if (!chosen?.account) {
     return { email: null, guide: 'A temporary password (P19.30-T4): nobody in 0417 is left who never signed in.' };
   }

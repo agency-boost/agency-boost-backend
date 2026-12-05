@@ -220,3 +220,24 @@ export function freshItemState(code: string): ActivationItemState {
     recordCollection: null, recordId: null, note: null, date: null,
   };
 }
+
+/**
+ * **Which items a re-pin adds for a hire** (P19.33-T3; UI-226, ADR-0292 §4): the new version's codes that neither the
+ * hire's pinned version held nor an earlier re-pin already recorded — each tagged *Baru* on their checklist. In the new
+ * version's order. Pure.
+ */
+export function itemsAddedOnRepin(
+  pinned: readonly string[], next: readonly string[], alreadyAdded: readonly string[],
+): string[] {
+  const had = new Set([...pinned, ...alreadyAdded]);
+  return next.filter((code) => !had.has(code));
+}
+
+/**
+ * **Whether an admin's publish reaches an activation** (P19.33-T3; ADR-0292 §4): open — not graduated, not expired — and
+ * still inside the office's window, `ACTIVATION_DAY_INDEX` at most the window's days. Past it the hire keeps their
+ * version: the checklist they were measured on. Pure.
+ */
+export function followsAdminEdits(input: { state: ActivationState; day: number; windowDays: number }): boolean {
+  return input.state === 'open' && input.windowDays > 0 && input.day <= input.windowDays;
+}

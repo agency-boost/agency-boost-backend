@@ -213,8 +213,20 @@ export class KpmProductService {
    * company filter is applied here, through {@link productsOf}, and nowhere in that service.
    */
   async shelfOf(ctx: RequestContext): Promise<OfficeShelf> {
+    return this.shelfWith(ctx, await this.heldHere(ctx));
+  }
+
+  /**
+   * **The sales tools' shelf** (P19.37-T1 AC-2; ADR-0296 §2; UI-252): **every** product of the office's company, with
+   * the office's words laid over each — not narrowed to the products the template released to this KPM, because
+   * *Aktif* (`isOffered`) is the one switch the sales tools read, for every KPM of the company at once. Proposal reads it.
+   */
+  async salesShelfOf(ctx: RequestContext): Promise<OfficeShelf> {
+    return this.shelfWith(ctx, {});
+  }
+
+  private async shelfWith(ctx: RequestContext, held: Record<string, unknown>): Promise<OfficeShelf> {
     const companyId = await this.companyOf(ctx);
-    const held = await this.heldHere(ctx);
     const [products, rows] = await Promise.all([
       this.productsOf(companyId, held).sort({ sortOrder: 1 }).exec(),
       this.configs.find(ctx, {}),

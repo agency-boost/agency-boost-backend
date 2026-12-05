@@ -43,6 +43,13 @@ class ProductDataTableCellDto {
   @ApiProperty({ type: String, nullable: true }) effectiveTo!: string | null;
   @ApiProperty({ type: Number }) gapCount!: number;
   @ApiProperty({ type: String, nullable: true, description: '*"Tarif baru mulai {date}"*.' }) scheduledFrom!: string | null;
+  @ApiProperty({ enum: ['template', 'package'], nullable: true, description: 'The version in force: the template (ADR-0258) or the package’s long format (ADR-0296).' })
+  format!: string | null;
+}
+
+class ProductMaterialsDto {
+  @ApiProperty({ type: Boolean, description: '*Ilustrasi manfaat*, the file.' }) illustration!: boolean;
+  @ApiProperty({ type: Number, description: 'How many benefit bullets (3–5, or 0).' }) benefits!: number;
 }
 
 class ProductDataIllustrationCellDto {
@@ -63,6 +70,9 @@ export class ProductDataRowDto {
   @ApiProperty({ enum: PRODUCT_DATA_CHECK_REASONS, isArray: true, description: 'Why it is *Perlu dicek*.' }) checkReasons!: string[];
   @ApiProperty({ type: ProductDataTableCellDto }) table!: ProductDataTableCellDto;
   @ApiProperty({ type: ProductDataIllustrationCellDto }) illustration!: ProductDataIllustrationCellDto;
+  @ApiProperty({ type: Boolean, description: '*Aktif*: offered in the sales tools (ADR-0296 §2).' }) offered!: boolean;
+  @ApiProperty({ enum: ['filled', 'empty'], description: '*Katalog & attack plan*: *Terisi* or *Belum*.' }) catalogue!: string;
+  @ApiProperty({ type: ProductMaterialsDto, description: '*Ilustrasi & manfaat*.' }) materials!: ProductMaterialsDto;
 }
 
 /** `GET /product-data/companies/:companyId/products`: the four counters and one row per product. */
@@ -72,6 +82,9 @@ export class ProductDataOverviewDto {
   @ApiProperty({ type: ProductDataCountersDto }) counters!: ProductDataCountersDto;
   @ApiProperty({ type: LastUpdatedDto, nullable: true, description: '*"Terakhir diperbarui: {date} oleh {name}"*.' })
   lastUpdated!: LastUpdatedDto | null;
+
+  @ApiProperty({ type: Number, nullable: true, description: '*Laporan agen*: the open reports, for a reader who manages the company.' })
+  openReports!: number | null;
 
   @ApiProperty({ type: ProductDataRowDto, isArray: true, description: '*Perlu dicek*, *Ketik manual*, *Siap hitung*, *Ditarik*.' })
   products!: ProductDataRowDto[];
@@ -185,6 +198,11 @@ export class RateTableViewDto {
   @ApiProperty({ enum: ['ketentuan', 'previous', 'catalogue', 'typed', 'intake'] }) rulesSource!: string;
   @ApiProperty({ type: Boolean, description: 'Rules read from a file are saved by a person before activation.' }) rulesConfirmed!: boolean;
   @ApiProperty({ type: Boolean, description: 'A proposal was calculated with it: it is never deleted.' }) used!: boolean;
+  @ApiProperty({ enum: ['template', 'package'], description: 'ADR-0258’s template, or the package’s long format (ADR-0296 §3).' }) format!: string;
+  @ApiProperty({ type: Object, nullable: true, description: 'A package version’s one line: kind, variants, plans, options, UP columns, ages, terms.' })
+  packageSummary!: Record<string, unknown> | null;
+  @ApiProperty({ type: Object, nullable: true, description: 'The answers given at *Terapkan*: each *Cara bayar*’s rule, the pay term, the fixed premium’s *Cara bayar*.' })
+  packageRules!: Record<string, unknown> | null;
   @ApiProperty({ type: RateFileDto, nullable: true, description: 'A draft’s file; `null` once activated.' }) file!: RateFileDto | null;
   @ApiProperty({ type: RatePreviousDto, description: 'What the rules replace — old → new.' }) previous!: RatePreviousDto;
 }
@@ -207,6 +225,12 @@ class ProductDataProductDto {
       + '`planRule`, `upStep`, `upMin`, `upMax`, `premiumMin`, `premiumMax`, `needTag`), as the catalogue holds them.',
   })
   rules!: Record<string, unknown>;
+
+  @ApiProperty({ type: Boolean, description: '*Aktif* (ADR-0296 §2).' }) offered!: boolean;
+  @ApiProperty({ enum: ['filled', 'empty'], description: '*Katalog & attack plan*.' }) catalogue!: string;
+  @ApiProperty({ type: [String], description: '*Ilustrasi & manfaat*’s 3–5 bullets, or none.' }) keyBenefits!: string[];
+  @ApiProperty({ type: Object, nullable: true, description: '*Ilustrasi manfaat*, the file: `{ label, bytes }`.' })
+  illustration!: { label: string; bytes: number } | null;
 }
 
 /** `GET …/products/:productId` and `PATCH …/rules`: one product, *Isian*'s values and every version. */

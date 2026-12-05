@@ -3,7 +3,9 @@ import { isValidObjectId } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import { localDayOf } from '@/common/time/local-day';
-import type { EventAttendanceStatus, EventAudienceScope, EventIssuer, EventPhase } from '@/domain/constants';
+import type {
+  EventAttendanceStatus, EventAudienceScope, EventCheckInMethod, EventIssuer, EventPhase,
+} from '@/domain/constants';
 import { eventAttendanceRate, eventAttendanceStatus } from '@/domain/metrics/event-attendance';
 import { eventNps, npsBucket, type NpsBucket, type NpsReading } from '@/domain/metrics/event-nps';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
@@ -42,6 +44,10 @@ export interface AttendanceRow {
   confirmed: boolean | null;
   confirmedByMembershipId: string | null;
   confirmedAt: Date | null;
+  /** The check-in (P19.34-T2; ADR-0293 §3): when, how and by whom; `null` while the member has not been checked in. */
+  checkedInAt: Date | null;
+  checkInMethod: EventCheckInMethod | null;
+  checkedInByMembershipId: string | null;
   status: EventAttendanceStatus;
   gaveFeedback: boolean;
 }
@@ -160,6 +166,9 @@ export class EventReadings {
           ...facts,
           confirmedByMembershipId: row?.confirmedByMembershipId ?? null,
           confirmedAt: row?.confirmedAt ?? null,
+          checkedInAt: row?.checkedInAt ?? null,
+          checkInMethod: row?.checkInMethod ?? null,
+          checkedInByMembershipId: row?.checkedInByMembershipId ?? null,
           status: eventAttendanceStatus({ ended: event.ended, ...facts }),
           gaveFeedback: answered.has(membershipId),
         };

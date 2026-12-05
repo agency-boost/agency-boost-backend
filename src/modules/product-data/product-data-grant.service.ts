@@ -41,6 +41,8 @@ export interface ProductDataGrantRow {
   /** Their KPM now, and its words — *KPM 0417 — Bandung* — or `null` when they are in none. */
   kpmId: string | null;
   kpmLabel: string | null;
+  /** *Akses*' role (P19.37-T1 AC-4): an owner of their KPM, else a KPM Admin; `null` when they are neither now. */
+  role: 'owner' | 'admin' | null;
   /**
    * **Whether it grants anything today** (ADR-0260 §2): they are an active KPM Owner or KPM Admin. `false` for a grant
    * kept on record for somebody whose Admin access the Owner took away — it holds nothing until they are one again.
@@ -93,7 +95,7 @@ export interface ProductDataChangesPage {
  * read by the AI or an illustration — the four the company *Proposal* tab writes (ADR-0258, ADR-0259). A grant given or
  * removed is the Super Admin's, never listed.
  */
-export const PRODUCT_DATA_CHANGE_ACTION = /^(rate_table|product_rules|intake|illustration)\./;
+export const PRODUCT_DATA_CHANGE_ACTION = /^(rate_table|product_rules|intake|illustration|product_offer|product_material|premium_report)\./;
 
 /** A 24-character hex id. */
 const isObjectId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-fA-F]{24}$/.test(value);
@@ -241,7 +243,7 @@ export class ProductDataGrantService {
   }
 
   /** Of these people, the ones who are an active KPM Owner or KPM Admin now, each with their KPM. */
-  private async holding(ctx: RequestContext, userIds: readonly string[]): Promise<Map<string, string>> {
+  private async holding(ctx: RequestContext, userIds: readonly string[]): Promise<Map<string, { kpmId: string; role: 'owner' | 'admin' }>> {
     if (userIds.length === 0) return new Map();
     const live = await this.memberships.findAcrossAllTenants(ctx, { userId: { $in: [...userIds] }, status: 'active' });
     const offices = await this.kpms
@@ -250,9 +252,11 @@ export class ProductDataGrantService {
       .exec() as ({ _id: unknown } & WithOwners)[];
     // Any owner of the KPM (ADR-0285 §3).
     const office = new Map(offices.map((k) => [String(k._id), k]));
-    const held = new Map<string, string>();
+    const held = new Map<string, { kpmId: string; role: 'owner' | 'admin' }>();
     for (const m of live) {
-      if (m.adminAccess?.isKpmAdmin || isOwnerOf(office.get(m.kpmId), m.userId)) held.set(m.userId, m.kpmId);
+      // An owner anywhere reads as the owner (*Akses*' role, P19.37-T1 AC-4); else an Admin.
+      if (isOwnerOf(office.get(m.kpmId), m.userId)) held.set(m.userId, { kpmId: m.kpmId, role: 'owner' });
+      else if (m.adminAccess?.isKpmAdmin && held.get(m.userId)?.role !== 'owner') held.set(m.userId, { kpmId: m.kpmId, role: 'admin' });
     }
     return held;
   }
@@ -295,20 +299,21 @@ export class ProductDataGrantService {
     const firm = new Map(firms.map((c) => [String(c._id), c.name]));
     const held = await this.holding(ctx, grants.map((g) => g.userId));
     const offices = await this.kpms
-      .find({ _id: { $in: [...new Set(held.values())].filter(isObjectId) } }, { code: 1, branchName: 1 })
+      .find({ _id: { $in: [...new Set([...held.values()].map((h) => h.kpmId))].filter(isObjectId) } }, { code: 1, branchName: 1 })
       .lean()
       .exec() as { _id: unknown; code: string; branchName: string }[];
     const office = new Map(offices.map((k) => [String(k._id), `KPM ${k.code} — ${k.branchName}`]));
 
     return grants.map((g) => {
       const who = person.get(g.userId);
-      const kpmId = held.get(g.userId) ?? null;
+      const kpmId = held.get(g.userId)?.kpmId ?? null;
       return {
         userId: g.userId,
         fullName: who?.fullName ?? render(TENANTS_MESSAGES.unknownPerson, ctx.reader),
         email: who?.email ?? '',
         kpmId,
         kpmLabel: kpmId ? (office.get(kpmId) ?? null) : null,
+        role: held.get(g.userId)?.role ?? null,
         holds: kpmId !== null,
         companies: g.companyIds
           .map((companyId) => ({ companyId, name: firm.get(companyId) ?? companyId }))

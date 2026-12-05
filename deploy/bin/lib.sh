@@ -159,6 +159,113 @@ missing_mongo_keys() {
   done
 }
 
+# --- push's keys (P19.45-T2, ADR-0305) -------------------------------------------------------------
+
+# Push is on for an environment whose API has these three, all three or none (ADR-0300 §2). They come from that
+# environment's own secret, api-vapid-<env>, kept apart from api-env-<env> so that switching push on edits nothing else.
+readonly AB_VAPID_KEYS=(VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT)
+
+# Whether an env file sets any of the three.
+sets_vapid() {
+  grep -Eq '^VAPID_(PUBLIC_KEY|PRIVATE_KEY|SUBJECT)=' "$1"
+}
+
+# What is wrong with a file meant to hold the three keys and nothing else, one problem per line; nothing when it is
+# sound. The shapes are those env.validation.ts and push/web-push/vapid.ts accept: an 87-character base64url public key
+# starting B (an uncompressed P-256 point), a 43-character base64url private key, a mailto: or https:// subject. **It
+# names keys, never values**: the private key must not reach a log. Whether the two halves belong together is the API's
+# to check, at boot, where a mismatch stops it and deploy.sh puts the previous image back.
+vapid_problems() {
+  local _line _key _value _seen=' '
+  local _skip='^[[:space:]]*(#.*)?$' _pair='^[A-Za-z_][A-Za-z0-9_]*='
+  local _public='^B[A-Za-z0-9_-]{86}$' _private='^[A-Za-z0-9_-]{43}$'
+  local _subject='^(mailto:[^[:space:]]+@[^[:space:]]+|https://[^[:space:]]+)$'
+  if grep -q $'\r' "$1"; then echo 'it has Windows line endings'; fi
+  while IFS= read -r _line || [[ -n $_line ]]; do
+    _line=${_line%$'\r'}
+    [[ $_line =~ $_skip ]] && continue
+    if [[ ! $_line =~ $_pair ]]; then
+      echo 'a line that is not KEY=value'
+      continue
+    fi
+    _key=${_line%%=*}
+    _value=${_line#*=}
+    case $_key in
+      VAPID_PUBLIC_KEY) [[ $_value =~ $_public ]] || echo 'VAPID_PUBLIC_KEY is not 87 base64url characters starting B' ;;
+      VAPID_PRIVATE_KEY) [[ $_value =~ $_private ]] || echo 'VAPID_PRIVATE_KEY is not 43 base64url characters' ;;
+      VAPID_SUBJECT) [[ $_value =~ $_subject ]] || echo 'VAPID_SUBJECT is not a mailto: or https:// address' ;;
+      *)
+        echo "it sets $_key: only VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT belong in it"
+        continue
+        ;;
+    esac
+    if [[ $_seen == *" $_key "* ]]; then echo "$_key is there twice"; fi
+    _seen+="$_key "
+  done <"$1"
+  for _key in "${AB_VAPID_KEYS[@]}"; do
+    [[ $_seen == *" $_key "* ]] || echo "$_key is missing"
+  done
+}
+
+# Append the three keys in $2 (api-vapid-<env>'s version) to the env file $1 (api-env-<env>'s), for environment $3. A
+# malformed $2, or an $1 that sets VAPID keys of its own, is refused: the reason printed, nothing appended, 1 returned.
+append_vapid() {
+  local _env_file=$1 _vapid=$2 _env=$3 _problems
+  _problems=$(vapid_problems "$_vapid")
+  if [[ -n $_problems ]]; then
+    printf 'the secret api-vapid-%s is malformed: %s\n' "$_env" "$(echo "$_problems" | paste -sd ';' - | sed 's/;/; /g')"
+    return 1
+  fi
+  if sets_vapid "$_env_file"; then
+    printf 'api-env-%s sets VAPID keys as well as api-vapid-%s: keep them in api-vapid-%s alone\n' "$_env" "$_env" "$_env"
+    return 1
+  fi
+  # A last line with no newline would run into the first key.
+  if [[ -s $_env_file && -n $(tail -c 1 "$_env_file") ]]; then printf '\n' >>"$_env_file"; fi
+  {
+    printf '# Push (P19.45, ADR-0305): from the secret api-vapid-%s, appended by deploy.sh\n' "$_env"
+    grep -E '^VAPID_(PUBLIC_KEY|PRIVATE_KEY|SUBJECT)=' "$_vapid"
+  } >>"$_env_file"
+}
+
+# A secret that may not exist: its latest version into a new 0600 file beside $2, whose path is printed — or nothing
+# printed when there is none to read: no such secret, no version, its latest disabled or destroyed, or not readable by
+# this VM's identity (Secret Manager answers that one as "or it may not exist", and cannot be told apart from absent).
+# Any other failure returns 1, so a read that failed on the way never passes for "there is none".
+fetch_optional_secret() {
+  local _secret=$1 _tmp _err
+  _tmp=$(mktemp "$2.XXXXXX")
+  _err=$(mktemp "$2.XXXXXX")
+  if gcloud secrets versions access latest --secret="$_secret" --quiet >"$_tmp" 2>"$_err"; then
+    rm -f "$_err"
+    printf '%s\n' "$_tmp"
+    return 0
+  fi
+  if grep -Eq 'NOT_FOUND|or it may not exist|DISABLED state|DESTROYED state' "$_err"; then
+    # Which of them, for the log: Secret Manager's own line names the resource, never a value.
+    log "no readable version of the secret $_secret: $(tail -n 1 "$_err")"
+    rm -f "$_tmp" "$_err"
+    return 0
+  fi
+  log "reading the secret $_secret failed: $(tail -n 1 "$_err")"
+  rm -f "$_tmp" "$_err"
+  return 1
+}
+
+# Whether a deploy may leave push off for environment $1, push having been $2 and about to be $3, $4 being 1 when the
+# operator allowed it (deploy.sh --allow-push-off; deploy.yml's allow_push_off). **Push that was on never goes off by
+# accident** (P19.45, ADR-0305): Secret Manager answers a lost accessor binding as "or it may not exist", exactly as it
+# answers a secret that is not there, so that reading alone cannot tell a deliberate switch-off from a broken one. Prints
+# why not, and returns 1; returns 0 in every other case — a first deploy that never had push included.
+push_off_refusal() {
+  local _env=$1 _before=$2 _after=$3 _allowed=$4
+  [[ $_before == on && $_after == off ]] || return 0
+  ((_allowed)) && return 0
+  printf 'push was on for %s and this deploy would switch it off: api-vapid-%s gave no keys. Likely causes: api-runtime lost roles/secretmanager.secretAccessor on it (deploy/gcp/vapid.sh --project <id> %s applies it again), its latest version is disabled or destroyed, or the secret was deleted. To switch push off on purpose, deploy with --allow-push-off (allow_push_off in the deploy workflow)\n' \
+    "$_env" "$_env" "$_env"
+  return 1
+}
+
 # **<env>'s API reaches its own database and nothing else** (ADR-0155). Connects with the MONGODB_URI
 # in env/api-<env>.env, as that API will, and asks Mongo which user that is and which roles it holds.
 # Anything but exactly one user in <env>'s database, with readWrite on <env>'s database alone, stops the

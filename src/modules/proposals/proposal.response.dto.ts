@@ -5,6 +5,9 @@ import {
   PROPOSAL_NEED_TAGS, PROPOSAL_PAY_FREQUENCIES, PROPOSAL_STATUSES, type ProposalClientNeed, type ProposalClientStatus,
 } from '@/domain/constants';
 import { EntryAgeDto, PayTermDto, PlanRuleDto } from '@/modules/products/product.dto';
+import { QuoteChoicesDto, QuoteTableDto } from '@/modules/product-data/product-page.dto';
+import { PREMIUM_FREQUENCIES, PREMIUM_QUOTE_STATES, PREMIUM_TABLE_KINDS } from '@/domain/constants/premium-tables';
+import { PROPOSAL_RESUME_STEPS } from '@/domain/constants';
 
 /**
  * **The proposal's answers, as the API document describes them** (P19.7-T2; `functional/proposal.md`). The frontend's
@@ -88,6 +91,13 @@ export class ProposalMoneyDto {
   @ApiProperty({ enum: PRODUCT_CURRENCIES }) currency!: string;
 }
 
+/** One line of ③'s bar, per year (P19.43-T1 AC-8). */
+export class ProposalYearTotalDto {
+  @ApiProperty({ enum: ['IDR', 'USD'] }) currency!: string;
+  @ApiProperty({ type: Number, description: 'Integer minor units, a year’s premiums.' }) amountMinor!: number;
+  @ApiProperty({ type: Number, minimum: 1 }) items!: number;
+}
+
 export class ProposalTotalDto {
   @ApiProperty({ enum: PRODUCT_CURRENCIES }) currency!: string;
   @ApiProperty({ enum: PROPOSAL_PAY_FREQUENCIES, description: 'Summed per *Cara bayar* as well as per currency.' }) payFrequency!: string;
@@ -120,6 +130,36 @@ export class ProposalTotalPaidDto {
   @ApiProperty({ type: Number }) years!: number;
 }
 
+/** What the card chose (P19.38; ADR-0297 §6): `null` is *not chosen*. */
+export class QuoteSelectionDto {
+  @ApiProperty({ type: String, nullable: true, description: '*Jenis*.' }) variant!: string | null;
+  @ApiProperty({ type: String, nullable: true }) plan!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: '*Ownrisk*.' }) option!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) upMinor!: number | null;
+  @ApiProperty({ type: String, nullable: true }) payTerm!: string | null;
+  @ApiProperty({ enum: PREMIUM_FREQUENCIES, nullable: true }) frequency!: string | null;
+}
+
+/** **A package item's calculation** (P19.38-T2 AC-3, AC-4; ADR-0297 §6): kept, never worked out again on a read (R3). */
+export class ItemQuoteDto {
+  @ApiProperty({ type: QuoteSelectionDto, description: 'What the agent asked.' }) asked!: QuoteSelectionDto;
+  @ApiProperty({ enum: PREMIUM_QUOTE_STATES }) state!: string;
+  @ApiProperty({ enum: ['variant', 'plan', 'option', 'up', 'payTerm', 'frequency'], nullable: true }) missing!: string | null;
+  @ApiProperty({ enum: PREMIUM_TABLE_KINDS }) kind!: string;
+  @ApiProperty({ type: QuoteTableDto, nullable: true, description: 'The version it was priced from: *"Tabel premi {date}"*.' }) table!: QuoteTableDto | null;
+  @ApiProperty({ type: String, nullable: true }) variant!: string | null;
+  @ApiProperty({ type: String, nullable: true }) plan!: string | null;
+  @ApiProperty({ type: String, nullable: true }) option!: string | null;
+  @ApiProperty({ type: String, nullable: true }) payTerm!: string | null;
+  @ApiProperty({ enum: PREMIUM_FREQUENCIES, nullable: true, description: '`null`: an inverted table whose *Cara bayar* is not stated.' }) frequency!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) annualPremiumMinor!: number | null;
+  @ApiProperty({ type: Object, nullable: true, description: '`{ divideBy: 11 }` or `{ factor }`.' }) derivedBy!: Record<string, number> | null;
+  @ApiProperty({ type: Boolean }) smokerRated!: boolean;
+  @ApiProperty({ type: EntryAgeDto }) ages!: EntryAgeDto;
+  @ApiProperty({ type: QuoteChoicesDto, description: 'Every choice, with what is available: the card greys the rest.' }) choices!: QuoteChoicesDto;
+  @ApiProperty({ type: Number, nullable: true, description: '*Masa bayar*’s whole years for this insured.' }) payYears!: number | null;
+}
+
 export class ProposalItemDto {
   @ApiProperty({ type: String }) itemId!: string;
   @ApiProperty({ type: String }) productId!: string;
@@ -147,6 +187,7 @@ export class ProposalItemDto {
   @ApiProperty({ type: String, nullable: true, description: 'That version\'s *Berlaku mulai*, `YYYY-MM-DD`.' }) rateTableEffectiveFrom!: string | null;
   @ApiProperty({ type: String, nullable: true, enum: [...CALC_NOTES, null], description: 'The card\'s one-line note, a code: `up_rounded`, `rates_updated`, `table_off`.' }) calcNote!: string | null;
   @ApiProperty({ type: ItemCalcDto, nullable: true, description: 'What the card shows of its calculation (ADR-0258 §5); `null` on a typed item.' }) calc!: ItemCalcDto | null;
+  @ApiProperty({ type: ItemQuoteDto, nullable: true, description: 'P19.38: the package calculation; `null` on a typed or template-priced item.' }) quote!: ItemQuoteDto | null;
   @ApiProperty({ type: ProposalTotalPaidDto, nullable: true, description: '*Total dibayar*; `null` without a premium, for *Sekali bayar*, or without whole years.' }) totalPaid!: ProposalTotalPaidDto | null;
   @ApiProperty({ type: String, nullable: true, enum: ['A', 'B'], description: 'Always `null`: the compare mode is *Later*.' }) choice!: null;
 }
@@ -170,6 +211,17 @@ export class ProposalClientDto {
   @ApiProperty({ type: ProposalClientDetailsDto }) details!: ProposalClientDetailsDto;
 }
 
+/** **② *Data*: the *Tertanggung*** (P19.38-T2 AC-2; ADR-0297 §4). */
+export class ProposalInsuredViewDto {
+  @ApiProperty({ enum: PROPOSAL_INSURED_RELATIONS, description: '`client` is *Diri sendiri*.' }) relation!: string;
+  @ApiProperty({ type: String, nullable: true }) name!: string | null;
+  @ApiProperty({ type: Number, minimum: LEAD_AGE.MIN, maximum: LEAD_AGE.MAX, description: 'At the next birthday on `ageSetOn`.' }) age!: number;
+  @ApiProperty({ type: String, example: '2026-11-26' }) ageSetOn!: string;
+  @ApiProperty({ type: String, nullable: true, example: '1991-05-14' }) birthDate!: string | null;
+  @ApiProperty({ enum: LEAD_GENDERS }) gender!: string;
+  @ApiProperty({ type: Boolean }) smoker!: boolean;
+}
+
 /** The proposal, as every route answers it. */
 export class ProposalResponseDto {
   @ApiProperty({ type: String }) id!: string;
@@ -177,10 +229,15 @@ export class ProposalResponseDto {
   @ApiProperty({ type: String }) leadId!: string;
   @ApiProperty({ type: Boolean, description: 'The lead was deleted: the proposal stays, under the client’s name.' }) leadDeleted!: boolean;
   @ApiProperty({ type: ProposalClientDto }) client!: ProposalClientDto;
+  @ApiProperty({ type: ProposalInsuredViewDto, nullable: true, description: '② *Data*; `null` until entered.' }) insured!: ProposalInsuredViewDto | null;
+  @ApiProperty({ type: ProposalInsuredViewDto, nullable: true, description: 'What ② starts from while `insured` is `null`: a proposal made before P19.38, its client; else the lead’s last proposal’s, the age today.' }) prefill!: ProposalInsuredViewDto | null;
   @ApiProperty({ type: Boolean, description: '*Tampilkan total*.' }) showTotal!: boolean;
   @ApiProperty({ enum: PROPOSAL_STATUSES, description: '*Draf* or *Selesai*. Any write makes it a *Draf* again.' }) status!: string;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) doneAt!: string | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) firstDoneAt!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'The last *Kirim*: *Terkirim* while `done`.' }) sentAt!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) firstSentAt!: string | null;
+  @ApiProperty({ enum: PROPOSAL_RESUME_STEPS, description: 'Where *Proposal saya* opens it again.' }) resumeStep!: string;
   @ApiProperty({ type: String, example: '2026-11-05', description: 'The KPM’s day: the day of `doneAt`, else today.' }) date!: string;
   @ApiProperty({
     type: String, example: 'Proposal-Pak-Budi-Santoso-2026-11-05.pdf',
@@ -188,6 +245,11 @@ export class ProposalResponseDto {
   }) fileName!: string;
   @ApiProperty({ type: [ProposalItemDto], maxItems: PROPOSAL.ITEMS_MAX }) items!: ProposalItemDto[];
   @ApiProperty({ type: [ProposalTotalDto], description: '*Total premi*, one per currency and *Cara bayar*, IDR first.' }) totals!: ProposalTotalDto[];
+  @ApiProperty({
+    type: [ProposalYearTotalDto],
+    description: '③’s bar — every priced premium per year (monthly × 12, plus yearly; '
+      + '`PAYMENTS_PER_YEAR`), one per currency, IDR first. *Sekali bayar* is no yearly figure and is left out.',
+  }) perYear!: ProposalYearTotalDto[];
   @ApiProperty({ type: String, nullable: true }) duplicatedFrom!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
@@ -197,6 +259,17 @@ export class ProposalResponseDto {
 export class ProposalPatchedDto extends ProposalResponseDto {
   @ApiProperty({ type: [String], description: 'The items a change of the client’s age took out: outside their entry ages.' })
   removedItemIds!: string[];
+}
+
+export class ProposalLinkDto {
+  @ApiProperty({ type: String, example: 'https://agencyboost.id/p/AQ…' }) url!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) expiresAt!: string;
+}
+
+/** `POST /proposals/:proposalId/send`'s answer (P19.38-T3 AC-2). */
+export class ProposalSentDto extends ProposalResponseDto {
+  @ApiProperty({ type: ProposalLinkDto, nullable: true, description: 'With `link: true` only: the short link for the `wa.me` message.' })
+  link!: ProposalLinkDto | null;
 }
 
 /** `POST /proposals/:proposalId/duplicate`'s answer. */
@@ -229,6 +302,8 @@ export class ProposalRowDto {
   @ApiProperty({ type: [ProposalTotalDto] }) totals!: ProposalTotalDto[];
   @ApiProperty({ type: String }) leadId!: string;
   @ApiProperty({ type: Boolean }) leadDeleted!: boolean;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'The last *Kirim*.' }) sentAt!: string | null;
+  @ApiProperty({ enum: PROPOSAL_RESUME_STEPS, description: 'Where a tap opens it again (R4).' }) resumeStep!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
 }
 
@@ -289,6 +364,31 @@ export class ProposalCatalogProductDto {
   @ApiProperty({ type: [ProposalCatalogPlanDto], description: 'Cheapest to richest.' }) plans!: ProposalCatalogPlanDto[];
   @ApiProperty({ type: [ProposalFaqDto], description: '*Tanya-jawab*: for the agent, never printed. Empty hides the link.' }) faq!: ProposalFaqDto[];
   @ApiProperty({ type: [ProposalRiderDto], description: '*"Bisa ditambah: …"* — never a card, never an item.' }) riders!: ProposalRiderDto[];
+  @ApiProperty({ type: [String], description: 'P19.38: *Ilustrasi & manfaat*’s bullets — the card’s benefit line, *Rincian*’s *Manfaat*.' }) keyBenefits!: string[];
+  @ApiProperty({ type: () => CatalogTableDto, nullable: true, description: 'P19.38: the premium table in force today; `null` — *Belum ada tabel premi*.' }) table!: CatalogTableDto | null;
+  @ApiProperty({ type: () => [CatalogDocumentDto], description: 'P19.38: the materials holding a file, opened through `/product-catalog/{code}/documents/{slot}/url`.' }) documents!: CatalogDocumentDto[];
+}
+
+export class CatalogRangeDto {
+  @ApiProperty({ type: Number }) min!: number;
+  @ApiProperty({ type: Number }) max!: number;
+}
+
+/** What *Rincian* reads of a product's premium table (P19.38-T2 AC-3). */
+export class CatalogTableDto {
+  @ApiProperty({ type: String }) id!: string;
+  @ApiProperty({ type: Number }) version!: number;
+  @ApiProperty({ type: String, example: '2026-04-01' }) effectiveFrom!: string;
+  @ApiProperty({ enum: ['package', 'template'], description: 'A package table prices the card; a template one is P19.15’s.' }) format!: string;
+  @ApiProperty({ type: CatalogRangeDto, nullable: true, description: 'The ages at the next birthday it prices.' }) ages!: CatalogRangeDto | null;
+  @ApiProperty({ type: CatalogRangeDto, nullable: true, description: 'Its UP columns, minor units.' }) ups!: CatalogRangeDto | null;
+  @ApiProperty({ type: Boolean, nullable: true }) smokerRated!: boolean | null;
+  @ApiProperty({ enum: [...PREMIUM_TABLE_KINDS, null], nullable: true }) kind!: string | null;
+}
+
+export class CatalogDocumentDto {
+  @ApiProperty({ type: String, example: 'illustration' }) slot!: string;
+  @ApiProperty({ type: String, example: 'Illustration / Simulation' }) label!: string;
 }
 
 export class ProposalCatalogDto {

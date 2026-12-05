@@ -205,7 +205,7 @@ describe('the compliance tree’s Events category (P18.3-T2)', () => {
     });
     const row = (status: 'attended' | 'registered' | 'unconfirmed' | 'no_show' | 'not_registered', gaveFeedback = false) => ({
       membershipId: 'm', orgLevelCode: 'AGENT', rowId: null, rsvp: null, claimed: false, confirmed: null,
-      confirmedByMembershipId: null, confirmedAt: null, status, gaveFeedback,
+      confirmedByMembershipId: null, confirmedAt: null, checkedInAt: null, checkInMethod: null, checkedInByMembershipId: null, status, gaveFeedback,
     });
 
     it('P18.3-T2 AC-2 the done rule is the roll call’s status: attended once ended, registered before', () => {

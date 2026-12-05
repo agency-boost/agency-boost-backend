@@ -1151,8 +1151,24 @@ describe('organisation', () => {
     it('searches the office directory by code or branch name', async () => {
       expect((await onboarding.searchKpms('0417')).map((k) => k.code)).toEqual(['0417']);
       expect((await onboarding.searchKpms('Branch 0555')).map((k) => k.code)).toEqual(['0555']);
-      expect((await onboarding.searchKpms()).map((k) => k.code)).toEqual(['0417', '0555']);
       expect(await onboarding.searchKpms('nothing like this')).toEqual([]);
+    });
+
+    it('P19.32-T2 AC-2: answers a search, never the directory — the first letter of a word, five at most', async () => {
+      // Nothing typed, nothing answered (ADR-0291 §3; UI-232): no request lists every KPM.
+      expect(await onboarding.searchKpms()).toEqual([]);
+      expect(await onboarding.searchKpms('  ')).toEqual([]);
+      // One letter is enough: the start of a word of the KPM's name, or of its code.
+      expect((await onboarding.searchKpms('b')).map((k) => k.code)).toEqual(['0417', '0555']);
+      expect((await onboarding.searchKpms('04')).map((k) => k.code)).toEqual(['0417']);
+      // Never a letter inside a word: *ranch* is not how anybody starts typing *Branch*.
+      expect(await onboarding.searchKpms('ranch')).toEqual([]);
+      for (let i = 0; i < 6; i += 1) {
+        await mongoose.model(Kpm.name).create({
+          companyId, code: `07${10 + i}`, branchName: `Bekasi ${i}`, counters: { nextMemberSeq: 1 }, status: 'active',
+        });
+      }
+      expect(await onboarding.searchKpms('b')).toHaveLength(5);
     });
 
     it('P19-T2 AC-1 lists only the offices of the company the reader signed up with', async () => {
@@ -1164,11 +1180,11 @@ describe('organisation', () => {
       const fromManulife = newcomer(await person('Victor Gunawan', { companyId: String(manulife._id) }));
       const fromPrudential = newcomer(await person('Rina Wijaya'));
 
-      expect((await onboarding.searchKpmsFor(fromManulife)).map((k) => [k.code, k.companyName]))
+      expect((await onboarding.searchKpmsFor(fromManulife, 's')).map((k) => [k.code, k.companyName]))
         .toEqual([['1001', 'Manulife']]);
       // A Prudential office never appears to a Manulife account — searched for by its own code included.
       expect(await onboarding.searchKpmsFor(fromManulife, '0417')).toEqual([]);
-      expect((await onboarding.searchKpmsFor(fromPrudential)).map((k) => k.code)).toEqual(['0417', '0555']);
+      expect((await onboarding.searchKpmsFor(fromPrudential, 'branch')).map((k) => k.code)).toEqual(['0417', '0555']);
       expect(await onboarding.searchKpmsFor(fromPrudential, 'stellar')).toEqual([]);
     });
 
@@ -1177,7 +1193,7 @@ describe('organisation', () => {
         email: 'nobody@kpm.test', passwordHash: 'x', fullName: 'No Company', status: 'active', platformRole: 'none',
         companyId: null, agentCode: null,
       });
-      expect(await onboarding.searchKpmsFor(newcomer(String(nobody._id)))).toEqual([]);
+      expect(await onboarding.searchKpmsFor(newcomer(String(nobody._id)), 'b')).toEqual([]);
     });
 
     it('tells an outsider nothing but code, branch, company and city', async () => {
@@ -1197,7 +1213,7 @@ describe('organisation', () => {
 
     it('hides an office that is not active, without saying which it was', async () => {
       await mongoose.model(Kpm.name).updateOne({ _id: KPM_B }, { $set: { status: 'suspended' } });
-      expect((await onboarding.searchKpms()).map((k) => k.code)).toEqual(['0417']);
+      expect((await onboarding.searchKpms('b')).map((k) => k.code)).toEqual(['0417']);
       await expect(
         onboarding.registerKpm(newcomer(await person()), KPM_B),
       ).rejects.toMatchObject({ code: 'NOT_FOUND' });
@@ -1250,21 +1266,37 @@ describe('organisation', () => {
         });
       });
 
-      it('offers every AB and AAB, including one who leads nobody yet', async () => {
+      it('offers every AB and AAB a letter finds, including one who leads nobody yet — and no count of anybody', async () => {
         // By role, not by the graph. A new AAB has to be askable or they could never
         // get a first report — OD-23 governs who *is* a leader, not who may become one.
-        const choices = await onboarding.leaders(joinerCtx);
+        const choices = await onboarding.leaders(joinerCtx, 'r');
         expect(choices.map((c) => c.membershipId).sort()).toEqual([ab, childlessAab].sort());
-        expect(choices.find((c) => c.membershipId === childlessAab)?.unitSize).toBe(0);
+        // ADR-0291 §3 (UI-232): the label's rung, never *n people in unit*.
+        expect(choices.find((c) => c.membershipId === childlessAab)).toMatchObject({ orgLevelCode: 'AAB' });
+        expect(Object.keys(choices[0])).not.toContain('unitSize');
       });
 
       it('searches leaders by name only, as the prototype does', async () => {
         expect(await onboarding.leaders(joinerCtx, 'nobody named this')).toEqual([]);
-        expect((await onboarding.leaders(joinerCtx, 'rina')).length).toBeGreaterThanOrEqual(0);
+        expect((await onboarding.leaders(joinerCtx, 'wijaya')).length).toBe(2);
+        // Never a letter inside a word.
+        expect(await onboarding.leaders(joinerCtx, 'ina')).toEqual([]);
+      });
+
+      it('P19.32-T2 AC-2: answers nothing when nothing is typed, and five at most', async () => {
+        expect(await onboarding.leaders(joinerCtx)).toEqual([]);
+        expect(await onboarding.leaders(joinerCtx, ' ')).toEqual([]);
+        for (let i = 0; i < 5; i += 1) await join(KPM_A, 'ab');
+        expect(await onboarding.leaders(joinerCtx, 'r')).toHaveLength(5);
+      });
+
+      it('P19.32-T2 AC-2: never a leader of another KPM, whatever is typed', async () => {
+        const elsewhere = await join(KPM_B, 'ab');
+        expect((await onboarding.leaders(joinerCtx, 'r')).map((c) => c.membershipId)).not.toContain(elsewhere);
       });
 
       it('never offers the asker themselves', async () => {
-        const choices = await onboarding.leaders(joinerCtx);
+        const choices = await onboarding.leaders(joinerCtx, 'r');
         expect(choices.map((c) => c.membershipId)).not.toContain(joinerCtx.membershipId);
       });
 
@@ -1290,7 +1322,7 @@ describe('organisation', () => {
 
       it('marks the row it was sent to, so the screen can say so', async () => {
         await onboarding.requestLeader(joinerCtx, ab);
-        const choices = await onboarding.leaders(joinerCtx);
+        const choices = await onboarding.leaders(joinerCtx, 'r');
         expect(choices.find((c) => c.membershipId === ab)?.requestSent).toBe(true);
         expect(choices.find((c) => c.membershipId === childlessAab)?.requestSent).toBe(false);
       });
@@ -4356,7 +4388,7 @@ describe('organisation', () => {
       const leader = await join(KPM_A, 'ab', root);
       await orphanUser(leader);
 
-      const offered = await onboarding.leaders(ctx(KPM_A), undefined);
+      const offered = await onboarding.leaders(ctx(KPM_A), 'u');
       const row = offered.find((l) => l.membershipId === leader);
       expect(row?.fullName).toBe('Unknown');
     });

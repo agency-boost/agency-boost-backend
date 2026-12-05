@@ -208,3 +208,24 @@ export function activation3MByJoinMonth(
     .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
     .map(([month, outcomes]) => ({ month, share: activation3MShare(outcomes) }));
 }
+
+/**
+ * **`NEW_HIRES_ACTIVATED` — one activation count** (P19.33-T3; UI-226 of 24 November, ADR-0292 §5): of the new hires who
+ * joined in a span — the office's calendar year to its today, `/new-hires`' *Tahun berjalan* — how many read
+ * ***Teraktivasi*** there: a first sale, by day 90 or after it (`newHireStatusOf` not `not_yet`). The KPM Overview's
+ * *Activation* card and `/new-hires`' *Teraktivasi* tab read this one count (it was `ACTIVATION_COMPLETION_RATE` on the
+ * card: *0 dari 2* beside *Teraktivasi 1*). Each hire's row reads: `activated` — done, on the first sale's day; `in_progress`
+ * — no sale inside the 90 days; `not_activated` — none past them. Pure.
+ */
+export function newHiresActivated(
+  hires: readonly (Activation3MInput & { membershipId: string })[], today: LocalDate, span: { from: LocalDate; to: LocalDate },
+): { count: number; of: number; rows: Map<string, { status: NewHireStatus; result: Activation3MResult }> } {
+  const rows = new Map<string, { status: NewHireStatus; result: Activation3MResult }>();
+  for (const hire of hires) {
+    if (hire.joinDate < span.from || hire.joinDate > span.to) continue;
+    const result = activation3MOf(hire, today);
+    rows.set(hire.membershipId, { result, status: newHireStatusOf(result, hire.firstSaleDate) });
+  }
+  const count = [...rows.values()].filter((r) => r.status !== 'not_yet').length;
+  return { count, of: rows.size, rows };
+}

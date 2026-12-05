@@ -232,3 +232,13 @@ describe('P18.10-T5 AC-4 a campaign window’s words, in both languages', () => 
     expect(dayRangeWords('2026-11-01', '2027-01-31', 'en')).toBe('1 Nov 2026 – 31 Jan 2027');
   });
 });
+
+describe('P19.33-T4 the Personal Summary row of a campaign not begun (UI-227, Appendix A)', () => {
+  const { chasedRunsWords } = jest.requireActual('./campaign-window') as typeof import('./campaign-window');
+  const { readerIn } = jest.requireActual('@/common/i18n/reader') as typeof import('@/common/i18n/reader');
+  const december = { window: 'campaign_dates' as const, startsAt: new Date('2026-11-30T17:00:00Z'), endsAt: new Date('2026-12-31T16:59:59Z') };
+  it('P19.33-T4 AC-1 reads Mulai 1 Des before it begins, Berlangsung once it has', () => {
+    expect(chasedRunsWords(december, 'upcoming', 'Asia/Jakarta', readerIn('id'))).toBe('Mulai 1 Des');
+    expect(chasedRunsWords(december, 'running', 'Asia/Jakarta', readerIn('id'))).toBe('Berlangsung Des 2026');
+  });
+});

@@ -68,9 +68,13 @@ describe('domain constants', () => {
     });
     it('pins the commission rate at 10%, which yields the prototype 500M from 50M savings', () => {
       expect(GOAL_DEFAULTS.COMMISSION_RATE_PCT).toBe(10);
-      const derived =
-        GOAL_DEFAULTS.ANNUAL_SAVINGS_TARGET_MINOR / (GOAL_DEFAULTS.COMMISSION_RATE_PCT / 100);
-      expect(derived).toBe(GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR);
+      expect(50_000_000_00 / (GOAL_DEFAULTS.COMMISSION_RATE_PCT / 100)).toBe(500_000_000_00);
+    });
+    it('P19.33-T2 AC-1 starts both targets at Rp 0 (UI-222): no goal is offered as somebody’s own', () => {
+      expect(GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR).toBe(0);
+      expect(GOAL_DEFAULTS.ANNUAL_SAVINGS_TARGET_MINOR).toBe(0);
+      // The assumptions stay prefilled.
+      expect(GOAL_DEFAULTS.CASE_SIZE_MINOR).toBe(18_000_000_00);
     });
     it('clamps months-left to a floor so the cascade cannot divide by zero', () => {
       expect(GOAL_DEFAULTS.MONTHS_LEFT_MIN).toBe(0.1);

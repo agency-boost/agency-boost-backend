@@ -54,6 +54,22 @@ export function ownerSegment(owner: AssetOwner): string {
   }
 }
 
+/**
+ * **Was this key minted into `owner`'s `folder`?** (the permission review of Phases 19.32–19.41, finding 8). Every key the
+ * adapter signs is `<prefix>/<owner>/<folder>/<leaf>` (`GcsAdapter.key`), the leaf one segment with no `/`. A flow that
+ * signs into its own folder — a campaign's poster, an Agency Update's PDF — asks this before it confirms a key, so one
+ * of the office's other uploads (a training file, a pitch document) cannot be passed off as its own. Pure: it reads the
+ * key and nothing else; which office's key it is stays the scoped asset read's question.
+ */
+export function isKeyInFolder(storageKey: string, owner: AssetOwner, folder: string): boolean {
+  const key = `/${storageKey}`;
+  const marker = `/${ownerSegment(owner)}/${folder}/`;
+  const at = key.lastIndexOf(marker);
+  if (at < 0 || folder === '') return false;
+  const leaf = key.slice(at + marker.length);
+  return leaf !== '' && !leaf.includes('/');
+}
+
 export abstract class StoragePort {
   /**
    * A short-lived signed upload, so file bytes never transit the API. `allowedMimeTypes` is a route's

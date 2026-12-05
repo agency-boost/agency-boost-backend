@@ -314,7 +314,9 @@ describe('who may set whose goal (P8-T4)', () => {
       const offered = await wired.goals.readOrDefaults(aab(), '2026', AGENT);
 
       expect(offered.savedAt).toBeNull();
-      expect(offered.projected!.leadsPerMonth).toBeGreaterThan(0);
+      // P19.33-T2 AC-1 (UI-222): Rp 0 to start, for a leader's read of it too.
+      expect(offered.annualApeTargetMinor).toBe(0);
+      expect(offered.projected).toMatchObject({ leadsPerMonth: 0, targetMet: false });
     });
 
     it('reads a downline’s goal once there is one', async () => {
@@ -432,7 +434,9 @@ describe('who may set whose goal (P8-T4)', () => {
 
       expect(worked.monthsLeftIsOverride).toBe(false);
       expect(worked.monthsLeft).toBe(read.monthsLeft);
-      expect(worked.projected!.monthlyApeTargetMinor).toBe(read.projected!.monthlyApeTargetMinor);
+      // The same divisor: the body's target over the office's months left (the read's own target is Rp 0 since P19.33-T2).
+      expect(worked.projected!.monthlyApeTargetMinor)
+        .toBe(Math.round(worked.projected!.remainingApeMinor / read.monthsLeft));
     });
   });
 });

@@ -22,11 +22,13 @@ import { Kpm, KpmDocument } from '@/modules/tenants/kpm.schema';
 import { isEnded } from '@/modules/tenants/subscription';
 import { displayNameOf } from '@/modules/users/display-name';
 import { User, UserDocument } from '@/modules/users/user.schema';
+import { AvatarLinks } from '@/modules/users/avatar.service';
 import { ActivationStarter, startActivation } from './activation-starter.port';
 import { ApprovalsService } from './approvals.service';
 import { HierarchyService } from './hierarchy.service';
 import { RecruitLeadLinks } from '@/modules/leads/recruit-lead-links';
 import { MemberInviteDocument } from './member-invite.schema';
+import type { HierarchyRole } from './membership.schema';
 import { MemberNames } from './member-names.service';
 import { MembershipRepository } from './membership.repository';
 import { MembershipDocument } from './membership.schema';
@@ -95,6 +97,11 @@ export interface InviteBanner {
   fullName: string;
   existingAccount: boolean;
   expiresAt: string;
+  /** **Who invites** (P19.32-T1 AC-1; ADR-0291 §1): the inviter's class and rung code — the orange AB / AAB label. */
+  leaderRole: HierarchyRole | null;
+  leaderLevelCode: string | null;
+  /** The inviter's photo as a signed link, or `null`: the card draws initials. */
+  leaderPhotoUrl: string | null;
   /**
    * **The KPM's marks for the invitation's pages** (P19.6-T1 AC-13; ADR-0218 §9): as `GET /kpm-branding/:kpmId`
    * answers them, with the KPM's id for the files' addresses; `null` without the reader.
@@ -155,6 +162,8 @@ export class InvitesService {
     @Optional() @Inject(AnalyticsConfigReader) private readonly analytics: AnalyticsConfigReader | null = null,
     /** P19.6-T1 AC-13 (ADR-0218 §9): the KPM's logo and colours on the invitation's pages. Optional, as above. */
     @Optional() @Inject(BrandingReader) private readonly branding: BrandingReader | null = null,
+    /** P19.32-T1 AC-1 (ADR-0291 §1): the inviter's photo on the link's card. Optional, as above: initials without it. */
+    @Optional() @Inject(AvatarLinks) private readonly avatarLinks: AvatarLinks | null = null,
   ) {}
 
   /**
@@ -397,6 +406,9 @@ export class InvitesService {
       fullName: row.fullName,
       existingAccount: row.existingAccount,
       expiresAt: row.expiresAt.toISOString(),
+      leaderRole: leader?.role ?? null,
+      leaderLevelCode: leader?.orgLevelCode ?? null,
+      leaderPhotoUrl: this.avatarLinks ? await this.avatarLinks.linkFor(leaderUser?.avatarUrl) : null,
       branding: await this.brandingOf(String(kpm._id)),
     };
   }

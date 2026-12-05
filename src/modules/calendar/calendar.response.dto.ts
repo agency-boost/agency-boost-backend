@@ -111,12 +111,16 @@ export class CalendarEntryDto extends CalendarTimingDto implements CalendarEntry
   @ApiProperty({
     enum: ['organiser', 'invitee', 'placed', 'ancestor'],
     description:
-      'How you stand to it: its `organiser` (*Delete* and *Edit*); an `invitee` (*Decline* and *Accept*); the '
-      + 'member a block was `placed` on, or an `ancestor` reading a compared calendar (*Close* alone).',
+      'How you stand to it: its `organiser` (*Hapus* and *Ubah*); an `invitee` or the member a block was `placed` on '
+      + '(*Tolak* and *Hadir*, then *Ubah jawaban*); an `ancestor` reading a compared calendar (*Tutup* alone).',
   })
   readerIs!: ReaderIs;
 
-  @ApiProperty({ enum: CALENDAR_ANSWERS, nullable: true, description: 'Your own answer as an invitee; `null` otherwise.' })
+  @ApiProperty({
+    enum: CALENDAR_ANSWERS, nullable: true,
+    description: 'Your own answer as an invitee or the placed member: `pending` drawn hatched, `accepted` solid, '
+      + '`declined` faded and struck; `null` otherwise.',
+  })
   myAnswer!: CalendarAnswer | null;
 }
 
@@ -218,6 +222,16 @@ export class CalendarJoinedEventDto extends CalendarTimingDto implements Calenda
 
   @ApiProperty({ example: 'Kantor KPM, lantai 3', description: '`\'\'` when none.' })
   location!: string;
+
+  @ApiPropertyOptional({
+    enum: ['pending', 'accepted', 'declined'],
+    description: 'Your answer to the event’s invitation: *Hadir* `accepted`, *Tolak* `declined`, none `pending`. '
+      + 'On your own calendar only, which holds every event you are invited to; a compared pane holds the joined ones.',
+  })
+  myAnswer?: 'pending' | 'accepted' | 'declined';
+
+  @ApiPropertyOptional({ description: 'You have checked in. On your own calendar only.' })
+  checkedIn?: boolean;
 }
 
 export class CalendarDayDto {

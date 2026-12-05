@@ -43,3 +43,24 @@ export const OWNER_INVITATION_WORDS = messages('modules/notifications: owner inv
       + 'lalu tambahkan anggota Anda di menu People.',
   }),
 });
+
+/**
+ * **The invitation a KPM's office staff is sent to be its admin** (ADR-0291 §4; P19.32-T3; UI-221 (24 Nov)): a link to
+ * make their account — four fields, no agent code — `office` the KPM's name, `days` the link's lifetime
+ * (`STAFF_INVITES.EXPIRY_DAYS`). Email only (ADR-0010).
+ */
+export const STAFF_INVITATION_WORDS = messages('modules/notifications: staff invitation', {
+  subject: ({ office }: { office: string }) => ({
+    en: office ? `You are invited to be an admin of ${office} on AgencyBoost` : 'You are invited to be a KPM admin on AgencyBoost',
+    id: office ? `Anda diundang menjadi admin ${office} di AgencyBoost` : 'Anda diundang menjadi admin KPM di AgencyBoost',
+  }),
+  open: ({ office }: { office: string }) => ({
+    en: `${office || 'Your KPM'} has invited you to be its admin on AgencyBoost. Open this link to make your account.`,
+    id: `${office || 'KPM Anda'} mengundang Anda menjadi admin di AgencyBoost. Buka tautan ini untuk membuat akun Anda.`,
+  }),
+  expires: ({ days }: { days: number }) => ({
+    en: `The link works once, for ${days} days. After that, ask the KPM's owner to send it again.`,
+    id: `Tautan ini hanya bisa dipakai sekali, selama ${formatNumber(days, undefined, 'id')} hari. Setelah itu, minta `
+      + 'owner KPM mengirim ulang.',
+  }),
+});

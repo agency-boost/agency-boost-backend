@@ -1,5 +1,4 @@
 import type { RequestContext } from '@/common/context/request-context';
-import type { NewHireDetailView } from '@/modules/activation/activation-progress.view';
 import type { TrainingProgressView } from '@/modules/training/training-progress.view';
 import {
   LISTED, seedTreeRecords, startComplianceHarness, stopComplianceHarness, type ComplianceHarness, type ComplianceWho,
@@ -102,58 +101,29 @@ describe('the compliance tree against the surfaces that own each fact (P18.3-T1,
     });
   });
 
-  describe('P18.3-T1 AC-7 — activation, against the roster and the detail', () => {
-    it('P18.3-T1 AC-7 each hire’s status equals their detail’s, read by a leader who coaches them', async () => {
-      const owner = h.ctx('OWNER');
-      const view = await read(owner, { category: 'activation' });
-      const coachOf: Partial<Record<ComplianceWho, ComplianceWho>> = {
-        RINA: 'SARI', BUDI: 'SARI', DODI: 'NINA', TARI: 'LUKAS', PEER_AGENT: 'PEER_AAB',
-      };
-      /*
-       * Exit review 3: what the tree must draw for what the detail says, written out — OD-159's table, not the function
-       * under test. `state` and `overdue` are the detail's own fields.
-       */
-      const DRAWN: Record<string, string> = {
-        'graduated|false': 'completed',
-        'open|false': 'in_progress',
-        'open|true': 'overdue',
-        'expired|false': 'overdue',
-      };
-      const seen = new Set<string>();
-      for (const [who, coach] of Object.entries(coachOf) as [ComplianceWho, ComplianceWho][]) {
-        // Inside the first year, so the full view (P19.9-T3 AC-5).
-        const detail = await h.wired.newHires.detail(h.ctx(coach), h.id(who)) as NewHireDetailView;
-        const key = `${detail.state}|${detail.overdue}`;
-        seen.add(key);
-        expect([who, cellOf(view, who)]).toEqual([who, {
-          status: DRAWN[key],
-          done: detail.state === 'graduated',
-          on: detail.graduatedAt === null ? null : h.clock.localDateFor('Asia/Jakarta', new Date(detail.graduatedAt)),
-          endedOn: detail.state === 'expired' ? detail.endsOn : null,
-        }]);
-      }
-      // Every row of the table is exercised by the fixture: graduated, open, open and overdue, expired.
-      expect([...seen].sort()).toEqual(Object.keys(DRAWN).sort());
-      // Everybody else has none: the detail says so, and the tree draws *—*.
-      for (const who of LISTED.filter((w) => !(w in coachOf))) {
-        expect([who, cellOf(view, who).status]).toEqual([who, null]);
-      }
-    });
-
-    it('P18.3-T1 AC-7 every hire on a leader’s roster reads Overdue in the tree exactly when the roster’s checklist is', async () => {
+  /**
+   * **One activation count** (P19.33-T3; UI-226 of 24 November, ADR-0292 §5): the tree's *Activation* reads each new hire
+   * as `/new-hires` does — *Teraktivasi* is done — so the card and the roster's *Teraktivasi* can never disagree again.
+   */
+  describe('P19.33-T3 AC-1 — activation, one count with /new-hires', () => {
+    it('P19.33-T3 AC-1 every new hire on a leader’s roster reads in the tree as the roster reads them', async () => {
       const view = await read(h.ctx('OWNER'), { category: 'activation' });
       const roster = await h.wired.newHires.roster(h.ctx('AGUS'));
-      // P18.8-T6: the roster lists the year's new hires by 3M result, each with their checklist's state and overdue.
-      const hires = [...roster.sections.inProgress, ...roster.sections.activated, ...roster.sections.notActivated]
-        .filter((r) => r.checklist !== null);
-      expect(hires.map((r) => r.hire.membershipId)).toEqual(expect.arrayContaining([h.id('BUDI'), h.id('RINA')]));
-      const DRAWN: Record<string, string> = {
-        'graduated|false': 'completed', 'open|false': 'in_progress', 'open|true': 'overdue', 'expired|false': 'overdue',
-      };
+      const hires = [...roster.sections.inProgress, ...roster.sections.activated, ...roster.sections.notActivated];
+      expect(hires.length).toBeGreaterThan(0);
       for (const row of hires) {
-        const cell = rows(view).find((r) => r.membershipId === row.hire.membershipId)!.cell;
-        expect([row.hire.name, cell.status]).toEqual([row.hire.name, DRAWN[`${row.checklist!.state}|${row.checklist!.overdue}`]]);
+        const cell = rows(view).find((r) => r.membershipId === row.hire.membershipId)?.cell;
+        if (cell === undefined) continue; // outside the Owner's listed tree (a test account, say)
+        const done = row.status !== 'not_yet';
+        expect([row.hire.name, cell.done, cell.status]).toEqual([
+          row.hire.name, done, done ? 'completed' : row.activation3M === 'not_activated' ? 'overdue' : 'in_progress',
+        ]);
+        expect([row.hire.name, cell.on]).toEqual([row.hire.name, done ? row.firstSaleDate : null]);
       }
+      // The card's count is the tree's Teraktivasi, over the tree's new hires of the year.
+      const card = view.cards.find((c) => c.category === 'activation')!;
+      const listed = rows(view).filter((r) => r.cell.status !== null);
+      expect({ count: card.count, of: card.of }).toEqual({ count: listed.filter((r) => r.cell.done).length, of: listed.length });
     });
   });
 });

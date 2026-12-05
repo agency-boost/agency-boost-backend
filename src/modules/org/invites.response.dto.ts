@@ -217,6 +217,15 @@ export class InviteBannerDto implements InviteBanner {
   @ApiProperty({ type: String })
   expiresAt!: string;
 
+  @ApiProperty({ enum: ['ab', 'aab', 'agent'], type: String, nullable: true, description: 'The inviter’s class: the orange AB / AAB label is drawn for a leader class (ADR-0291 §1).' })
+  leaderRole!: InviteBanner['leaderRole'];
+
+  @ApiProperty({ type: String, nullable: true, description: 'The inviter’s rung code — the label’s words.' })
+  leaderLevelCode!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'The inviter’s photo as a signed link, or `null` — initials.' })
+  leaderPhotoUrl!: string | null;
+
   @ApiProperty({
     type: () => InviteBrandingDto, nullable: true,
     description: 'The KPM’s name, colours and logo for the invitation’s pages (ADR-0218 §9); `null`: AgencyBoost’s.',

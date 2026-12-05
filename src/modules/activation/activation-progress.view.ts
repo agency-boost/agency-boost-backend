@@ -40,6 +40,11 @@ export interface ActivationItemProgressView {
   waiting: boolean;
   /** The record a done data-backed item names — the lead, the 1:1, the file's month — for its source line. */
   record: ActivationItemRecordView | null;
+  /**
+   * **Added by the office after the hire started** (P19.33-T3; UI-226, ADR-0292 §4): when its publish reached this
+   * activation — the *Baru* tag and *ditambahkan admin {tanggal}*. `null` for an item the hire's checklist began with.
+   */
+  addedAt: string | null;
 }
 
 /** A record an item names (P18.8-T4 AC-2): its collection and its id, which the screen turns into a link. */

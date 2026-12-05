@@ -67,6 +67,13 @@ import { up as informalGroupsOnAbs } from './0068-informal-groups-on-abs';
 import { up as abGroupTargetsByMonth } from './0069-ab-group-targets-by-month';
 import { up as forumOneAgendaAndCarriedItems } from './0076-forum-one-agenda-and-carried-items';
 import { up as kpmOwnersList } from './0077-kpm-owners-list';
+import { up as activationFollowsEdits } from './0079-activation-follows-edits';
+import { up as calendarAnswersAndCreditBaseline } from './0080-calendar-answers-and-credit-baseline';
+import { up as productAktif } from './0083-product-aktif';
+import { up as proposalsSent } from './0084-proposals-sent';
+import { up as premiumTables20261202 } from './0085-premium-tables-2026-12-02';
+import { up as productLessDrafts } from './0086-product-less-drafts';
+import { up as fnaP0 } from './0087-fna-p0';
 
 /*
  * The list on its own (P18.4-T3), so a spec can run every migration against an empty database without
@@ -212,4 +219,28 @@ export const MIGRATIONS: ReadonlyArray<[string, (db: mongoose.mongo.Db, now: Dat
   // P19.27-T1 (ADR-0285 §1): every KPM's `ownerUserId` a one-owner `owners` list, `since` the owner's join date there;
   // a KPM with none an empty list; the old index dropped. `down` keeps each KPM's first owner.
   ['0077-kpm-owners-list', kpmOwnersList],
+  // P19.33-T3 (ADR-0292 §4; UI-226): each open activation inside its office's window moved to the newest published version,
+  // its ticks kept by code, the items it adds listed as added (*Baru*); `migrated0079` keeps the version it left for `down`.
+  ['0079-activation-follows-edits', activationFollowsEdits],
+  // P19.34-T1, T3 (ADR-0293 §1, §6): every placed member answers, `pending` until they do; and each 1:1 and client meeting
+  // that had ended is recorded as counted (a baseline credit), so the Calendar's count adds nothing from before it.
+  ['0080-calendar-answers-and-credit-baseline', calendarAnswersAndCreditBaseline],
+  // P19.37-T1 AC-2 (ADR-0296 §2; OD-492): each product's *Aktif* from today's agent view — off where withdrawn, closed,
+  // released to no KPM, sold by no KPM, or named by OD-492; on otherwise. `down` removes only what it wrote.
+  ['0083-product-aktif', productAktif],
+  // P19.38-T3 AC-1 (ADR-0297 §7; OD-563): every proposal finished before *Kirim* reads *Terkirim* — `sentAt` its `doneAt`;
+  // a draft untouched. `down` removes only what it wrote.
+  ['0084-proposals-sent', proposalsSent],
+  // P19.42-T2 AC-3 (ADR-0302 §4; ADR-0301 §6): the seven Prudential tables of 2 December wherever Prudential's product has
+  // none — production — through the upload's own importer with the tabel-premi README's answers; found by code, then
+  // name; a product missing or holding a table skipped and reported, never overwritten. `down` turns them off, kept.
+  ['0085-premium-tables-2026-12-02', premiumTables20261202],
+  // P19.43-T3 AC-3 (ADR-0303 §4; OD-619): every live proposal draft with no product — step ①'s *Lanjut* made them before
+  // 19.43 — soft-deleted and audited, the count reported; a draft with a product kept; no lead or analysis touched. `down`
+  // restores only what it deleted.
+  ['0086-product-less-drafts', productLessDrafts],
+  // P19.44 (ADR-0304 §4, §6): the 10% premium budget and the self-employed's upper end leave the stored patokan; every
+  // saved Financial Needs Analysis rewritten in P0's answers (Pekerjaan, tanggungan, the cicilan rows) — its age and its
+  // stored result kept. `down` puts back what it took.
+  ['0087-fna-p0', fnaP0],
 ];

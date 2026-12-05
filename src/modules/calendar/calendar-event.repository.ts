@@ -143,7 +143,8 @@ export class CalendarEventRepository extends TenantScopedRepository<CalendarEven
     return this.model
       .findOneAndUpdate(
         this.scope(ctx, 'answer', {
-          _id: id, attendees: { $elemMatch: { membershipId, placed: false } },
+          // The placed member answers too since P19.34-T1 (ADR-0293 §1).
+          _id: id, attendees: { $elemMatch: { membershipId } },
         } as FilterQuery<CalendarEventDocument>),
         { $set: { 'attendees.$.answer': answer, 'attendees.$.answeredAt': at } },
         { new: true, timestamps: false },

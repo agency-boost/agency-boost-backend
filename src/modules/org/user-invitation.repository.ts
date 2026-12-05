@@ -15,6 +15,8 @@ import { UserInvitation, UserInvitationDocument } from './user-invitation.schema
  *
  * - `listWaitingAcrossTenants` — Anggota's *Menunggu* across every KPM the filters name;
  * - `findByIdAcrossTenants` — *Kirim ulang* and *Batalkan* from Anggota, where the Super Admin is in no KPM.
+ *
+ * And one boolean an Owner asks: `waitingForAccountAcrossTenants`, whether any KPM waits on an account (finding 6).
  */
 @Injectable()
 export class UserInvitationRepository extends TenantScopedRepository<UserInvitationDocument> {
@@ -82,6 +84,19 @@ export class UserInvitationRepository extends TenantScopedRepository<UserInvitat
     if (ids.length === 0) return [];
     await this.model.updateMany({ _id: { $in: ids }, status: 'pending' }, { $set: { ...set, status: 'cancelled' } }).exec();
     return ids;
+  }
+
+  /**
+   * **Does a *Tambah user* invitation wait for this account, in any KPM?** — made for the account (`userId`) or to its
+   * address, `pending` (an expired one too: *Kirim ulang* revives it). Asked by *Undang via email* before it uses an
+   * account again (the permission review of Phases 19.32–19.41, finding 6): an account another KPM is waiting on is never
+   * taken. **A boolean and nothing else** — no row, office or name — so not a Super Admin's read: an Owner asks it, and it
+   * reveals only what `409 AUTH_EMAIL_TAKEN` already says, that the address is spoken for.
+   */
+  async waitingForAccountAcrossTenants(account: { userId: string; email: string }): Promise<boolean> {
+    return (await this.model.exists({
+      status: 'pending', deletedAt: null, $or: [{ userId: account.userId }, { email: account.email.toLowerCase() }],
+    } as FilterQuery<UserInvitationDocument>)) !== null;
   }
 
   /** **The invitations a failed retirement cancelled, waiting again** (P19.31): by id, the Super Admin's alone. */

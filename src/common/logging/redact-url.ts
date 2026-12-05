@@ -12,9 +12,11 @@ export const REDACTED = '[redacted]';
  * link too (`/v1/owner-invites/{token}` and its `/accept`), a credential to own a KPM. Since P19.24 (ADR-0280 §5) the
  * KPM report's *Kirim ke owner* link (`/kpm-report/shared/{token}`), signed and alive seven days. Since P19.28-T1 AC-4
  * (ADR-0286 §2) *Tambah user*'s invitation link (`/v1/user-invites/{token}` and its `/accept`), a credential to join a
- * KPM — not `/user-invitations/{invitationId}`, whose id is a row's.
+ * KPM — not `/user-invitations/{invitationId}`, whose id is a row's. Since P19.32-T3 (ADR-0291 §4) a staff admin's link
+ * (`/v1/staff-invites/{token}`), a credential to administer a KPM — not `/staff-invitations/{invitationId}`. Since
+ * P19.38-T3 (ADR-0297 §7) a proposal's short link (`/proposal-links/{token}/pdf`), which opens a client's PDF.
  */
-const SHARED_LINK_TOKEN = /(\/leader-meetings\/shared\/|\/kpm-report\/shared\/|\/v\d+\/invites\/|\/v\d+\/owner-invites\/|\/v\d+\/user-invites\/)[^/?#]+/g;
+const SHARED_LINK_TOKEN = /(\/leader-meetings\/shared\/|\/kpm-report\/shared\/|\/v\d+\/invites\/|\/v\d+\/owner-invites\/|\/v\d+\/user-invites\/|\/v\d+\/staff-invites\/|\/proposal-links\/)[^/?#]+/g;
 
 export function redactUrl(url: string | undefined): string | undefined {
   return url === undefined ? url : url.replace(SHARED_LINK_TOKEN, `$1${REDACTED}`);

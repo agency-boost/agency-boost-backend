@@ -361,6 +361,12 @@ describe('the metric registry (P4-T4)', () => {
       EVENT_KEHADIRAN: '19.25',
       // P19.26-T1 (ADR-0284 §1): the console's one count of members.
       COUNTED_MEMBERS: '19.26',
+      // P19.33-T1, T3 (ADR-0292 §1, §5): one achieved number, and one activation count.
+      ACHIEVED_APE: '19.33',
+      NEW_HIRES_ACTIVATED: '19.33',
+      // P19.35-T1 (ADR-0294): points, the streak, tiers, the leaderboard and Bintang KPM.
+      POINTS_YEAR: '19.35', POINTS_PERIOD: '19.35', STREAK_CURRENT: '19.35', STREAK_RECORD: '19.35', TIER: '19.35',
+      TIER_RAISED_IN_MONTH: '19.35', KPM_STAR: '19.35',
     };
     const existedBefore = (id: string) => !(id in REGISTERED_SINCE);
 
@@ -407,7 +413,8 @@ describe('the metric registry (P4-T4)', () => {
       // 19.8 since P19.8-T2 (Home's *Leads*, `OWN_OPEN_LEADS`, ADR-0228 §4). 19.12 since P19.12-T6 (*Grup informal*'s line,
       // `ABS_NOT_IN_INFORMAL_GROUP`, ADR-0249 §4). 19.17 since P19.17-T1 (one definition per number, ADR-0267). 19.19 since
       // P19.19-T3 (*Leads Mgmt*, ADR-0272 §6). 19.22 since P19.22-T6, T7 (NPS's headline, *Per orang*; ADR-0276).
-      expect(phases).toEqual(['6', '7', '8', '9', '10', '11', '13', '13.1', '13.2', '14', '15', '18', '18.1', '18.2', '18.3', '18.8', '18.9', '18.11', '19.1', '19.3', '19.5', '19.7', '19.8', '19.12', '19.17', '19.19', '19.22', '19.25', '19.26']);
+      // 19.33 since P19.33-T1, T3 (ACHIEVED_APE, NEW_HIRES_ACTIVATED; ADR-0292).
+      expect(phases).toEqual(['6', '7', '8', '9', '10', '11', '13', '13.1', '13.2', '14', '15', '18', '18.1', '18.2', '18.3', '18.8', '18.9', '18.11', '19.1', '19.3', '19.5', '19.7', '19.8', '19.12', '19.17', '19.19', '19.22', '19.25', '19.26', '19.33', '19.35']);
     });
 
     it('evaluated campaigns in Phase 14 under that plan, the old plan’s 12: where campaign qualification is computed', () => {
@@ -482,6 +489,10 @@ describe('the metric registry (P4-T4)', () => {
         'EVENT_KEHADIRAN',
         // And the console's one count of members, a headcount across KPMs (P19.26-T1, ADR-0284 §1).
         'COUNTED_MEMBERS',
+        // And R3's one achieved number and the one activation count — a screen's, no rule's (P19.33, ADR-0292).
+        'ACHIEVED_APE', 'NEW_HIRES_ACTIVATED',
+        // And the game's seven — points, streaks, tiers and recognitions, a screen's, no rule's (P19.35, ADR-0294).
+        'POINTS_YEAR', 'POINTS_PERIOD', 'STREAK_CURRENT', 'STREAK_RECORD', 'TIER', 'TIER_RAISED_IN_MONTH', 'KPM_STAR',
       ].sort());
     });
 
@@ -528,7 +539,8 @@ describe('the metric registry (P4-T4)', () => {
         // 19.5 since P19.5-T4: the surveys' six, no requirement's. 19.8 since P19.8-T2: Home's *Leads*, no requirement's.
         // 19.12 since P19.12-T6: *Grup informal*'s line, no requirement's. 19.17 since P19.17-T1: the 19 November
         // definitions (ADR-0267), no requirement's.
-        expect(phases).toEqual(['6', '7', '8', '9', '10', '11', '13', '13.1', '13.2', '15', '18', '18.1', '18.2', '18.3', '18.8', '18.9', '18.11', '19.1', '19.3', '19.5', '19.7', '19.8', '19.12', '19.17', '19.19', '19.22', '19.25', '19.26']);
+        // 19.33 since P19.33 (ADR-0292): the achieved number and the activation count, no requirement's.
+        expect(phases).toEqual(['6', '7', '8', '9', '10', '11', '13', '13.1', '13.2', '15', '18', '18.1', '18.2', '18.3', '18.8', '18.9', '18.11', '19.1', '19.3', '19.5', '19.7', '19.8', '19.12', '19.17', '19.19', '19.22', '19.25', '19.26', '19.33', '19.35']);
       });
 
       it('pins, by key, every metric measured by the time a campaign is evaluated: all of them', () => {
@@ -606,6 +618,10 @@ describe('the metric registry (P4-T4)', () => {
           'EVENT_KEHADIRAN',
           // P19.26-T1 (ADR-0284 §1): the console's one count of members, no requirement's.
           'COUNTED_MEMBERS',
+          // P19.33 (ADR-0292 §1, §5): the achieved number and the activation count, no requirement's.
+          'ACHIEVED_APE', 'NEW_HIRES_ACTIVATED',
+          // P19.35 (ADR-0294): the game's seven, no requirement's.
+          'POINTS_YEAR', 'POINTS_PERIOD', 'STREAK_CURRENT', 'STREAK_RECORD', 'TIER', 'TIER_RAISED_IN_MONTH', 'KPM_STAR',
         ].sort());
       });
 

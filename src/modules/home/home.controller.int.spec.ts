@@ -16,12 +16,14 @@ import { HomeService, type HomeView } from './home.service';
 const VIEW: HomeView = {
   today: '2026-10-30', yesterday: '2026-10-29', month: '2026-10', now: { minute: 545, at: '2026-10-30T02:05:00.000Z' },
   quote: { index: 16, text: 'Plans are only good intentions unless they immediately degenerate into hard work.', person: 'Peter Drucker', pose: 'thinking' },
-  activity: { today: 0, yesterday: 5, days: [], total: 18 },
+  quotes: [],
+  activity: { today: 0, yesterday: 5, days: [], total: 18, average: 2.6 },
   schedule: { meetings: 2, tasks: 3 },
   actions: [],
   leads: 7,
   newHires: 0,
   leader: null,
+  agentTile: { kind: 'goal', done: 0, total: 0, percent: null, senior: false },
 };
 
 /** A member standing on no rung, who is neither the Owner nor an Admin: no grant at all. */

@@ -20,7 +20,8 @@ import { HierarchyService } from './hierarchy.service';
 import { JoinRequestRepository } from './org.repositories';
 import { leaderCodeUrl } from './leader-code';
 import { MembershipRepository } from './membership.repository';
-import { MembershipDocument } from './membership.schema';
+import { MembershipDocument, type HierarchyRole } from './membership.schema';
+import { AvatarLinks } from '@/modules/users/avatar.service';
 import { ONBOARDING_MESSAGES, ONBOARDING_REFUSALS } from './onboarding.messages';
 import { ORG_MESSAGES } from './org.messages';
 
@@ -31,10 +32,22 @@ export interface MyLeaderCode {
   url: string;
 }
 
+/**
+ * **Who invites, before anybody signs in** (ADR-0291 §1; P19.32-T1 AC-1; UI-219 (24 Nov)): the card a leader's link opens
+ * on — the inviter's photo (or initials), NAME with the AB / AAB label, the KPM and its insurer — and what *Buat akun*
+ * locks the form to (`companyId`). Nothing else: no agent code of theirs, no count, no phone.
+ */
 export interface InvitePreview {
   code: string;
   kpmLabel: string;
   leaderName: string;
+  leaderRole: HierarchyRole;
+  leaderLevelCode: string;
+  leaderPhotoUrl: string | null;
+  kpmCode: string;
+  kpmName: string;
+  companyId: string;
+  companyName: string;
 }
 
 /**
@@ -72,6 +85,8 @@ export class LeaderCodeService {
     private readonly clock: Clock,
     /** OD-119, P13-T1 AC-1: a code places its joiner under a leader, at the Agent rung — a hire. */
     @Optional() @Inject(ActivationStarter) private readonly activations: ActivationStarter | null = null,
+    /** The inviter's photo, signed (ADR-0291 §1). Optional: without it the card draws initials. */
+    @Optional() @Inject(AvatarLinks) private readonly avatarLinks: AvatarLinks | null = null,
   ) {}
 
   /**
@@ -105,8 +120,9 @@ export class LeaderCodeService {
       );
 
     const leader = await this.members.findByLeaderCode(code.trim().toUpperCase());
-    // Refused rather than dropping the joiner into an office with a leader who has gone.
-    if (!leader || leader.status !== 'active') throw refuse();
+    // Refused rather than dropping the joiner into an office with a leader who has gone. **Nor a KPM's staff admin**
+    // (ADR-0291 §4): they lead nobody, so their membership's code admits nobody — answered as a code nobody holds.
+    if (!leader || leader.status !== 'active' || leader.staff === true) throw refuse();
 
     const kpm = await this.kpms.findOne({ _id: leader.kpmId, deletedAt: null }).exec();
     // A suspended office refuses its own members; it must not admit new ones either. Nor
@@ -120,9 +136,11 @@ export class LeaderCodeService {
   /**
    * What the joiner sees before committing: whose unit, and which office.
    *
-   * **Authenticated**, deliberately. A code space of 32⁶ and a preview that names an
-   * office and a real person is a directory anybody could walk; requiring a session means
-   * a prober needs an account first, and an account is auditable. Settled 2026-09-09.
+   * **Public since ADR-0291 §1** (P19.32-T1 AC-1; UI-219 (24 Nov)): the link opens signed out on the inviter's card — the
+   * owner's rule, *"Opening the link signed out shows who invites"*. It was authenticated from 2026-09-09 so a prober
+   * walking 32⁶ codes needed an account; the route is now limited per client address instead, sixty an hour, as an
+   * invite's banner is (`OnboardingController.previewInvite`), which makes the walk as slow, and it names only what the
+   * card shows. A code nobody holds and one whose leader has left still answer alike.
    *
    * `reader`: the request's, for the words written where a name is missing (P18.10-T5 AC-4).
    */
@@ -130,11 +148,20 @@ export class LeaderCodeService {
     const { leader, kpm } = await this.resolve(code);
     const company = await this.companies.findOne({ _id: kpm.companyId }).exec();
     const leaderUser = await this.users.findOne({ _id: leader.userId }).exec();
+    const companyName = company?.name ?? render(ORG_MESSAGES.unknownName, reader);
+    const photoUrl = this.avatarLinks ? await this.avatarLinks.linkFor(leaderUser?.avatarUrl) : null;
 
     return {
       code: leader.leaderCode,
-      kpmLabel: `${company?.name ?? render(ORG_MESSAGES.unknownName, reader)} — KPM ${kpm.code} · ${kpm.branchName}`,
+      kpmLabel: `${companyName} — KPM ${kpm.code} · ${kpm.branchName}`,
       leaderName: leaderUser?.fullName ?? render(ONBOARDING_MESSAGES.aLeader, reader),
+      leaderRole: leader.role,
+      leaderLevelCode: leader.orgLevelCode,
+      leaderPhotoUrl: photoUrl ?? null,
+      kpmCode: kpm.code,
+      kpmName: kpm.branchName,
+      companyId: kpm.companyId,
+      companyName,
     };
   }
 

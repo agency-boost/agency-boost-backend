@@ -11,7 +11,7 @@ import { NotificationService } from '@/modules/notifications/notification.servic
 import { NotificationTemplate } from '@/modules/notifications/notification.types';
 import { AvatarLinks } from '@/modules/users/avatar.service';
 import { User, UserDocument } from '@/modules/users/user.schema';
-import { NOT_A_TEST_ACCOUNT } from './counted-members';
+import { ONLY_NOT_A_TEST_ACCOUNT } from './counted-members';
 import { initialsOf } from './directory.service';
 import { MembershipHistoryRepository } from './org.repositories';
 import { MembershipRepository } from './membership.repository';
@@ -33,6 +33,13 @@ export interface DelegatedAdmin {
   canRevoke: boolean;
   /** **Their photo, signed** (P19.20-T4 AC-2; `DESIGN-RULES.md`, *Names*), or `null` — the row draws initials. */
   photoUrl: string | null;
+  /**
+   * **A KPM's staff admin** (ADR-0291 §4; UI-221 (24 Nov)): office staff invited by email, not an agent — the *Staf* pill,
+   * no AB / AAB label, the email where a member's agent code goes. `false` for a member made an admin.
+   */
+  staff: boolean;
+  /** A staff admin's email, the row's line; `null` for a member, whose line is their agent code. */
+  email: string | null;
 }
 
 /**
@@ -80,8 +87,8 @@ export class AdminDelegationService {
 
     const rows = await this.members.find(
       ctx,
-      // Never a test account (P19.20-T4; ADR-0267 §1): not listed.
-      { 'adminAccess.isKpmAdmin': true, status: { $ne: 'removed' }, ...NOT_A_TEST_ACCOUNT },
+      // Never a test account (P19.20-T4; ADR-0267 §1): not listed. **A staff admin is** (ADR-0291 §4): *Staf*.
+      { 'adminAccess.isKpmAdmin': true, status: { $ne: 'removed' }, ...ONLY_NOT_A_TEST_ACCOUNT },
       { sort: { agentSeq: 1 } },
     );
     if (rows.length === 0) return [];
@@ -90,6 +97,7 @@ export class AdminDelegationService {
       ...rows.map((r) => r.userId),
       ...rows.map((r) => r.adminAccess?.grantedByUserId).filter((u): u is string => !!u),
     ]);
+    const emails = await this.emailsFor(rows.filter((r) => r.staff === true).map((r) => r.userId));
     const photos = await this.photosFor(rows.map((r) => r.userId));
     // The Owner revokes — and the Super Admin inside the KPM, as its Owner (ADR-0268 §3), who is on no list of it.
     const isOwner = Boolean(ctx.membership?.isKpmOwner) || ctx.isSuperAdminInKpm;
@@ -110,6 +118,8 @@ export class AdminDelegationService {
         grantedByName: grantedBy ? (named.get(grantedBy) ?? unknown) : null,
         canRevoke: isOwner && String(row._id) !== ctx.membershipId,
         photoUrl: photos.get(row.userId) ?? null,
+        staff: row.staff === true,
+        email: row.staff === true ? (emails.get(row.userId) ?? null) : null,
       };
     });
   }
@@ -202,10 +212,16 @@ export class AdminDelegationService {
     }
 
     const now = this.clock.now();
+    /*
+     * **A staff admin's access is all they have here** (ADR-0291 §4; OD-504): taking it away ends their place in the KPM —
+     * the staff membership is closed, `removed`, as a member who leaves — so no account sits in the KPM with nothing to
+     * do. The row stays (invariant §6). A member made an admin stays a member, as before.
+     */
     await this.members.updateById(ctx, membershipId, {
       $set: {
         'adminAccess.isKpmAdmin': false,
         'adminAccess.revokedAt': now,
+        ...(target.staff === true ? { status: 'removed', removedAt: now } : {}),
       },
     });
 
@@ -266,6 +282,13 @@ export class AdminDelegationService {
   private async namesFor(userIds: string[]): Promise<Map<string, string>> {
     const found = await this.users.find({ _id: { $in: [...new Set(userIds)] } }).exec();
     return new Map(found.map((u) => [String(u._id), u.fullName]));
+  }
+
+  /** A staff admin's email, by user id (ADR-0291 §4): their row's line. */
+  private async emailsFor(userIds: string[]): Promise<Map<string, string>> {
+    if (userIds.length === 0) return new Map();
+    const found = await this.users.find({ _id: { $in: [...new Set(userIds)] } }).select('email').exec();
+    return new Map(found.map((u) => [String(u._id), u.email]));
   }
 
   /** Each account's photo as a signed link, by user id (P19.20-T4 AC-2); none without `AvatarLinks`. */

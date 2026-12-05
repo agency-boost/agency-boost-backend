@@ -165,3 +165,17 @@ export class SaveRollCallDto {
   @Allow()
   entries!: RollCallEntryDto[];
 }
+
+/** *Scan QR check-in* (P19.34-T2): the code the QR carries. Declared for OpenAPI; the rules are the service's. */
+export class CheckInBodyDto {
+  @ApiProperty({ type: String, example: 'c1.64b7f0c2a1b2c3d4e5f60718.1q2w3e.AbCdEfGhIjKlMnOpQrStUv', description: 'The `c` of the QR’s address.' })
+  @Allow()
+  code!: string;
+}
+
+/** *Check-in manual* (P19.34-T2 AC-4): whom to check in. */
+export class ManualCheckInBodyDto {
+  @ApiProperty({ type: String, description: 'A membership in the event’s audience — never the caller’s own.' })
+  @Allow()
+  membershipId!: string;
+}

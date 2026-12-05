@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
 import { addDays, localDayOf } from '@/common/time/local-day';
 import { DEFAULT_TENANT_TIMEZONE } from '@/domain/constants';
+import { NOT_A_TEST_ACCOUNT } from '@/modules/org/counted-members';
 import { seedObjectId } from './coaching-fixture';
 
 /**
@@ -83,9 +84,10 @@ export async function seedEventAnalyticsFixture(deps: EventAnalyticsFixtureDeps)
     new Date(clock.startOfLocalDay(timezone, addDays(today, days)).getTime() + hour * 3_600_000);
   let written = 0;
 
-  // 0417's real members — test accounts never counted (ADR-0267 §1) — with when they joined.
+  // 0417's real members — test accounts never counted (ADR-0267 §1), nor a staff admin (ADR-0291 §4), whom the staff
+  // fixture writes after this one, so a re-run would otherwise answer her invitations — with when they joined.
   const members = await db.collection('memberships').find(
-    { kpmId, status: 'active', deletedAt: null, testAccount: { $ne: true } },
+    { kpmId, status: 'active', deletedAt: null, ...NOT_A_TEST_ACCOUNT },
     { projection: { joinedAt: 1 } },
   ).sort({ agentSeq: 1 }).toArray();
 

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { GOAL_MODES } from './goal.schema';
+import { AchievedApeDto } from './achieved-ape.dto';
 import type { CascadeResult } from './goal-cascade';
 import type {
   GoalAchieved, GoalMeasured, GoalMonthApeView, GoalOfficial, GoalPreview, GoalSnapshotView, GoalTypist, GoalView,
@@ -188,6 +189,13 @@ export class GoalResponseDto implements Omit<GoalView, 'id' | 'membershipId' | '
       + 'Settings prefills as *⚡ Otomatis · per {month}* and puts back with *Pakai otomatis*. `null` while the office holds none.',
   })
   official!: GoalOfficialDto | null;
+
+  @ApiProperty({
+    type: AchievedApeDto,
+    description: '**`ACHIEVED_APE` for the year** (R3, ADR-0292 §1): the one achieved number the Summary’s '
+      + '*Tahunan* and the Unit Dashboard’s *Tahun ini* read too, with its label — *Angka Anda* or *Diunggah*.',
+  })
+  achievedApe!: AchievedApeDto;
 
   @ApiProperty({ type: Number })
   caseSizeMinor!: number;

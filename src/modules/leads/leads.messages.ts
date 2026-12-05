@@ -61,6 +61,15 @@ export const LEAD_REFUSALS = refusals('modules/leads', {
       en: 'gender must be male, female or null.',
       id: 'gender harus male, female, atau null.',
     },
+    /* P19.42-T4 AC-3 (OD-618): the client's answers the two flows share, kept on the lead (`lead-client-answers.ts`). */
+    birthDateShape: {
+      en: 'birthDate must be a day no later than today, written YYYY-MM-DD.',
+      id: 'birthDate harus tanggal yang tidak melewati hari ini, dengan format YYYY-MM-DD.',
+    },
+    smokerShape: {
+      en: 'smoker must be true, false or null.',
+      id: 'smoker harus true, false, atau null.',
+    },
 
     /* The service's (`lead.service.ts`): a message, and the field sentence its `details.violations` carries. */
     pinVersion: {

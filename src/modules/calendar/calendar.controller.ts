@@ -46,7 +46,9 @@ export class CalendarController {
   @ApiOperation({
     summary: 'A week, a month, an Agenda or 3 Hari of a calendar',
     description:
-      'Your own calendar — every entry you organise, and every one you are on and have not declined — for '
+      'Your own calendar — every entry you organise, and every one you are on, a declined one included with its '
+      + '`myAnswer` so it is drawn faded and struck, and every office event you are invited to, each with '
+      + 'your answer (`events[].myAnswer`) — for '
       + 'the week or the month holding `date`, or the Agenda’s or *3 Hari*’s days from it, with the period’s days, '
       + 'the dates ‹ and › ask for, and the office’s today and now: nothing is worked out in the browser. Weeks run '
       + 'Monday to Sunday in the office’s zone; a month is padded to whole weeks, and its padding days carry their '
@@ -136,7 +138,8 @@ export class CalendarController {
     summary: 'Block time on somebody you coach',
     description:
       'Your own entry, placed straight onto their calendar with no approval needed: they are on it as '
-      + 'placed, read it and cannot answer it, and are told once. Others may be invited beside them. You '
+      + 'placed, are told once, and answer *Hadir* or *Tolak* as an invitee does (ADR-0293 §1). Others may '
+      + 'be invited beside them. You '
       + 'edit and delete it as any entry of yours.',
   })
   @ApiResponse(refusal(
@@ -216,15 +219,12 @@ export class CalendarController {
   @HttpCode(HttpStatus.OK)
   @RequirePermission('calendar_entry:answer')
   @ApiOperation({
-    summary: 'Accept or decline an invitation',
+    summary: '*Hadir* or *Tolak* — your answer to an entry you are on',
     description:
-      'Your own answer to an entry you are invited to, and nothing else; you can change it later. A '
-      + 'declined entry leaves your calendar and stays readable from its notice.',
+      'Your own answer to an entry you are invited to, or that was placed on you (ADR-0293 §1), and '
+      + 'nothing else; *Ubah jawaban* changes it later. A declined entry stays on your calendar, drawn faded and struck. '
+      + '`CALENDAR_BLOCK_NOT_ANSWERABLE` is retired: a placed member answers.',
   })
-  @ApiResponse(refusal(
-    409,
-    '`CALENDAR_BLOCK_NOT_ANSWERABLE` — the time was placed on you by a leader above you: there is nothing to accept or decline.',
-  ))
   @ApiResponse({ status: 200, type: CalendarEntryDto })
   async answer(
     @Ctx() ctx: RequestContext, @Param('entryId') entryId: string, @Body() body: AnswerCalendarEntryDto,

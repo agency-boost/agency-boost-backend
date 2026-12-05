@@ -12,6 +12,7 @@ import { RequestContext } from '@/common/context/request-context';
 import { DomainExceptionFilter } from '@/common/errors/error.filter';
 import { contrastRatio } from '@/domain/branding/palette';
 import { PROPOSAL } from '@/domain/constants';
+import { AGENCYBOOST_COLOURS } from '@/modules/branding/branding-reader';
 import { clearCollections, startMongo, stopMongo } from '../../../test/mongo';
 import { configModule } from '../../../test/config-module';
 import { declaredPermissions, NO_CLASS, productionPipe, session, StubAuth, SUPER_ADMIN } from '../../../test/http-permissions';
@@ -139,10 +140,12 @@ describe('P19.14-T3 the proposal’s PDF (HTTP)', () => {
       expect(text).toContain('PRUWell Medical');
       // The agent, read now from their profile and membership; the insurer, from the company, in the disclaimer.
       expect(text).toContain('Rina Wijaya');
-      expect(text).toContain('Agen · Kode AG-0417-103 · 0812 3456 7890');
+      // *Since P19.38-T3 AC-2 (ADR-0297 §7):* the KPM's name where the agent's code was — no code printed.
+      expect(text).toContain('Agen · A · 0812 3456 7890');
+      expect(text).not.toContain('AG-0417-103');
       expect(text).toContain('polis dari PT Prudential Life Assurance.');
       expect(text).toContain('Halaman 1 dari 1');
-      expect(pdf.info).toMatchObject({ Title: 'Proposal untuk Bapak Budi Santoso', Author: 'A', Producer: 'AgencyBoost' });
+      expect(pdf.info).toMatchObject({ Title: 'Proposal untuk Bapak Budi Santoso', Author: 'A', Producer: 'A' });
     });
 
     it('P19.14-T3 AC-1 two products: exactly two pages, a card each on page 1 and a box each on page 2', async () => {
@@ -178,11 +181,13 @@ describe('P19.14-T3 the proposal’s PDF (HTTP)', () => {
   });
 
   describe('AC-4: the KPM’s branding, read now', () => {
-    it('P19.14-T3 AC-4 without branding: AgencyBoost’s name and 3-dot mark, and no image in the file', async () => {
+    it('walk 19.41 finding 4: without branding the header names the KPM — its initials and name (ADR-0297 §11) — and no image is in the file', async () => {
       const mine = await completeProposal(wired, agent(), leads.budi);
       const res = await pdfOf(mine.id).expect(200);
       const pdf = readPdf(res.body as Buffer);
-      expect(pdf.pages[0].text.split('\n')[0]).toBe('AgencyBoost');
+      // KPM A's name is *A*: its initials on the circle, then the name.
+      expect(pdf.pages[0].text.split('\n').slice(0, 2)).toEqual(['A', 'A']);
+      expect(all(pdf)).not.toMatch(/agencyboost/i);
       expect((res.body as Buffer).toString('latin1')).not.toMatch(/\/Subtype \/Image/);
     });
 
@@ -212,7 +217,11 @@ describe('P19.14-T3 the proposal’s PDF (HTTP)', () => {
       await brandKpm(wired, false);
       const res = await pdfOf(mine.id).expect(200);
       const after = readPdf(res.body as Buffer);
-      expect([before.pages[0].text.split('\n')[0], after.pages[0].text.split('\n')[0]]).toEqual(['AgencyBoost', 'A']);
+      // The KPM's name both times (ADR-0297 §11); the colours are the branding it shows now.
+      expect([before.pages[0].text.split('\n')[1], after.pages[0].text.split('\n')[1]]).toEqual(['A', 'A']);
+      const title = (pdf: typeof before) => pdf.pages[0].fragments.find((f) => f.text === 'PROGRAM YANG DITAWARKAN')?.colour;
+      expect(title(before)).toBe(coloursOf(AGENCYBOOST_COLOURS.secondary, AGENCYBOOST_COLOURS.primary).band.toUpperCase());
+      expect(title(after)).toBe(coloursOf('#38bdf8', '#7c3aed').band.toUpperCase());
       expect(everything(res.body as Buffer)).not.toMatch(/agencyboost/i);
     });
   });

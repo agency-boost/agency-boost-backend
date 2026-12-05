@@ -201,3 +201,23 @@ describe('ACTIVATION_3M_PCT (ADR-0171 §2; ADR-0239, P19.11-T2)', () => {
     expect(byMonth.map((m) => [m.month, m.share.pct])).toEqual([['2026-09', null], ['2026-07', 50], ['2026-06', 100]]);
   });
 });
+
+describe('NEW_HIRES_ACTIVATED — one activation count (P19.33-T3; UI-226, ADR-0292 §5)', () => {
+  const { newHiresActivated } = jest.requireActual('./activation-3m') as typeof import('./activation-3m');
+  const span = { from: '2026-01-01', to: '2026-11-24' };
+  it('P19.33-T3 AC-1 counts Teraktivasi — a first sale by day 90 or after it — over the hires who joined in the span', () => {
+    const out = newHiresActivated([
+      { membershipId: 'a', joinDate: '2026-10-01', firstSaleDate: '2026-10-20', locked: null }, // activated
+      { membershipId: 'b', joinDate: '2026-11-09', firstSaleDate: null, locked: null }, // in progress
+      { membershipId: 'c', joinDate: '2026-03-01', firstSaleDate: '2026-08-01', locked: null }, // after day 90: late
+      { membershipId: 'd', joinDate: '2026-02-01', firstSaleDate: null, locked: null }, // not activated
+      { membershipId: 'e', joinDate: '2025-12-01', firstSaleDate: '2025-12-10', locked: null }, // last year: out
+    ], '2026-11-24', span);
+    expect({ count: out.count, of: out.of }).toEqual({ count: 2, of: 4 });
+    expect(out.rows.get('a')).toEqual({ result: 'activated', status: 'activated' });
+    expect(out.rows.get('b')).toEqual({ result: 'in_progress', status: 'not_yet' });
+    expect(out.rows.get('c')).toEqual({ result: 'not_activated', status: 'activated_late' });
+    expect(out.rows.get('d')).toEqual({ result: 'not_activated', status: 'not_yet' });
+    expect(out.rows.has('e')).toBe(false);
+  });
+});

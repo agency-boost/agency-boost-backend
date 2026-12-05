@@ -2,6 +2,7 @@ import { HttpStatus, Injectable, Optional, Inject } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
+import { PushNotices } from '@/modules/push/push-notices';
 import { RequestContext } from '@/common/context/request-context';
 import { DomainException, NotFoundException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
@@ -19,6 +20,7 @@ import { leaderLimitRequestStale, type ApprovedPastLimit, type LeaderSeatOptions
 import { STALE_REASONS } from './leader-limit.messages';
 import { JoinRequestRepository } from './org.repositories';
 import { MembershipHistoryRepository } from './org.repositories';
+import { NOT_STAFF } from './counted-members';
 import { MembershipRepository } from './membership.repository';
 import { HierarchyRole, MembershipDocument } from './membership.schema';
 import { ONBOARDING_REFUSALS } from './onboarding.messages';
@@ -111,6 +113,8 @@ export class ApprovalsService {
      * harness that is not asking about activation builds this without it.
      */
     @Optional() @Inject(ActivationStarter) private readonly activations: ActivationStarter | null = null,
+    /** P19.41-T3 (ADR-0300 §5): N6's push to whoever asked. Absent where a spec builds this by hand. */
+    @Optional() @Inject(PushNotices) private readonly push: PushNotices | null = null,
   ) {}
 
   private requireLeader(ctx: RequestContext): string {
@@ -420,6 +424,8 @@ export class ApprovalsService {
       templateId: NotificationTemplate.JOIN_REQUEST_APPROVED,
       payload: { leaderMembershipId: leaderId },
     });
+    // N6's push (R12: requester · immediately · Home).
+    if (ctx.kpmId) await this.push?.joinRequestDecided(ctx.kpmId, { membershipId: String(joiner._id), userId: joiner.userId, approved: true });
 
     return this.inbox(ctx);
   }
@@ -448,6 +454,7 @@ export class ApprovalsService {
         templateId: NotificationTemplate.JOIN_REQUEST_DECLINED,
         payload: { reason: reason?.trim() ?? null },
       });
+      if (ctx.kpmId) await this.push?.joinRequestDecided(ctx.kpmId, { membershipId: String(joiner._id), userId: joiner.userId, approved: false });
     }
 
     await this.audit.record(ctx, {
@@ -466,13 +473,16 @@ export class ApprovalsService {
    *
    * Office-wide (`own-kpm`), because an untagged agent belongs to nobody yet and so
    * cannot be found by looking down anybody's tree.
+   *
+   * **Never a KPM's staff admin** (ADR-0291 §4, `NOT_STAFF`): they have no leader by design and are not manpower, so
+   * nobody is offered them to put in a unit (the walk of Phases 19.32–19.41, finding 2). `assertTaggable` refuses the id.
    */
   async untagged(ctx: RequestContext, q?: string): Promise<UntaggedMember[]> {
     this.actor(ctx);
 
     const rows = await this.members.find(
       ctx,
-      { leaderId: null, status: { $ne: 'removed' }, _id: { $ne: ctx.membershipId } },
+      { leaderId: null, status: { $ne: 'removed' }, _id: { $ne: ctx.membershipId }, ...NOT_STAFF },
       { sort: { agentSeq: 1 } },
     );
     // The office's own root — its Owner — has no leader either, and is not somebody to
@@ -687,6 +697,7 @@ export class ApprovalsService {
         templateId: NotificationTemplate.JOIN_REQUEST_APPROVED,
         payload: { leaderMembershipId: request.leaderMembershipId },
       });
+      if (ctx.kpmId) await this.push?.joinRequestDecided(ctx.kpmId, { membershipId: String(member._id), userId: member.userId, approved: true });
       return;
     }
 
@@ -719,6 +730,9 @@ export class ApprovalsService {
    */
   private async assertTaggable(ctx: RequestContext, target: MembershipDocument, me: string): Promise<void> {
     const membershipId = String(target._id);
+    // A KPM's staff admin is never put in a unit (ADR-0291 §4): not in the pool, and not reachable by its id either —
+    // the same `404` as a membership that is not there, so the answer says nothing of who is staff.
+    if (target.staff === true) throw new NotFoundException('Membership');
     if (target.leaderId) {
       // Taking somebody out of another leader's unit is a re-parent, not a tag, and it
       // is not a thing you do from a search result.

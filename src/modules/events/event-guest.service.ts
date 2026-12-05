@@ -25,6 +25,7 @@ import {
 import { hasEnded, localTimeOf } from './event-phase';
 import { EventReadings } from './event-readings';
 import { EVENTS_REFUSALS } from './events.messages';
+import { checkInOpen, checkInOpensAt } from './event-check-in.window';
 
 /** The NPS scale as the screens read it (invariant §7: served, never re-declared). */
 export interface NpsConstants {
@@ -68,7 +69,11 @@ export interface GuestEvent {
     declineReason: string | null;
     claimed: boolean;
     feedback: MyEventFeedback | null;
+    /** When the reader was checked in (P19.34-T2; ADR-0293 §3), by the QR or by a steward; `null` while not. */
+    checkedInAt: string | null;
   };
+  /** When the event takes check-ins (P19.34-T2 AC-3): from 15 minutes before its start to its end. */
+  checkIn: { opensAt: string; open: boolean };
 }
 
 export interface GuestEventList {
@@ -76,7 +81,11 @@ export interface GuestEventList {
   companyName: string;
   timezone: string;
   limits: { feedbackTextMax: number; nps: NpsConstants };
-  can: { rsvp: boolean; cancelRsvp: boolean; claim: boolean; feedback: boolean };
+  can: {
+    rsvp: boolean; cancelRsvp: boolean; claim: boolean; feedback: boolean;
+    /** P19.34-T2: *Scan QR check-in*, *Tampilkan QR check-in* (the Owner and the Admins), *Daftar hadir*. */
+    checkIn: boolean; showCheckIn: boolean; attendanceList: boolean;
+  };
 }
 
 /**
@@ -133,6 +142,9 @@ export class EventGuestService {
         cancelRsvp: can(ctx, 'event:cancel_rsvp'),
         claim: can(ctx, 'event_attendance:self_claim'),
         feedback: can(ctx, 'event_feedback:submit'),
+        checkIn: can(ctx, 'event:check_in'),
+        showCheckIn: can(ctx, 'event_check_in:show'),
+        attendanceList: can(ctx, 'event_attendance:confirm'),
       },
     };
   }
@@ -364,6 +376,11 @@ export class EventGuestService {
         feedback: answer && readsOwnAnswer
           ? { score: answer.score, why: answer.why, improve: answer.improve, submittedAt: answer.submittedAt.toISOString() }
           : null,
+        checkedInAt: rsvp?.checkedInAt ? rsvp.checkedInAt.toISOString() : null,
+      },
+      checkIn: {
+        opensAt: checkInOpensAt(row.startsAt).toISOString(),
+        open: checkInOpen(row, this.clock.now()),
       },
     };
   }
