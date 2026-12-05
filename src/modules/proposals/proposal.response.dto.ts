@@ -91,6 +91,13 @@ export class ProposalMoneyDto {
   @ApiProperty({ enum: PRODUCT_CURRENCIES }) currency!: string;
 }
 
+/** One line of ③'s bar, per year (P19.43-T1 AC-8). */
+export class ProposalYearTotalDto {
+  @ApiProperty({ enum: ['IDR', 'USD'] }) currency!: string;
+  @ApiProperty({ type: Number, description: 'Integer minor units, a year’s premiums.' }) amountMinor!: number;
+  @ApiProperty({ type: Number, minimum: 1 }) items!: number;
+}
+
 export class ProposalTotalDto {
   @ApiProperty({ enum: PRODUCT_CURRENCIES }) currency!: string;
   @ApiProperty({ enum: PROPOSAL_PAY_FREQUENCIES, description: 'Summed per *Cara bayar* as well as per currency.' }) payFrequency!: string;
@@ -238,6 +245,11 @@ export class ProposalResponseDto {
   }) fileName!: string;
   @ApiProperty({ type: [ProposalItemDto], maxItems: PROPOSAL.ITEMS_MAX }) items!: ProposalItemDto[];
   @ApiProperty({ type: [ProposalTotalDto], description: '*Total premi*, one per currency and *Cara bayar*, IDR first.' }) totals!: ProposalTotalDto[];
+  @ApiProperty({
+    type: [ProposalYearTotalDto],
+    description: '③’s bar — every priced premium per year (monthly × 12, plus yearly; '
+      + '`PAYMENTS_PER_YEAR`), one per currency, IDR first. *Sekali bayar* is no yearly figure and is left out.',
+  }) perYear!: ProposalYearTotalDto[];
   @ApiProperty({ type: String, nullable: true }) duplicatedFrom!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;

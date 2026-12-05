@@ -107,6 +107,17 @@ function shelfRefusalOf(entry: Entry): ProposalRefusalReason | null {
 }
 
 /**
+ * **Offered on an agent's screens** (P19.42-T2 AC-1; ADR-0302 §3; OD-616; §2.4 (2 Dec); the tabel-premi README, *Not yet
+ * as specified*): a product whose **package** premium table is in force on the asker's day — Proposal ③, Simulasi
+ * premi and the Financial Needs Analysis price only from one. The 24 with no file and PCB88 (OD-615) are hidden here,
+ * and still listed with *Belum ada tabel premi* on the Super Admin's product page. Replaces ADR-0297 §5's typed card on
+ * the agent's screens; a proposal already holding such an item keeps it, read as stored.
+ */
+export function offeredToAgents(product: Pick<CatalogProductView, 'table'>): boolean {
+  return product.table?.format === 'package';
+}
+
+/**
  * **The catalogue**: every product on offer, in the company's order, each with its words, its calculation fields, its
  * riders and whether the client's age is outside its entry ages — **listed, greyed, never hidden** (P19.14-T2 AC-2).
  */

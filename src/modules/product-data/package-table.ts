@@ -522,7 +522,8 @@ function roundDiv(num: bigint, den: bigint): bigint {
 
 /**
  * **A *Cara bayar*'s premium from the annual one, by its rule** (*÷ 11*: PRUAnugerah's *"dibagi dgn 11 bulan"*), half up
- * to the currency's unit (Rp1 is 100 minor units). Exact: integer arithmetic on micros, never a binary fraction.
+ * to `unitMinor` — the calculation passes `PREMIUM_DERIVED.ROUND_TO_MINOR`, Rp 1.000 for rupiah (OD-612, since
+ * P19.42-T1 AC-2; it was the currency's Rp1). Exact: integer arithmetic on micros, never a binary fraction.
  */
 export function derivedPremium(annualMinor: number, rule: FrequencyRule, unitMinor: number): number {
   const annual = BigInt(annualMinor);

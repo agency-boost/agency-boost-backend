@@ -185,8 +185,15 @@ export class QuoteChoicesDto {
   @ApiProperty({ type: [StringChoiceDto] }) plans!: StringChoiceDto[];
   @ApiProperty({ type: [StringChoiceDto] }) options!: StringChoiceDto[];
   @ApiProperty({ type: [NumberChoiceDto], description: 'The UP columns, minor units.' }) ups!: NumberChoiceDto[];
-  @ApiProperty({ type: [TermChoiceDto], description: 'The four buttons 5 · 10 · 15 · 20 th, then the table’s terms to an age.' }) payTerms!: TermChoiceDto[];
+  @ApiProperty({ type: [TermChoiceDto], description: 'The four buttons 5 · 10 · 15 · 20 th, then the table’s terms to an age; empty for a table with no term (the card hides the row).' }) payTerms!: TermChoiceDto[];
   @ApiProperty({ type: [StringChoiceDto], description: 'Always the four: monthly, quarterly, semiannual, annual.' }) frequencies!: StringChoiceDto[];
+}
+
+/** **The santunan estimate's facts** (P19.42-T1 AC-1; OD-575): the Financial Needs Analysis' mode, never Proposal's. */
+export class QuoteEstimateDto {
+  @ApiProperty({ type: Number, description: 'The santunan asked (`coverMinor`), minor units.' }) coverMinor!: number;
+  @ApiProperty({ type: Number, description: 'The UP column whose premium was scaled to it: the largest at or below it, else the smallest.' }) columnMinor!: number;
+  @ApiProperty({ type: Boolean, description: 'Past the table’s largest column: *± perkiraan · di atas tabel, perlu cek underwriting*.' }) aboveTable!: boolean;
 }
 
 export class QuoteTableDto {
@@ -212,7 +219,8 @@ export class PremiumQuoteDto {
   @ApiPropertyOptional({ type: String, nullable: true }) option?: string | null;
   @ApiPropertyOptional({ type: String, nullable: true }) payTerm?: string | null;
   @ApiPropertyOptional({ enum: PREMIUM_FREQUENCIES, nullable: true }) frequency?: string | null;
-  @ApiPropertyOptional({ type: Object, nullable: true, description: '`{ divideBy: 11 }` or `{ factor }`: how a *Cara bayar* not in the file was worked out.' }) derivedBy?: Record<string, number> | null;
+  @ApiPropertyOptional({ type: Object, nullable: true, description: '`{ divideBy: 11 }` or `{ factor }`: how a *Cara bayar* not in the file was worked out — rounded half up to Rp 1.000 (OD-612).' }) derivedBy?: Record<string, number> | null;
+  @ApiPropertyOptional({ type: QuoteEstimateDto, nullable: true, description: 'Asked with `coverMinor`, a santunan off the table’s columns: the estimate, flagged. `null` for an exact answer.' }) estimate?: QuoteEstimateDto | null;
   @ApiPropertyOptional({ type: Boolean }) smokerRated?: boolean;
   @ApiPropertyOptional({ type: Object, example: { min: 21, max: 60 } }) ages?: { min: number; max: number };
   @ApiPropertyOptional({ type: QuoteChoicesDto }) choices?: QuoteChoicesDto;

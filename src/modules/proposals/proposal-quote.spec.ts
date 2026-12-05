@@ -12,7 +12,7 @@ const choices = (over: Partial<QuoteResult['choices']> = {}): QuoteResult['choic
 });
 const view = (over: Partial<QuoteResult>): QuoteResult & PremiumQuoteView => ({
   state: 'ok', missing: null, kind: 'up_options', currency: 'IDR', premiumMinor: rp(558_000), annualPremiumMinor: rp(6_138_000),
-  upMinor: rp(500_000_000), variant: null, plan: null, option: null, payTerm: '10', frequency: 'monthly', derivedBy: null,
+  upMinor: rp(500_000_000), variant: null, plan: null, option: null, payTerm: '10', frequency: 'monthly', derivedBy: null, estimate: null,
   smokerRated: false, ages: { min: 21, max: 60 }, choices: choices(), productId: 'p1', table: TABLE, ...over,
 });
 const item = (): StoredItem => ({

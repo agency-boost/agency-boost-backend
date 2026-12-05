@@ -368,6 +368,35 @@ export function totalsOf(items: readonly (Pick<StoredItem, 'premium' | 'payFrequ
   return [...sums.values()].sort((a, b) => order(a) - order(b));
 }
 
+/** One line of ③'s bar (P19.43-T1 AC-8): the premiums of one currency, **per year**. */
+export interface ProposalYearTotal {
+  currency: ProductCurrency;
+  amountMinor: number;
+  /** How many items it sums. */
+  items: number;
+}
+
+/**
+ * **③'s bar total, per year** (P19.43-T1 AC-8; ADR-0303 §1; §1.3 (2 Dec): *"The Proposal total in the bar is per year:
+ * monthly items × 12, plus yearly items"*): each priced item's premium × its *Cara bayar*'s payments a year
+ * (`PROPOSAL.PAYMENTS_PER_YEAR`, the one table *Total dibayar* reads), summed **per currency**, IDR first. Worked out here,
+ * never on the screen — no premium formula lives in the flows' code (ADR-0302 §2). *Sekali bayar* and a premium whose
+ * *Cara bayar* the table does not state (PCB88) are no yearly figure and are left out.
+ */
+export function perYearOf(items: readonly (Pick<StoredItem, 'premium' | 'payFrequency'> & { quote?: ItemQuote | null })[]): ProposalYearTotal[] {
+  const sums = new Map<ProductCurrency, ProposalYearTotal>();
+  for (const { premium, payFrequency, quote } of items) {
+    if (premium === null || payFrequency === 'single') continue;
+    if (quote && quote.frequency === null) continue;
+    const perYear = PROPOSAL.PAYMENTS_PER_YEAR[payFrequency as ProposalPeriodicFrequency];
+    const held = sums.get(premium.currency) ?? { currency: premium.currency, amountMinor: 0, items: 0 };
+    held.amountMinor += premium.amountMinor * perYear;
+    held.items += 1;
+    sums.set(premium.currency, held);
+  }
+  return [...sums.values()].sort((a, b) => (a.currency === 'IDR' ? 0 : 1) - (b.currency === 'IDR' ? 0 : 1));
+}
+
 /**
  * **What *Simpan PDF* still needs of an item** (ADR-0221 §4; ADR-0255 §2): a premium above zero; a name and an age for
  * anyone but *Klien*; a value for every `chips` and `derived` field; a pay term where the product has any. Empty when it

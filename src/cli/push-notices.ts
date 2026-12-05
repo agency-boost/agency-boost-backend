@@ -50,9 +50,13 @@ import { User, UserSchema } from '@/modules/users/user.schema';
  *   writes nothing new and sends only what is still due. Two runs at once share the work: each notice is claimed.
  * - Plain mongoose, as `daily-notices` is: each KPM's rows through its own repositories (`RequestContext.forJob`).
  * - Prints one line per KPM that queued or sent anything. Exits `0` when it ran, `2` on a usage error, `1` otherwise.
+ * - **`--status`** (P19.45-T2 AC-2; ADR-0305) prints `push: on` or `push: off` — what `GET /notifications/push` answers,
+ *   from the same keys read the same way (`vapidKeysFrom`) — and touches nothing: no database, no push service.
+ *   `deploy.sh` asks it of the API it has just switched to, beside checking the timer.
  */
-export const USAGE = 'Usage: node dist/cli/push-notices.js\n'
-  + '       Writes the push notices due now in every active KPM (Asia/Jakarta) and sends whatever is due.';
+export const USAGE = 'Usage: node dist/cli/push-notices.js [--status]\n'
+  + '       Writes the push notices due now in every active KPM (Asia/Jakarta) and sends whatever is due.\n'
+  + '       --status prints push: on or push: off, as GET /notifications/push reports it, and does nothing else.';
 
 const SERVER_SELECTION_TIMEOUT_MS = 10_000;
 
@@ -62,9 +66,17 @@ export class CliError extends Error {
   }
 }
 
-export function parseArgs(argv: readonly string[]): void {
+export interface Args {
+  /** Say whether push is on, and nothing else. */
+  status: boolean;
+}
+
+export function parseArgs(argv: readonly string[]): Args {
   if (argv.some((arg) => arg === '--help' || arg === '-h')) throw new CliError(USAGE, 2);
-  if (argv.length > 0) throw new CliError(`Unknown argument ${argv[0]}.\n${USAGE}`, 2);
+  if (argv.length === 1 && argv[0] === '--status') return { status: true };
+  const unknown = argv.find((arg) => arg !== '--status') ?? argv[1];
+  if (argv.length > 0) throw new CliError(`Unknown argument ${unknown}.\n${USAGE}`, 2);
+  return { status: false };
 }
 
 /** The report, a line per KPM that did anything. */
@@ -89,9 +101,13 @@ export interface Io {
 export async function run(argv: readonly string[], io: Io): Promise<number> {
   let connection: mongoose.Connection | null = null;
   try {
-    parseArgs(argv);
+    const args = parseArgs(argv);
     const clock = io.clock ?? new SystemClock();
     const sender = new WebPushSender(vapidKeysFrom((key) => io.env[key]), io.transport ?? new FetchPushTransport(), clock);
+    if (args.status) {
+      io.stdout.write(`push: ${sender.enabled ? 'on' : 'off'}\n`);
+      return 0;
+    }
     if (!sender.enabled) {
       io.stdout.write(describeReport({ push: 'off', offices: [], errors: [] }));
       return 0;

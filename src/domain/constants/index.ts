@@ -751,6 +751,10 @@ export {
 export {
   FNA, FNA_PATOKAN_DEFAULTS, FNA_PATOKAN_BOUNDS, FNA_PATOKAN_KEYS, type FnaPatokan, FNA_GOAL_TYPES, type FnaGoalType,
   FNA_ASSET_TYPES, type FnaAssetType, FNA_TANGGA, type FnaTangga, FNA_LIFE_STAGES, type FnaLifeStage,
+  // P19.44 (ADR-0304): Pekerjaan, the cicilan by type, the credit cover, the pension's assets, the move, the layers' products.
+  FNA_PATOKAN_RETIRED_KEYS, FNA_JOBS, type FnaJob, FNA_INSTALLMENT_TYPES, type FnaInstallmentType, FNA_CREDIT_COVER,
+  type FnaCreditCover, FNA_PENSION_ASSET_TYPES, FNA_MOVE_TARGETS, type FnaMoveTarget, FNA_LAYER_PRODUCTS, FNA_LIMITS,
+  type FnaLimits,
 } from './fna';
 
 // P19.40 (ADR-0299): *Agency Update*'s seven days, its title and its one PDF, and *Tanya Boost*'s limits (§B.54).

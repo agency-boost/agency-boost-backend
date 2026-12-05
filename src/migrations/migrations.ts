@@ -71,6 +71,9 @@ import { up as activationFollowsEdits } from './0079-activation-follows-edits';
 import { up as calendarAnswersAndCreditBaseline } from './0080-calendar-answers-and-credit-baseline';
 import { up as productAktif } from './0083-product-aktif';
 import { up as proposalsSent } from './0084-proposals-sent';
+import { up as premiumTables20261202 } from './0085-premium-tables-2026-12-02';
+import { up as productLessDrafts } from './0086-product-less-drafts';
+import { up as fnaP0 } from './0087-fna-p0';
 
 /*
  * The list on its own (P18.4-T3), so a spec can run every migration against an empty database without
@@ -228,4 +231,16 @@ export const MIGRATIONS: ReadonlyArray<[string, (db: mongoose.mongo.Db, now: Dat
   // P19.38-T3 AC-1 (ADR-0297 §7; OD-563): every proposal finished before *Kirim* reads *Terkirim* — `sentAt` its `doneAt`;
   // a draft untouched. `down` removes only what it wrote.
   ['0084-proposals-sent', proposalsSent],
+  // P19.42-T2 AC-3 (ADR-0302 §4; ADR-0301 §6): the seven Prudential tables of 2 December wherever Prudential's product has
+  // none — production — through the upload's own importer with the tabel-premi README's answers; found by code, then
+  // name; a product missing or holding a table skipped and reported, never overwritten. `down` turns them off, kept.
+  ['0085-premium-tables-2026-12-02', premiumTables20261202],
+  // P19.43-T3 AC-3 (ADR-0303 §4; OD-619): every live proposal draft with no product — step ①'s *Lanjut* made them before
+  // 19.43 — soft-deleted and audited, the count reported; a draft with a product kept; no lead or analysis touched. `down`
+  // restores only what it deleted.
+  ['0086-product-less-drafts', productLessDrafts],
+  // P19.44 (ADR-0304 §4, §6): the 10% premium budget and the self-employed's upper end leave the stored patokan; every
+  // saved Financial Needs Analysis rewritten in P0's answers (Pekerjaan, tanggungan, the cicilan rows) — its age and its
+  // stored result kept. `down` puts back what it took.
+  ['0087-fna-p0', fnaP0],
 ];

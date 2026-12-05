@@ -26,6 +26,8 @@ const ROUTES: Record<string, string> = {
   reorder: 'lead:update',
   // UI V1 (UI-104): the owner's tick on a next action, from Calendar.
   setNextActionDone: 'lead:update',
+  // P19.42-T4 AC-3 (OD-618): the client's answers the two flows share. `lead-client-answers.int.spec.ts` asks whose.
+  setClientAnswers: 'lead:update',
   update: 'lead:update',
   setStatus: 'lead:update',
   setOutcome: 'lead:mark_outcome',

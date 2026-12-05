@@ -666,7 +666,8 @@ describe('the Personal Summary — goal versus actual, and the gap (P10-T4)', ()
       await lead('With a proposal');
       const [row] = (await wired.summary.read(agent())).leads.rows;
       await mongoose.connection.db!.collection('proposals').insertOne({
-        kpmId: KPM, ownerMembershipId: ME, leadId: row.id, channel: 'agency', items: [], status: 'draft',
+        // P19.43-T3 AC-2: a proposal counts once it holds a product.
+        kpmId: KPM, ownerMembershipId: ME, leadId: row.id, channel: 'agency', items: [{ itemId: 'i1', snapshot: { name: 'PRUCinta' } }], status: 'draft',
         version: 1, deletedAt: null, createdAt: NOW, updatedAt: NOW,
       } as never);
 

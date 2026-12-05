@@ -1,4 +1,4 @@
-import type { FnaAssetType, FnaGoalType, FnaTangga } from '@/domain/constants/fna';
+import type { FnaAssetType, FnaGoalType, FnaInstallmentType, FnaTangga } from '@/domain/constants/fna';
 
 /**
  * **The PDF's words and figures** (P19.39-T3 AC-2): the client's copy, in Bahasa Indonesia as the mockup
@@ -28,6 +28,17 @@ export const GOAL_WORDS: Readonly<Record<FnaGoalType, string>> = {
 export const ASSET_WORDS: Readonly<Record<FnaAssetType, string>> = {
   savings: 'Tabungan', deposit: 'Deposito', mutual_fund: 'Reksa dana', bonds: 'SBN / obligasi', stocks: 'Saham',
   crypto: 'Kripto', gold: 'Emas', property: 'Properti', other: 'Lainnya',
+};
+
+/** The goal and asset kinds in both languages — the *Cara hitung* texts' (`fna-explain.ts`), read for their reader. */
+export const GOAL_WORDS_BY_LANGUAGE: Readonly<Record<'id' | 'en', Readonly<Record<FnaGoalType, string>>>> = {
+  id: GOAL_WORDS,
+  en: { education: 'Education', house: 'House', vehicle: 'Vehicle', wedding: 'Wedding', worship: 'Pilgrimage', holiday: 'Holiday', business: 'Business', other: 'Other' },
+};
+
+export const ASSET_WORDS_BY_LANGUAGE: Readonly<Record<'id' | 'en', Readonly<Record<FnaAssetType, string>>>> = {
+  id: ASSET_WORDS,
+  en: { savings: 'Savings', deposit: 'Time deposit', mutual_fund: 'Mutual fund', bonds: 'Government bonds', stocks: 'Shares', crypto: 'Crypto', gold: 'Gold', property: 'Property', other: 'Other' },
 };
 
 export const TANGGA_WORDS: Readonly<Record<FnaTangga, string>> = {
@@ -61,3 +72,17 @@ export function clip(text: string, max: number): string {
   const at = cut.lastIndexOf(' ');
   return `${(at > max * 0.6 ? cut.slice(0, at) : cut).trimEnd()}…`;
 }
+
+// ------------------------------------------------------------------------------------------------ P0 (2 Dec)
+
+/** **`Rp 3,2 jt` · `−Rp 1 jt`**: the sign before the currency, as P0-7 writes a minus sisa (*"Dibagi Rp 0 jt dari −Rp 1 jt"*). */
+export const rpSigned = (x: number): string => (Math.round(x * 10) / 10 < 0 ? `−${rp(-x)}` : rp(x));
+
+/** ***− Cicilan*** by type, as Langkah 0's options name them (P0-4; P0-10 point 1): *Lunasi cicilan kendaraan dulu*. */
+export const INSTALLMENT_WORDS: Readonly<Record<FnaInstallmentType, string>> = {
+  mortgage: 'KPR', vehicle: 'kendaraan', card: 'kartu kredit & paylater', other: 'cicilan lain',
+};
+
+/** Where a goal's money goes (P0-5's *"Rp 72 jt ke dana pendidikan"*): *dana pendidikan*, or what was typed for *Lainnya*. */
+export const goalFundWords = (g: { type: FnaGoalType; label: string | null }): string =>
+  (g.label?.trim() ? g.label.trim() : `dana ${GOAL_WORDS[g.type].toLowerCase()}`);

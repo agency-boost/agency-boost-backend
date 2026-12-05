@@ -1,30 +1,33 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { PACKAGE_2026_11_26, type PackageTableFile } from '@/modules/product-data/package-2026-11-26';
+import { PACKAGE_2026_12_02, packageFilesDirectory, type PackageTableFile } from '@/modules/product-data/package-2026-12-02';
 
 /**
- * **The 26 November package's premium tables, loaded on staging through the upload** (P19.37-T2 AC-2; ADR-0296 §7;
- * OD-498). One command, from the operator's machine, against the API — the very routes the product page's *Unggah* and
- * *Terapkan* call, signed in as a Super Admin, so what staging holds is what a person uploading them would have made:
+ * **The 2 December package's seven premium tables, loaded through the upload** (P19.37-T2 AC-2; *since P19.42-T2 AC-3,
+ * ADR-0302 §4:* the 2 Dec files and the tabel-premi README's answers, `package-2026-12-02.ts`). One command, from the
+ * operator's machine, against the API — the very routes the product page's *Unggah* and *Terapkan* call, signed in as a
+ * Super Admin, so what an environment holds is what a person uploading them would have made:
  *
  *   AB_EMAIL=superadmin@… AB_PASSWORD=… pnpm --dir backend premium-tables:load -- \
  *     --api https://api.staging.agencyboost.id --company <Prudential's company id>
  *
  * (`AB_TOKEN=<access token>` in place of the email and password.) For each of the seven files in `--dir` (default
- * `src/seed/premium-tables`, the package's CSVs) it finds the product by code, uploads the file with its *Berlaku mulai*,
- * prints *lama → baru* and the questions, and answers them with the table's notes (`package-2026-11-26.ts`). A question
- * the notes do not answer stops that file: its draft is deleted and nothing applies. `--dry-run` uploads, prints and
- * deletes each draft. `--only prucinta.csv,pca.csv` loads some.
+ * `assets/premium-tables/2026-12-02`) it finds the product by code, then by its exact name, uploads the file with its
+ * *Berlaku mulai* (2 December 2026, OD-614), prints *lama → baru* and the questions, and answers them with the README's
+ * answers. **A price count other than the README's, or a question it does not answer, stops that file**: its draft is
+ * deleted and nothing applies (*"stop and check with the owner"*). `--dry-run` uploads, prints and deletes each draft.
+ * `--only prucinta.csv,pca.csv` loads some.
  *
- * **Production is refused** unless `--confirmed-by-client` is given: the tables are agency-made, and they reach
- * production only when the client confirms them or uploads official ones (OD-498). Exits `0` when every file applied,
- * `1` when one did not, `2` on a usage error.
+ * *Retired 2026-12-04 (P19.42-T2 AC-3; ADR-0302 §4; ADR-0301 §6, superseding ADR-0296 §7 and OD-498's default):* the
+ * refusal of production without `--confirmed-by-client`. The client asked for production (*"load to production"*), and
+ * migration 0085 loads the tables there at the deploy; this tool remains for a table to load by hand. Exits `0` when
+ * every file applied, `1` when one did not, `2` on a usage error.
  */
 const USAGE = 'Usage: pnpm --dir backend premium-tables:load -- --api <API origin> --company <company id> '
-  + '[--dir <folder>] [--only a.csv,b.csv] [--dry-run] [--confirmed-by-client]\n'
+  + '[--dir <folder>] [--only a.csv,b.csv] [--dry-run]\n'
   + '       AB_TOKEN, or AB_EMAIL and AB_PASSWORD (a Super Admin).';
 
-interface Args { api: string; company: string; dir: string; only: string[] | null; dryRun: boolean; production: boolean }
+interface Args { api: string; company: string; dir: string; only: string[] | null; dryRun: boolean }
 
 function argsOf(argv: readonly string[]): Args | null {
   const get = (flag: string) => {
@@ -37,16 +40,10 @@ function argsOf(argv: readonly string[]): Args | null {
   return {
     api: api.replace(/\/+$/, ''),
     company,
-    dir: resolve(get('--dir') ?? join(__dirname, '..', 'src', 'seed', 'premium-tables')),
+    dir: resolve(get('--dir') ?? packageFilesDirectory()),
     only: get('--only')?.split(',').map((s) => s.trim()).filter(Boolean) ?? null,
     dryRun: argv.includes('--dry-run'),
-    production: argv.includes('--confirmed-by-client'),
   };
-}
-
-/** Staging, or a machine of the operator's own; anything else is production. */
-export function isStaging(api: string): boolean {
-  return /staging|localhost|127\.0\.0\.1/i.test(api);
 }
 
 async function tokenOf(api: string): Promise<string> {
@@ -93,8 +90,13 @@ async function loadOne(args: Args, token: string, entry: PackageTableFile, produ
   for (const s of preview.samples) out(`    ${s.gender === 'male' ? 'Pria' : 'Wanita'} ${s.age} th: ${rupiah(s.oldMinor)} → ${rupiah(s.newMinor)}`);
   const unanswered = preview.questions.filter((q) => !(q.key in entry.answers));
   const discard = () => call(args.api, token, `${at}/rate-tables/${preview.rateTableId}`, { method: 'DELETE' });
+  if (preview.summary.rows !== entry.prices) {
+    out(`    NOT APPLIED — ${preview.summary.rows} prices, the README's ${entry.prices}; the draft is deleted`);
+    await discard();
+    return false;
+  }
   if (unanswered.length > 0) {
-    out(`    NOT APPLIED — the notes do not answer: ${unanswered.map((q) => q.key).join(', ')}; the draft is deleted`);
+    out(`    NOT APPLIED — the README does not answer: ${unanswered.map((q) => q.key).join(', ')}; check with the owner; the draft is deleted`);
     await discard();
     return false;
   }
@@ -116,17 +118,17 @@ export async function main(argv: readonly string[], out: (line: string) => void 
     out(USAGE);
     return 2;
   }
-  if (!isStaging(args.api) && !args.production) {
-    out('Refused: this is not staging. The package\'s tables are agency-made and reach production only when the client confirms them (OD-498). Add --confirmed-by-client once they have.');
-    return 2;
-  }
   const token = await tokenOf(args.api);
-  const overview = await call<{ products: { productId: string; code: string }[] }>(args.api, token, `/product-data/companies/${args.company}/products`);
+  const overview = await call<{ products: { productId: string; code: string; name?: string }[] }>(args.api, token, `/product-data/companies/${args.company}/products`);
   const byCode = new Map(overview.products.map((p) => [p.code, p.productId]));
+  const byName = (name: string) => {
+    const found = overview.products.filter((p) => (p.name ?? '').trim().toLowerCase() === name.toLowerCase());
+    return found.length === 1 ? found[0].productId : undefined;
+  };
   let ok = true;
-  for (const entry of PACKAGE_2026_11_26) {
+  for (const entry of PACKAGE_2026_12_02) {
     if (args.only && !args.only.includes(entry.file)) continue;
-    const productId = byCode.get(entry.productCode);
+    const productId = byCode.get(entry.productCode) ?? byName(entry.productName);
     if (!productId) {
       out(`  ${entry.file}: no product ${entry.productCode} in this company — skipped`);
       ok = false;

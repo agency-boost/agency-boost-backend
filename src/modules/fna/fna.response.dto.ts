@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { FnaPatokan } from '@/domain/constants/fna';
+import type { FnaLimits, FnaPatokan } from '@/domain/constants/fna';
 import type { FnaAllocation, FnaAnalysis, FnaAnswers, FnaPlan } from './fna.formulas';
 
 const ANALYSIS = 'The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, '
@@ -16,6 +16,21 @@ export class FnaCalculationDto {
 
   @ApiProperty({ type: 'object', additionalProperties: true, description: 'The Kalkulator alokasi (`FnaAllocation`).' })
   allocation!: FnaAllocation;
+
+  @ApiProperty({
+    type: 'object', additionalProperties: { type: 'string' },
+    description: 'ⓘ *Cara hitung* (P0-8): each calculated number’s explanation by key (`finding.pension`, `premium.income`, '
+      + '`flow.protection`, `calc.pension` …), written for the reader with the client’s numbers and the patokan in force.',
+  })
+  why!: Record<string, string>;
+
+  @ApiProperty({
+    type: 'object', additionalProperties: true,
+    description: 'What the controls are bounded by (`FNA_LIMITS`): `confirmAboveJt` (a jt box above it asks *"Maksud Anda Rp '
+      + '1,4 M?"*), `ageMin`, `ageMax`, `ageDefault`, `retireAgeMax`, `retireAgeDefault`, `childrenMax`, `goalsMax`, '
+      + '`goalYearsMax`, `loanYearsMax`, `loanYearsDefault`, `loanRateMaxPct`, `returnMaxPct`, `emergencyFillOptions`.',
+  })
+  limits!: FnaLimits;
 }
 
 /** **`GET` and `PUT /fna/leads/:leadId`**: the saved analysis, worked out again. */
@@ -23,7 +38,7 @@ export class FnaSavedDto extends FnaCalculationDto {
   @ApiProperty({ type: String }) leadId!: string;
   @ApiProperty({ type: Number, minimum: 1 }) version!: number;
   @ApiProperty({ type: String, format: 'date-time', description: '*Financial Needs Analysis · <date>*.' }) savedAt!: string;
-  @ApiProperty({ type: 'object', additionalProperties: true, description: '② as saved (`FnaAnswers`), money in minor units.' })
+  @ApiProperty({ type: 'object', additionalProperties: true, description: '② as saved (`FnaAnswers`), money in minor units — one saved before P0 read in its shape.' })
   answers!: FnaAnswers;
 
   @ApiProperty({ type: 'object', additionalProperties: true, description: 'The strategy and the Kalkulator’s values (`FnaPlan`).' })

@@ -23,7 +23,7 @@ const NAMES: Record<string, string> = {
  * table in force, the numbers the stop motion quotes; written once.
  */
 describe('P19.38 the proposal flow, seeded', () => {
-  const clock = new FixedClock(new Date('2026-11-29T03:00:00Z'));
+  const clock = new FixedClock(new Date('2026-12-04T03:00:00Z'));
 
   beforeAll(startMongo);
   afterAll(stopMongo);
@@ -57,7 +57,7 @@ describe('P19.38 the proposal flow, seeded', () => {
     const draft = byLead.get('Budi Contoh')!;
     expect(draft).toMatchObject({ status: 'draft', sentAt: null, insured: { relation: 'client', age: 36, gender: 'male', smoker: false } });
     expect(draft.items[0]).toMatchObject({ premium: { amountMinor: rp(558_000) }, payFrequency: 'monthly', payTerm: '10' });
-    expect(draft.items[0].quote).toMatchObject({ state: 'ok', table: { effectiveFrom: '2026-11-26' } });
+    expect(draft.items[0].quote).toMatchObject({ state: 'ok', table: { effectiveFrom: '2026-12-02' } });
 
     // Terkirim: finished and sent, the stop motion's Rp 2.663.000 for a woman of 42 on Gold.
     const sent = byLead.get('Ibu Kartika Dewanti')!;
@@ -72,5 +72,13 @@ describe('P19.38 the proposal flow, seeded', () => {
     expect(child.items[0].quote.state).toBe('ok');
 
     expect(await seed()).toMatchObject({ leads: 0, proposals: 0 });
+  });
+
+  it('P19.42-T5 AC-1 keeps ②’s Diri sendiri answers on the lead (OD-618) — BUDI CONTOH’s analysis reads them; a child writes none', async () => {
+    await seed();
+    const answers = async (name: string) => (await col('leads').findOne({ name }))!.clientAnswers ?? null;
+    expect(await answers('Budi Contoh')).toMatchObject({ age: 36, ageSetOn: '2026-12-04', gender: 'male', smoker: false, from: 'proposal' });
+    expect(await answers('Ibu Kartika Dewanti')).toMatchObject({ age: 42, gender: 'female', from: 'proposal' });
+    expect(await answers('Pak Surya Dharma')).toBeNull();
   });
 });

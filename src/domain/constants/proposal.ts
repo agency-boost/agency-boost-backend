@@ -184,9 +184,11 @@ export const PROPOSAL_LINK = {
 
 /**
  * **Why a product may not be added** (ADR-0225 §7): `422 PROPOSAL_PRODUCT_WITHDRAWN`'s `details.reason`. Another
- * company's product is `not_on_shelf`, and says nothing of it.
+ * company's product is `not_on_shelf`, and says nothing of it. *Since P19.42-T2 AC-1 (ADR-0302 §3; OD-616):*
+ * **`no_table`** — no package premium table in force on the office's day; an agent is offered only products with one,
+ * and the API refuses the rest as it refuses one that is not *Aktif*. A proposal already holding such an item keeps it.
  */
-export const PROPOSAL_REFUSAL_REASONS = ['withdrawn', 'closed', 'rider', 'not_on_shelf', 'age'] as const;
+export const PROPOSAL_REFUSAL_REASONS = ['withdrawn', 'closed', 'rider', 'not_on_shelf', 'age', 'no_table'] as const;
 export type ProposalRefusalReason = (typeof PROPOSAL_REFUSAL_REASONS)[number];
 
 /**

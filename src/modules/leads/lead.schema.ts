@@ -29,6 +29,38 @@ export type LeadOrigin = (typeof LEAD_ORIGINS)[number];
 export const LAWFUL_BASES = ['consent', 'contract', 'legitimate_interest'] as const;
 export type LawfulBasis = (typeof LAWFUL_BASES)[number];
 
+/**
+ * **The client's answers Proposal and the Financial Needs Analysis share** (P19.42-T4 AC-3; ADR-0302 §6; OD-618): the
+ * age at the next birthday with its day — or the date of birth it came from — the gender and the smoker answer, the latest
+ * from either flow. Rules: `lead-client-answers.ts`. A new key: the 5–12 November `age`, `ageRecordedOn` and `gender`
+ * stay unread (ADR-0254 §5).
+ */
+@Schema({ _id: false })
+export class LeadClientAnswersDoc {
+  @Prop({ type: Number, default: null })
+  age!: number | null;
+
+  /** The office's day (`YYYY-MM-DD`) the age was given or worked out; the reads move it up from here. */
+  @Prop({ type: String, default: null })
+  ageSetOn!: string | null;
+
+  @Prop({ type: String, default: null })
+  birthDate!: string | null;
+
+  @Prop({ type: String, enum: ['male', 'female', null], default: null })
+  gender!: 'male' | 'female' | null;
+
+  @Prop({ type: Boolean, default: null })
+  smoker!: boolean | null;
+
+  @Prop({ type: Date, required: true })
+  setAt!: Date;
+
+  @Prop({ type: String, enum: ['proposal', 'fna'], required: true })
+  from!: 'proposal' | 'fna';
+}
+export const LeadClientAnswersSchema = SchemaFactory.createForClass(LeadClientAnswersDoc);
+
 /** One move along a ladder, kept. Append-only — see `transitions` below. */
 @Schema({ _id: false })
 export class LeadTransition {
@@ -51,6 +83,38 @@ export class LeadTransition {
   byMembershipId!: string;
 }
 export const LeadTransitionSchema = SchemaFactory.createForClass(LeadTransition);
+
+/**
+ * **The kinds of *Riwayat* line the sales tools write** (P19.43-T3 AC-4; ADR-0303 §5; §4.4 (2 Dec): *"Riwayat always
+ * logs"*): ***Financial Needs Analysis disimpan*** on every *Simpan di lead*, ***Proposal dibuat · <produk>*** when a
+ * proposal is first saved — with its first product, since no draft is saved without one — and ***Proposal dikirim lewat
+ * WhatsApp*** on every *Kirim*.
+ */
+export const LEAD_NOTE_KINDS = ['fna_saved', 'proposal_made', 'proposal_sent'] as const;
+export type LeadNoteKind = (typeof LEAD_NOTE_KINDS)[number];
+
+/** One line the sales tools wrote into the lead's *Riwayat*. Append-only — see `historyNotes` below. */
+@Schema({ _id: false })
+export class LeadNote {
+  @Prop({ type: String, enum: LEAD_NOTE_KINDS, required: true })
+  kind!: LeadNoteKind;
+
+  @Prop({ type: Date, required: true })
+  at!: Date;
+
+  /** `proposal_made`, `proposal_sent`: the proposal. `null` for the analysis, which is the lead's own (one per lead). */
+  @Prop({ type: String, default: null })
+  proposalId!: string | null;
+
+  /** `proposal_made`: the product names it was saved with, in order. Empty otherwise. */
+  @Prop({ type: [String], default: [] })
+  products!: string[];
+
+  /** The membership `_id` that saved or sent it (invariant §2). */
+  @Prop({ type: String, required: true })
+  byMembershipId!: string;
+}
+export const LeadNoteSchema = SchemaFactory.createForClass(LeadNote);
 
 /**
  * *I will close this one this month.* The agent's own promise, and the month they made it for.
@@ -169,6 +233,17 @@ export class Lead {
    * answered to nobody**, and erased by name with the lead (P20-T1). No migration clears them (ADR-0254 §5).
    */
 
+  /**
+   * **The client's answers the two flows share** (P19.42-T4 AC-3; ADR-0302 §6; OD-618 — superseding ADR-0297 §4's *never
+   * the lead's* for these three): *Umur*, *Kelamin*, *Merokok*, the latest from Proposal ② (*Diri sendiri*) or the
+   * Financial Needs Analysis' *Tentang klien*. **The owner's alone**, written and read; `null` until one is given — a
+   * lead written before 19.42 has no key, read as `null`, so no migration. **Not a change to the lead**: no `version`
+   * moves and no editor is named, as a lead's place is not (`LeadRepository.setClientAnswers`). Erased with the lead
+   * (P20-T1).
+   */
+  @Prop({ type: LeadClientAnswersSchema, default: null })
+  clientAnswers!: LeadClientAnswersDoc | null;
+
   /** What the lead holds. Renaming a status moves neither this nor the id beside it. */
   @Prop({ type: String, default: null, uppercase: true, trim: true })
   statusCode!: string | null;
@@ -263,6 +338,15 @@ export class Lead {
    */
   @Prop({ type: [LeadTransitionSchema], default: [] })
   transitions!: LeadTransition[];
+
+  /**
+   * **What the sales tools wrote into the lead's *Riwayat***, oldest first (P19.43-T3 AC-4; ADR-0303 §5): each
+   * *Simpan di lead*, each proposal first saved, each *Kirim*. **Append-only**, written by the server as it saves or
+   * sends (`LeadRepository.addNote`) and never by a lead write — no `version` moves — and read by the owner alone, as the
+   * proposals and the analysis are. A lead from before 19.43 has none: nothing is back-filled (OD-632).
+   */
+  @Prop({ type: [LeadNoteSchema], default: [] })
+  historyNotes!: LeadNote[];
 
   /**
    * **A closing logged from the 90-day checklist** (P18.8-T4 AC-3, ADR-0171 §3): `activation_checklist` for a sales

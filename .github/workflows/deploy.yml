@@ -55,6 +55,10 @@ on:
         description: "Skip ci for this run (an urgent release whose exact commit already passed ci on development). Build, the pre-deploy snapshot, deploy and smoke still run."
         type: boolean
         default: false
+      allow_push_off:
+        description: "Let this deploy switch push notifications off where they were on: api-vapid-<env>'s version disabled on purpose (deployment-gcp.md §9.4). Without it, push going off stops the deploy before the switch."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -200,6 +204,8 @@ jobs:
     env:
       VM_ENV: ${{ needs.target.outputs.vm_env }}
       IMAGE: ${{ needs.build.outputs.image }}
+      # P19.45 (ADR-0305): a manual run's allow_push_off, handed to deploy.sh as --allow-push-off. A push never sets it.
+      ALLOW_PUSH_OFF: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_push_off }}
       # The VM's data disk (provision.sh adopts it by this name). One disk, both databases.
       DATA_DISK: mongodb
       GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
@@ -272,10 +278,12 @@ jobs:
         if: steps.head.outputs.deploy == 'true'
         run: |
           bundle="agencyboost-bundle-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          push_off=""
+          if [ "$ALLOW_PUSH_OFF" = true ]; then push_off="--allow-push-off"; fi
           ssh_flags=(--project="$GCP_PROJECT_ID" --zone="$GCE_ZONE" --tunnel-through-iap --ssh-key-expire-after=30m --quiet)
           gcloud compute scp "${ssh_flags[@]}" --recurse deploy "$GCE_INSTANCE:$bundle"
           gcloud compute ssh "$GCE_INSTANCE" "${ssh_flags[@]}" --command="
-            sudo /opt/agencyboost/bin/deploy.sh $VM_ENV --bundle \"\$HOME/$bundle\" '$IMAGE'
+            sudo /opt/agencyboost/bin/deploy.sh $VM_ENV --bundle \"\$HOME/$bundle\" $push_off '$IMAGE'
             status=\$?
             rm -rf \"\$HOME/$bundle\"
             exit \$status

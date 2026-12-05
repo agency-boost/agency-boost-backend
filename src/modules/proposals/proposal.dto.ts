@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  Allow, IsBoolean, IsIn, IsInt, IsMongoId, IsObject, IsOptional, IsString, Max, MaxLength, Min, ValidateNested,
+  Allow, IsArray, IsBoolean, IsIn, IsInt, IsMongoId, IsObject, IsOptional, IsString, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 import {
   LEAD_AGE, LEAD_GENDERS, PROPOSAL, PROPOSAL_CLIENT_NEEDS, PROPOSAL_CLIENT_STATUSES, PROPOSAL_CLIENT_TEXT_MAX,
@@ -190,8 +190,14 @@ export class CreateProposalDto {
   @IsObject()
   insured?: ProposalInsuredInputDto;
 
-  @ApiPropertyOptional({ type: [CreateProposalItemDto], maxItems: 1, description: 'At most one: Simulasi premi’s product.' })
+  @ApiProperty({
+    type: [CreateProposalItemDto], minItems: 1, maxItems: 1,
+    description: '**Exactly one** (ADR-0303 §4): the first product — ③’s first choice, or Simulasi premi’s. '
+      + 'No proposal is saved without one.',
+  })
+  // Checked by the service, so a missing product is refused in the office's words (`needsProduct`), never the validator's.
   @IsOptional()
+  @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateProposalItemDto)
   items?: CreateProposalItemDto[];

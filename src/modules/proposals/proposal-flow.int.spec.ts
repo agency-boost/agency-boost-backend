@@ -27,7 +27,7 @@ import { listenOnLoopback } from '../../../test/listen';
 import { productDataFor } from '../../../test/product-data';
 import { readPdf } from '../../../test/pdf-text';
 import {
-  AGENT, COMPANY, KPM_A, NOW, PRODUCT_IDS as P, aab, ab, agent, agentB, owner, pdfServiceFor, seedProposalOffice, sibling, viewAsAgent,
+  AGENT, CLIENT, COMPANY, KPM_A, NOW, PRODUCT_IDS as P, aab, ab, agent, agentB, owner, pdfServiceFor, seedProposalOffice, sibling, viewAsAgent,
   type SeededLeads,
 } from '../../../test/proposals';
 import { StubStorage } from '../../../test/stub-storage';
@@ -135,24 +135,36 @@ describe('P19.38 proposal and Simulasi premi (HTTP)', () => {
   const api = () => request(app.getHttpServer());
   const SELF_36 = { relation: 'client', age: 36, gender: 'male', smoker: false };
 
-  /** ① then ②: the draft made with the lead alone, then the insured. */
-  async function started(insured: Record<string, unknown> = SELF_36, leadId = leads.budi) {
-    const made = (await api().post('/proposals').send({ leadId }).expect(201)).body;
-    return (await api().patch(`/proposals/${made.id}`).send({ expectedVersion: made.version, insured }).expect(200)).body;
+  /**
+   * ① and ② save nothing; ③'s first product makes the draft with ② in it (P19.43-T3 AC-2; ADR-0303 §4). PRUCinta by
+   * default, unpriced until its card asks.
+   */
+  async function started(insured: Record<string, unknown> = SELF_36, leadId = leads.budi, first: string = CINTA) {
+    return (await api().post('/proposals').send({ leadId, insured, items: [{ productId: first }] }).expect(201)).body;
   }
   async function withCinta(asked: Record<string, unknown> = { upMinor: rp(500 * JT), frequency: 'monthly' }) {
-    let p = await started();
-    p = (await api().post(`/proposals/${p.id}/items`).send({ expectedVersion: p.version, productId: CINTA }).expect(201)).body;
+    const p = await started();
     return (await api().patch(`/proposals/${p.id}/items/${p.items[0].itemId}`).send({ expectedVersion: p.version, quote: asked }).expect(200)).body;
   }
 
   describe('① and ② (T2 AC-1, AC-2)', () => {
-    it('P19.38-T2 AC-1 makes the draft with the lead alone, at ② (resumeStep data), nothing written to the lead', async () => {
-      const res = await api().post('/proposals').send({ leadId: leads.budi }).expect(201);
-      expect(res.body).toMatchObject({ insured: null, prefill: null, resumeStep: 'data', client: { name: 'Pak Budi Santoso', age: null } });
-      const lead = await mongoose.connection.db!.collection('leads').findOne({ _id: new mongoose.Types.ObjectId(leads.budi) });
-      expect(lead).not.toHaveProperty('insured');
-      expect(lead).not.toHaveProperty('age');
+    it('P19.43-T3 AC-2 ① and ② save nothing: the first product makes the draft, at ③, ② in it, the lead’s Riwayat told', async () => {
+      await api().post('/proposals').send({ leadId: leads.budi }).expect(400);
+      await api().post('/proposals').send({ leadId: leads.budi, insured: SELF_36 }).expect(400);
+      expect(await mongoose.connection.db!.collection('proposals').countDocuments({})).toBe(0);
+      const res = await api().post('/proposals').send({
+        leadId: leads.budi, insured: SELF_36, client: { details: { city: 'Bandung', needs: ['FAMILY'] } },
+        items: [{ productId: CINTA, quote: { upMinor: rp(500 * JT), frequency: 'monthly' } }],
+      }).expect(201);
+      expect(res.body).toMatchObject({
+        version: 1, resumeStep: 'product', insured: { relation: 'client', age: 36, gender: 'male' },
+        client: { name: 'Pak Budi Santoso', age: 36, gender: 'male', details: { city: 'Bandung', needs: ['FAMILY'] } },
+        items: [{ productId: CINTA, premium: { amountMinor: rp(558_000) } }],
+      });
+      const lead = await wired.leadRecords.read(agent(), leads.budi);
+      expect(lead.history.filter((h) => h.kind === 'proposal')).toEqual([
+        { kind: 'proposal', at: NOW.toISOString(), proposalId: res.body.id, products: ['PRUCinta'] },
+      ]);
     });
 
     it('P19.38-T2 AC-2 Case 3: a birth date gives the age at the next birthday (Asia/Jakarta)', async () => {
@@ -162,19 +174,22 @@ describe('P19.38 proposal and Simulasi premi (HTTP)', () => {
       expect(p.resumeStep).toBe('product');
     });
 
-    it('P19.38-T2 AC-2 Case 1: the next proposal for the lead starts ② from the last one’s insured', async () => {
-      await started({ relation: 'child', name: 'ALYA', age: 8, gender: 'female', smoker: false });
-      // The empty draft is reused (ADR-0241 §3) — so add a product to make the next one new.
-      const list = (await api().get('/proposals').expect(200)).body.rows;
-      const first = (await api().get(`/proposals/${list[0].id}`).expect(200)).body;
-      await api().post(`/proposals/${first.id}/items`).send({ expectedVersion: first.version, productId: LIFE }).expect(201);
-      const next = (await api().post('/proposals').send({ leadId: leads.budi }).expect(201)).body;
-      expect(next.id).not.toBe(first.id);
-      expect(next).toMatchObject({ insured: null, prefill: { relation: 'child', name: 'ALYA', age: 8, gender: 'female' } });
+    it('P19.43-T1 AC-2 Case 1: the next proposal for the lead starts ② from the last one’s insured — read off the lead', async () => {
+      await started({ relation: 'child', name: 'ALYA', age: 8, gender: 'female', smoker: false }, leads.budi, LIFE);
+      // No draft exists before the first product, so ② reads the lead: its answers, then the last proposal's insured.
+      const lead = await wired.leadRecords.read(agent(), leads.budi);
+      expect(lead.proposals).toMatchObject({ count: 1, insured: { relation: 'child', name: 'ALYA', age: 8, gender: 'female' } });
+      expect(lead.clientAnswers).toBeNull();
     });
 
     it('P19.38-T2 AC-2 refuses an insured without a name, a future birth date, an age out of range', async () => {
-      const made = (await api().post('/proposals').send({ leadId: leads.budi }).expect(201)).body;
+      for (const [insured, field] of [
+        [{ relation: 'child', age: 8, gender: 'female' }, 'insured.name'], [{ birthDate: '2030-01-01', gender: 'female' }, 'insured.birthDate'],
+      ] as const) {
+        const res = await api().post('/proposals').send({ leadId: leads.budi, insured, items: [{ productId: CINTA }] }).expect(400);
+        expect(res.body.error.details.field).toBe(field);
+      }
+      const made = await started();
       const patch = (insured: unknown) => api().patch(`/proposals/${made.id}`).send({ expectedVersion: made.version, insured });
       expect((await patch({ relation: 'child', age: 8, gender: 'female' }).expect(400)).body.error.details.field).toBe('insured.name');
       expect((await patch({ birthDate: '2030-01-01', gender: 'female' }).expect(400)).body.error.details.field).toBe('insured.birthDate');
@@ -187,7 +202,12 @@ describe('P19.38 proposal and Simulasi premi (HTTP)', () => {
       const res = await api().get('/proposals/catalog').expect(200);
       const cinta = res.body.products.find((p: { productId: string }) => p.productId === CINTA);
       expect(cinta).toMatchObject({ table: { format: 'package', effectiveFrom: '2026-11-01', ups: { min: rp(250 * JT), max: rp(500 * JT) }, smokerRated: false }, keyBenefits: [], documents: [] });
-      expect(res.body.products.find((p: { productId: string }) => p.productId === P.HEALTH).table).toBeNull();
+    });
+
+    it('P19.42-T2 AC-1 the agent’s catalogue lists only products whose package table is in force (OD-616)', async () => {
+      const res = await api().get('/proposals/catalog').expect(200);
+      expect(res.body.products.map((p: { productId: string }) => p.productId).sort()).toEqual([CINTA, LIFE].sort());
+      expect(res.body.products.every((p: { table: { format: string } | null }) => p.table?.format === 'package')).toBe(true);
     });
 
     it('P19.38-T2 AC-3 Case 5: UP 500 jt is Rp 558.000 a month; Tahunan works it out again; the version is kept', async () => {
@@ -233,9 +253,42 @@ describe('P19.38 proposal and Simulasi premi (HTTP)', () => {
       expect(p.items[0].premium.amountMinor).toBe(rp(558_000));
     });
 
-    it('P19.38-T2 AC-4 Case 6: a product without a table takes a typed premium and refuses choices', async () => {
-      let p = await started();
-      p = (await api().post(`/proposals/${p.id}/items`).send({ expectedVersion: p.version, productId: P.HEALTH }).expect(201)).body;
+    it('P19.42-T2 AC-1 the API refuses a product with no table in force, as it refuses one not Aktif: 422 no_table', async () => {
+      const p = await started();
+      const res = await api().post(`/proposals/${p.id}/items`).send({ expectedVersion: p.version, productId: P.HEALTH }).expect(422);
+      expect(res.body.error).toMatchObject({ code: 'PROPOSAL_PRODUCT_WITHDRAWN', details: { reason: 'no_table' } });
+      const id = await api().post(`/proposals/${p.id}/items`).set('Accept-Language', 'id').send({ expectedVersion: p.version, productId: P.HEALTH }).expect(422);
+      expect(id.body.error.message).toBe('Produk ini belum ada tabel premi, jadi tidak bisa ditambahkan ke proposal.');
+    });
+
+    it('P19.42-T2 AC-1 a duplicate leaves out a product with no table in force (OD-625), and keeps one with a table', async () => {
+      let p = await withCinta();
+      p = await wired.proposals.addItem(agent(), p.id, p.version, P.HEALTH);
+      const copy = (await api().post(`/proposals/${p.id}/duplicate`).expect(201)).body;
+      expect(copy.items.map((i: { productId: string }) => i.productId)).toEqual([CINTA]);
+      expect(copy.droppedProductIds).toEqual([P.HEALTH]);
+    });
+
+    it('P19.43-T3 AC-2 a duplicate with nothing left to copy is 422 PROPOSAL_PRODUCT_WITHDRAWN, productIds, and writes nothing', async () => {
+      // Made before 19.42, its one product with no table in force (ADR-0297 §5): nothing of it is offered any more.
+      const made = await wired.proposals.create(agent(), leads.budi, CLIENT);
+      const source = await wired.proposals.addItem(agent(), made.id, made.version, P.HEALTH);
+      const before = await mongoose.connection.db!.collection('proposals').countDocuments({});
+      const audits = await mongoose.connection.db!.collection('auditLog').countDocuments({ action: 'proposal.created' });
+      const res = await api().post(`/proposals/${source.id}/duplicate`).expect(422);
+      expect(res.body.error).toMatchObject({ code: 'PROPOSAL_PRODUCT_WITHDRAWN', details: { productIds: [P.HEALTH] } });
+      const id = await api().post(`/proposals/${source.id}/duplicate`).set('Accept-Language', 'id').expect(422);
+      expect(id.body.error.message).toBe('Tidak ada produk di proposal ini yang masih tersedia, jadi tidak ada yang bisa disalin.');
+      expect(await mongoose.connection.db!.collection('proposals').countDocuments({})).toBe(before);
+      expect(await mongoose.connection.db!.collection('auditLog').countDocuments({ action: 'proposal.created' })).toBe(audits);
+    });
+
+    it('P19.42-T2 AC-1 a proposal already holding a product with no table keeps its item, read as stored (Case 6, R3)', async () => {
+      // Made and filled before 19.42, when a product without a table took a typed premium (ADR-0297 §5).
+      const made = await wired.proposals.create(agent(), leads.budi, CLIENT);
+      await wired.proposals.addItem(agent(), made.id, made.version, P.HEALTH);
+      let p = (await api().get(`/proposals/${made.id}`).expect(200)).body;
+      expect(p.items.map((i: { productId: string }) => i.productId)).toEqual([P.HEALTH]);
       expect(p.items[0].quote).toBeNull();
       const res = await api().patch(`/proposals/${p.id}/items/${p.items[0].itemId}`).send({ expectedVersion: p.version, quote: { frequency: 'monthly' } }).expect(400);
       expect(res.body.error.details.field).toBe('quote');
@@ -253,10 +306,20 @@ describe('P19.38 proposal and Simulasi premi (HTTP)', () => {
 
     it('P19.38-T2 AC-3 Urungkan: a removed card comes back with the same choices', async () => {
       let p = await withCinta();
+      p = (await api().post(`/proposals/${p.id}/items`).send({ expectedVersion: p.version, productId: LIFE }).expect(201)).body;
       const asked = p.items[0].quote.asked;
       p = (await api().delete(`/proposals/${p.id}/items/${p.items[0].itemId}?expectedVersion=${p.version}`).expect(200)).body;
       p = (await api().post(`/proposals/${p.id}/items`).send({ expectedVersion: p.version, productId: CINTA, quote: asked }).expect(201)).body;
-      expect(p.items[0].premium.amountMinor).toBe(rp(558_000));
+      expect(p.items.find((i: { productId: string }) => i.productId === CINTA).premium.amountMinor).toBe(rp(558_000));
+    });
+
+    it('P19.43-T3 AC-2 ⇄ on the only product: the new one is added first, then the old one goes — never none', async () => {
+      let p = await withCinta();
+      const only = p.items[0].itemId;
+      expect((await api().delete(`/proposals/${p.id}/items/${only}?expectedVersion=${p.version}`).expect(400)).body.error.details.field).toBe('itemId');
+      p = (await api().post(`/proposals/${p.id}/items`).send({ expectedVersion: p.version, productId: LIFE }).expect(201)).body;
+      p = (await api().delete(`/proposals/${p.id}/items/${only}?expectedVersion=${p.version}`).expect(200)).body;
+      expect(p.items.map((i: { productId: string }) => i.productId)).toEqual([LIFE]);
     });
   });
 
@@ -265,7 +328,8 @@ describe('P19.38 proposal and Simulasi premi (HTTP)', () => {
       const sim = (await api().post('/premiums/calculate').send({
         productId: LIFE, age: 8, gender: 'female', smoker: false, variant: 'Basic', upMinor: rp(1000 * JT), payTerm: '10', frequency: 'monthly',
       }).expect(200)).body;
-      expect(sim).toMatchObject({ state: 'ok', premiumMinor: Math.round(rp(6_000_000) / 11 / 100) * 100 });
+      // Rp 6.000.000 ÷ 11 = Rp 545.454,5, half up to the nearest Rp 1.000 (P19.42-T1 AC-2, OD-612).
+      expect(sim).toMatchObject({ state: 'ok', premiumMinor: rp(545_000) });
       const res = await api().post('/proposals').send({
         leadId: leads.budi, from: 'simulasi',
         insured: { relation: 'child', name: 'ALYA', age: 8, gender: 'female', smoker: false },
@@ -417,9 +481,10 @@ describe('P19.38 proposal and Simulasi premi (HTTP)', () => {
     it.each([['an Agent', agent], ['an AAB', aab], ['an AB', ab], ['the Owner on their own rung', owner]])(
       'P19.38 %s makes, prices and sends their own proposal', async (_label, who) => {
         session.current = who();
-        const made = (await api().post('/proposals').send({ leadId: who === agent ? leads.budi : await ownLead(who()) }).expect(201)).body;
-        const p = (await api().patch(`/proposals/${made.id}`).send({ expectedVersion: made.version, insured: SELF_36 }).expect(200)).body;
-        const q = (await api().post(`/proposals/${p.id}/items`).send({ expectedVersion: p.version, productId: CINTA, quote: { upMinor: rp(500 * JT), frequency: 'monthly' } }).expect(201)).body;
+        const q = (await api().post('/proposals').send({
+          leadId: who === agent ? leads.budi : await ownLead(who()), insured: SELF_36,
+          items: [{ productId: CINTA, quote: { upMinor: rp(500 * JT), frequency: 'monthly' } }],
+        }).expect(201)).body;
         await api().post(`/proposals/${q.id}/send`).send({ expectedVersion: q.version }).expect(200);
       },
     );
@@ -434,7 +499,7 @@ describe('P19.38 proposal and Simulasi premi (HTTP)', () => {
       expect((await api().post(`/proposals/${p.id}/send`).send({ expectedVersion: p.version }).expect(404)).body.error.code).toBe('PROPOSAL_NOT_FOUND');
       session.current = agentB();
       expect((await api().post(`/proposals/${p.id}/send`).send({ expectedVersion: p.version }).expect(404)).body.error.code).toBe('PROPOSAL_NOT_FOUND');
-      await api().post('/proposals').send({ leadId: leads.budi }).expect(404);
+      await api().post('/proposals').send({ leadId: leads.budi, insured: SELF_36, items: [{ productId: CINTA }] }).expect(404);
       session.current = agent();
       p = (await api().get(`/proposals/${p.id}`).expect(200)).body;
       expect(p.status).toBe('draft');

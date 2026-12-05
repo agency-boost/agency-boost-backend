@@ -14,6 +14,11 @@ const RECOMPILE = { overwriteModels: true } as const;
  * blocked card follow the browser the reviewer opens the app in, and push itself needs the deployment's VAPID keys
  * (OD-499) — without them the page says notifications are not switched on here, and the switches still save.
  *
+ * **Nothing is seeded for the two popups when the app opens** (P19.45-T4 AC-1; ADR-0305): whether *Instal aplikasi di
+ * HP* and then *Nyalakan notifikasi?* open is the device's and the browser's — the browser's install offer, its
+ * permission, what this device remembers, and the browser session (19.41's Cases 15 to 22). A reviewer sees them again
+ * in a new private window, or after clearing the site's storage. Push itself needs the environment's `api-vapid-<env>`.
+ *
  * Idempotent: a member's row already there is left as it is.
  */
 export const PUSH_SETTINGS_SEED: ReadonlyArray<{ who: 'rina' | 'agus'; off: PushSwitch[]; quietHours: boolean }> = [
@@ -39,6 +44,7 @@ export async function seedPushSettingsFixture(deps: {
   return {
     written,
     guide: 'Profil › Notifikasi (P19.41): Rina (rina@kpm0417.test) has Kontes & streak off; Agus has quiet hours off. '
-      + 'The ask sheet and the install card follow the browser you open; push needs VAPID keys (deployment-gcp.md).',
+      + 'The install sheet and the ask open by themselves on the first Home of a visit, by the browser you open (a new '
+      + 'private window shows them again); push needs api-vapid-<env> (deployment-gcp.md §9.4).',
   };
 }

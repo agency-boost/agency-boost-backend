@@ -20,6 +20,7 @@ const NOT_ACTIONS = new Map<string, string>([
   ['after.slot', 'a filter on the change a seed row records'],
   ['after.month', 'a filter on the change a row records'],
   ['after.surface', 'a filter on the change a row records'],
+  ['client.age', 'a proposal’s field path named in a validation refusal (proposal-client.ts)'],
   ['commitments.month', 'a lead’s field path in the demo seed'],
   ['discount.percent', 'a quote’s field, named by a refusal (`billing/price-quote.ts`)'],
   ['kpm.owner_failed', 'why a half-made KPM was undone, written in `kpm.discarded`’s `after.why`'],

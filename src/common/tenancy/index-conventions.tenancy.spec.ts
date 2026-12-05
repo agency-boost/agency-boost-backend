@@ -75,7 +75,8 @@ import { PointEntrySchema } from '@/modules/gamification/point-entry.schema';
 import { PointAccountSchema, PointSettlementSchema } from '@/modules/gamification/point-account.schema';
 import { MemberTourSchema } from '@/modules/home/member-tour.schema';
 import {
-  LeadCommitmentSchema, LeadContactSchema, LeadNextActionDoneSchema, LeadSchema, LeadTransitionSchema,
+  LeadClientAnswersSchema, LeadCommitmentSchema, LeadContactSchema, LeadNextActionDoneSchema, LeadNoteSchema, LeadSchema,
+  LeadTransitionSchema,
 } from '@/modules/leads/lead.schema';
 import {
   GoalCascadeMappingSchema, GoalMonthApeSchema, GoalRevisionSchema, GoalSchema, GoalSnapshotSchema,
@@ -384,6 +385,16 @@ const EXEMPT: ReadonlyArray<[string, Schema, string]> = [
     'the latest ticked next action inside a lead: no collection and no _id of its own',
   ],
   [
+    'leadClientAnswers (subdocument)',
+    LeadClientAnswersSchema,
+    'the client\'s answers inside a lead: no collection and no _id of its own',
+  ],
+  [
+    'leadNote (subdocument)',
+    LeadNoteSchema,
+    'one Riwayat line inside a lead: no collection and no _id of its own',
+  ],
+  [
     'leadTransition (subdocument)',
     LeadTransitionSchema,
     'one move along a ladder inside a lead: no collection and no _id of its own',
@@ -673,6 +684,8 @@ const SCHEMA_EXPORT_NAMES = new Map<Schema, string>([
   [LeadContactSchema, 'LeadContactSchema'],
   [LeadTransitionSchema, 'LeadTransitionSchema'],
   [LeadNextActionDoneSchema, 'LeadNextActionDoneSchema'],
+  [LeadClientAnswersSchema, 'LeadClientAnswersSchema'],
+  [LeadNoteSchema, 'LeadNoteSchema'],
   [LeadCommitmentSchema, 'LeadCommitmentSchema'],
   [GoalSchema, 'GoalSchema'],
   [GoalSnapshotSchema, 'GoalSnapshotSchema'],

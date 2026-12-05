@@ -6,9 +6,9 @@
 # and runs missed while the VM was down are not worth replaying.
 # `systemctl list-timers agencyboost-notify.timer` shows when it last ran and runs next.
 #
-# deploy.sh installs it and reloads systemd, and enables nothing: the operator enables it once on a VM that predates
-# it — `sudo systemctl enable --now agencyboost-notify.timer` — and bootstrap.sh enables it on a new one
-# (docs/03-engineering/deployment-gcp.md, Push notifications). It does nothing until the VAPID keys are set.
+# deploy.sh installs it, and since P19.45 (ADR-0305) **enables and starts it at every deploy**, idempotently, then checks
+# it is active — no step by hand; bootstrap.sh enables it on a new VM (docs/03-engineering/deployment-gcp.md §9.4).
+# One timer for the VM and both environments; it does nothing for an environment without its VAPID keys.
 
 [Unit]
 Description=AgencyBoost push notices, every five minutes

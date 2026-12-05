@@ -6,7 +6,7 @@ import { RequestContext } from '@/common/context/request-context';
 import {
   InvalidRequestException, NoMembershipException, NotFoundException, PermissionDeniedException,
 } from '@/common/errors/domain.exception';
-import { FNA, type FnaPatokan } from '@/domain/constants/fna';
+import { FNA, FNA_LIMITS, type FnaLimits, type FnaPatokan } from '@/domain/constants/fna';
 import { AuditService } from '@/modules/audit/audit.service';
 import { LeadRepository } from '@/modules/leads/lead.repository';
 import { MembershipRepository } from '@/modules/org/membership.repository';
@@ -19,9 +19,12 @@ import { FnaPatokanService } from './fna-patokan.service';
 import { FnaPdfBuilder } from './fna-pdf.builder';
 import { fnaFileName } from './fna-pdf.layout';
 import { FnaRatesService } from './fna-rates.service';
+import { explain, explainAllocation, renderWhy } from './fna-explain';
 import {
-  allocationOf, analyse, DEFAULT_PLAN, NO_RATES, type FnaAllocation, type FnaAnalysis, type FnaAnswers, type FnaPlan,
+  allocationOf, analyse, DEFAULT_PLAN, NO_RATES, normaliseAnswers, normalisePlan,
+  type FnaAllocation, type FnaAnalysis, type FnaAnswers, type FnaPlan,
 } from './fna.formulas';
+import { readerIn } from '@/common/i18n/reader';
 import { FNA_REFUSALS } from './fna.messages';
 import { FnaRepository } from './fna.repository';
 import type { FnaRecordDocument } from './fna.schema';
@@ -31,6 +34,16 @@ export interface FnaCalculation {
   patokan: FnaPatokan;
   analysis: FnaAnalysis | null;
   allocation: FnaAllocation;
+  /**
+   * **Every calculated number's *Cara hitung*** (P0-8; ADR-0304 §7), by key (`fna-explain.ts`), written for the request's
+   * reader: the formula in words with the client's numbers and the patokan in force, then the table it came from.
+   */
+  why: Record<string, string>;
+  /**
+   * **What the screens' controls are bounded by** (`FNA_LIMITS`): the jt guard (*"Maksud Anda Rp 1,4 M?"* above
+   * `confirmAboveJt`, P0-10 point 7), the ages, years, tenors and rates, *Penuh dalam*'s choices, the starting values.
+   */
+  limits: FnaLimits;
 }
 
 /** **A saved analysis**: what reopening restores, worked out again with today's patokan and tables. */
@@ -83,7 +96,7 @@ export class FnaService {
     this.require(ctx, 'fna:read');
     this.member(ctx);
     if (answers) this.check(answers);
-    return this.work(ctx, answers, plan);
+    return this.work(ctx, answers ? normaliseAnswers(answers) : null, normalisePlan(plan));
   }
 
   /** **`GET /fna/leads/:leadId`**: the analysis saved on one of the caller's leads. */
@@ -103,6 +116,8 @@ export class FnaService {
     const me = this.member(ctx);
     await this.ownLead(ctx, me, leadId);
     this.check(answers);
+    answers = normaliseAnswers(answers);
+    plan = normalisePlan(plan);
     const worked = await this.work(ctx, answers, plan);
     const now = this.clock.now();
     /*
@@ -126,7 +141,8 @@ export class FnaService {
       before: before ? { version: before.version, savedAt: before.savedAt.toISOString() } : null,
       after: { leadId, version: row.version, ladder: worked.analysis?.ladder.reached ?? 0 },
     });
-    return { ...worked, leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers: row.answers, plan: row.plan };
+    await this.leads.addNote(ctx, leadId, { kind: 'fna_saved', at: now, byMembershipId: me }); // P19.43-T3 AC-4: Riwayat
+    return { ...worked, leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers: normaliseAnswers(row.answers), plan: normalisePlan(row.plan) };
   }
 
   /** **`POST /fna/pdf`**: the three pages for one of the caller's leads. */
@@ -135,8 +151,10 @@ export class FnaService {
     const me = this.member(ctx);
     const lead = await this.ownLead(ctx, me, leadId);
     this.check(answers);
+    answers = normaliseAnswers(answers);
+    // The file is the client's copy, in Bahasa Indonesia: its *Hitungan ·* lines are the ⓘ texts in Indonesian (P0-8).
     const [worked, day, agent, kpm, education] = await Promise.all([
-      this.work(ctx, answers, plan),
+      this.work(ctx, answers, normalisePlan(plan), readerIn('id')),
       this.days.for(ctx),
       this.agentOf(ctx, me),
       this.kpms.findOne({ _id: ctx.kpmId }, { branchName: 1 }).lean().exec(),
@@ -144,7 +162,7 @@ export class FnaService {
     ]);
     const built = await this.builder.build({
       kpmName: kpm?.branchName ?? '', day: day.today, clientName: lead.name, agent, answers,
-      analysis: worked.analysis as FnaAnalysis, patokan: worked.patokan, educationProduct: education,
+      analysis: worked.analysis as FnaAnalysis, patokan: worked.patokan, educationProduct: education, why: worked.why,
     }, this.clock.now());
     await this.audit.record(ctx, {
       action: 'fna.pdf_built', targetCollection: 'leads', targetId: leadId, before: null,
@@ -155,20 +173,29 @@ export class FnaService {
 
   // ---------------------------------------------------------------------------------------------- parts
 
-  private async work(ctx: RequestContext, answers: FnaAnswers | null, plan: FnaPlan): Promise<FnaCalculation> {
+  private async work(ctx: RequestContext, answers: FnaAnswers | null, plan: FnaPlan, reader = ctx.reader): Promise<FnaCalculation> {
     const [patokan, office] = await Promise.all([this.patokan.current(), this.days.office(ctx)]);
     const rates = answers
       ? await this.rates.ratesFor(office.companyId, { age: answers.client.age, gender: answers.client.gender, smoker: answers.client.smoker }, office.today)
       : NO_RATES;
-    if (!answers) return { patokan, analysis: null, allocation: allocationOf(null, plan.allocation, rates, patokan) };
+    const limits: FnaLimits = FNA_LIMITS;
+    if (!answers) {
+      const allocation = allocationOf(null, plan.allocation, rates, patokan);
+      return { patokan, analysis: null, allocation, why: renderWhy(explainAllocation(allocation, patokan), reader), limits };
+    }
     const analysis = analyse(answers, plan, rates, patokan);
-    return { patokan, analysis, allocation: analysis.allocation };
+    const why = renderWhy({ ...explain(answers, analysis, patokan), ...explainAllocation(analysis.allocation, patokan) }, reader);
+    return { patokan, analysis, allocation: analysis.allocation, why, limits };
   }
 
-  /** What the shape check cannot see: a retirement age after the client's age; an income to analyse. */
+  /**
+   * What the shape check cannot see: a retirement age from the client's *Umur* (`usia pensiun − umur + 1` ≥ 1 year,
+   * P0-1) — not asked on the retired path (P0-3); an income to analyse.
+   */
   private check(answers: FnaAnswers): void {
     const { client, pension, cashflow } = answers;
-    if (pension.retireAge <= client.age || pension.retireAge > FNA.RETIRE_AGE_MAX) {
+    const retired = client.job === 'retired';
+    if (!retired && (pension.retireAge < client.age || pension.retireAge > FNA.RETIRE_AGE_MAX)) {
       throw new InvalidRequestException(FNA_REFUSALS.VALIDATION_FAILED.retireAge, { field: 'answers.pension.retireAge' });
     }
     if (cashflow.incomeMinor <= 0) {
@@ -192,9 +219,12 @@ export class FnaService {
     return { name: lead.name };
   }
 
+  /** **A saved analysis reopened** — one saved before P19.44 read in P0's shape (ADR-0304 §6), never refused. */
   private async savedView(ctx: RequestContext, row: FnaRecordDocument): Promise<FnaSaved> {
-    const worked = await this.work(ctx, row.answers, row.plan ?? DEFAULT_PLAN);
-    return { ...worked, leadId: row.leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers: row.answers, plan: row.plan };
+    const answers = normaliseAnswers(row.answers);
+    const plan = normalisePlan(row.plan ?? DEFAULT_PLAN);
+    const worked = await this.work(ctx, answers, plan);
+    return { ...worked, leadId: row.leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers, plan };
   }
 
   /** The agent, as their profile holds them now: the name and phone the PDF's page 3 prints. */

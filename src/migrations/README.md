@@ -260,3 +260,29 @@ later owners are lost.
 migration for the points backfill: the office's whole year settles on its first gamification read, through the code
 that awards points, so no rule is written twice (ADR-0294 §3). 19.36 needed none: the welcome tour's offer is a rule
 over `joinedAt`.
+
+`0085-premium-tables-2026-12-02` (Phase 19.42, P19.42-T2 AC-3; ADR-0302 §4; ADR-0301 §6; OD-614) prints `{ company,
+loaded, skipped }`: the Prudential company it found (by slug or its exact name — exactly one, never a pick between two —
+else the one insurer whose name starts *Prudential*), each of the seven 2 December files it **loaded** — `{ file, product, version, prices }` — and each it
+**skipped**, with why: `no_company`, `no_product` (found by code, then by exact name ignoring case: production's ids are
+not the demo's), `has_table` (a version in force or scheduled, any format — staging's from the dialog, or a second run)
+or `has_history` (no version in force, but one kept — turned off, ended or a draft: somebody decided on that product, and
+a table they turned off is never brought back). A loaded file went through the upload's own importer (`loadPackageFile`): its price count asserted, every question
+answered with exactly the tabel-premi README's answers (*÷ 11*; *3 · 6 bulan* empty; PRUCinta's *Masa bayar* 10 and
+*smoker = non-smoker* *Ya*; PRUWell Medical's two no *Masa bayar*), *Berlaku mulai* 2026-12-02, audited
+`rate_table.uploaded` and `rate_table.activated` by `migration:0085-premium-tables-2026-12-02`. **A question the README
+does not answer, or a count that differs, stops the run** and names the file — its draft deleted — rather than being
+answered. The files are `assets/premium-tables/2026-12-02/*.csv`, which the image ships beside `dist/`. On an empty
+database it reads nothing and creates no collection; a second run skips all seven. **A failure is partial and a rerun is
+safe**: the files load one at a time, each live once applied, so a refusal on the fifth leaves the first four in force and
+the run failed — `Migration0085Failed` names the file, the product and the files loaded before it. Run again once fixed,
+those are skipped (`has_table`) and the rest load, the refused one's product at *Versi 2* (its refused draft, soft-deleted,
+took 1). **It has a `down`** (call it by hand) that turns off the versions it wrote and keeps them.
+
+`0086-product-less-drafts` (Phase 19.43, P19.43-T3 AC-3; ADR-0303 §4; OD-619) prints `{ deleted, kept }`: the live
+proposal drafts with **no product** it soft-deleted — step ①'s *Lanjut* made them before 19.43, MICHAEL's
+`/proposal/6b0f5c86c191fadef43647bc` on staging among them — and the live drafts that hold one, left as they are. Each
+deleted draft gets `deletedAt` the run's time, `deletedBy: 'job:migration-0086-product-less-drafts'` and `migrated0086`,
+and one `proposal.deleted` audit row (`reason: product_less`; ids and counts only). Finished proposals, the leads and every
+Financial Needs Analysis are untouched. On an empty database it reads nothing; a second run finds none. **It has a
+`down`** (call it by hand) that restores exactly the drafts it deleted; one a person deleted stays deleted.

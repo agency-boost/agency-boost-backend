@@ -11,7 +11,10 @@ import { can, type Permission } from '@/modules/rbac/permissions';
 import { PlatformSettings, type PlatformSettingsDocument } from '@/modules/platform-settings/platform-settings.schema';
 import { FNA_REFUSALS } from './fna.messages';
 
-/** What *Patokan Financial Needs Analysis* reads: the values in force, R8's defaults beside them, and each range. */
+/**
+ * What *Patokan Financial Needs Analysis* reads: the values in force, the defaults beside them, and each range. *Since
+ * P19.44 (ADR-0304 §4):* no *anggaran premi*; the retiree's months, the *dana darurat awal* and the KPR's rate added.
+ */
 export interface FnaPatokanView {
   values: FnaPatokan;
   defaults: FnaPatokan;
@@ -21,11 +24,10 @@ export interface FnaPatokanView {
 
 const KEY = 'platform' as const;
 
-/** Pairs whose upper end may not fall below the lower: menabung 10–20%, sakit kritis 3–5×, usaha sendiri 9–12×. */
+/** Pairs whose upper end may not fall below the lower: menabung 10–20%, sakit kritis 3–5×. */
 const RANGES: readonly (readonly [keyof FnaPatokan, keyof FnaPatokan])[] = [
   ['savingMinPct', 'savingMaxPct'],
   ['ciCoverYears', 'ciCoverYearsMax'],
-  ['emergencyMonthsSelfEmployed', 'emergencyMonthsSelfEmployedMax'],
 ];
 
 /**

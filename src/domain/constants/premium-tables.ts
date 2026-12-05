@@ -79,6 +79,22 @@ export const PREMIUM_PACKAGE = {
 } as const;
 
 /**
+ * **A *Cara bayar* worked out from the annual premium** (P19.42-T1 AC-2; ADR-0302 §1; OD-612; `metrics-and-definitions.md`
+ * §B.58; the 2 Dec tabel-premi README, *Notes per file* and *To fix 1*). Each registered once, here, and pinned by
+ * `premium-tables.spec.ts`; the one premium calculation (`premium-quote.ts`) is the only reader.
+ *
+ * - **`MONTHLY_DIVISOR`**: *Bulanan = tahunan ÷ 11* — the answer the demo seed and migration 0085 give the upload's
+ *   *Bulanan* question where a table prints only the annual premium (PRUCinta prints its own and is read as printed).
+ * - **`ROUND_TO_MINOR`**: a premium so derived is rounded **half up to the nearest Rp 1.000** (OD-612's default:
+ *   Rp 1.796.273 → Rp 1.796.000, Rp 504.727 → Rp 505.000), Prudential's tables printing whole thousands; a dollar
+ *   premium to the cent. The santunan estimate the Financial Needs Analysis asks for is rounded the same way.
+ */
+export const PREMIUM_DERIVED = {
+  MONTHLY_DIVISOR: 11,
+  ROUND_TO_MINOR: { IDR: 1000 * 100, USD: 1 },
+} as const;
+
+/**
  * **What the calculation answers** (ADR-0296 §5): `ok`, or why there is no premium — never a number guessed.
  *
  * - `no_table` — no version in the package format is in force (the card shows *"Belum ada tabel premi"*).

@@ -65,7 +65,8 @@ import {
   ActivityLogCorrectionSchema, ActivityLogEntrySchema, ActivityLogSchema,
 } from '@/modules/activity/activity-log.schema';
 import {
-  LeadCommitmentSchema, LeadContactSchema, LeadNextActionDoneSchema, LeadSchema, LeadTransitionSchema,
+  LeadClientAnswersSchema, LeadCommitmentSchema, LeadContactSchema, LeadNextActionDoneSchema, LeadNoteSchema, LeadSchema,
+  LeadTransitionSchema,
 } from '@/modules/leads/lead.schema';
 import {
   GoalCascadeMappingSchema, GoalMonthApeSchema, GoalRevisionSchema, GoalSchema, GoalSnapshotSchema,
@@ -347,6 +348,18 @@ const NOT_SOFT_DELETABLE: ReadonlyArray<[string, Schema, string]> = [
       + 'goes with the lead',
   ],
   [
+    'leadClientAnswers (subdocument)',
+    LeadClientAnswersSchema,
+    'the client\'s age, gender and smoking answers on a lead (P19.42-T4, ADR-0302): the latest replaces it, and the '
+      + 'lead holds it, so it goes with the lead',
+  ],
+  [
+    'leadNote (subdocument)',
+    LeadNoteSchema,
+    'one Riwayat line on a lead (P19.43-T3 AC-4, ADR-0303): written once, never removed apart from the lead, which is '
+      + 'soft-deleted whole',
+  ],
+  [
     'leadTransition (subdocument)',
     LeadTransitionSchema,
     'one move along a ladder. **Append-only and never removed** — it is what makes a jump '
@@ -582,6 +595,8 @@ const EXPORT_NAMES = new Map<Schema, string>([
   [LeadContactSchema, 'LeadContactSchema'],
   [LeadTransitionSchema, 'LeadTransitionSchema'],
   [LeadNextActionDoneSchema, 'LeadNextActionDoneSchema'],
+  [LeadClientAnswersSchema, 'LeadClientAnswersSchema'],
+  [LeadNoteSchema, 'LeadNoteSchema'],
   [LeadCommitmentSchema, 'LeadCommitmentSchema'],
   [GoalSchema, 'GoalSchema'],
   [GoalSnapshotSchema, 'GoalSnapshotSchema'],

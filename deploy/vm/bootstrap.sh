@@ -326,6 +326,7 @@ systemctl enable --now agencyboost-backup.timer >/dev/null
 # P19.15-T4 (ADR-0261): the daily run, the premium table notices. A VM that predates it enables it once by hand.
 systemctl enable --now agencyboost-daily.timer >/dev/null
 # P19.41 (ADR-0300 §7): the push notices every five minutes — it does nothing until the VAPID keys are in api.env.
+# Every deploy enables it as well (P19.45, ADR-0305), so a VM that predates it needs no step by hand.
 systemctl enable --now agencyboost-notify.timer >/dev/null
 
 # --- 8. the deployers' one privilege each ----------------------------------------------------------

@@ -43,7 +43,8 @@ describe('P19.39-T3 the Financial Needs Analysis on a lead (service, tenancy)', 
     const plan = { ...DEFAULT_PLAN, strategy: { target: 4 as const, livingMinor: 8 * FNA.JT_MINOR, retireAge: 60 } };
     const first = await fna.service.save(agent(), leads.budi, KARTIKA, plan);
     expect(first).toMatchObject({ leadId: leads.budi, version: 1, savedAt: NOW.toISOString() });
-    expect(first.analysis?.strategy).toMatchObject({ target: 4, requiredJt: 37.9 });
+    // P19.44 (P0-6): proteksi 3,5 (no 10% budget) and the pension on today's living cost → 36,9 jt (+21,9, the stop motion's).
+    expect(first.analysis?.strategy).toMatchObject({ target: 4, requiredJt: 36.9 });
     const again = await fna.service.save(agent(), leads.budi, KARTIKA, DEFAULT_PLAN);
     expect(again.version).toBe(2);
     expect(await mongoose.connection.db!.collection('fnaAnalyses').countDocuments({ leadId: leads.budi })).toBe(1);
@@ -105,9 +106,9 @@ describe('P19.39-T3 the Financial Needs Analysis on a lead (service, tenancy)', 
   it('P19.39-T3 AC-1 the lead card’s pill: Financial Needs Analysis · <date> on the owner’s own rows, never on a leader’s read', async () => {
     await fna.service.save(agent(), leads.budi, KARTIKA, DEFAULT_PLAN);
     const mine = await wired.leadRecords.list(agent(), {});
-    expect(mine.rows.find((r) => r.id === leads.budi)?.fna).toEqual({ savedAt: NOW.toISOString() });
+    expect(mine.rows.find((r) => r.id === leads.budi)?.fna).toMatchObject({ savedAt: NOW.toISOString() });
     expect(mine.rows.find((r) => r.id === leads.sari)?.fna).toBeNull();
-    expect((await wired.leadRecords.read(agent(), leads.budi)).fna).toEqual({ savedAt: NOW.toISOString() });
+    expect((await wired.leadRecords.read(agent(), leads.budi)).fna).toMatchObject({ savedAt: NOW.toISOString() });
     expect((await wired.leadRecords.read(ab(), leads.budi)).fna).toBeNull();
   });
 

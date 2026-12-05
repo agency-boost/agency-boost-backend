@@ -1,233 +1,443 @@
 import { FNA, FNA_PATOKAN_DEFAULTS } from '@/domain/constants/fna';
-import { KARTIKA, MOCKUP_RATES } from '../../../test/fna';
+import { KARTIKA, MOCKUP_RATES, PROFILES, realRatesFor } from '../../../test/fna';
 import {
-  allocationOf, analyse, DEFAULT_PLAN, EMPTY_ALLOCATION, fillInOrder, lifeStageOf, NO_RATES, pensionMonthlyJt,
-  premiumForCover, rEstimate, type FnaClient, type FnaPlan,
+  allocationOf, analyse, DEFAULT_PLAN, EMPTY_ALLOCATION, fillInOrder, lifeStageOf, loanMonthlyJt, NO_INSTALLMENTS, NO_RATES,
+  normaliseAnswers, normalisePlan, pensionMonthlyJt, premiumForCover, priceCover, yearsToRetire,
+  type FnaAnswers, type FnaClient, type FnaPlan, type FnaRates,
 } from './fna.formulas';
 
 const JT = FNA.JT_MINOR;
 const P = FNA_PATOKAN_DEFAULTS;
 
-const plan = (over: Partial<FnaPlan['strategy']> = {}, allocation: Partial<FnaPlan['allocation']> = {}): FnaPlan => ({
-  strategy: { ...DEFAULT_PLAN.strategy, ...over }, allocation: { ...EMPTY_ALLOCATION, ...allocation },
+const plan = (over: Partial<FnaPlan['strategy']> = {}, allocation: Partial<FnaPlan['allocation']> = {}, emergencyMove: FnaPlan['emergencyMove'] = null): FnaPlan => ({
+  strategy: { ...DEFAULT_PLAN.strategy, ...over }, allocation: { ...EMPTY_ALLOCATION, ...allocation }, emergencyMove,
+});
+const withClient = (a: FnaAnswers, c: Partial<FnaClient>): FnaAnswers => ({ ...a, client: { ...a.client, ...c } });
+
+/**
+ * **P19.44-T6 AC-1 — IBU KARTIKA's new numbers, the spec's *old → new* table, every row** (`fna-p0-spec-2026-12-02.md`;
+ * the 2 Dec stop motion; README §A *Example numbers*), on the stop motion's own rates (`KR`: b 1,3 jt per 540 jt, c 2,2 jt
+ * per 1.800 jt). *Umur* 43 (*Ulang tahun berikutnya*), Karyawan, tanggungan; 15 − 10 − KPR 3 (sisa 12 th); dana darurat
+ * 40; Kesehatan only; pendidikan 300 / 8 th (25), rumah 500 / 5 th; deposito 50, emas (no amount), properti 900; pensiun
+ * 55 with 60.
+ */
+describe('P19.44-T6 AC-1 IBU KARTIKA’s new numbers (the spec’s old → new table)', () => {
+  const r = analyse(KARTIKA, DEFAULT_PLAN, MOCKUP_RATES, P);
+
+  it('P19.44-T1 AC-3 Umur 43 is the age at the next birthday; pensiun still 156 months (55 − 43 + 1 = 13 th)', () => {
+    expect(KARTIKA.client.age).toBe(43);
+    expect(yearsToRetire(43, 55)).toBe(13);
+    expect(r.pension).toMatchObject({ yearsLeft: 13, months: 156 });
+  });
+
+  it('pensiun dana perlu 10 × 12 × 25 = Rp 3.000 jt (biaya hidup 10 < 70% of 15); kurang Rp 2.940 jt (− 60: emas has no amount, the deposito goes to the dana darurat)', () => {
+    expect(r.pension).toMatchObject({ livingJt: 10, capJt: 10.5, capped: false, needMonthlyJt: 10, fundNeededJt: 3000, hasJt: 60, assetsJt: 0, gapJt: 2940 });
+  });
+
+  it('perlu menabung ±15,3 jt / bln at 55, ±10,1 at 60, ±9,1 at 60 with hidup 9 jt', () => {
+    expect(r.pension.monthlyJt).toBe(15.3);
+    expect(r.pension.later).toEqual({ retireAge: 60, monthlyJt: 10.1 });
+    expect(r.pension.leaner).toEqual({ livingJt: 9, monthlyJt: 13.7, laterMonthlyJt: 9.1 });
+  });
+
+  it('proteksi 3,5 jt everywhere (b 1,3 + c 2,2; a Sudah): Strategi, Rincian, the Kalkulator — never four different amounts', () => {
+    expect(r.protection.layers.map((l) => [l.key, l.state, l.premiumJt])).toEqual([['health', 'covered', 1], ['income', 'missing', 1.3], ['life', 'missing', 2.2]]);
+    expect(r.protection.needJt).toBe(3.5);
+    expect(r.flow.needsJt[1]).toBe(3.5);
+    expect(r.strategy.all.map((t) => t.rows.find((x) => x.key === 'protection')!.jt)).toEqual([3.5, 3.5, 3.5]);
+    expect(r.allocation.rows[1].needJt).toBe(3.5);
+    // The Kalkulator: a already Sudah costs 0 (*"✓ sudah ada · tidak dihitung"*).
+    expect(r.allocation.layers.map((l) => [l.key, l.status, l.costJt])).toEqual([['health', 'covered', 0], ['income', 'none', 1.3], ['life', 'none', 2.2]]);
+  });
+
+  it('Alur uang’s ideal proteksi 1,3 jt: what the order rule gives from what is left (4,5 − 3,2), up to the 3,5 jt need', () => {
+    expect(r.flow).toMatchObject({ idealLivingJt: 7.5, idealLeftJt: 4.5 });
+    expect(r.flow.rows.find((x) => x.key === 'protection')).toEqual({ key: 'protection', nowJt: 0, idealJt: 1.3 });
+  });
+
+  it('Strategi Tangga 2 / 3 / 4: +4,7 / +15,9 / +31,2; the hemat line Rp 4,7 jt, jadi Rp 5,3 jt; penghasilan per tangga 19,7 / 30,9 / 46,2', () => {
+    expect(r.strategy.all.map((t) => [t.target, t.requiredJt, t.addJt, t.saveTo])).toEqual([[2, 19.7, 4.7, 5.3], [3, 30.9, 15.9, null], [4, 46.2, 31.2, null]]);
+    expect(r.allocation.incomeFor.map((x) => x.incomeJt)).toEqual([16.2, 19.7, 30.9, 46.2]);
+  });
+
+  it('the Kalkulator’s belum tertutup Rp 31,2 jt (3,2 + 3,5 + 11,2 + 15,3 − 2)', () => {
+    expect(r.allocation.rows.map((x) => x.needJt)).toEqual([3.2, 3.5, 11.2, 15.3, 0]);
+    expect(r.allocation).toMatchObject({ spareJt: 2, dividedJt: 2, uncoveredJt: 31.2, minus: false });
+  });
+
+  it('Langkah berikutnya: 1 Dana darurat (dari deposito), 2 Proteksi (b ±1,3 · total ±3,5), 3 Tujuan, 4 Atur rencana pensiun (usia 60 → ±10,1)', () => {
+    expect(r.steps.map((s) => [s.tangga, s.kind])).toEqual([[1, 'emergency'], [2, 'protection'], [3, 'goals'], [4, 'pension']]);
+    expect(r.protection.missing.map((m) => [m.key, m.premiumJt])).toEqual([['income', 1.3], ['life', 2.2]]);
+    expect(r.emergency).toMatchObject({ gapJt: 38, depositCovers: true, monthlyJt: 3.2, targetMonths: 6, basis: 'family', extraJt: 0 });
+  });
+
+  it('unchanged by P0: the goals 2,9 + 8,3 = 11,2 and their three options; the ladder at Tangga 1; the KPR’s 12 years end before the pension', () => {
+    expect(r.goals).toMatchObject({ monthlyJt: 11.2, ableJt: 2, gapJt: 9.2 });
+    expect(r.goals.options.map((o) => o.monthlyJt)).toEqual([2.9, 7.1, 7.9]);
+    expect(r.ladder).toEqual({ done: [false, false, false, false, false], reached: 0, focus: 1 });
+    expect(r.pension.installmentsAfterJt).toBe(0);
+    expect(r.cashflow.installments).toEqual([{ type: 'mortgage', amountJt: 3, yearsLeft: 12 }]);
+  });
 });
 
 /**
- * **P19.39-T2 AC-2 — every formula against the stop motion's numbers** (ADR-0298 §3; R8 with every *Update 27 Nov*; the
- * PDF mockup `pdf-fna-hasil-2026-11-27.html`). KARTIKA DEWANTI: 42, menikah, 2 anak; 15 − 10 − 3 jt; dana darurat 40 jt;
- * Kesehatan only; pendidikan 300 jt in 8 years with 25 jt, rumah 500 jt in 5; deposito 50 jt; pensiun 55 with 60 jt.
+ * **P19.44-T6 AC-2, AC-4 — the acceptance cases on the seeded 2 Dec tables, through the one calculation** (the spec's
+ * *Acceptance cases*; *Check before release*: *"Run all 7 acceptance profiles through the real premium tables"*). Each
+ * profile is the demo seed's own lead, its ages at the next birthday. Where a table's cell moves a figure from the
+ * spec's, the test names the cell.
  */
-describe('P19.39-T2 AC-2 the Financial Needs Analysis’ formulas (KARTIKA DEWANTI)', () => {
-  const r = analyse(KARTIKA, DEFAULT_PLAN, MOCKUP_RATES, P);
+describe('P19.44-T6 AC-2, AC-4 the acceptance cases, on the 2 Dec tables', () => {
+  const run = async (key: string, over: Partial<FnaPlan> = {}) => {
+    const p = PROFILES[key];
+    return analyse(p.answers, { ...p.plan, ...over }, await realRatesFor(p.answers), P);
+  };
 
-  it('0 Alur uang: 15 − 10 − 3 = 2 jt, 13% — green; 67% and 20%; ✓ Aman', () => {
-    expect(r.cashflow).toMatchObject({ spareJt: 2, sparePct: 13, livingPct: 67, installmentPct: 20, spareTone: 'ok', safe: true });
-  });
-
-  it('Bisa disisihkan is green from 10%, amber 1–9%, red at 0 or below; cicilan over 30% is not Aman', () => {
-    const at = (living: number, installment: number) => analyse({ ...KARTIKA, cashflow: { incomeMinor: 15 * JT, livingMinor: living * JT, installmentMinor: installment * JT } }, DEFAULT_PLAN, NO_RATES, P).cashflow;
-    expect(at(10.5, 3).spareTone).toBe('ok'); // 1,5 jt = 10%
-    expect(at(11, 3).spareTone).toBe('warn'); // 1 jt = 7%
-    expect(at(12, 3).spareTone).toBe('bad'); // 0
-    expect(at(7, 5)).toMatchObject({ spareTone: 'ok', installmentOver: true, safe: false }); // 33%
-  });
-
-  it('1 Dana darurat: (hidup + cicilan) 13 jt × 6 (family) = 78 jt; kurang 38 jt; 51%; ÷ 12 = 3,2 jt; 18 · 24 = 2,1 · 1,6; the deposito covers it', () => {
-    expect(r.emergency).toMatchObject({
-      monthlyCostJt: 13, months: 3, targetMonths: 6, targetJt: 78, gapJt: 38, progressPct: 51, tone: 'warn', done: false,
-      monthlyJt: 3.2, depositJt: 50, depositCovers: true,
-    });
-    expect(r.emergency.options).toEqual([{ months: 12, monthlyJt: 3.2 }, { months: 18, monthlyJt: 2.1 }, { months: 24, monthlyJt: 1.6 }]);
-  });
-
-  it('the target months: 3× single, 6× with a spouse or children, 9× self-employed (9–12)', () => {
-    const months = (client: Partial<FnaClient>) => analyse({ ...KARTIKA, client: { ...KARTIKA.client, ...client } }, DEFAULT_PLAN, NO_RATES, P).emergency;
-    expect(months({ married: false, children: 0 }).targetMonths).toBe(3);
-    expect(months({ married: true, children: 0 }).targetMonths).toBe(6);
-    expect(months({ selfEmployed: true })).toMatchObject({ targetMonths: 9, targetMonthsMax: 12 });
-  });
-
-  it('2 Proteksi: santunan b 3 × 180 = 540 jt (to 900), c 10 × 180 = 1.800 jt; premi ±1,3 + ±2,2 = ±3,5 jt; over the 1,5 jt budget by 2 jt; b fits, c menyusul', () => {
-    expect(r.protection).toMatchObject({ yearlyIncomeJt: 180, budgetJt: 1.5, has: 1, done: false, tone: 'bad', totalJt: 3.5, overJt: 2 });
-    expect(r.protection.layers.map((l) => [l.key, l.has, l.coverJt, l.premiumJt])).toEqual([
-      ['health', true, null, 1], ['income', false, 540, 1.3], ['life', false, 1800, 2.2],
+  it('KARTIKA on the real tables: PCA P 43 Basic 10 th 1 M = Rp 2.531.000 / bln → b ±1,4 jt; PRUCinta P 43 1 M = Rp 1.336.000 → c ±2,4 jt; one need, ±3,8 jt, everywhere', async () => {
+    const r = analyse(KARTIKA, DEFAULT_PLAN, await realRatesFor(KARTIKA), P);
+    expect(r.protection.layers.map((l) => [l.key, l.rate?.productName, l.rate?.plan, l.premiumJt])).toEqual([
+      ['health', 'PRUWell Medical', 'Bronze B', 1.4], ['income', 'PRUCritical Amanah', 'Basic', 1.4], ['life', 'PRUCinta', null, 2.4],
     ]);
-    expect(r.protection.layers[1].coverMaxJt).toBe(900);
-    expect(r.protection.fits).toEqual([{ key: 'income', coverJt: 540, premiumJt: 1.3, partial: false }]);
-    expect(r.protection.later).toEqual(['life']);
+    expect([r.protection.needJt, r.flow.needsJt[1], r.strategy.rows.find((x) => x.key === 'protection')!.jt, r.allocation.rows[1].needJt]).toEqual([3.8, 3.8, 3.8, 3.8]);
   });
 
-  it('a layer only part of which fits is offered at what the budget buys, rounded down to 10 jt, when that is at least a quarter of it', () => {
-    const richer = analyse({ ...KARTIKA, cashflow: { ...KARTIKA.cashflow, incomeMinor: 30 * JT } }, DEFAULT_PLAN, MOCKUP_RATES, P);
-    // Budget 3 jt; b at 1.080 jt costs 2,6 jt; 0,4 jt left buys 0,4 / 4,4 of c's 3.600 jt: 9% — menyusul.
-    expect(richer.protection.later).toEqual(['life']);
-    const onlyLife = analyse({ ...KARTIKA, protection: { health: true, income: true, life: false } }, DEFAULT_PLAN, MOCKUP_RATES, P);
-    // c 2,2 jt against 1,5 jt: 68% fits — 1.800 × 1,5 / 2,2 = 1.227 → 1.220 jt.
-    expect(onlyLife.protection.fits).toEqual([{ key: 'life', coverJt: 1220, premiumJt: 1.5, partial: true }]);
-    expect(onlyLife.protection.tone).toBe('warn');
+  it('RINA 25: c Belum perlu (grey, not in any total); Tangga 2 done once b is covered; pensiun 4 × 12 × 25 = 1,2 M → ±2,0 jt / bln', async () => {
+    const r = await run('rina');
+    const life = r.protection.layers.find((l) => l.key === 'life')!;
+    expect([life.state, life.reason]).toEqual(['not_needed', 'no_dependants']);
+    // Must not: life cover Rp 720 jt in red, nor c in any premium total.
+    expect(r.protection.missing.map((m) => m.key)).toEqual(['income']);
+    expect(r.protection.needJt).toBe(r.protection.layers.find((l) => l.key === 'income')!.premiumJt);
+    expect(r.allocation.layers.find((l) => l.key === 'life')).toMatchObject({ status: 'not_needed', costJt: 0 });
+    expect(r.pension).toMatchObject({ needMonthlyJt: 4, fundNeededJt: 1200, months: 360, monthlyJt: 2 });
+    expect(r.emergency).toMatchObject({ targetMonths: 3, targetJt: 13.5, gapJt: 11.5, basis: 'single' });
+    const covered = analyse({ ...PROFILES.rina.answers, protection: { health: true, income: true, life: false } }, DEFAULT_PLAN, NO_RATES, P);
+    expect(covered.protection.done).toBe(true);
   });
 
-  it('3 Tujuan: (300 − 25) ÷ 96 = 2,9 and 500 ÷ 60 = 8,3 → 11,2 jt; mampu 2 jt; kurang 9,2 jt/bln; 18%; the three options 2,9 · 7,1 · 7,9', () => {
-    expect(r.goals.goals.map((g) => g.monthlyJt)).toEqual([2.9, 8.3]);
-    expect(r.goals).toMatchObject({ monthlyJt: 11.2, ableJt: 2, gapJt: 9.2, progressPct: 18, tone: 'bad', done: false });
-    expect(r.goals.options).toEqual([
-      { kind: 'first', goal: 0, monthlyJt: 2.9, years: 8, targetJt: 300 },
-      { kind: 'later', goal: 1, monthlyJt: 7.1, years: 10, targetJt: 500 },
-      { kind: 'smaller', goal: 1, monthlyJt: 7.9, years: 5, targetJt: 300 },
+  it('BUDI 34: Langkah 0 first (sisa −1, cicilan 42%), the strip Minus Rp 1 jt, Langkah 1 Dana darurat awal 1 bulan = 13 jt, the Kalkulator’s real −1', async () => {
+    const r = await run('budi');
+    expect(r.cashflow).toMatchObject({ spareJt: -1, installmentPct: 42, installmentOver: true, safe: false });
+    expect(r.cashflow.fix).toMatchObject({ minus: true, maxInstallmentJt: 3.6, minSpareJt: 1.2 });
+    // By type: no kartu kredit; the kendaraan paid off; the KPR's tenor down to the 30%; one or two costs cut to the 10%.
+    expect(r.cashflow.fix!.options).toEqual([
+      { kind: 'pay_smallest', type: 'vehicle', effectJt: 1.5 }, { kind: 'extend', type: 'mortgage', effectJt: 1.4 }, { kind: 'cut', type: null, effectJt: 2.2 },
     ]);
+    expect(r.steps.map((s) => s.kind)).toEqual(['cashflow', 'starter', 'protection', 'goals', 'pension']);
+    expect(r.emergency.starter).toEqual({ months: 1, targetJt: 13, gapJt: 8 });
+    // Must not: *Sisihkan 6,1 jt* as step 1 (it stays the Kalkulator's need, the full target after Proteksi).
+    expect(r.steps[1].kind).not.toBe('emergency');
+    expect(r.allocation).toMatchObject({ spareJt: -1, minus: true, dividedJt: 0 });
   });
 
-  it('4 Pensiun, the receipt: 15 → 10,5 jt (70%) → 126 jt (× 12) → 3.150 jt (× 25) − 60 = kurang 3.090 jt; 156 bulan; ÷ 156 ±20 jt; invested at 7% − 4% ±16 jt; at 60 ±11 jt, and 60 + hidup 60% ±9 jt', () => {
-    expect(r.pension).toMatchObject({
-      yearsLeft: 13, months: 156, incomeJt: 15, needMonthlyJt: 10.5, yearlyJt: 126, fundNeededJt: 3150, fundJt: 60,
-      gapJt: 3090, flatMonthlyJt: 20, monthlyJt: 16, progressPct: 2, tone: 'warn', done: false,
-    });
-    expect(r.pension.later).toEqual({ retireAge: 60, monthlyJt: 11, leanerMonthlyJt: 9, leanerPct: 60 });
+  it('BUDI: kartu kredit & paylater first (“lunasi dulu, bunga paling tinggi”), then the smallest other, then the KPR', () => {
+    const a = { ...PROFILES.budi.answers, cashflow: { ...PROFILES.budi.answers.cashflow, installments: { ...PROFILES.budi.answers.cashflow.installments, card: { amountMinor: 0.8 * JT, yearsLeft: null } } } };
+    expect(analyse(a, DEFAULT_PLAN, NO_RATES, P).cashflow.fix!.options.map((o) => o.kind)).toEqual(['pay_card', 'pay_smallest', 'extend', 'cut']);
   });
 
-  it('the pension’s monthly saving is the annuity at the real return, zero once the fund grown is enough, and flat at 0% real', () => {
-    expect(pensionMonthlyJt(3150, 60, 156, 7, 4)).toBeCloseTo(16.07, 2);
-    expect(pensionMonthlyJt(3150, 60, 216, 7, 4)).toBeCloseTo(10.66, 2);
+  it('PAK HENDRA 45, Wiraswasta: dana darurat 9 × 12 = 108 jt → kurang 48 jt; pensiun 12 × 12 × 25 = 3,6 M with emas 100 jt counted', async () => {
+    const r = await run('hendra');
+    expect(r.emergency).toMatchObject({ targetMonths: 9, basis: 'self_employed', targetJt: 108, gapJt: 48 });
+    expect(r.pension).toMatchObject({ needMonthlyJt: 12, fundNeededJt: 3600, assetsJt: 100, hasJt: 100, months: 180, monthlyJt: 15.2 });
+    // Must not: target 72 jt, pensiun 23,1 jt / bln.
+    expect(r.emergency.targetJt).not.toBe(72);
+    expect(r.pension.monthlyJt).not.toBe(23.1);
+  });
+
+  it('IBU MARGARETHA 52: 15 × 12 × 25 = 4,5 M − (600 + 1.000) → ±32,8 jt / bln, ±22,8 at 60; Atur rencana pensiun; Lebih Rp 110 jt with the move', async () => {
+    const r = await run('margaretha');
+    expect(r.pension).toMatchObject({ fundNeededJt: 4500, fundJt: 600, assetsJt: 1000, hasJt: 1600, months: 72, monthlyJt: 32.8 });
+    const at60 = await run('margaretha', { strategy: { target: 4, livingMinor: null, retireAge: 60 } });
+    expect(at60.strategy.rows.find((x) => x.key === 'pension')!.jt).toBe(22.8);
+    expect(r.steps.map((s) => [s.tangga, s.kind])).toEqual([[1, 'extra'], [4, 'pension']]);
+    expect(r.emergency).toMatchObject({ extraJt: 110, done: true, progressPct: 100 });
+    expect(r.move!.options.map((o) => o.to)).toEqual(['pension']);
+    // Must not: 97,5 jt / bln; *Tambah penghasilan +72,5 jt* (Strategi Tangga 4 is +7,8).
+    expect(r.pension.monthlyJt).not.toBe(97.5);
+    expect(r.strategy.all.find((t) => t.target === 4)!.addJt).toBe(7.8);
+  });
+
+  it('PAK SLAMET 63, Sudah pensiun: ✓ penghasilan pensiun menutup biaya hidup; b Tidak perlu, c Opsional; no saving a month; a priced, never blank', async () => {
+    const r = await run('slamet');
+    expect(r.pension).toMatchObject({ retired: true, monthlyJt: 0, done: true, later: null, leaner: null });
+    expect(r.pension.retiredView).toEqual({ incomeJt: 7, livingJt: 6.5, covered: true, shortYearJt: 0, savingsJt: 150, lastsToAge: null });
+    expect(r.protection.layers.map((l) => [l.key, l.state, l.reason])).toEqual([['health', 'missing', null], ['income', 'not_needed', 'retired'], ['life', 'optional', 'retired']]);
+    // PRUWell Medical Bronze B · man 64 is priced (the spec's ±3,9 jt); PCA and PRUCinta stop at 60 — no product, no total.
+    expect(r.protection.layers[0].premiumJt).toBe(3.9);
+    expect(r.protection.needJt).toBe(3.9);
+    expect(r.flow.idealLivingJt).toBe(6.5);
+    expect(r.emergency).toMatchObject({ targetMonths: 6, basis: 'retired', gapJt: 9 });
+    expect(r.steps.map((s) => s.kind)).not.toContain('pension');
+    // Must not: 108 jt / bln; *hemat to 3,5 jt*.
+    expect(r.flow.savingJt).toBe(0);
+  });
+
+  it('PAK SLAMET when the children’s help stops: Cukup sampai usia ±n = (tabungan + aset investasi) ÷ the yearly shortfall + umur', () => {
+    const a = { ...PROFILES.slamet.answers, pension: { ...PROFILES.slamet.answers.pension, incomeMinor: 5 * JT } };
+    const r = analyse(a, DEFAULT_PLAN, NO_RATES, P);
+    // (6,5 − 5) × 12 = 18 jt a year; 150 ÷ 18 = 8,3 → 64 + 8 = ±72.
+    expect(r.pension.retiredView).toEqual({ incomeJt: 5, livingJt: 6.5, covered: false, shortYearJt: 18, savingsJt: 150, lastsToAge: 72 });
+    expect(r.pension).toMatchObject({ monthlyJt: 0, done: false });
+  });
+
+  it('IBU DEWI 38: Lebih Rp 72 jt, the bar at 100% (+92% di atas target); Pindahkan kelebihan dana darurat → Rp 72 jt ke dana pendidikan, Rp 1,9 jt jadi Rp 1,3 jt', async () => {
+    const r = await run('dewi');
+    expect(r.emergency).toMatchObject({ targetJt: 78, extraJt: 72, progressPct: 100, abovePct: 92, done: true, gapJt: 0 });
+    expect(r.steps[0]).toEqual({ tangga: 1, kind: 'extra', fitsJt: 0 });
+    expect(r.move!.options[0]).toEqual({ to: 'goals', goal: 0, amountJt: 72, beforeJt: 1.9, afterJt: 1.3 });
+    expect(r.move!.options.map((o) => o.to)).toEqual(['goals', 'pension', 'protection']);
+    // Nothing moves until *Pakai saran ini*.
+    expect(r.move!.chosen).toBeNull();
+    expect(r.goals.monthlyJt).toBe(1.9);
+    const used = await run('dewi', { emergencyMove: 'goals' });
+    expect(used.goals.goals[0]).toMatchObject({ savedJt: 92, movedJt: 72, monthlyJt: 1.3 });
+    expect(used.allocation.goals[0].monthlyJt).toBe(1.3);
+  });
+
+  it('a dana darurat above target by less than one month of (hidup + cicilan) shows no extra', () => {
+    const a = { ...PROFILES.dewi.answers, emergency: { savedMinor: 85 * JT } };
+    expect(analyse(a, DEFAULT_PLAN, NO_RATES, P).emergency).toMatchObject({ done: true, extraJt: 0, abovePct: 9 });
+  });
+});
+
+/**
+ * **P19.44-T6 AC-3 — STEFAN KURNIAWAN, the owner's own case** (`fna-case-stefan-kurniawan-2026-12-02.md`, *B* and *D*): 30
+ * (31 next birthday), pria, merokok, lajang, Karyawan, no tanggungan; 140 − 40 − KPR 40; dana darurat 500; DP 500 jt in
+ * 3 th; saham 1,4 M, obligasi 200 jt; pensiun 45 with 200 jt — on the 2 Dec tables, with no company maximum set.
+ */
+describe('P19.44-T6 AC-3 STEFAN KURNIAWAN', () => {
+  const run = async (move: FnaPlan['emergencyMove']) => {
+    const s = PROFILES.stefan;
+    return analyse(s.answers, { ...s.plan, emergencyMove: move }, await realRatesFor(s.answers), P);
+  };
+
+  it('Lebih Rp 260 jt (target 3 × 80 = 240), moved to the DP by Pakai saran ini: 13,9 → 6,7 jt / bln', async () => {
+    const before = await run(null);
+    expect(before.emergency).toMatchObject({ targetMonths: 3, targetJt: 240, extraJt: 260 });
+    expect(before.move!.options[0]).toEqual({ to: 'goals', goal: 0, amountJt: 260, beforeJt: 13.9, afterJt: 6.7 });
+    const after = await run('goals');
+    expect(after.move!.chosen).toBe('goals');
+    expect(after.goals.monthlyJt).toBe(6.7);
+  });
+
+  it('c Belum perlu; b ±10,5 jt / bln marked ± perkiraan — santunan 5,04 M above PCA’s 1 M column (PCA L 31 smoker Basic 10 th 1 M = Rp 2.082.000)', async () => {
+    const r = await run('goals');
+    const [, b, c] = r.protection.layers;
+    expect(c).toMatchObject({ state: 'not_needed', reason: 'no_dependants' });
+    expect(b).toMatchObject({ state: 'missing', coverJt: 5040, premiumJt: 10.5, aboveTable: true, cappedFromJt: null });
+    expect(r.protection.needJt).toBe(10.5);
+  });
+
+  it('pensiun at 45: 40 × 12 × 25 = 12,0 M − 1,8 M (dana pensiun + saham + obligasi) → ±40,4 jt / bln over 180 months', async () => {
+    const r = await run('goals');
+    expect(r.pension).toMatchObject({ needMonthlyJt: 40, capped: false, fundNeededJt: 12000, hasJt: 1800, months: 180, monthlyJt: 40.4 });
+  });
+
+  it('the total 137,6 of 140: Semua kebutuhan tertutup ✓ with Sisa 2,4 jt; Strategi Tangga 4 Sudah cukup', async () => {
+    const r = await run('goals');
+    expect(r.allocation.rows.map((x) => x.needJt)).toEqual([0, 10.5, 6.7, 40.4, 0]);
+    expect(r.allocation).toMatchObject({ spareJt: 60, dividedJt: 57.6, leftJt: 2.4, uncoveredJt: 0 });
+    expect(r.strategy).toMatchObject({ target: 4, requiredJt: 137.6, addJt: -2.4 });
+  });
+
+  it('P19.44-T4 AC-4 capped at the company’s maximum santunan where the Super Admin set one (PCA UP maks 2 M)', async () => {
+    const s = PROFILES.stefan;
+    const r = analyse(s.answers, s.plan, await realRatesFor(s.answers, { PRUCRITICAL_AMANAH: 2000 * JT }), P);
+    expect(r.protection.layers[1]).toMatchObject({ coverJt: 2000, cappedFromJt: 5040, aboveTable: true, premiumJt: 4.2 });
+  });
+});
+
+/** **The rules of P0, one at a time** (P19.44-T1–T4). */
+describe('P19.44 the rules of P0', () => {
+  it('P19.44-T1 AC-4, T3 AC-1 the dana darurat target by Pekerjaan, the Pekerjaan rows first: 9 · 6 · then 6 / 3 by the household', () => {
+    const months = (c: Partial<FnaClient>) => analyse(withClient(KARTIKA, c), DEFAULT_PLAN, NO_RATES, P).emergency.targetMonths;
+    expect(months({ job: 'self_employed' })).toBe(9);
+    expect(months({ job: 'retired' })).toBe(6);
+    expect(months({ married: true, dependants: false })).toBe(6);
+    expect(months({ married: false, children: 0, dependants: true })).toBe(6);
+    expect(months({ married: false, children: 0, dependants: false })).toBe(3);
+    expect(analyse(withClient(KARTIKA, { job: 'self_employed' }), DEFAULT_PLAN, NO_RATES, { ...P, emergencyMonthsSelfEmployed: 12 }).emergency.targetMonths).toBe(12);
+  });
+
+  it('P19.44-T2 AC-1 Tangga 2 is done when every layer that is needed is Sudah; c not needed counts as done', () => {
+    const single = withClient(KARTIKA, { dependants: false });
+    const r = analyse({ ...single, protection: { health: true, income: true, life: false } }, DEFAULT_PLAN, MOCKUP_RATES, P);
+    expect(r.protection).toMatchObject({ done: true, needJt: 0, tone: 'ok' });
+    expect(analyse({ ...KARTIKA, protection: { health: true, income: true, life: false } }, DEFAULT_PLAN, MOCKUP_RATES, P).protection).toMatchObject({ done: false, tone: 'warn', needJt: 2.2 });
+  });
+
+  it('P19.44-T2 AC-2 no product prices the age: the layer’s premium is null (Tidak ada produk untuk usia ini), never 0, and no other product stands in', async () => {
+    const old = withClient(KARTIKA, { age: 62 });
+    const rates = await realRatesFor(old);
+    expect([rates.income, rates.life]).toEqual([null, null]);
+    const r = analyse(old, DEFAULT_PLAN, rates, P);
+    expect(r.protection.layers.map((l) => l.premiumJt)).toEqual([expect.any(Number), null, null]);
+  });
+
+  it('P19.44-T2 AC-3 the pension’s need is today’s living cost capped at 70% of income, × 12 × 25, for every age', () => {
+    const r = analyse({ ...KARTIKA, cashflow: { ...KARTIKA.cashflow, livingMinor: 12 * JT } }, DEFAULT_PLAN, NO_RATES, P);
+    expect(r.pension).toMatchObject({ livingJt: 12, capJt: 10.5, capped: true, needMonthlyJt: 10.5, fundNeededJt: 3150 });
+    // × 25 at 45 as at 55 (G3 dropped) — though there the KPR's 12 years run past the retirement age and add 3 jt.
+    const early = analyse({ ...KARTIKA, pension: { ...KARTIKA.pension, retireAge: 45 } }, DEFAULT_PLAN, NO_RATES, P);
+    expect(early.pension).toMatchObject({ installmentsAfterJt: 3, needMonthlyJt: 13, fundNeededJt: 3900, months: 36 });
+  });
+
+  it('P19.44-T2 AC-3 sudah ada = dana pensiun + the investment assets (an empty one 0) — never properti, tabungan or the dana darurat; the deposito only while it is not moved to the dana darurat', () => {
+    const assets: FnaAnswers['assets'] = [
+      { type: 'deposit', amountMinor: 50 * JT, debtMinor: null }, { type: 'mutual_fund', amountMinor: 30 * JT, debtMinor: null },
+      { type: 'bonds', amountMinor: 20 * JT, debtMinor: null }, { type: 'stocks', amountMinor: 10 * JT, debtMinor: null },
+      { type: 'crypto', amountMinor: 5 * JT, debtMinor: null }, { type: 'gold', amountMinor: null, debtMinor: null },
+      { type: 'other', amountMinor: 3 * JT, debtMinor: null }, { type: 'savings', amountMinor: 40 * JT, debtMinor: null },
+      { type: 'property', amountMinor: 900 * JT, debtMinor: 200 * JT },
+    ];
+    const full = analyse({ ...KARTIKA, assets, emergency: { savedMinor: 80 * JT } }, DEFAULT_PLAN, NO_RATES, P);
+    expect(full.pension).toMatchObject({ assetsJt: 118, hasJt: 178 });
+    // The deposito covers the dana darurat's gap: it is not counted.
+    expect(analyse({ ...KARTIKA, assets }, DEFAULT_PLAN, NO_RATES, P).pension.assetsJt).toBe(68);
+    // *Pakai aset*: properti less its sisa utang, and tabungan.
+    expect(full.pension.useAssets!.assetsJt).toBe(740);
+  });
+
+  it('P19.44-T2 AC-3 Ubah biaya hidup moves the pension need too: Tangga 4, 60 and hidup 8 jt → +21,9 jt (the stop motion’s step)', () => {
+    const s = analyse(KARTIKA, plan({ target: 4, livingMinor: 8 * JT, retireAge: 60 }), MOCKUP_RATES, P).strategy;
+    expect(s.rows.at(-1)).toEqual({ key: 'pension', jt: 8 });
+    expect(s).toMatchObject({ requiredJt: 36.9, addJt: 21.9 });
+  });
+
+  it('P19.44-T2 AC-5 the retired path: no retirement age asked, no 12-month minimum, Alur uang’s ideal living = today’s', () => {
+    const r = analyse(withClient(KARTIKA, { job: 'retired', age: 66 }), DEFAULT_PLAN, NO_RATES, P);
+    expect(r.pension).toMatchObject({ retired: true, months: 0, monthlyJt: 0 });
+    expect(r.flow.idealLivingJt).toBe(10);
+    expect(lifeStageOf(withClient(KARTIKA, { job: 'retired' }).client, 55)).toBe('retired');
+  });
+
+  it('P19.44-T3 AC-4 Langkah 0 when only the cicilan is over 30%: no minus, the KPR’s tenor down to 30%, Dana darurat awal 1 bulan', () => {
+    const a: FnaAnswers = { ...KARTIKA, cashflow: { ...KARTIKA.cashflow, livingMinor: 5 * JT, installments: { ...NO_INSTALLMENTS, mortgage: { amountMinor: 6 * JT, yearsLeft: 12 } } } };
+    const r = analyse(a, DEFAULT_PLAN, NO_RATES, P);
+    expect(r.cashflow).toMatchObject({ spareJt: 4, installmentPct: 40 });
+    expect(r.cashflow.fix).toEqual({ minus: false, maxInstallmentJt: 4.5, minSpareJt: 1.5, options: [{ kind: 'extend', type: 'mortgage', effectJt: 1.5 }] });
+    expect(r.steps.slice(0, 2).map((s) => s.kind)).toEqual(['cashflow', 'starter']);
+  });
+
+  it('P19.44-T3 AC-3 the extra goes to the nearest goal still short, then the next, then the pension; the first year’s premiums first when chosen', () => {
+    const a: FnaAnswers = {
+      ...KARTIKA, emergency: { savedMinor: 300 * JT }, assets: [],
+      goals: [
+        { type: 'education', label: null, targetMinor: 300 * JT, years: 8, savedMinor: 200 * JT, loan: null },
+        { type: 'house', label: null, targetMinor: 120 * JT, years: 2, savedMinor: 0, loan: null },
+      ],
+    };
+    // 300 − 78 = 222: rumah (2 th) takes 120, pendidikan (8 th) 100, the pension the last 2.
+    const r = analyse(a, plan({}, {}, 'goals'), MOCKUP_RATES, P);
+    expect(r.goals.goals.map((g) => g.movedJt)).toEqual([100, 120]);
+    expect(r.pension.movedJt).toBe(2);
+    const prem = analyse(a, plan({}, {}, 'protection'), MOCKUP_RATES, P);
+    // 3,5 × 12 = 42 to the first year's premiums: Proteksi's need is 0 that year; the 180 left go to the goals.
+    expect(prem.move!.options.find((o) => o.to === 'protection')).toMatchObject({ amountJt: 42, beforeJt: 3.5, afterJt: 0 });
+    expect(prem.flow.needsJt[1]).toBe(0);
+    expect(prem.goals.goals.map((g) => g.movedJt)).toEqual([60, 120]);
+  });
+
+  it('P19.44-T4 AC-1 the cicilan per type: the total worked out; an empty row 0; one still running at the retirement age adds to the pension need', () => {
+    const a: FnaAnswers = { ...KARTIKA, cashflow: { ...KARTIKA.cashflow, installments: { ...NO_INSTALLMENTS, mortgage: { amountMinor: 3 * JT, yearsLeft: 15 }, card: { amountMinor: null, yearsLeft: 3 } } } };
+    const r = analyse(a, DEFAULT_PLAN, NO_RATES, P);
+    expect(r.cashflow.installmentJt).toBe(3);
+    expect(r.pension).toMatchObject({ installmentsAfterJt: 3, needMonthlyJt: 13, fundNeededJt: 3900 });
+  });
+
+  it('P19.44-T4 AC-2 the KPR without credit life cover, with tanggungan: c = 10 × penghasilan setahun + the sisa utang KPR', () => {
+    const debt: FnaAnswers = { ...KARTIKA, assets: [{ type: 'property', amountMinor: 900 * JT, debtMinor: 300 * JT }] };
+    const life = (a: FnaAnswers) => analyse(a, DEFAULT_PLAN, MOCKUP_RATES, P).protection.layers.find((l) => l.key === 'life')!;
+    expect(life({ ...debt, cashflow: { ...debt.cashflow, creditCover: 'no' } })).toMatchObject({ coverJt: 2100, mortgageJt: 300 });
+    expect(life({ ...debt, cashflow: { ...debt.cashflow, creditCover: 'yes' } })).toMatchObject({ coverJt: 1800, mortgageJt: 0 });
+    expect(life({ ...debt, cashflow: { ...debt.cashflow, creditCover: 'unknown' } }).coverJt).toBe(1800);
+    expect(life(withClient({ ...debt, cashflow: { ...debt.cashflow, creditCover: 'no' } }, { dependants: false })).mortgageJt).toBe(0);
+  });
+
+  it('P19.44-T4 AC-3 b is 3 × penghasilan setahun for everyone — no target from spending (G4 dropped)', () => {
+    const single = analyse(PROFILES.stefan.answers, DEFAULT_PLAN, NO_RATES, P);
+    expect(single.protection.layers[1].coverJt).toBe(5040);
+  });
+
+  it('P19.44-T4 AC-5 a goal bought with a new KPR: the standard monthly payment at the patokan’s 8%, and the cicilan after buying against 30%', () => {
+    expect(loanMonthlyJt(2000, 15, 8)).toBeCloseTo(19.11, 2);
+    expect(loanMonthlyJt(120, 10, 0)).toBe(1);
+    const a: FnaAnswers = { ...PROFILES.stefan.answers, goals: [{ ...PROFILES.stefan.answers.goals[0], loan: { amountMinor: 2000 * JT, years: 15, ratePct: null } }] };
+    const r = analyse(a, DEFAULT_PLAN, NO_RATES, P);
+    expect(r.goals.goals[0].loan).toEqual({ amountJt: 2000, years: 15, ratePct: 8, monthlyJt: 19.1, afterPct: 42, over: true });
+    expect(analyse(a, DEFAULT_PLAN, NO_RATES, { ...P, mortgageRatePct: 6 }).goals.goals[0].loan!.ratePct).toBe(6);
+  });
+
+  it('P19.44-T6 AC-7 the pension’s monthly saving: the annuity at the real return; zero once enough; flat at 0% real', () => {
+    expect(pensionMonthlyJt(3000, 60, 156, 7, 4)).toBeCloseTo(15.28, 2);
     expect(pensionMonthlyJt(100, 200, 120, 7, 4)).toBe(0);
     expect(pensionMonthlyJt(1200, 0, 120, 4, 4)).toBe(10);
-    // At least twelve months, as the stop motion's `Math.max(12, …)`.
-    expect(pensionMonthlyJt(1200, 0, 0, 4, 4)).toBe(100);
-    expect([rEstimate(16.07), rEstimate(0.43), rEstimate(19.8)]).toEqual([16, 0.4, 20]);
-  });
-
-  it('5 Warisan: Belum is grey (not started), Sudah green', () => {
-    expect(r.legacy).toEqual({ prepared: false, tone: 'none' });
-    expect(analyse({ ...KARTIKA, legacy: { prepared: true } }, DEFAULT_PLAN, NO_RATES, P).legacy.tone).toBe('ok');
-  });
-
-  it('the ladder fills in order: nothing done → Tangga 1 is the focus; a step above a gap is never done', () => {
-    expect(r.ladder).toEqual({ done: [false, false, false, false, false], reached: 0, focus: 1 });
-    const skipped = analyse({ ...KARTIKA, emergency: { savedMinor: 80 * JT }, legacy: { prepared: true } }, DEFAULT_PLAN, MOCKUP_RATES, P);
-    // Emergency done; protection not; Warisan Sudah but not counted above the gap.
-    expect(skipped.ladder).toEqual({ done: [true, false, false, false, false], reached: 1, focus: 2 });
-  });
-
-  it('Sudah baik: cicilan aman · menabung rutin · biaya rumah sakit · punya aset', () => {
-    expect(r.good).toEqual(['installment', 'saving', 'health', 'assets']);
-    expect(r.assets).toEqual({ items: [{ type: 'deposit', amountJt: 50 }, { type: 'gold', amountJt: null }], totalJt: 50 });
-  });
-
-  it('Alur uang · sekarang vs ideal: hidup 10 → 7,5 (maks 50%); cicilan 3; the 2 jt now fills Dana darurat; the ideal 4,5 jt fills 3,2 then 1,3 of the 1,5 jt Proteksi', () => {
-    expect(r.flow.needsJt).toEqual([3.2, 1.5, 11.2, 16, 0]);
-    expect(r.flow.rows).toEqual([
-      { key: 'living', nowJt: 10, idealJt: 7.5 }, { key: 'installment', nowJt: 3, idealJt: 3 },
-      { key: 'emergency', nowJt: 2, idealJt: 3.2 }, { key: 'protection', nowJt: 0, idealJt: 1.3 },
-      { key: 'goals', nowJt: 0, idealJt: 0 }, { key: 'pension', nowJt: 0, idealJt: 0 }, { key: 'legacy', nowJt: 0, idealJt: 0 },
-    ]);
-    expect(r.flow.savingJt).toBe(2.5);
-  });
-
-  it('Strategi: Tangga 2 needs 17,7 jt (+2,7; or hemat to 7,3); Tangga 3 28,9 (+13,9; hemat alone not enough); Tangga 4 at 55 44,9 (+29,9)', () => {
-    expect(r.strategy).toMatchObject({ target: 2, requiredJt: 17.7, addJt: 2.7, saveTo: 7.3 });
-    expect(r.strategy.rows.map((x) => [x.key, x.jt])).toEqual([['living', 10], ['installment', 3], ['emergency', 3.2], ['protection', 1.5]]);
-    expect(r.strategy.all.map((t) => [t.target, t.requiredJt, t.addJt, t.saveTo])).toEqual([[2, 17.7, 2.7, 7.3], [3, 28.9, 13.9, null], [4, 44.9, 29.9, null]]);
-  });
-
-  it('Strategi recalculates: Tangga 4, pensiun 60 and biaya hidup 8 jt → 37,9 jt; at 60 alone the pension is ±11 jt', () => {
-    const s = analyse(KARTIKA, plan({ target: 4, livingMinor: 8 * JT, retireAge: 60 }), MOCKUP_RATES, P).strategy;
-    expect(s).toMatchObject({ requiredJt: 37.9, addJt: 22.9, saveTo: null });
-    expect(s.rows.at(-1)).toEqual({ key: 'pension', jt: 11 });
-    expect(analyse(KARTIKA, plan({ target: 2, livingMinor: 8 * JT }), MOCKUP_RATES, P).strategy).toMatchObject({ addJt: 0.7, saveTo: 7.3 });
-    expect(analyse(KARTIKA, plan({ target: 2, livingMinor: 7 * JT }), MOCKUP_RATES, P).strategy.addJt).toBe(-0.3);
-  });
-
-  it('Langkah berikutnya: one row per tangga that is not ok, 1 → 4, with what fits in the ideal (Muat Rp 0 for Tujuan and Pensiun)', () => {
-    expect(r.steps).toEqual([
-      { tangga: 1, kind: 'emergency', fitsJt: 3.2 }, { tangga: 2, kind: 'protection', fitsJt: 1.3 },
-      { tangga: 3, kind: 'goals', fitsJt: 0 }, { tangga: 4, kind: 'pension', fitsJt: 0 },
-    ]);
-  });
-
-  it('the life stage is hidden and saved: KARTIKA (42, menikah, 2 anak, pensiun 55) → Membangun keluarga', () => {
-    expect(r.lifeStage).toBe('family');
+    expect(fillInOrder(2, [3.2, 3.5, 0])).toEqual([2, 0, 0]);
   });
 });
 
-describe('P19.39-T2 AC-2 Tahap hidup — first rule wins (R8)', () => {
-  const c = (over: Partial<FnaClient>): FnaClient => ({ age: 30, gender: 'male', smoker: false, married: false, children: 0, selfEmployed: false, ...over });
-  it.each([
-    ['Pensiun: age at or past the retirement age', c({ age: 60 }), 60, 'retired'],
-    ['Menjelang pensiun: 10 years or fewer to go', c({ age: 50, married: true, children: 2 }), 60, 'pre_retirement'],
-    ['Membangun keluarga: children and under 45', c({ age: 42, married: true, children: 2 }), 55, 'family'],
-    ['Membangun keluarga: a single parent under 45', c({ age: 38, children: 1 }), 60, 'family'],
-    ['Puncak penghasilan: 45 and over, more than 10 years to go', c({ age: 45, married: true, children: 2 }), 60, 'peak'],
-    ['Awal karier: single, no children, under 35', c({ age: 28 }), 60, 'early_career'],
-    ['no rule matches — married, no children, under 45: Membangun keluarga', c({ age: 36, married: true }), 60, 'family'],
-    ['no rule matches — single, 35–44: Awal karier', c({ age: 40 }), 60, 'early_career'],
-  ] as const)('%s', (_what, client, retireAge, stage) => {
-    expect(lifeStageOf(client, retireAge)).toBe(stage);
+/** **The Kalkulator below zero** (P19.44-T3 AC-5; P0-7). */
+describe('P19.44-T3 AC-5 the Kalkulator’s real sisa', () => {
+  it('never clamped to 0 for display: −1 jt, nothing divided, minus', () => {
+    const k = allocationOf(null, { ...EMPTY_ALLOCATION, incomeMinor: 12 * JT, livingMinor: 8 * JT, installmentMinor: 5 * JT }, NO_RATES, P);
+    expect(k).toMatchObject({ spareJt: -1, minus: true, dividedJt: 0, leftJt: 0 });
+  });
+
+  it('alone, no layer is priced from a table and none is covered: the a premium typed is the need', () => {
+    const k = allocationOf(null, { ...EMPTY_ALLOCATION, incomeMinor: 15 * JT, livingMinor: 10 * JT, installmentMinor: 3 * JT, healthPremiumMinor: 1 * JT }, NO_RATES, P);
+    expect(k.rows[1].needJt).toBe(1);
+    expect(k.layers.map((l) => l.status)).toEqual(['none', 'none', 'none']);
   });
 });
 
-describe('P19.39-T2 AC-2 the Kalkulator alokasi (R8 5b and its updates)', () => {
-  it('15 / 10 / 3: sisa 2 jt goes to Dana darurat, 2 of 3,2 → Belum tangga 1; Dibagi 2 dari 2 (Pas); kebutuhan belum tertutup 32,9 jt', () => {
-    const k = analyse(KARTIKA, DEFAULT_PLAN, MOCKUP_RATES, P).allocation;
-    expect(k).toMatchObject({ spareJt: 2, livingPct: 67, installmentPct: 20, livingOver: true, installmentOver: false });
-    expect(k.rows.map((x) => [x.needJt, x.amountJt, x.full])).toEqual([[3.2, 2, false], [4.5, 0, false], [11.2, 0, false], [16, 0, false], [0, 0, false]]);
-    expect(k).toMatchObject({ dividedJt: 2, leftJt: 0, uncoveredJt: 32.9, fullUpTo: 0, automatic: true });
-    expect(k.pension).toMatchObject({ retireAge: 55, targetJt: 3150, autoTargetJt: 3150, fundJt: 60, returnPct: 7, monthlyJt: 16 });
+/** **A saved analysis from before P0 still opens** (P19.44 *Saved analyses*; ADR-0304 §6; migration 0087). */
+describe('P19.44 an analysis saved before P0', () => {
+  const legacy = {
+    client: { age: 42, gender: 'female', smoker: false, married: true, children: 2, selfEmployed: false },
+    cashflow: { incomeMinor: 15 * JT, livingMinor: 10 * JT, installmentMinor: 3 * JT },
+    emergency: { savedMinor: 40 * JT }, protection: { health: true, income: false, life: false },
+    goals: [{ type: 'education', label: null, targetMinor: 300 * JT, years: 8, savedMinor: 25 * JT }],
+    assets: [{ type: 'deposit', amountMinor: 50 * JT }], pension: { retireAge: 55, fundMinor: 60 * JT }, legacy: { prepared: false },
+  } as unknown as FnaAnswers;
+
+  it('is read in P0’s shape: Karyawan, tanggungan by its default, the one cicilan as Lainnya, no loans — its age as saved', () => {
+    const a = normaliseAnswers(legacy);
+    expect(a.client).toEqual({ age: 42, gender: 'female', smoker: false, married: true, children: 2, job: 'employee', dependants: true });
+    expect(a.cashflow.installments.other).toEqual({ amountMinor: 3 * JT, yearsLeft: null });
+    expect(a.cashflow.creditCover).toBeNull();
+    expect(a.goals[0].loan).toBeNull();
+    expect(a.assets[0].debtMinor).toBeNull();
+    expect(a.pension.incomeMinor).toBe(0);
+    expect(normaliseAnswers({ ...legacy, client: { ...legacy.client, selfEmployed: true } } as never).client.job).toBe('self_employed');
+    expect(normalisePlan({ strategy: DEFAULT_PLAN.strategy, allocation: EMPTY_ALLOCATION } as never).emergencyMove).toBeNull();
   });
 
-  it('the income needed per tangga (PDF page 3): 16,2 (+1,2) · 20,7 (+5,7) · 31,9 (+16,9) · 47,9 (+32,9)', () => {
-    expect(analyse(KARTIKA, DEFAULT_PLAN, MOCKUP_RATES, P).allocation.incomeFor).toEqual([
-      { tangga: 1, incomeJt: 16.2, addJt: 1.2 }, { tangga: 2, incomeJt: 20.7, addJt: 5.7 },
-      { tangga: 3, incomeJt: 31.9, addJt: 16.9 }, { tangga: 4, incomeJt: 47.9, addJt: 32.9 },
-    ]);
+  it('opens: analyse reads it, proteksi 3,5 and the cicilan 3 jt as before', () => {
+    const r = analyse(legacy, { strategy: DEFAULT_PLAN.strategy, allocation: EMPTY_ALLOCATION } as never, MOCKUP_RATES, P);
+    expect(r.cashflow).toMatchObject({ installmentJt: 3, spareJt: 2 });
+    expect(r.protection.needJt).toBe(3.5);
+    expect(r.pension.months).toBe(168);
   });
 
-  it('20 / 10 / 3 with the latest Proteksi row (the three premiums, 4,5 jt): Dana darurat 3,2 penuh, Proteksi 3,8 — a and b paid, c 1,5 / 2,2 → Tangga 1', () => {
-    const k = analyse(KARTIKA, plan({}, { incomeMinor: 20 * JT }), MOCKUP_RATES, P).allocation;
-    expect(k.rows.slice(0, 3).map((x) => x.amountJt)).toEqual([3.2, 3.8, 0]);
-    expect(k.layers.map((l) => [l.key, l.paidJt, l.status])).toEqual([['health', 1, 'full'], ['income', 1.3, 'full'], ['life', 1.5, 'part']]);
-    expect(k.fullUpTo).toBe(1);
+  it('a P0 answer passes unchanged', () => {
+    expect(normaliseAnswers(KARTIKA)).toEqual(KARTIKA);
   });
+});
 
-  it('20 / 10 / 3 with no premium table, the Proteksi row is 10% of the income entered: 3,2 penuh, 2 penuh, Tujuan 1,8 → Tangga 2 (R8’s first example)', () => {
-    const k = analyse(KARTIKA, plan({}, { incomeMinor: 20 * JT }), NO_RATES, P).allocation;
-    expect(k.protectionFromBudget).toBe(true);
-    expect(k.rows.slice(0, 3).map((x) => [x.needJt, x.amountJt])).toEqual([[3.2, 3.2], [2, 2], [11.2, 1.8]]);
-    expect(k.fullUpTo).toBe(2);
-  });
-
-  it('typed amounts win over the split: 5 jt in Dana darurat from a sisa of 2 → Dibagi 5, lebih 3; still uncovered 31,7 jt', () => {
-    const k = analyse(KARTIKA, plan({}, { amountsMinor: [5 * JT, 0, 0, 0, 0] }), MOCKUP_RATES, P).allocation;
-    expect(k).toMatchObject({ automatic: false, dividedJt: 5, leftJt: -3, uncoveredJt: 31.7, fullUpTo: 1 });
-  });
-
-  it('every setting recalculates its need: 24 months, santunan, goals, the pension’s age, target, fund and return', () => {
-    const k = analyse(KARTIKA, plan({}, {
-      emergencyFillMonths: 24, healthPremiumMinor: 0.5 * JT, incomeCoverMinor: 1080 * JT, lifeCoverMinor: 900 * JT,
-      goals: [{ type: 'education', label: null, needMinor: 275 * JT, years: 8 }], retireAge: 60, pensionTargetMinor: 2000 * JT,
-      pensionFundMinor: 100 * JT, returnPct: 4,
-    }), MOCKUP_RATES, P).allocation;
-    // 38 ÷ 24 = 1,6; 0,5 + 1.080 × 1,3/540 + 900 × 2,2/1.800 = 4,2; 275 ÷ 96 = 2,9; (2.000 − 100) ÷ 216 at 0% real = ±9.
-    expect(k.rows.map((x) => x.needJt)).toEqual([1.6, 4.2, 2.9, 9, 0]);
-    expect(k.layers.map((l) => [l.coverJt, l.premiumJt])).toEqual([[null, 0.5], [1080, 2.6], [900, 1.1]]);
-  });
-
-  it('alone (no client), it starts from what is typed: 12 / 6 / 0 → Dana darurat 6 × 6 = 36 jt ÷ 12 = 3 jt', () => {
-    const k = allocationOf(null, { ...EMPTY_ALLOCATION, incomeMinor: 12 * JT, livingMinor: 6 * JT, installmentMinor: 0 }, NO_RATES, P);
-    expect(k).toMatchObject({ spareJt: 6, emergencyGapJt: 36 });
-    expect(k.rows[0]).toMatchObject({ needJt: 3, amountJt: 3, full: true });
-    expect(k.rows[1]).toMatchObject({ needJt: 1.2, amountJt: 1.2, full: true });
-  });
-
-  it('fillInOrder: each up to its need, in order, nothing below zero', () => {
-    expect(fillInOrder(4.5, [3.2, 1.5, 11.2, 16, 0])).toEqual([3.2, 1.3, 0, 0, 0]);
-    expect(fillInOrder(-1, [1, 1])).toEqual([0, 0]);
-  });
-
-  it('a premium for a santunan uses the largest column not above it, else the smallest (PRUCinta 1.800 jt at its 1 M rate)', () => {
-    const prucinta = { ...MOCKUP_RATES.life!, columns: [
-      { coverMinor: 250 * JT, monthlyMinor: 0.385 * JT }, { coverMinor: 1000 * JT, monthlyMinor: 1.232 * JT }, { coverMinor: 2500 * JT, monthlyMinor: 2.695 * JT },
-    ] };
-    expect(premiumForCover(prucinta, 1800)).toBeCloseTo(2.2176, 4);
-    expect(premiumForCover(prucinta, 100)).toBeCloseTo(0.154, 3);
+/** **The premium of a santunan, through the calculation's estimate mode** (OD-575; P0-10 point 5). */
+describe('premiumForCover and priceCover', () => {
+  const prucinta = { ...MOCKUP_RATES.life!, columns: [
+    { coverMinor: 250 * JT, monthlyMinor: 0.385 * JT }, { coverMinor: 1000 * JT, monthlyMinor: 1.232 * JT }, { coverMinor: 2500 * JT, monthlyMinor: 2.695 * JT },
+  ] };
+  it('the column at or below, scaled, half up to Rp 1.000; above the largest column flagged', () => {
+    expect(premiumForCover(prucinta, 1800)).toBeCloseTo(2.218, 4);
+    expect(priceCover(prucinta, 1800)!.aboveTable).toBe(false);
+    expect(priceCover(prucinta, 3000)!.aboveTable).toBe(true);
     expect(premiumForCover(null, 100)).toBeNull();
+    expect(premiumForCover(prucinta, 0)).toBe(0);
+  });
+
+  it('a layer no table prices reads null — the analysis never invents a premium', () => {
+    const none: FnaRates = { ...NO_RATES };
+    expect(analyse(KARTIKA, DEFAULT_PLAN, none, P).protection.layers.map((l) => l.premiumJt)).toEqual([null, null, null]);
   });
 });

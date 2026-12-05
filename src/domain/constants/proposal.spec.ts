@@ -52,7 +52,8 @@ describe('P19.7-T2 the proposal’s constants (§B.34)', () => {
     expect(Object.keys(PROPOSAL.PAYMENTS_PER_YEAR)).toEqual([...PROPOSAL_PERIODIC_FREQUENCIES]);
     expect(PROPOSAL_STATUSES).toEqual(['draft', 'done']);
     expect(PROPOSAL_INSURED_RELATIONS).toEqual(['client', 'spouse', 'child', 'other']);
-    expect(PROPOSAL_REFUSAL_REASONS).toEqual(['withdrawn', 'closed', 'rider', 'not_on_shelf', 'age']);
+    // P19.42-T2 AC-1 (OD-616): `no_table`, a product with no package table in force.
+    expect(PROPOSAL_REFUSAL_REASONS).toEqual(['withdrawn', 'closed', 'rider', 'not_on_shelf', 'age', 'no_table']);
   });
 
   it('P19.14-T2 AC-5 pins the calculation types, the fixed fields, the field types and the catalogue’s bounds (ADR-0255)', () => {

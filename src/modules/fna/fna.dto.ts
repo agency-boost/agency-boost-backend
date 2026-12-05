@@ -5,7 +5,8 @@ import {
   Min, ValidateNested,
 } from 'class-validator';
 import {
-  FNA, FNA_ASSET_TYPES, FNA_GOAL_TYPES, FNA_PATOKAN_BOUNDS, type FnaAssetType, type FnaGoalType,
+  FNA, FNA_ASSET_TYPES, FNA_CREDIT_COVER, FNA_GOAL_TYPES, FNA_JOBS, FNA_MOVE_TARGETS, FNA_PATOKAN_BOUNDS,
+  type FnaAssetType, type FnaCreditCover, type FnaGoalType, type FnaJob, type FnaMoveTarget,
 } from '@/domain/constants/fna';
 
 /**
@@ -22,7 +23,7 @@ const Amount = () => (target: object, key: string) => {
 };
 
 export class FnaClientDto {
-  @ApiProperty({ type: Number, minimum: FNA.AGE_MIN, maximum: FNA.AGE_MAX, description: '*Umur*: the tables’ age column too.' })
+  @ApiProperty({ type: Number, minimum: FNA.AGE_MIN, maximum: FNA.AGE_MAX, description: '*Umur* — the age at the next birthday, the tables’ age column (P0-1).' })
   @IsInt() @Min(FNA.AGE_MIN) @Max(FNA.AGE_MAX)
   age!: number;
 
@@ -37,15 +38,43 @@ export class FnaClientDto {
   @IsInt() @Min(0) @Max(FNA.CHILDREN_MAX)
   children!: number;
 
-  @ApiProperty({ type: Boolean, description: '*Usaha sendiri*: the emergency fund’s 9–12× patokan.' })
+  @ApiProperty({ enum: FNA_JOBS, description: '*Pekerjaan* (P0-1): *Karyawan* · *Wiraswasta* · *Sudah pensiun*.' })
+  @IsIn(FNA_JOBS as unknown as string[])
+  job!: FnaJob;
+
+  @ApiProperty({ type: Boolean, description: '*Ada tanggungan?* (P0-1): whether c Jiwa is needed.' })
   @IsBoolean()
-  selfEmployed!: boolean;
+  dependants!: boolean;
+}
+
+/** One *− Cicilan* row (P0-10 point 1): its jt and *sisa __ th*, each *opsional*. */
+export class FnaInstallmentDto {
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true }) @IsOptional() @Amount() amountMinor!: number | null;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: FNA.GOAL_YEARS_MAX, description: '*sisa __ th*.' })
+  @IsOptional() @IsInt() @Min(0) @Max(FNA.GOAL_YEARS_MAX)
+  yearsLeft!: number | null;
+}
+
+/** *KPR · Kendaraan · Kartu kredit & paylater · Lainnya*. */
+export class FnaInstallmentsDto {
+  @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) mortgage!: FnaInstallmentDto;
+  @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) vehicle!: FnaInstallmentDto;
+  @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) card!: FnaInstallmentDto;
+  @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) other!: FnaInstallmentDto;
 }
 
 export class FnaCashflowDto {
   @ApiProperty(AMOUNT) @Amount() incomeMinor!: number;
   @ApiProperty(AMOUNT) @Amount() livingMinor!: number;
-  @ApiProperty(AMOUNT) @Amount() installmentMinor!: number;
+
+  @ApiProperty({ type: () => FnaInstallmentsDto, description: '*− Cicilan* by type; the total is worked out (P0-10 point 1).' })
+  @IsDefined() @ValidateNested() @Type(() => FnaInstallmentsDto)
+  installments!: FnaInstallmentsDto;
+
+  @ApiPropertyOptional({ enum: FNA_CREDIT_COVER, nullable: true, description: '*Ada asuransi jiwa kredit?* under the KPR row.' })
+  @IsOptional() @IsIn(FNA_CREDIT_COVER as unknown as string[])
+  creditCover!: FnaCreditCover | null;
 }
 
 export class FnaEmergencyDto {
@@ -72,6 +101,21 @@ export class FnaGoalDto {
   years!: number;
 
   @ApiProperty(AMOUNT) @Amount() savedMinor!: number;
+
+  @ApiPropertyOptional({ type: () => FnaGoalLoanDto, nullable: true, description: '*Pakai KPR?* (P0-10 point 6).' })
+  @IsOptional() @ValidateNested() @Type(() => FnaGoalLoanDto)
+  loan!: FnaGoalLoanDto | null;
+}
+
+/** ***Pakai KPR?***: *Pinjaman*, *Tenor*, *bunga %* (`null` = the patokan's). */
+export class FnaGoalLoanDto {
+  @ApiProperty(AMOUNT) @Amount() amountMinor!: number;
+
+  @ApiProperty({ type: Number, minimum: 1, maximum: FNA.LOAN_YEARS_MAX }) @IsInt() @Min(1) @Max(FNA.LOAN_YEARS_MAX) years!: number;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: FNA_PATOKAN_BOUNDS.mortgageRatePct.min, maximum: FNA_PATOKAN_BOUNDS.mortgageRatePct.max })
+  @IsOptional() @IsNumber() @Min(FNA_PATOKAN_BOUNDS.mortgageRatePct.min) @Max(FNA_PATOKAN_BOUNDS.mortgageRatePct.max)
+  ratePct!: number | null;
 }
 
 export class FnaAssetDto {
@@ -80,14 +124,22 @@ export class FnaAssetDto {
   @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*opsional*: null when the client would rather not say.' })
   @IsOptional() @Amount()
   amountMinor!: number | null;
+
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Properti*’s *sisa utang* (P0-10 point 2), optional.' })
+  @IsOptional() @Amount()
+  debtMinor!: number | null;
 }
 
 export class FnaPensionDto {
-  @ApiProperty({ type: Number, minimum: FNA.AGE_MIN + 1, maximum: FNA.RETIRE_AGE_MAX, description: 'After the client’s age.' })
-  @IsInt() @Min(FNA.AGE_MIN + 1) @Max(FNA.RETIRE_AGE_MAX)
+  @ApiProperty({ type: Number, minimum: FNA.AGE_MIN, maximum: FNA.RETIRE_AGE_MAX, description: 'From the client’s *Umur*; not asked on the retired path.' })
+  @IsInt() @Min(FNA.AGE_MIN) @Max(FNA.RETIRE_AGE_MAX)
   retireAge!: number;
 
-  @ApiProperty(AMOUNT) @Amount() fundMinor!: number;
+  @ApiProperty({ ...AMOUNT, description: '*Dana pensiun saat ini* — on the retired path *Tabungan untuk hari tua*.' }) @Amount() fundMinor!: number;
+
+  @ApiPropertyOptional({ ...AMOUNT, description: '*Penghasilan pensiun / bulan*, the retired path’s (P0-3); 0 when absent.' })
+  @IsOptional() @Amount()
+  incomeMinor!: number;
 }
 
 export class FnaLegacyDto {
@@ -160,8 +212,8 @@ export class FnaAllocationDto {
   goals!: FnaAllocationGoalDto[] | null;
 
   @ApiPropertyOptional({ type: Number, nullable: true }) @IsOptional() @IsInt() @Min(FNA.AGE_MIN + 1) @Max(FNA.RETIRE_AGE_MAX) retireAge!: number | null;
-  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Dana dibutuhkan*; null = otomatis.' }) @IsOptional() @Amount() pensionTargetMinor!: number | null;
-  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Sudah ada*.' }) @IsOptional() @Amount() pensionFundMinor!: number | null;
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Dana dibutuhkan*; null = otomatis (biaya hidup × 12 × 25, maks 70% gaji).' }) @IsOptional() @Amount() pensionTargetMinor!: number | null;
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Sudah ada*; null = dana pensiun + aset investasi.' }) @IsOptional() @Amount() pensionFundMinor!: number | null;
 
   @ApiPropertyOptional({ type: Number, nullable: true, minimum: FNA_PATOKAN_BOUNDS.investReturnPct.min, maximum: FNA_PATOKAN_BOUNDS.investReturnPct.max })
   @IsOptional() @IsNumber() @Min(FNA_PATOKAN_BOUNDS.investReturnPct.min) @Max(FNA_PATOKAN_BOUNDS.investReturnPct.max)
@@ -173,8 +225,17 @@ export class FnaAllocationDto {
 }
 
 export class FnaPlanDto {
-  @ApiProperty({ type: () => FnaStrategyDto }) @IsDefined() @ValidateNested() @Type(() => FnaStrategyDto) strategy!: FnaStrategyDto;
+  @ApiPropertyOptional({
+    type: () => FnaStrategyDto, nullable: true,
+    description: 'Null: Tangga 2, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.',
+  })
+  @IsOptional() @ValidateNested() @Type(() => FnaStrategyDto)
+  strategy!: FnaStrategyDto | null;
   @ApiProperty({ type: () => FnaAllocationDto }) @IsDefined() @ValidateNested() @Type(() => FnaAllocationDto) allocation!: FnaAllocationDto;
+
+  @ApiPropertyOptional({ enum: FNA_MOVE_TARGETS, nullable: true, description: '*Pakai saran ini* on *Pindahkan kelebihan dana darurat* (P0-5); null = nothing moved.' })
+  @IsOptional() @IsIn(FNA_MOVE_TARGETS as unknown as string[])
+  emergencyMove!: FnaMoveTarget | null;
 }
 
 /** **`POST /fna/calculate`**: the answers (none for the *Kalkulator alokasi* alone) and the plan. */

@@ -20,6 +20,7 @@ export const PROPOSAL_REFUSALS = refusals('modules/proposals', {
         rider: 'A rider is added with its base product in the official illustration, not to a proposal on its own.',
         not_on_shelf: 'This product is not offered by your KPM.',
         age: 'The client’s age is outside this product’s entry ages.',
+        no_table: 'This product has no premium table yet, so it cannot be added to a proposal.',
       }[reason] ?? 'This product cannot be added to a proposal.',
       id: {
         withdrawn: 'Produk ini sudah ditarik, jadi tidak bisa ditambahkan ke proposal.',
@@ -27,8 +28,14 @@ export const PROPOSAL_REFUSALS = refusals('modules/proposals', {
         rider: 'Rider ditambahkan bersama produk dasarnya di ilustrasi resmi, tidak sendiri ke proposal.',
         not_on_shelf: 'Produk ini tidak dijual oleh KPM Anda.',
         age: 'Usia klien di luar batas usia masuk produk ini.',
+        no_table: 'Produk ini belum ada tabel premi, jadi tidak bisa ditambahkan ke proposal.',
       }[reason] ?? 'Produk ini tidak bisa ditambahkan ke proposal.',
     }),
+    // P19.43-T3 AC-2 (ADR-0303 §4): a copy is a proposal too, and none is saved without a product.
+    noneLeftToCopy: {
+      en: 'None of this proposal’s products is offered any more, so there is nothing to copy.',
+      id: 'Tidak ada produk di proposal ini yang masih tersedia, jadi tidak ada yang bisa disalin.',
+    },
     noLongerOffered: ({ count }: { count: number }) => ({
       en: `${count} ${count === 1 ? 'product in this proposal is' : 'products in this proposal are'} no longer offered. `
         + 'Remove them before saving the PDF.',
@@ -161,6 +168,15 @@ export const PROPOSAL_REFUSALS = refusals('modules/proposals', {
     tooManyItemsAtOnce: {
       en: 'A new proposal takes at most one product at once; add the others on its product step.',
       id: 'Proposal baru hanya menerima satu produk sekaligus; tambahkan produk lain di langkah Produk.',
+    },
+    // P19.43-T3 AC-2 (ADR-0303 §4; §4.4 (2 Dec): "No empty drafts"): a proposal is saved with its first product.
+    needsProduct: {
+      en: 'A proposal is saved with its first product. Choose a product.',
+      id: 'Proposal disimpan bersama produk pertamanya. Pilih produk dulu.',
+    },
+    lastProduct: {
+      en: 'A proposal keeps at least one product. Swap it for another, or delete the proposal.',
+      id: 'Proposal perlu minimal 1 produk. Ganti produknya, atau hapus proposalnya.',
     },
   },
 });

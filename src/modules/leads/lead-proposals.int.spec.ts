@@ -53,23 +53,27 @@ describe('P19.7-T2 AC-12 proposals on the Leads page (HTTP)', () => {
   const http = () => request(app.getHttpServer());
   const rowOf = (body: { rows: { id: string }[] }, id: string) => body.rows.find((r) => r.id === id) as Record<string, unknown> | undefined;
 
-  it('P19.14-T4 AC-1 answers each own lead’s pill — the latest proposal with a product, a draft included — and the prefill, with no extra call', async () => {
-    const worked = await completeProposal(wired, agent(), leads.budi, [P.HEALTH, P.EDU]);
-    // An empty draft, updated last: counted, never the pill's — but its client is the prefill's, the latest entered.
-    await wired.proposals.create(agent(), leads.budi, { age: 37, gender: 'male', details: { city: 'Solo' } });
+  it('P19.14-T4 AC-1, P19.43-T2 AC-2 answers each own lead’s proposals — what the document icon reads — and the prefill, with no extra call', async () => {
+    await completeProposal(wired, agent(), leads.budi, [P.HEALTH, P.EDU]);
+    // The one updated last is the prefill's: its client, and (P19.43-T1 AC-2) its insured, the age today.
+    const later = await wired.proposals.create(agent(), leads.budi, { age: 37, gender: 'male', details: { city: 'Solo' } });
+    await wired.proposals.addItem(agent(), later.id, later.version, P.HEALTH);
     const res = await http().get('/leads').expect(200);
     // Neither is finished (P19.11-T3 AC-1): `done` 0, no `latestDone`.
     expect(rowOf(res.body, leads.budi)?.proposals).toEqual({
-      count: 2, latest: { id: worked.id, products: ['PRUWell Medical', 'PRUCerah'] }, done: 0, latestDone: null,
+      count: 2, latest: { id: later.id, products: ['PRUWell Medical'] }, done: 0, latestDone: null,
       client: { age: 37, gender: 'male', details: { status: null, dependants: null, occupation: null, city: 'Solo', needs: [], needsOther: null } },
+      insured: { relation: 'client', name: null, age: 37, ageSetOn: '2026-11-05', birthDate: null, gender: 'male', smoker: false },
     });
     expect(rowOf(res.body, leads.sari)?.proposals).toBeNull();
   });
 
-  it('P19.14-T4 AC-1 answers only empty drafts as a count with no products: no pill, the prefill still there', async () => {
+  it('P19.43-T3 AC-2 a draft with no product counts nowhere: no proposals on the row, no “Sudah ada proposal”', async () => {
     await wired.proposals.create(agent(), leads.budi, CLIENT);
     const res = await http().get('/leads').expect(200);
-    expect(rowOf(res.body, leads.budi)?.proposals).toMatchObject({ count: 1, latest: { id: null, products: [] }, done: 0, latestDone: null, client: { age: 36 } });
+    expect(rowOf(res.body, leads.budi)?.proposals).toBeNull();
+    const withOne = await http().get('/leads?hasProposal=true').expect(200);
+    expect(rowOf(withOne.body, leads.budi)).toBeUndefined();
   });
 
   it('P19.11-T3 AC-1 counts the finished proposals server-side and names the one saved last, by doneAt, never a draft', async () => {

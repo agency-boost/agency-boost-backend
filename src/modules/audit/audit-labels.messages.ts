@@ -174,6 +174,7 @@ const ACTIONS = {
   'kpm_request.declined': { en: 'KPM request declined', id: 'Permintaan KPM ditolak' },
   'kpm_request.deleted': { en: 'KPM request deleted', id: 'Permintaan KPM dihapus' },
   'kpm_setup.page_reviewed': { en: 'Setup step reviewed', id: 'Langkah penyiapan ditinjau' },
+  'lead.client_answers_set': { en: 'Client answers saved on the lead', id: 'Jawaban klien disimpan di lead' },
   'lead.closed': { en: 'Lead closed', id: 'Lead ditutup' },
   'lead.created': { en: 'Lead added', id: 'Lead ditambahkan' },
   'lead.deleted': { en: 'Lead deleted', id: 'Lead dihapus' },

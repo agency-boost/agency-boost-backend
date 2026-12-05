@@ -2,9 +2,23 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext } from '@/common/context/request-context';
 import { FnaRepository } from './fna.repository';
 
-/** **The pill on a lead's card** (R8: *"Financial Needs Analysis · <date>"*): when it was last saved. */
+/**
+ * **What a lead's card and sheet read of its saved analysis**: when it was last saved, and — since P19.43-T2 AC-3
+ * (ADR-0303 §3) — where its ladder stood, **read from the result as it was saved** (`result.ladder`), never worked out
+ * here: the document icon's sheet draws *Laporan <date> · Tangga n dari 5 · <layer>* and the staircase from it. `null`
+ * where the stored result holds no ladder.
+ */
 export interface LeadFna {
   savedAt: string;
+  ladder: { reached: number; focus: number | null } | null;
+}
+
+/** The stored result's ladder, as far as it is one: `reached` 0–5 and `focus` 1–5 or `null`; anything else `null`. */
+export function ladderOf(result: unknown): LeadFna['ladder'] {
+  const ladder = (result as { ladder?: { reached?: unknown; focus?: unknown } } | null | undefined)?.ladder;
+  if (!ladder || typeof ladder.reached !== 'number') return null;
+  const focus = typeof ladder.focus === 'number' ? ladder.focus : null;
+  return { reached: ladder.reached, focus };
 }
 
 /**
@@ -25,9 +39,9 @@ export class FnaReadings {
     const rows = await this.records.find(
       ctx,
       { leadId: { $in: [...leadIds] } },
-      { projection: { leadId: 1, savedAt: 1 } },
+      { projection: { leadId: 1, savedAt: 1, 'result.ladder': 1 } },
     );
-    for (const row of rows) out.set(row.leadId, { savedAt: row.savedAt.toISOString() });
+    for (const row of rows) out.set(row.leadId, { savedAt: row.savedAt.toISOString(), ladder: ladderOf(row.result) });
     return out;
   }
 }

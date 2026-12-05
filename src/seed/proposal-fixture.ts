@@ -132,7 +132,7 @@ export const PROPOSAL_DEMO_P1914 = {
  *
  * - *Ibu Natalia Prameswari*: a **Selesai** proposal saved yesterday, and a **Draf** changed since — the card wears the
  *   proposal icon, which opens the finished one; her sheet's *Proposal* shows that one alone, above *Buat proposal*.
- * - *Pak Benny Tanoto*: **drafts only** — one with a product, one still empty — so his card has no icon and his sheet's
+ * - *Pak Benny Tanoto*: **drafts only** — two, each with a product (*since P19.43*, no draft is saved without one) — so his card has no icon and his sheet's
  *   *Proposal* is *Buat proposal* alone. Both stay in *Riwayat proposal*, where a draft is resumed.
  *
  * Clients take names no member of the office has (`calendar-fixture.ts`). Ids derived (`seedObjectId`), so a second run
@@ -160,7 +160,8 @@ export const PROPOSAL_DEMO_AB_LEADS: readonly {
     key: 'agus-drafts', name: 'Pak Benny Tanoto', age: 45, gender: 'male', phone: '+6281355502469', stage: 'FOLLOW_UP',
     proposals: [
       { done: false, hoursAgo: 5, items: [{ code: 'PRUWELL_MEDICAL', patch: {} }] },
-      { done: false, hoursAgo: 3, items: [] },
+      // P19.43-T3 AC-2 (ADR-0303 §4): no draft is saved without a product — the second holds one too.
+      { done: false, hoursAgo: 3, items: [{ code: 'PRUWELL_MEDICAL_SYARIAH', patch: {} }] },
     ],
   },
 ];

@@ -156,7 +156,7 @@ describe('a Personal Summary with a subject, over HTTP (P11-T4)', () => {
       const [first] = (await get().expect(200)).body.leads.rows as { id: string }[];
       const proposals = mongoose.connection.db!.collection('proposals');
       const { insertedId } = await proposals.insertOne({
-        kpmId: KPM_A, ownerMembershipId: office.id.INDAH, leadId: first.id, channel: 'agency', items: [], status: 'draft',
+        kpmId: KPM_A, ownerMembershipId: office.id.INDAH, leadId: first.id, channel: 'agency', items: [{ itemId: 'i1', snapshot: { name: 'PRUCinta' } }], status: 'draft',
         version: 1, deletedAt: null, createdAt: ROSTER_NOW, updatedAt: ROSTER_NOW,
       } as never);
       try {

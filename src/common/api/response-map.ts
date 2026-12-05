@@ -25,7 +25,9 @@ import {
 import {
   InboxDto, NotificationReadStateDto, UnreadCountDto,
 } from '@/modules/notifications/notification.response.dto';
-import { DeletedLeadDto, LeadOrderDto, LeadPageDto, LeadResponseDto } from '@/modules/leads/lead.response.dto';
+import {
+  DeletedLeadDto, LeadClientAnswersAnswerDto, LeadOrderDto, LeadPageDto, LeadResponseDto,
+} from '@/modules/leads/lead.response.dto';
 import {
   ProposalCatalogDto, ProposalDuplicatedDto, ProposalPageDto, ProposalPatchedDto, ProposalResponseDto, ProposalSentDto,
 } from '@/modules/proposals/proposal.response.dto';
@@ -442,6 +444,8 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   LeadController_update: { type: LeadResponseDto },
   LeadController_setStatus: { type: LeadResponseDto },
   LeadController_setOutcome: { type: LeadResponseDto },
+  // The client's age, gender and smoker on the lead (ADR-0302 §6; OD-618).
+  LeadController_setClientAnswers: { type: LeadClientAnswersAnswerDto },
   // UI V1 (UI-104): the owner's tick on a next action, from Calendar.
   LeadController_setNextActionDone: { type: LeadResponseDto },
   LeadController_remove: { type: DeletedLeadDto },

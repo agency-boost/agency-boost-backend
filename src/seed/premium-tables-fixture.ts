@@ -6,6 +6,7 @@ import { RequestContext } from '@/common/context/request-context';
 import { AuditLog, AuditLogSchema } from '@/modules/audit/audit-log.schema';
 import { AuditService } from '@/modules/audit/audit.service';
 import { PACKAGE_2026_11_26 } from '@/modules/product-data/package-2026-11-26';
+import { loadPackageFile, PACKAGE_2026_12_02, packageFile } from '@/modules/product-data/package-2026-12-02';
 import { PremiumImportService } from '@/modules/product-data/premium-import.service';
 import { PremiumReport, PremiumReportSchema } from '@/modules/product-data/premium-report.schema';
 import { RateRow, RateRowSchema, RateTable, RateTableSchema } from '@/modules/product-data/rate-table.schema';
@@ -15,17 +16,19 @@ import { Product, ProductSchema } from '@/modules/products/product.schema';
 import { User, UserSchema } from '@/modules/users/user.schema';
 
 /**
- * **The 26 November package's premium tables, the product page's states, and *Laporan agen*** (P19.37-T2 AC-2, T4
- * AC-1; ADR-0296 §7; OD-492, OD-498). **AGENCY-MADE TABLES, NOT PRUDENTIAL'S** (the package's README): loaded on the
- * demo — and on staging through the upload (`tools/load-premium-tables.ts`) — never on production until the client
- * confirms them.
+ * **The 2 December package's seven premium tables, the product page's states, and *Laporan agen*** (P19.37-T2 AC-2, T4
+ * AC-1; *since P19.42-T2 AC-2, ADR-0302 §4:* the 2 Dec files in place of the 26 Nov ones; OD-492, OD-613–OD-615).
+ * **Agency-made tables** (the package's notes) — on the demo, on staging through the dialog, and on production by
+ * migration 0085 (ADR-0301 §6).
  *
- * **Through the very path of an upload**: each file is read by `PremiumImportService.preview` and applied by `.apply`
- * with the answers its notes give (`package-2026-11-26.ts`), as the Super Admin's *Unggah → Terapkan* would.
+ * **Through the very path of an upload**: each file goes through `loadPackageFile` — `PremiumImportService.preview`, its
+ * price count and its questions checked against the tabel-premi README's table, then `.apply` with exactly those answers
+ * (`package-2026-12-02.ts`) — as the Super Admin's *Unggah → Terapkan* would, and as migration 0085 does.
  *
  * | What | Who to sign in as, and what they see |
  * |---|---|
- * | **Seven files, eight tables** (PRUWell Medical Konvensional and Syariah in one) — PRUCinta, PRUFuture, PRUHeritage Syariah, PRUAnugerah, PRUWell Medical, PRUCritical Amanah, PCB88 — each a package version in force (PRUWell Medical from 1 April 2026, the rest from 26 November 2026); the sample versions of PCB88 and PRUCinta before them turned off and kept | `superadmin@agencyboost.test`: *Perusahaan* → *Prudential* → *Produk*: the date in *Tabel premi*; a product → *1 · Tabel premi* → *Uji coba* |
+ * | **Seven files, seven tables** — PRUFuture, PRUAnugerah, PRUCinta, **PRUWell Medical** (`pruwell-medical-konvensional.csv`) and **PRUWell Medical Syariah** (`pruwell-medical-syariah.csv`, a product of its own, no *Jenis*), PRUCritical Amanah, PRUHeritage Syariah — each a package version in force from 2 December 2026, *Bulanan* ÷ 11 (PRUCinta's printed), *3 · 6 bulan* empty; the sample versions before them turned off and kept | `superadmin@agencyboost.test`: *Perusahaan* → *Prudential* → *Produk*: *Tabel premi* dated on all seven; a product → *1 · Tabel premi* → *Uji coba* |
+ * | **PCB88 waits (OD-615)**: 19.37's version of `pcb88.csv` loaded and **turned off, kept**, its samples off too — *Belum ada tabel premi* for the Super Admin, **hidden from Rina** with the 24 other products that have no table (OD-616) | the Super Admin's *Produk*; `rina@kpm0417.test`'s *Pilih produk* lists only the seven |
  * | **Case 12: *Aktif* off** — PRUSmart Plan, PRULink Generasi Baru (PGB), PRULink Syariah Generasi Baru (PSGB) (OD-492) | the list, greyed with the switch off; gone from `rina@kpm0417.test`'s proposal |
  * | ***Ilustrasi & manfaat*** — PRUCinta's and PRUWell Medical's bullets; the others *Belum ada* | the list's column; PRUCinta's page |
  * | **Case 10: *Laporan agen* 2** — Rina's PRUCinta, a man of 36, 500 jt, Rp 558.000 in the app against Rp 560.000; Budi's PRUWell Medical Gold, a woman of 42, Rp 2.663.000 both; one answered *Sudah benar* before | the tab *Laporan agen* |
@@ -84,23 +87,40 @@ export async function seedPremiumTablesFixture(input: {
   let count = 0;
   let rowCount = 0;
   const loaded = new Map<string, { productId: string; rateTableId: string; version: number }>();
-  for (const entry of PACKAGE_2026_11_26) {
+  // *Berlaku mulai* 2 December 2026 (OD-614) — or the run's own day, should its clock stand before it, so the demo's
+  // tables are in force on the day it is seeded.
+  const today = rateTables.today();
+  const offSamples = (productId: string) => tables.updateMany(
+    // The sample versions before it (`rate-table-fixture.ts`) are turned off — kept, as every version is.
+    { companyId, productId, format: { $ne: 'package' }, activatedAt: { $ne: null }, turnedOffAt: null, deletedAt: null },
+    { $set: { turnedOffAt: clock.now(), turnedOffBy: superAdminUserId } },
+  ).exec();
+  for (const entry of PACKAGE_2026_12_02) {
     const product = await products.findOne({ companyId, code: entry.productCode, deletedAt: null }).lean().exec();
     if (!product) continue;
     const productId = String(product._id);
-    // The sample versions before it (`rate-table-fixture.ts`) are turned off — kept, as every version is.
-    await tables.updateMany(
-      { companyId, productId, format: { $ne: 'package' }, activatedAt: { $ne: null }, turnedOffAt: null, deletedAt: null },
-      { $set: { turnedOffAt: clock.now(), turnedOffBy: superAdminUserId } },
-    ).exec();
-    const buffer = readFileSync(join(FILES, entry.file));
-    const preview = await imports.preview(ctx, companyId, productId, { buffer, originalname: entry.file, size: buffer.length }, {
-      effectiveFrom: entry.effectiveFrom,
+    await offSamples(productId);
+    const applied = await loadPackageFile({
+      ctx, imports, rateTables, companyId, productId, entry, buffer: packageFile(entry),
+      effectiveFrom: entry.effectiveFrom <= today ? entry.effectiveFrom : today,
     });
-    const applied = await imports.apply(ctx, companyId, preview.rateTableId, entry.answers);
-    loaded.set(entry.productCode, { productId, rateTableId: applied.id, version: applied.version });
+    loaded.set(entry.productCode, { productId, rateTableId: applied.rateTableId, version: applied.version });
     count += 1;
-    rowCount += preview.summary.rows;
+    rowCount += applied.prices;
+  }
+
+  // OD-615: PCB88 waits on the owner — 19.37's version loaded as it was, then turned off and kept, its samples off too.
+  const pcb88 = PACKAGE_2026_11_26.find((e) => e.productCode === 'PRUCRITICAL_BENEFIT_88')!;
+  const pcb = await products.findOne({ companyId, code: pcb88.productCode, deletedAt: null }).lean().exec();
+  if (pcb) {
+    const productId = String(pcb._id);
+    await offSamples(productId);
+    const buffer = readFileSync(join(FILES, pcb88.file));
+    const preview = await imports.preview(ctx, companyId, productId, { buffer, originalname: pcb88.file, size: buffer.length }, {
+      effectiveFrom: pcb88.effectiveFrom <= today ? pcb88.effectiveFrom : today,
+    });
+    const applied = await imports.apply(ctx, companyId, preview.rateTableId, pcb88.answers);
+    await rateTables.turnOff(ctx, companyId, applied.id);
   }
 
   for (const [code, benefits] of Object.entries(BENEFITS)) {
@@ -138,7 +158,7 @@ export async function seedPremiumTablesFixture(input: {
     tables: count,
     rows: rowCount,
     reports: reportCount,
-    guide: `  premium tables (package, agency-made — OD-498): ${count} files, ${rowCount} prices; Aktif off: ${OD_492_OFF.join(', ')}; `
-      + `Laporan agen: ${reportCount} reports (2 open)`,
+    guide: `  premium tables (package, 2 Dec — ADR-0302): ${count} files, ${rowCount} prices, Berlaku 2 Des 2026; PCB88 off (OD-615); `
+      + `Aktif off: ${OD_492_OFF.join(', ')}; Laporan agen: ${reportCount} reports (2 open)`,
   };
 }

@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable, Optional, Inject } from '@nestjs/common';
+import { isValidObjectId } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import {
@@ -24,6 +25,9 @@ import { leadFlags, type LeadFlag } from './lead-attention';
 import { LEAD_REFUSALS } from './leads.messages';
 import type { LeadScope } from './lead.dto';
 import { checkContactPhone, checkLead, type CheckedLead } from './lead-input';
+import {
+  clientAnswersAfter, clientAnswersView, sameClientAnswers, type LeadClientAnswersInput, type LeadClientAnswersView,
+} from './lead-client-answers';
 import { isInMemorySort, ladderRanks, leadOrder, SAVED_ORDER, type LeadSortKey } from './lead-order';
 import {
   byClosedAt, byNextAction, CLOSING_FIELDS, CLOSING_FILTER, closingOf, recruitmentPipelineFacets, type LeadClosing,
@@ -187,10 +191,30 @@ export interface LeadMoveView {
   toStatusCode: string;
 }
 
+/**
+ * **A *Riwayat* line a sales tool wrote** (P19.43-T3 AC-4; ADR-0303 §5), beside the moves and the *"Proposal dibuat"*
+ * notes: `fna` — *Financial Needs Analysis disimpan*, the lead's own analysis; `proposal_sent` — *Proposal dikirim lewat
+ * WhatsApp*, linked to its proposal while it exists. The owner's alone.
+ */
+export interface LeadToolNoteView {
+  kind: 'fna' | 'proposal_sent';
+  at: string;
+  /** `proposal_sent`: the proposal, or `null` once it is deleted — the line stays, its link goes. `null` for `fna`. */
+  proposalId: string | null;
+}
+
 /** One lead read by its id (`GET /leads/:id`): the list's shape, and its moves (UI-105). The list never carries them. */
 export interface LeadDetailView extends LeadView {
-  /** Oldest first: its moves, and — on the owner's own read — its *"Proposal dibuat"* notes (P19.7-T2 AC-11). */
-  history: (LeadMoveView | LeadProposalNote)[];
+  /**
+   * **The client's answers Proposal and the Financial Needs Analysis share** (P19.42-T4 AC-3; OD-618) — the owner's alone,
+   * `null` for anybody else and on a lead without them.
+   */
+  clientAnswers: LeadClientAnswersView | null;
+  /**
+   * Oldest first: its moves, and — on the owner's own read — its *"Proposal dibuat"* notes (P19.7-T2 AC-11) and, since
+   * P19.43-T3 AC-4, *Financial Needs Analysis disimpan* and *Proposal dikirim lewat WhatsApp* (`LeadToolNoteView`).
+   */
+  history: (LeadMoveView | LeadProposalNote | LeadToolNoteView)[];
 }
 
 /**
@@ -926,9 +950,34 @@ export class LeadService {
      * finished, never written to the lead, so no lead version moves. Interleaved by date, and answered to the owner alone.
      */
     const own = lead.ownerMembershipId === ctx.membershipId && this.proposalReadings !== null;
-    const notes = own ? await this.proposalReadings!.notesOfLead(ctx, lead.ownerMembershipId, id) : [];
-    const history = [...moves, ...notes].sort((a, b) => a.at.localeCompare(b.at));
-    return { ...(await this.withOwnProposals(ctx, view)), history };
+    const tools = own ? await this.toolNotes(ctx, lead) : { made: new Set<string>(), notes: [] };
+    const notes = own ? await this.proposalReadings!.notesOfLead(ctx, lead.ownerMembershipId, id, tools.made) : [];
+    const history = [...moves, ...notes, ...tools.notes].sort((a, b) => a.at.localeCompare(b.at));
+    const clientAnswers = lead.ownerMembershipId === ctx.membershipId ? clientAnswersView(lead.clientAnswers, day.today) : null;
+    return { ...(await this.withOwnProposals(ctx, view)), history, clientAnswers };
+  }
+
+  /**
+   * **`PUT /leads/:id/client-answers`** (P19.42-T4 AC-3; ADR-0302 §6; OD-618): the Financial Needs Analysis' *Tentang
+   * klien* answered — *Umur*, *Kelamin*, *Merokok* — kept on the lead for Proposal ② to start from; Proposal's own ②
+   * writes the same key itself (`ProposalService`, *Diri sendiri* only). **The caller's own live lead only**: a coachee's,
+   * another member's and another office's are `404`, as nobody's is. Not pinned and no `version` moves — the latest answer
+   * wins. An answer that changes nothing writes nothing; one that does is audited `lead.client_answers_set`, naming the
+   * fields, never their values.
+   */
+  async setClientAnswers(ctx: RequestContext, id: string, input: LeadClientAnswersInput): Promise<{ clientAnswers: LeadClientAnswersView }> {
+    const me = this.me(ctx);
+    const lead = isValidObjectId(id) ? await this.leads.findOne(ctx, { _id: id, ownerMembershipId: me, deletedAt: null }) : null;
+    if (!lead) throw new NotFoundException('Lead');
+    const day = await this.days.for(ctx);
+    const stored = lead.clientAnswers ?? null;
+    const next = clientAnswersAfter(stored, input, day.today, 'fna', this.clock.now());
+    if (sameClientAnswers(stored, next)) return { clientAnswers: clientAnswersView(stored, day.today)! };
+    const written = await this.leads.setClientAnswers(ctx, id, me, next);
+    if (!written) throw new NotFoundException('Lead');
+    const fields = (['age', 'birthDate', 'gender', 'smoker'] as const).filter((key) => (stored?.[key] ?? null) !== next[key]);
+    await this.record(ctx, 'lead.client_answers_set', id, { from: 'fna', fields });
+    return { clientAnswers: clientAnswersView(next, day.today)! };
   }
 
   /**
@@ -1287,6 +1336,34 @@ export class LeadService {
     const day = await this.days.for(ctx);
     const held = await this.proposalReadings.ofLeads(ctx, view.ownerMembershipId, [view.id], day.today);
     return { ...view, proposals: held.get(view.id) ?? null };
+  }
+
+  /**
+   * **The lines the sales tools wrote into this lead's *Riwayat*** (P19.43-T3 AC-4; ADR-0303 §5): each *Simpan di lead*,
+   * each proposal first saved and each *Kirim*, as `LeadRepository.addNote` kept them — a proposal's linked while it
+   * exists (`ProposalReadings.liveOf`, one query). `made` names the proposals whose *Proposal dibuat* is written here, so
+   * the one derived from a proposal finished before 19.43 (`notesOfLead`) is not said twice. The owner's read alone.
+   */
+  private async toolNotes(
+    ctx: RequestContext, lead: LeadDocument,
+  ): Promise<{ made: Set<string>; notes: (LeadProposalNote | LeadToolNoteView)[] }> {
+    const kept = lead.historyNotes ?? [];
+    if (kept.length === 0) return { made: new Set(), notes: [] };
+    const ids = kept.map((note) => note.proposalId).filter((x): x is string => typeof x === 'string');
+    const live = this.proposalReadings && ids.length > 0
+      ? await this.proposalReadings.liveOf(ctx, lead.ownerMembershipId, ids)
+      : new Set<string>();
+    const made = new Set<string>();
+    const notes = kept.map((note): LeadProposalNote | LeadToolNoteView => {
+      const at = new Date(note.at).toISOString();
+      const proposalId = note.proposalId && live.has(note.proposalId) ? note.proposalId : null;
+      if (note.kind === 'proposal_made') {
+        if (note.proposalId) made.add(note.proposalId);
+        return { kind: 'proposal', at, proposalId, products: [...(note.products ?? [])] };
+      }
+      return { kind: note.kind === 'fna_saved' ? 'fna' : 'proposal_sent', at, proposalId: note.kind === 'fna_saved' ? null : proposalId };
+    });
+    return { made, notes };
   }
 
   /** **The owner's own saved analyses on these leads** (P19.39; ADR-0298 §6): nobody else's, one query. */

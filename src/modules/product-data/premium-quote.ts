@@ -1,5 +1,5 @@
 import {
-  PREMIUM_FREQUENCIES, PREMIUM_PACKAGE,
+  PREMIUM_DERIVED, PREMIUM_FREQUENCIES, PREMIUM_PACKAGE,
   type PremiumFrequency, type PremiumQuoteState, type PremiumTableKind,
 } from '@/domain/constants/premium-tables';
 import type { ProductCurrency } from '@/domain/constants';
@@ -7,7 +7,6 @@ import {
   derivedPremium, sortTerms, termKeyOfYears, termOf,
   type FrequencyRule, type PackageRow, type PackageRules, type PackageSummary,
 } from './package-table';
-import { unitOf } from './premium-engine';
 
 /**
  * **The premium calculation over a package-format table** (P19.37; ADR-0296 §5; R3): who is insured and what they
@@ -20,7 +19,17 @@ import { unitOf } from './premium-engine';
  * - **Nothing estimated.** A *Cara bayar* the table neither prices nor has a rule for is not offered (greyed); a pay
  *   term it does not have is greyed. Every choice is answered with what is available for this person, so a card can
  *   grey what it cannot price.
- * - **Exact.** Integer minor units; a derived *Cara bayar* is `derivedPremium` (*÷ 11*), half up to Rp1.
+ * - **Exact.** Integer minor units; a derived *Cara bayar* is `derivedPremium` (*÷ 11*), **half up to the nearest Rp
+ *   1.000** (*since 2026-12-04, P19.42-T1 AC-2, ADR-0302 §1, OD-612*: it was Rp1; `PREMIUM_DERIVED.ROUND_TO_MINOR`). A
+ *   premium the file prints (PRUCinta's *Bulanan*) is read as printed, never derived.
+ * - **One calculation for every flow** (P19.42-T1 AC-1; README *Shared rules*, *One premium source*): Proposal ③,
+ *   Simulasi premi and the Financial Needs Analysis' protection premiums all read it, with the same inputs — age next
+ *   birthday, gender, smoker, UP or plan, *Masa bayar* — so one client and one product give one rupiah in all three. No
+ *   flow declares a rate, a divisor or a formula of its own (`premium-source.spec.ts` scans for one).
+ * - **The santunan estimate is a mode of it** (P19.42-T1 AC-1; OD-575; P0-10 (2 Dec) point 5): asked with `coverMinor`
+ *   in place of a UP, it prices the table's column at or below the santunan (the smallest, below every column) and
+ *   scales that premium to the santunan — flagged `estimate`, `aboveTable` past the largest column. The Financial Needs
+ *   Analysis asks for it; Proposal and Simulasi never do: their UP is one of the table's columns or none.
  */
 
 /** A version in force (or named), with its rows for the asked age. */
@@ -45,8 +54,24 @@ export interface QuoteRequest {
   /** Ignored by a table without smoker rates (Case 7: the non-smoker's premium). */
   smoker?: boolean | null;
   upMinor?: number | null;
+  /**
+   * **A santunan, not a column** (P19.42-T1 AC-1; OD-575): the estimate mode — the Financial Needs Analysis' alone. Read
+   * only where `upMinor` is not sent, by a table of UP columns.
+   */
+  coverMinor?: number | null;
   payTerm?: string | null;
   frequency?: PremiumFrequency | null;
+}
+
+/**
+ * **An estimate, said so** (P19.42-T1 AC-1; OD-575; P0-10 (2 Dec) point 5): the santunan asked, the column whose premium
+ * was scaled to it, and whether the santunan is past the table's largest column (*"± perkiraan · di atas tabel, perlu
+ * cek underwriting"*). `null` on every exact answer — a UP the table has.
+ */
+export interface QuoteEstimate {
+  coverMinor: number;
+  columnMinor: number;
+  aboveTable: boolean;
 }
 
 export interface QuoteChoice<T> {
@@ -85,11 +110,15 @@ export interface QuoteResult {
   frequency: PremiumFrequency | null;
   /** How a *Cara bayar* not in the file was worked out from the annual premium (*÷ 11*), or `null`. */
   derivedBy: FrequencyRule | null;
+  /** The santunan estimate's facts where `coverMinor` was priced off the table's columns; `null` for an exact answer. */
+  estimate: QuoteEstimate | null;
   smokerRated: boolean;
   ages: { min: number; max: number };
   /**
    * **Every choice, with what is available**: variants, plans, options and UPs from the table; *Masa bayar* the four
-   * buttons (5 · 10 · 15 · 20 th) and the table's terms to an age; *Cara bayar* always the four.
+   * buttons (5 · 10 · 15 · 20 th) and the table's terms to an age — **none at all for a table with no term** (*since
+   * P19.42-T2 AC-4, `To fix 2 (2 Dec)`*: PRUWell Medical's card hides the row rather than greying four buttons); *Cara
+   * bayar* always the four.
    */
   choices: {
     variants: QuoteChoice<string>[];
@@ -141,6 +170,15 @@ export function quote(table: QuoteTable, req: QuoteRequest): QuoteResult {
   // The UP: one of the table's columns, exactly (never between two). Inverted: the table gives it.
   const ups = summary.ups.map((value) => ({ value, available: rows.some((r) => r.upMinor === value) }));
   let up: number | null = req.upMinor ?? null;
+  let estimate: QuoteEstimate | null = null;
+  if (kind !== 'fixed_premium' && summary.ups.length > 0 && up === null && req.coverMinor != null && req.coverMinor > 0) {
+    // The estimate mode (OD-575): the santunan's column for this person, priced below and scaled to it at the end.
+    const at = columnFor(ups.filter((c) => c.available).map((c) => c.value), req.coverMinor);
+    if (at) {
+      up = at.columnMinor;
+      if (at.columnMinor !== req.coverMinor) estimate = { coverMinor: req.coverMinor, columnMinor: at.columnMinor, aboveTable: at.aboveTable };
+    }
+  }
   if (kind !== 'fixed_premium' && summary.ups.length > 0) {
     if (up === null) {
       const open = ups.filter((c) => c.available);
@@ -156,8 +194,8 @@ export function quote(table: QuoteTable, req: QuoteRequest): QuoteResult {
     up = null;
   }
 
-  // *Masa bayar*: the four buttons and the table's terms to an age; a table with no term needs none.
-  const keys = sortTerms([...PREMIUM_PACKAGE.TERM_BUTTONS.map(termKeyOfYears), ...summary.terms]);
+  // *Masa bayar*: the four buttons and the table's terms to an age; a table with no term needs none, and offers none.
+  const keys = summary.terms.length === 0 ? [] : sortTerms([...PREMIUM_PACKAGE.TERM_BUTTONS.map(termKeyOfYears), ...summary.terms]);
   const payTerms = keys.map((key) => ({ key, ...termOf(key), available: rows.some((r) => r.payTerm === key) }));
   let payTerm: string | null = null;
   if (summary.terms.length > 0) {
@@ -215,9 +253,15 @@ export function quote(table: QuoteTable, req: QuoteRequest): QuoteResult {
     if (direct) premium = direct.premiumMinor;
     else if (annualRow && frequency !== 'annual' && rules.frequencies[frequency]) {
       derivedBy = rules.frequencies[frequency];
-      premium = derivedPremium(annualRow.premiumMinor, derivedBy!, unitOf(currency));
+      premium = derivedPremium(annualRow.premiumMinor, derivedBy!, PREMIUM_DERIVED.ROUND_TO_MINOR[currency]);
     }
     if (premium === null) fail('combination_missing');
+    // The estimate mode: the column's premium, and its annual one, scaled to the santunan — rounded as a derived one is.
+    if (estimate !== null && premium !== null) {
+      const unit = PREMIUM_DERIVED.ROUND_TO_MINOR[currency];
+      premium = scaledPremium(premium, estimate.columnMinor, estimate.coverMinor, unit);
+      annual = annual === null ? null : scaledPremium(annual, estimate.columnMinor, estimate.coverMinor, unit);
+    }
   }
 
   return {
@@ -234,10 +278,57 @@ export function quote(table: QuoteTable, req: QuoteRequest): QuoteResult {
     payTerm,
     frequency,
     derivedBy: state === 'ok' ? derivedBy : null,
+    estimate: state === 'ok' ? estimate : null,
     smokerRated: summary.smokerRated,
     ages: summary.ages,
     choices: {
       variants: variant.choices, plans: plan.choices, options: option.choices, ups, payTerms, frequencies,
     },
+  };
+}
+
+/**
+ * **The santunan's column** (OD-575): among the UP columns a table prices for this person (ascending), the largest at or
+ * below the santunan — or the smallest, below every column. `aboveTable` past the largest (P0-10 (2 Dec) point 5: the
+ * company's maximum caps it, which the Financial Needs Analysis applies). `null` where no column is priced.
+ */
+export function columnFor(columns: readonly number[], coverMinor: number): { columnMinor: number; aboveTable: boolean } | null {
+  const open = [...columns].sort((a, b) => a - b);
+  if (open.length === 0) return null;
+  const below = open.filter((c) => c <= coverMinor);
+  return { columnMinor: below.length > 0 ? below[below.length - 1] : open[0], aboveTable: coverMinor > open[open.length - 1] };
+}
+
+/** `num / den`, half up, both non-negative. */
+function roundDiv(num: bigint, den: bigint): bigint {
+  return (num * 2n + den) / (den * 2n);
+}
+
+/**
+ * **A column's premium scaled to a santunan** — `premium × santunan ÷ column`, half up to `unitMinor` (Rp 1.000), in
+ * integer arithmetic. The estimate's one formula: written here, in the calculation, and nowhere in a flow.
+ */
+export function scaledPremium(premiumMinor: number, columnMinor: number, coverMinor: number, unitMinor: number): number {
+  if (columnMinor <= 0) return premiumMinor;
+  const whole = (n: number) => BigInt(Math.round(n));
+  const unit = whole(unitMinor);
+  return Number(roundDiv(whole(premiumMinor) * whole(coverMinor), whole(columnMinor) * unit) * unit);
+}
+
+/**
+ * **The estimate over columns already read** (P19.42-T1 AC-1; OD-575) — for a caller holding each column's premium for
+ * one person (`FnaRatesService`'s rates, read through `quoteFor`): the santunan's column by `columnFor`, its premium
+ * scaled by `scaledPremium`. The same two steps `quote` takes in the estimate mode, so the two cannot disagree.
+ */
+export function estimateFromColumns(
+  columns: readonly { coverMinor: number; monthlyMinor: number }[], coverMinor: number, currency: ProductCurrency = 'IDR',
+): { premiumMinor: number; estimate: QuoteEstimate | null } | null {
+  const at = columnFor(columns.map((c) => c.coverMinor), coverMinor);
+  if (!at) return null;
+  const column = columns.find((c) => c.coverMinor === at.columnMinor)!;
+  if (at.columnMinor === coverMinor) return { premiumMinor: column.monthlyMinor, estimate: null };
+  return {
+    premiumMinor: scaledPremium(column.monthlyMinor, at.columnMinor, coverMinor, PREMIUM_DERIVED.ROUND_TO_MINOR[currency]),
+    estimate: { coverMinor, columnMinor: at.columnMinor, aboveTable: at.aboveTable },
   };
 }

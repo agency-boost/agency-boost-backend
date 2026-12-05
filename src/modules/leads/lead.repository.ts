@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, UpdateQuery } from 'mongoose';
 import { RequestContext } from '@/common/context/request-context';
 import { TenantScopedRepository } from '@/common/tenancy/tenant-scoped.repository';
-import { Lead, LeadDocument } from './lead.schema';
+import { Lead, LeadDocument, type LeadNote } from './lead.schema';
 
 /**
  * Every lead, through the chokepoint (invariant §1).
@@ -41,6 +41,40 @@ export class LeadRepository extends TenantScopedRepository<LeadDocument> {
         { new: true },
       )
       .exec();
+  }
+
+  /**
+   * **The client's answers the two flows share, written on the owner's own lead** (P19.42-T4 AC-3; OD-618): the tenant's
+   * and the owner's filter, so another office's lead or another member's finds nothing (`null`). Like a place in a list,
+   * **not a change to the lead**: no `version`, no `updatedBy`, no `updatedAt` — a leader's pinned edit never trips on
+   * the agent's analysis.
+   */
+  async setClientAnswers(
+    ctx: RequestContext, id: string, ownerMembershipId: string, answers: Lead['clientAnswers'],
+  ): Promise<LeadDocument | null> {
+    return this.model.findOneAndUpdate(
+      this.scope(ctx, 'setClientAnswers', { _id: id, ownerMembershipId, deletedAt: null } as FilterQuery<LeadDocument>),
+      { $set: { clientAnswers: answers } },
+      { new: true, timestamps: false },
+    ).exec();
+  }
+
+  /**
+   * **A line in the lead's *Riwayat*, from a sales tool** (P19.43-T3 AC-4; ADR-0303 §5): *Financial Needs Analysis
+   * disimpan*, *Proposal dibuat · <produk>*, *Proposal dikirim lewat WhatsApp* — appended as the analysis is saved or the
+   * proposal saved or sent. The tenant's filter and a live lead; like the client's answers, **not a change to the lead**:
+   * no `version`, no `updatedBy`, no `updatedAt`. A lead deleted since takes nothing (`false`).
+   */
+  async addNote(
+    ctx: RequestContext, id: string,
+    note: { kind: LeadNote['kind']; at: Date; byMembershipId: string; proposalId?: string | null; products?: readonly string[] },
+  ): Promise<boolean> {
+    const res = await this.model.updateOne(
+      this.scope(ctx, 'addNote', { _id: id, deletedAt: null } as FilterQuery<LeadDocument>),
+      { $push: { historyNotes: { proposalId: null, ...note, products: [...(note.products ?? [])] } } },
+      { timestamps: false },
+    ).exec();
+    return res.matchedCount > 0;
   }
 
   /**

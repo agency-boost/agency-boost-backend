@@ -10,13 +10,16 @@
 #
 # It runs `node dist/cli/push-notices.js` inside each environment's running API container, with that API's own
 # database settings and VAPID keys, exactly as daily.sh runs its commands. **Push is off until the VAPID keys are in
-# that environment's api.env** (OD-499): the command then says so and exits 0, so the timer may be enabled first.
+# that environment's api.env** (OD-499) — appended by deploy.sh from the secret api-vapid-<env> since P19.45 (ADR-0305):
+# the command then says so and exits 0, so the timer is enabled by every deploy, keys or none, and an environment
+# without them costs one quiet `Push is off` line every five minutes.
 #
 # Unlike daily.sh it does not take the VM-wide lock, which a deploy or a backup holds for minutes: a run that waited
 # would pile up behind it every five minutes. It takes its own, without waiting — a run still going makes the next one
 # step aside — and an API that is not running (a deploy restarting it) is skipped, not failed: the next run, five
-# minutes on, catches up (PUSH_RULES.CATCH_UP_MINUTES). A command that ran and failed is a failure, logged as
-# AGENCYBOOST_NOTIFY_FAILED by agencyboost-notify-failed.service. Exit 0 when every environment ran or was skipped.
+# minutes on, catches up (PUSH_RULES.CATCH_UP_MINUTES). So is an image older than the push run. A command that ran and
+# failed is a failure, logged as AGENCYBOOST_NOTIFY_FAILED by agencyboost-notify-failed.service. Exit 0 when every
+# environment ran or was skipped.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -51,6 +54,13 @@ for env in "${envs[@]}"; do
   id=$(container_of "$service")
   if [[ -z $id || $(docker inspect --format '{{.State.Status}}' "$id") != running ]]; then
     log "$service is not running: no push run for $env this time"
+    continue
+  fi
+  # An image older than the push run (P19.41) has nothing to run, and is skipped rather than failed: the timer is the
+  # VM's, and since P19.45 a deploy of either environment enables it while the other may still run an older image —
+  # which would otherwise report AGENCYBOOST_NOTIFY_FAILED every five minutes until its own release (ADR-0305).
+  if ! dc exec -T "$service" node -e "require('fs').accessSync('dist/cli/push-notices.js')" >/dev/null 2>&1; then
+    log "$service's image has no push run (it predates P19.41): skipped"
     continue
   fi
   dc exec -T "$service" node dist/cli/push-notices.js || failed+=" $env"

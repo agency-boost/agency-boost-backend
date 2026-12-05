@@ -161,12 +161,26 @@ export async function seedProposalFlowFixture(deps: {
       createdAt: at, updatedAt: at,
     });
     proposals += 1;
+    /*
+     * P19.42-T4 AC-3, T5 AC-1 (OD-618): ② answered for *Diri sendiri* is kept on the lead, as `ProposalService` keeps it —
+     * BUDI CONTOH's Financial Needs Analysis opens on 36 · Laki-laki · Tidak merokok. A child insured writes nothing.
+     */
+    if (insured.relation === 'client') {
+      await Leads.updateOne({ _id: lead._id, clientAnswers: null }, {
+        $set: {
+          clientAnswers: {
+            age: insured.age, ageSetOn: today, birthDate: null, gender: insured.gender, smoker: insured.smoker, setAt: at, from: 'proposal',
+          },
+        },
+      }, { timestamps: false }).exec();
+    }
   }
 
   return {
     leads,
     proposals,
     guide: `  proposal and Simulasi premi (P19.38): BUDI CONTOH; ${proposals} proposals for rina@kpm0417.test — a Draf at ③ `
-      + '(Budi, PRUCinta), a Terkirim (Ibu Kartika, PRUWell Medical Gold), one from Simulasi for a child (Pak Surya → ALYA, PRUFuture)',
+      + '(Budi, PRUCinta), a Terkirim (Ibu Kartika, PRUWell Medical Gold), one from Simulasi for a child (Pak Surya → ALYA, PRUFuture); '
+      + 'Budi\'s and Ibu Kartika\'s answers kept on their leads (P19.42, OD-618) — Budi\'s Financial Needs Analysis opens on 36 · Laki-laki',
   };
 }

@@ -35,10 +35,34 @@ describe('P19.41-T3 the push notices command (ADR-0300 §7)', () => {
     await clearCollections();
   });
 
-  it('takes no arguments: --help and anything else are usage errors (2)', () => {
-    expect(() => parseArgs([])).not.toThrow();
+  it('takes no arguments but --status: --help and anything else are usage errors (2)', () => {
+    expect(parseArgs([])).toEqual({ status: false });
+    expect(parseArgs(['--status'])).toEqual({ status: true });
     expect(() => parseArgs(['--help'])).toThrow(USAGE);
-    expect(() => parseArgs(['--today', '2026-11-30'])).toThrow(/Unknown argument/);
+    expect(() => parseArgs(['--today', '2026-11-30'])).toThrow(/Unknown argument --today/);
+    expect(() => parseArgs(['--status', '--status'])).toThrow(/Unknown argument --status/);
+    expect(() => parseArgs(['--status', 'staging'])).toThrow(/Unknown argument staging/);
+  });
+
+  it('P19.45-T2 AC-2 --status says what GET /notifications/push says — off without keys, on with all three — and reads no database', async () => {
+    const off = capture();
+    expect(await run(['--status'], { stdout: off, stderr: capture(), env: {} })).toBe(0);
+    expect(off.text()).toBe('push: off\n');
+    const on = capture();
+    const stderr = capture();
+    // No MONGODB_URI: --status never connects, so it answers where the run itself would fail.
+    expect(await run(['--status'], {
+      stdout: on, stderr, env: { VAPID_PUBLIC_KEY: keys.publicKey, VAPID_PRIVATE_KEY: keys.privateKey, VAPID_SUBJECT: keys.subject },
+    })).toBe(0);
+    expect(on.text()).toBe('push: on\n');
+    expect(stderr.text()).toBe('');
+    expect(on.text()).not.toContain(keys.privateKey);
+  });
+
+  it('--status with two keys of three reads as off, as the sender does (the API refuses to boot with them)', async () => {
+    const out = capture();
+    expect(await run(['--status'], { stdout: out, stderr: capture(), env: { VAPID_PUBLIC_KEY: keys.publicKey, VAPID_SUBJECT: keys.subject } })).toBe(0);
+    expect(out.text()).toBe('push: off\n');
   });
 
   it('OD-499 without VAPID keys says push is off and exits 0 — a timer enabled before the keys reports nothing', async () => {

@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
-import type { PremiumFrequency } from '@/domain/constants/premium-tables';
-import { FNA } from '@/domain/constants/fna';
+import { FNA, FNA_LAYER_PRODUCTS } from '@/domain/constants/fna';
 import { termOf } from '@/modules/product-data/package-table';
 import type { QuoteRequest } from '@/modules/product-data/premium-quote';
 import { PremiumQuoteService, type PremiumQuoteView } from '@/modules/product-data/premium-quote.service';
@@ -14,8 +13,11 @@ export interface RateClient { age: number; gender: 'male' | 'female'; smoker: bo
 /** **Which category answers which layer** (R8: a Kesehatan — the health table, b Penghasilan — critical illness, c Jiwa — life). */
 const LAYERS = [['health', 'health'], ['income', 'ci'], ['life', 'life']] as const;
 
-/** The pay term an estimate prefers where a table asks (R8's example: *"PCA 10-yr pay rate"*). */
+/** The pay term an estimate prefers where a table asks and the layer names none (R8's example: *"PCA 10-yr pay rate"*). */
 const PREFERRED_TERM_YEARS = 10;
+
+/** What a layer prefers when the table asks: the plan, the option, the term (`FNA_LAYER_PRODUCTS`). */
+interface Preference { plan: string | null; option: string | null; payTermYears: number | null }
 
 /**
  * **Protection premiums, estimated from the company's own tables** (P19.39-T2 AC-3; ADR-0298 §5; R8 *Proteksi sheet*:
@@ -26,10 +28,18 @@ const PREFERRED_TERM_YEARS = 10;
  *   layer's category whose table in force prices this client answers. The suggestions never name a product that is off.
  * - **Through the one calculation** (`PremiumQuoteService.quoteFor`), the version in force on the office's day. Where a
  *   table asks a choice the analysis does not make, the first the table offers is taken — a 10-year term where there is
- *   one; *Bulanan* where it prices it (or derives it, *÷ 11*), else the yearly premium ÷ 12 (OD-574).
- * - **b and c are read at every santunan column**, so a santunan between two columns takes the rate of the one below it
- *   (`premiumForCover`; OD-575) — an estimate, prefixed *±*, never a proposal's exact premium.
- * - A layer the company has no priced product for is `null`: the Kalkulator then reads the premium budget.
+ *   one — and **always *Bulanan***, as the calculation prices it (printed, or *÷ 11* rounded to Rp 1.000). *Since
+ *   P19.42-T1 AC-1 (ADR-0302 §2):* a table with no monthly premium is not read for a layer — the yearly premium ÷ 12 it
+ *   fell back to (OD-574) was a second formula, and the one premium source has none.
+ * - **b and c are read at every santunan column**, and the santunan priced by the calculation's estimate mode
+ *   (`premiumForCover` → `estimateFromColumns`; OD-575) — an estimate, prefixed *±*, never a proposal's exact premium.
+ * - *Since P19.44 (P0-6, ADR-0304 §5):* **each layer's own product first** (`FNA_LAYER_PRODUCTS`: a PRUWell Medical
+ *   *Bronze B · Tanpa ownrisk*, b PRUCritical Amanah *Basic · bayar 10 th*, c PRUCinta — the profile check's), by its
+ *   stable code. **Where the company offers it and its table does not price the client** (PRUCritical Amanah and
+ *   PRUCinta stop at 60), **the layer has none** — *Tidak ada produk untuk usia ini* (P0-2), never another product.
+ *   Where the company does not offer it, the category's first offered product priced for the client stands in, its
+ *   first plan (OD-641). The product's *UP maks* comes with it: **the company's maximum santunan** (P0-10 point 5).
+ * - A layer the company has no priced product for is `null` (no 10% budget stands in since P0-6).
  * - **Kept five minutes** per (company, day, age, gender, smoker): the questions recalculate as they are typed.
  */
 @Injectable()
@@ -51,8 +61,18 @@ export class FnaRatesService {
     const products = await this.offer.offeredProducts(companyId);
     const rates: FnaRates = { health: null, income: null, life: null };
     for (const [layer, category] of LAYERS) {
+      const wanted = FNA_LAYER_PRODUCTS[layer];
+      const own = products.find((p) => p.code === wanted.code);
+      const ask = (p: (typeof products)[number], prefer: Preference) => this.layerRate(
+        companyId, String(p._id), p.name, layer === 'health', client, day, prefer, (p as { upMax?: number | null }).upMax ?? null,
+      );
+      if (own) {
+        // The layer's own product is offered: it prices this client, or the layer has none (P0-2).
+        rates[layer] = await ask(own, wanted);
+        continue;
+      }
       for (const product of products.filter((p) => p.category === category)) {
-        const found = await this.layerRate(companyId, String(product._id), product.name, layer === 'health', client, day);
+        const found = await ask(product, { plan: null, option: null, payTermYears: null });
         if (found) { rates[layer] = found; break; }
       }
     }
@@ -64,6 +84,7 @@ export class FnaRatesService {
   /** One product's rate for this client, or `null` where its table does not price them. */
   private async layerRate(
     companyId: string, productId: string, productName: string, flat: boolean, client: RateClient, day: string,
+    prefer: Preference, maxCoverMinor: number | null,
   ): Promise<FnaLayerRate | null> {
     const req: QuoteRequest = { age: client.age, gender: client.gender, smoker: client.smoker, frequency: 'monthly' };
     let view: PremiumQuoteView | null = null;
@@ -71,34 +92,32 @@ export class FnaRatesService {
       view = await this.quotes.quoteFor(companyId, productId, req, { day });
       if (view.state === 'no_table' || view.kind === 'fixed_premium') return null;
       if (view.state === 'ok') break;
-      if (view.state === 'frequency_unavailable' && req.frequency === 'monthly') { req.frequency = 'annual'; continue; }
       if (view.state !== 'needs_choice' || !view.missing) return null;
       const c = view.choices;
-      const first = <T>(list: { value: T; available: boolean }[]) => list.find((x) => x.available)?.value ?? null;
+      const first = <T>(list: { value: T; available: boolean }[], wanted: T | null = null) =>
+        (wanted !== null ? list.find((x) => x.available && x.value === wanted)?.value : undefined)
+        ?? list.find((x) => x.available)?.value ?? null;
       switch (view.missing) {
         case 'variant': req.variant = first(c.variants); break;
-        case 'plan': req.plan = first(c.plans); break;
-        case 'option': req.option = first(c.options); break;
+        case 'plan': req.plan = first(c.plans, prefer.plan); break;
+        case 'option': req.option = first(c.options, prefer.option); break;
         case 'up': req.upMinor = first(c.ups); break;
         case 'payTerm': {
           const open = c.payTerms.filter((t) => t.available);
-          req.payTerm = (open.find((t) => t.years === PREFERRED_TERM_YEARS) ?? open[0])?.key ?? null;
+          req.payTerm = (open.find((t) => t.years === (prefer.payTermYears ?? PREFERRED_TERM_YEARS)) ?? open[0])?.key ?? null;
           break;
         }
-        case 'frequency': req.frequency = c.frequencies.find((f) => f.value === 'monthly' && f.available) ? 'monthly'
-          : c.frequencies.find((f) => f.value === 'annual' && f.available) ? 'annual' : first<PremiumFrequency>(c.frequencies);
-          break;
+        case 'frequency': return null;
       }
       if (req[view.missing === 'up' ? 'upMinor' : view.missing] === null) return null;
     }
     if (!view || view.state !== 'ok' || view.premiumMinor === null) return null;
-    const monthlyOf = (v: PremiumQuoteView): number | null => {
-      if (v.state !== 'ok' || v.premiumMinor === null) return null;
-      return v.frequency === 'monthly' ? v.premiumMinor : v.frequency === 'annual' ? Math.round(v.premiumMinor / 12) : null;
-    };
+    // The calculation's *Bulanan*, as it answers it: never worked out here.
+    const monthlyOf = (v: PremiumQuoteView): number | null => (v.state === 'ok' && v.frequency === 'monthly' ? v.premiumMinor : null);
     const base = {
       productId, productName, plan: view.plan ?? view.option ?? view.variant ?? null,
       payTermYears: view.payTerm ? termOf(view.payTerm).years : null,
+      maxCoverMinor: maxCoverMinor !== null && maxCoverMinor > 0 ? maxCoverMinor : null,
     };
     if (flat) return { ...base, monthlyMinor: monthlyOf(view), columns: [] };
     const columns: FnaLayerRate['columns'] = [];

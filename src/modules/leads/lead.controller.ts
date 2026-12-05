@@ -4,10 +4,12 @@ import { Ctx, RequirePermission } from '@/common/auth/auth.decorators';
 import { RequestContext } from '@/common/context/request-context';
 import { ApiErrorEnvelope } from '@/common/errors/error-envelope.dto';
 import {
-  CreateLeadDto, CreateLeadQueryDto, ListLeadsQueryDto, ReorderLeadsDto, SetLeadOutcomeDto, SetLeadStatusDto,
-  SetNextActionDoneDto, UpdateLeadDto,
+  CreateLeadDto, CreateLeadQueryDto, ListLeadsQueryDto, ReorderLeadsDto, SetLeadClientAnswersDto, SetLeadOutcomeDto,
+  SetLeadStatusDto, SetNextActionDoneDto, UpdateLeadDto,
 } from './lead.dto';
-import { DeletedLeadDto, LeadDetailResponseDto, LeadOrderDto, LeadPageDto, LeadResponseDto } from './lead.response.dto';
+import {
+  DeletedLeadDto, LeadClientAnswersAnswerDto, LeadDetailResponseDto, LeadOrderDto, LeadPageDto, LeadResponseDto,
+} from './lead.response.dto';
 import { LeadService } from './lead.service';
 
 /**
@@ -206,6 +208,25 @@ export class LeadController {
   @ApiResponse({ status: 409, description: STALE, type: ApiErrorEnvelope })
   async setNextActionDone(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: SetNextActionDoneDto) {
     return this.leads.setNextActionDone(ctx, id, body.done, body.version);
+  }
+
+  @Put(':id/client-answers')
+  @RequirePermission('lead:update')
+  @ApiOperation({
+    summary: 'Keep the client’s age, gender and smoker answer on your lead',
+    description:
+      '(ADR-0302 §6; OD-618) The Financial Needs Analysis’ *Tentang klien* — *Umur* (the age at the next '
+      + 'birthday, or a date of birth it is worked out from on the office’s day), *Kelamin*, *Merokok* — kept on the lead so '
+      + 'Proposal ② starts from it, as Proposal ② (*Diri sendiri*) writes it for the analysis. **The latest answer wins**; '
+      + 'not pinned, and no `version` moves. **Your own lead only**: a lead of somebody you coach is `404`, as one out of '
+      + 'reach is. Any of the four; the rest kept.',
+  })
+  @ApiResponse({ status: 200, type: LeadClientAnswersAnswerDto })
+  @ApiResponse({ status: 400, description: '`VALIDATION_FAILED` — `birthDate` not a day, or after today; a field of the wrong shape.', type: ApiErrorEnvelope })
+  @ApiResponse({ status: 404, description: '`NOT_FOUND` — not a lead of yours: somebody else’s, another office’s, or nobody’s.', type: ApiErrorEnvelope })
+  @ApiResponse({ status: 422, description: '`LEAD_AGE_OUT_OF_RANGE` — an age, or the one a date of birth gives, outside 1–100.', type: ApiErrorEnvelope })
+  async setClientAnswers(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: SetLeadClientAnswersDto) {
+    return this.leads.setClientAnswers(ctx, id, body);
   }
 
   @Delete(':id')

@@ -59,7 +59,8 @@ export class ProposalController {
     description:
       'Your own live proposals, newest change first: each row’s client, date, products with their plan, status and '
       + 'totals per currency and *Cara bayar*. `leadId` narrows to one lead — the lead sheet’s *Proposal* section reads '
-      + '`?leadId=…`, one row per proposal, drafts included (ADR-0257). **`status=done` orders by the last *Simpan PDF* '
+      + '`?leadId=…`, one row per proposal, drafts included (ADR-0257) — **never one without a product** (ADR-0303 §4). '
+      + 'The document icon’s sheet reads `?leadId=…&pageSize=3`: the three newest and `total`. **`status=done` orders by the last *Simpan PDF* '
       + '(`doneAt`)** instead. A deleted lead’s proposals stay, under the client’s name, with `leadDeleted`.',
   })
   @ApiResponse({ status: 200, type: ProposalPageDto })
@@ -116,17 +117,18 @@ export class ProposalController {
   @Post()
   @RequirePermission('proposal:create')
   @ApiOperation({
-    summary: 'Start a proposal (step 1’s *Lanjut*)',
+    summary: 'Save a proposal with its first product (③’s first product; Simulasi premi’s *Jadikan proposal*)',
     description:
-      'A *Draf* for one of your own live **Sales** leads: the client’s name copied from the lead, **the age at the next '
-      + 'birthday, the gender and the optional details from `client` — the proposal’s, never written to the lead**. '
-      + 'Without an age or a gender, `400`, `details.field: "client.age"` or `"client.gender"`; an age outside 1–100 '
-      + '`422 LEAD_AGE_OUT_OF_RANGE`. **Where you already have a draft on that lead with no product chosen, that draft '
-      + 'is answered instead**, its client taken from this write, so no lead collects empty drafts; a draft with a product '
-      + 'is never reused. Another member’s lead or another office’s is `404 NOT_FOUND`; a Recruit lead or one with no type '
-      + '`400`, `details.field: "leadId"`.',
+      '**No proposal is saved without a product (ADR-0303 §4).** ① *Klien* and ② *Data* save nothing; the '
+      + 'first product chosen on ③ sends the lead, ② (`insured`, and `client.details` from *+ Detail klien*) and `items` — '
+      + '**exactly one** — and the *Draf* is written once, with that product priced in it. Without `items`, or with more '
+      + 'than one, `400 VALIDATION_FAILED`, `details.field: "items"`; a product not offered `422 PROPOSAL_PRODUCT_WITHDRAWN` '
+      + '(`details.reason`, `no_table` among them) — nothing written. For one of your own live **Sales** leads: another '
+      + 'member’s lead or another office’s is `404 NOT_FOUND`; a Recruit lead or one with no type `400`, '
+      + '`details.field: "leadId"`. The lead’s *Riwayat* gains *"Proposal dibuat · <produk>"*; ② for *Diri sendiri* is kept '
+      + 'on the lead (OD-618). The empty-draft reuse of P19.11 is gone with the empty draft.',
   })
-  @ApiResponse({ status: 201, type: ProposalResponseDto, description: 'The new draft, or the lead’s empty one reused.' })
+  @ApiResponse({ status: 201, type: ProposalResponseDto, description: 'The new draft, its first product in it.' })
   @ApiResponse({
     status: 404,
     description: '`NOT_FOUND` — not one of your live leads: somebody else’s, or one in another office. The two are '
@@ -199,7 +201,11 @@ export class ProposalController {
 
   @Delete(':proposalId/items/:itemId')
   @RequirePermission('proposal:update')
-  @ApiOperation({ summary: 'Remove a product', description: PINNED_WRITE })
+  @ApiOperation({
+    summary: 'Remove a product',
+    description: '**Never the last one** (ADR-0303 §4): a proposal keeps a product — `400 VALIDATION_FAILED`, '
+      + '`details.field: "itemId"`; ③’s ⇄ swaps it by adding the new one first. ' + PINNED_WRITE,
+  })
   @ApiResponse({ status: 200, type: ProposalResponseDto })
   @ApiResponse({ status: 404, description: NOT_YOURS, type: ApiErrorEnvelope })
   @ApiResponse({ status: 409, description: STALE, type: ApiErrorEnvelope })
@@ -238,7 +244,8 @@ export class ProposalController {
       'ADR-0297 §7. A *Draf* is finished first, with *Simpan PDF*’s checks (`422 PROPOSAL_INCOMPLETE`, '
       + '`PROPOSAL_PRODUCT_WITHDRAWN`); one already finished is sent as it is. `link: true` — the phone cannot share the '
       + 'file — also answers `link: { url, expiresAt }`, the short link for the `wa.me` message, signed, alive 30 days and '
-      + 'opening only this PDF while it is unchanged. AgencyBoost sends nothing: the agent’s WhatsApp does. ' + PINNED_WRITE,
+      + 'opening only this PDF while it is unchanged. AgencyBoost sends nothing: the agent’s WhatsApp does. Every *Kirim* — '
+      + '*Kirim ulang* too — writes *"Proposal dikirim lewat WhatsApp"* into the lead’s *Riwayat* (ADR-0303 §5). ' + PINNED_WRITE,
   })
   @ApiResponse({ status: 200, type: ProposalSentDto })
   @ApiResponse({ status: 404, description: NOT_YOURS, type: ApiErrorEnvelope })
@@ -254,8 +261,9 @@ export class ProposalController {
     summary: 'Duplicate a proposal',
     description:
       'A new *Draf* for the same lead: the lead’s name, the client’s age moved up by the years since it was entered, the '
-      + 'products copied with their values, and any product no longer offered left out (`droppedProductIds`). A deleted '
-      + 'lead’s proposal is `404 NOT_FOUND`.',
+      + 'products copied with their values, and any product no longer offered left out (`droppedProductIds`); **none left '
+      + 'is `422 PROPOSAL_PRODUCT_WITHDRAWN`**, `details.productIds`, nothing written (ADR-0303 §4). A deleted lead’s '
+      + 'proposal is `404 NOT_FOUND`.',
   })
   @ApiResponse({ status: 201, type: ProposalDuplicatedDto })
   @ApiResponse({ status: 404, description: `${NOT_YOURS} Or \`NOT_FOUND\` — its lead was deleted.`, type: ApiErrorEnvelope })

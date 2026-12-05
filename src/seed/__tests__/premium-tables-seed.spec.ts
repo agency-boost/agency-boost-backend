@@ -16,22 +16,24 @@ const rp = (rupiah: number) => rupiah * 100;
 const JT = 1_000_000;
 
 const CODES = [
-  'PRUCINTA', 'PRUFUTURE', 'PRUHERITAGE_SYARIAH', 'PRUANUGERAH', 'PRUWELL_MEDICAL', 'PRUCRITICAL_AMANAH',
+  'PRUCINTA', 'PRUFUTURE', 'PRUHERITAGE_SYARIAH', 'PRUANUGERAH', 'PRUWELL_MEDICAL', 'PRUWELL_MEDICAL_SYARIAH', 'PRUCRITICAL_AMANAH',
   'PRUCRITICAL_BENEFIT_88', 'PRUSMART_PLAN', 'PRULINK_GENERASI_BARU_PGB', 'PRULINK_SYARIAH_GENERASI_BARU_PSGB',
 ];
 const NAMES: Record<string, string> = {
   PRUCINTA: 'PRUCinta', PRUFUTURE: 'PRUFuture', PRUHERITAGE_SYARIAH: 'PRUHeritage Syariah', PRUANUGERAH: 'PRUAnugerah',
-  PRUWELL_MEDICAL: 'PRUWell Medical', PRUCRITICAL_AMANAH: 'PRUCritical Amanah', PRUCRITICAL_BENEFIT_88: 'PRUCritical Benefit 88',
+  PRUWELL_MEDICAL: 'PRUWell Medical', PRUWELL_MEDICAL_SYARIAH: 'PRUWell Medical Syariah', PRUCRITICAL_AMANAH: 'PRUCritical Amanah',
+  PRUCRITICAL_BENEFIT_88: 'PRUCritical Benefit 88',
 };
 
 /**
- * **P19.37-T2 AC-2, T4 AC-1 — the 26 November package's tables in the demo** (`premium-tables-fixture.ts`; ADR-0296 §7;
- * OD-492, OD-498): the seven files read and applied through the upload's own path with their notes' answers, every price
- * read (none refused), the sample versions before them turned off and kept, *Aktif* off for OD-492's three, *Laporan
- * agen*'s reports — and the numbers the stop motion quotes, calculated from them.
+ * **P19.42-T2 AC-2, AC-5 — the 2 December package's tables in the demo** (`premium-tables-fixture.ts`; ADR-0302 §4;
+ * P19.37-T2 AC-2, T4 AC-1 before it; OD-492, OD-613–OD-615): the seven files read and applied through the upload's own
+ * path with the tabel-premi README's answers, every price read (none refused), the sample versions before them turned
+ * off and kept, PCB88 loaded and turned off, *Aktif* off for OD-492's three, *Laporan agen*'s reports — and the staging
+ * check's numbers, calculated from them.
  */
-describe('P19.37 the package premium tables, seeded', () => {
-  const clock = new FixedClock(new Date('2026-11-29T03:00:00Z'));
+describe('P19.42 the 2 Dec package premium tables, seeded', () => {
+  const clock = new FixedClock(new Date('2026-12-04T03:00:00Z'));
 
   beforeAll(startMongo);
   afterAll(stopMongo);
@@ -51,7 +53,7 @@ describe('P19.37 the package premium tables, seeded', () => {
   /** The version in force for a product, its rows for an age, and the calculation. */
   async function price(code: string, req: Parameters<typeof quote>[1]) {
     const id = await productId(code);
-    const table = await col('rateTables').findOne({ productId: id, format: 'package', activatedAt: { $ne: null } });
+    const table = await col('rateTables').findOne({ productId: id, format: 'package', activatedAt: { $ne: null }, turnedOffAt: null });
     const rows = await col('rateRows').find({ rateTableId: String(table!._id), deletedAt: null, age: req.age }).toArray();
     return quote({
       id: String(table!._id), version: table!.version, effectiveFrom: table!.effectiveFrom,
@@ -60,50 +62,56 @@ describe('P19.37 the package premium tables, seeded', () => {
     }, req);
   }
 
-  it('P19.37-T2 AC-1, AC-2 reads every price of the seven files and applies each with its notes’ answers', async () => {
+  it('P19.42-T2 AC-2 reads every price of the seven 2 Dec files and applies each with the README’s answers, from 2 December', async () => {
     const out = await seed();
-    expect(out).toMatchObject({ tables: 7, rows: 1128 + 5460 + 4800 + 1110 + 4200 + 1200 + 120, reports: 3 });
-    const versions = await col('rateTables').find({ format: 'package' }).toArray();
+    expect(out).toMatchObject({ tables: 7, rows: 5460 + 1110 + 1128 + 2100 + 2100 + 1200 + 4800, reports: 3 });
+    const versions = await col('rateTables').find({ format: 'package', turnedOffAt: null }).toArray();
     expect(versions.every((v) => v.activatedAt !== null)).toBe(true);
     const kinds = Object.fromEntries(await Promise.all(versions.map(async (v) => {
       const p = await col('products').findOne({ _id: oid(v.productId) });
       return [p!.code, [(v.packageSummary as PackageSummary).kind, v.effectiveFrom]];
     })));
     expect(kinds).toEqual({
-      PRUCINTA: ['up_options', '2026-11-26'], PRUFUTURE: ['up_options', '2026-11-26'], PRUHERITAGE_SYARIAH: ['up_options', '2026-11-26'],
-      PRUANUGERAH: ['up_options', '2026-11-26'], PRUWELL_MEDICAL: ['plans', '2026-04-01'], PRUCRITICAL_AMANAH: ['plans', '2026-11-26'],
-      PRUCRITICAL_BENEFIT_88: ['fixed_premium', '2026-11-26'],
+      PRUCINTA: ['up_options', '2026-12-02'], PRUFUTURE: ['up_options', '2026-12-02'], PRUHERITAGE_SYARIAH: ['up_options', '2026-12-02'],
+      PRUANUGERAH: ['up_options', '2026-12-02'], PRUWELL_MEDICAL: ['plans', '2026-12-02'], PRUWELL_MEDICAL_SYARIAH: ['plans', '2026-12-02'],
+      PRUCRITICAL_AMANAH: ['plans', '2026-12-02'],
     });
     const heritage = versions.find((v) => (v.packageSummary as PackageSummary).terms.includes('to60'));
     expect((heritage!.packageSummary as PackageSummary).terms).toEqual(['5', '10', '15', 'to60', 'to99']);
+    // Two products, not a Jenis: each PRUWell file carries one variant.
+    for (const [code, variant] of [['PRUWELL_MEDICAL', 'Konvensional'], ['PRUWELL_MEDICAL_SYARIAH', 'Syariah']]) {
+      const id = await productId(code);
+      const held = versions.find((x) => x.productId === id)!;
+      expect([code, (held.packageSummary as PackageSummary).variants]).toEqual([code, [variant]]);
+    }
   });
 
-  it('P19.37 calculates the stop motion’s numbers from the loaded tables', async () => {
+  it('P19.42-T2 AC-5 Check after loading, automated against the seed: the staging check’s rows, ÷ 11 rounded, 3/6 bulan and outside the table', async () => {
     await seed();
-    // PRUCinta, a man of 36, non-smoker, 500 jt: Rp 558.000 a month, Rp 6.138.000 a year; 10 th only.
-    expect(await price('PRUCINTA', { age: 36, gender: 'male', smoker: false, upMinor: rp(500 * JT), frequency: 'monthly' }))
+    const rina = { age: 36, gender: 'male' as const, smoker: false };
+    expect(await price('PRUFUTURE', { ...rina, variant: 'Basic', upMinor: rp(1000 * JT), payTerm: '5', frequency: 'monthly' }))
+      .toMatchObject({ state: 'ok', premiumMinor: rp(1_796_000) });
+    expect(await price('PRUCINTA', { ...rina, upMinor: rp(500 * JT), frequency: 'monthly' }))
       .toMatchObject({ state: 'ok', premiumMinor: rp(558_000), annualPremiumMinor: rp(6_138_000), payTerm: '10' });
-    // PRUWell Medical Gold, a woman of 42: the annual premium ÷ 11 a month.
-    expect(await price('PRUWELL_MEDICAL', { variant: 'Konvensional', plan: 'Gold', option: 'Tanpa ownrisk', age: 42, gender: 'female', frequency: 'monthly' }))
-      .toMatchObject({ state: 'ok', premiumMinor: rp(2_663_000) });
-    // PRUAnugerah 2 M, 10 th, a man of 36: Rp 44.352.000 ÷ 11.
-    expect(await price('PRUANUGERAH', { age: 36, gender: 'male', upMinor: rp(2000 * JT), payTerm: '10', frequency: 'monthly' }))
-      .toMatchObject({ state: 'ok', premiumMinor: rp(4_032_000) });
-    // PRUHeritage: tahunan only — Bulanan greyed.
-    const heritage = await price('PRUHERITAGE_SYARIAH', { variant: 'Essential', age: 30, gender: 'male', smoker: false, upMinor: rp(1000 * JT), payTerm: 'to60', frequency: 'monthly' });
-    expect(heritage).toMatchObject({ state: 'frequency_unavailable' });
-    // PCB88: the fixed Rp 500.000 buys a woman of 36 Rp 159 jt; its Cara bayar not stated.
-    expect(await price('PRUCRITICAL_BENEFIT_88', { age: 36, gender: 'female' }))
-      .toMatchObject({ state: 'ok', premiumMinor: rp(500_000), upMinor: rp(159 * JT), frequency: null });
+    expect(await price('PRUHERITAGE_SYARIAH', { ...rina, variant: 'Essential', upMinor: rp(1000 * JT), payTerm: 'to99', frequency: 'monthly' }))
+      .toMatchObject({ state: 'ok', premiumMinor: rp(505_000) });
+    expect(await price('PRUWELL_MEDICAL', { ...rina, plan: 'Gold', option: 'Dengan ownrisk', frequency: 'monthly' }))
+      .toMatchObject({ state: 'ok', premiumMinor: rp(1_483_000) });
+    expect(await price('PRUWELL_MEDICAL_SYARIAH', { ...rina, plan: 'Gold', option: 'Dengan ownrisk', frequency: 'annual' }))
+      .toMatchObject({ state: 'ok', payTerm: null, choices: { payTerms: [] } });
+    expect(await price('PRUANUGERAH', { ...rina, upMinor: rp(1000 * JT), payTerm: '10', frequency: 'quarterly' }))
+      .toMatchObject({ state: 'frequency_unavailable', premiumMinor: null });
+    expect(await price('PRUCINTA', { age: 25, gender: 'female', smoker: false, upMinor: rp(250 * JT), frequency: 'annual' }))
+      .toMatchObject({ state: 'combination_missing', premiumMinor: null });
   });
 
-  it('P19.37-T1 AC-2 turns OD-492’s three off, leaves the rest on; turns the sample versions off and keeps them', async () => {
+  it('P19.42-T2 AC-2 turns OD-492’s three off; turns the sample versions off and keeps them; PCB88 loaded, then off and kept (OD-615)', async () => {
     await seedRateTableFixture({ clock, companyId: PRU, superAdminUserId: ROOT });
     await seed();
     const off = await col('products').find({ offered: false }).toArray();
     expect(off.map((p) => p.code).sort()).toEqual(['PRULINK_GENERASI_BARU_PGB', 'PRULINK_SYARIAH_GENERASI_BARU_PSGB', 'PRUSMART_PLAN']);
     const pcb = await col('rateTables').find({ productId: await productId('PRUCRITICAL_BENEFIT_88') }).sort({ version: 1 }).toArray();
-    expect(pcb.map((v) => [v.version, v.format ?? 'template', v.turnedOffAt !== null])).toEqual([[1, 'template', true], [2, 'template', true], [3, 'package', false]]);
+    expect(pcb.map((v) => [v.version, v.format ?? 'template', v.turnedOffAt !== null])).toEqual([[1, 'template', true], [2, 'template', true], [3, 'package', true]]);
   });
 
   it('P19.37-T3 AC-1 seeds Laporan agen: two open, one answered; and is written once', async () => {

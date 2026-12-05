@@ -4,7 +4,7 @@
 # healthy (P18.4-T3, ADR-0152, ADR-0155). GitHub Actions runs it over IAP SSH after every push to
 # development (staging) or main (prod).
 #
-#   sudo /opt/agencyboost/bin/deploy.sh <staging|prod> [--bundle DIR] <registry>/agencyboost-<env>/api@sha256:<digest>
+#   sudo /opt/agencyboost/bin/deploy.sh <staging|prod> [--bundle DIR] [--allow-push-off] <registry>/agencyboost-<env>/api@sha256:<digest>
 #
 # The environment comes first, so each deployer's sudoers rule can allow exactly its own
 # (vm/bootstrap.sh). A rollback by hand is the same command with the earlier digest, which is in
@@ -24,9 +24,11 @@
 #      copy of the repository's deploy/, then re-exec the installed deploy.sh, so a change to this
 #      script takes effect in the deploy that ships it
 #   4. render env/api-<env>.env from Secret Manager, refusing an unfilled one and one whose NODE_ENV or
-#      MONGODB_DB_NAME is the other environment's (env/mongo.env as well, from `mongo-root`, on the first
-#      deploy of either environment only, refusing one without the six keys Mongo initialises with);
-#      have Caddy validate a changed Caddyfile; warn when mongo's or caddy's definition has drifted
+#      MONGODB_DB_NAME is the other environment's, and append push's three keys from api-vapid-<env> when
+#      that secret exists, refusing a malformed one (P19.45, ADR-0305; none, and push stays off) (env/mongo.env
+#      as well, from `mongo-root`, on the first deploy of either environment only, refusing one without the
+#      six keys Mongo initialises with); have Caddy validate a changed Caddyfile; warn when mongo's or
+#      caddy's definition has drifted
 #   5. prove <env>'s database user holds readWrite on <env>'s database and nothing else
 #   6. pull the new image by digest
 #   7. run the migrations in a one-off container of the new image, against <env>'s database, while the
@@ -35,6 +37,9 @@
 #   9. wait for it to be healthy; if it is not, put <env>'s previous image back and fail
 #  10. record the digest, reload Caddy if its file changed, remove images older than each
 #      environment's previous
+#  11. enable agencyboost-notify.timer, idempotently, and check it is active; ask the new API whether push is
+#      on, which it must be exactly when step 4 gave it the keys (P19.45, ADR-0305). Either failing fails the
+#      deploy after the switch, as a refused Caddy reload does: the new API keeps serving
 #
 # Any failure before the switch leaves the VM as it was: the env file and the Caddyfile go back too.
 set -euo pipefail
@@ -50,9 +55,11 @@ readonly HEALTH_TIMEOUT=180
 
 usage() {
   cat <<'EOF'
-usage: deploy.sh <staging|prod> [--bundle DIR] <registry>/agencyboost-<env>/api@sha256:<digest>
+usage: deploy.sh <staging|prod> [--bundle DIR] [--allow-push-off] <registry>/agencyboost-<env>/api@sha256:<digest>
 
-  --bundle DIR   a copy of the repository's deploy/ directory to install before deploying
+  --bundle DIR       a copy of the repository's deploy/ directory to install before deploying
+  --allow-push-off   this deploy may leave push off where it was on (api-vapid-<env>'s version disabled on
+                     purpose); without it, push going off stops the deploy before the switch (ADR-0305)
 EOF
 }
 
@@ -251,6 +258,7 @@ readonly env=$1
 shift
 require_env "$env"
 bundle=""
+allow_push_off=0
 while (($#)); do
   case $1 in
     --bundle)
@@ -258,6 +266,7 @@ while (($#)); do
       bundle=$2
       shift 2
       ;;
+    --allow-push-off) allow_push_off=1; shift ;;
     --) shift; break ;;
     -*) usage >&2; die "unknown option: $1" ;;
     *) break ;;
@@ -278,6 +287,7 @@ if [[ ${AB_IN_UNIT:-} != 1 ]]; then
     [[ -d $bundle ]] || die "--bundle $bundle is not a directory"
     unit_args+=(--bundle "$(cd "$bundle" && pwd -P)")
   fi
+  if ((allow_push_off)); then unit_args+=(--allow-push-off); fi
   status=0
   run_detached deploy "$AB_HOME/bin/deploy.sh" "${unit_args[@]}" "$image" || status=$?
   exit "$status"
@@ -298,7 +308,9 @@ require_data_disk
 
 if [[ -n $bundle && ${AB_DEPLOY_REEXEC:-} != 1 ]]; then
   install_bundle "$bundle"
-  AB_DEPLOY_REEXEC=1 AB_CADDYFILE_CHANGED=$caddyfile_changed exec "$AB_HOME/bin/deploy.sh" "$env" "$image"
+  reexec_args=("$env")
+  if ((allow_push_off)); then reexec_args+=(--allow-push-off); fi
+  AB_DEPLOY_REEXEC=1 AB_CADDYFILE_CHANGED=$caddyfile_changed exec "$AB_HOME/bin/deploy.sh" "${reexec_args[@]}" "$image"
 fi
 caddyfile_changed=${AB_CADDYFILE_CHANGED:-$caddyfile_changed}
 
@@ -327,6 +339,40 @@ if [[ -n $unfilled ]]; then
   rm -f "$next"
   abort_before_switch "api-env-$env still has a <placeholder> for: $(echo "$unfilled" | tr '\n' ' ')"
 fi
+
+# P19.45-T2 (ADR-0305): **push's keys, from their own secret** — api-vapid-<env>, holding VAPID_PUBLIC_KEY,
+# VAPID_PRIVATE_KEY and VAPID_SUBJECT and nothing else (deploy/gcp/vapid.sh makes it), appended to the env file when it
+# exists. api-env-<env> is never edited to switch push on. None, and push stays off, as before (ADR-0300 §2); a malformed
+# one, or keys in both secrets, stops here with nothing switched. **Push that was on never goes off by accident**: a
+# secret this VM can no longer read (a lost IAM binding reads as "may not exist") stops the deploy too, unless the
+# operator asked for push off with --allow-push-off.
+push_before=off
+if [[ -f $env_file ]] && sets_vapid "$env_file"; then push_before=on; fi
+vapid=$(fetch_optional_secret "api-vapid-$env" "$env_file") \
+  || { rm -f "$next"; abort_before_switch "could not read the secret api-vapid-$env"; }
+if [[ -n $vapid ]]; then
+  if ! problem=$(append_vapid "$next" "$vapid" "$env"); then
+    rm -f "$next" "$vapid"
+    abort_before_switch "$problem"
+  fi
+  rm -f "$vapid"
+fi
+push_after=off
+if sets_vapid "$next"; then push_after=on; fi
+if [[ $push_after == on ]]; then
+  log "push is on for $env"
+else
+  log "push is off for $env: there is no api-vapid-$env with a version this VM may read"
+fi
+if ! problem=$(push_off_refusal "$env" "$push_before" "$push_after" "$allow_push_off"); then
+  rm -f "$next"
+  abort_before_switch "$problem"
+fi
+if [[ $push_before == on && $push_after == off ]]; then
+  log "push was on for $env and is off after this deploy, as --allow-push-off asked"
+  printf '::notice::push is switched off for %s, as asked (--allow-push-off; deploy.sh, ADR-0305)\n' "$env" >&2
+fi
+
 if [[ -f $env_file ]]; then cp -p "$env_file" "$env_file.previous"; fi
 mv -f "$next" "$env_file"
 
@@ -404,7 +450,36 @@ fi
 
 prune_images
 
+# --- 11 --------------------------------------------------------------------------------------------
+
+# P19.45-T2 (ADR-0305): **the push timer is the deploy's to enable**, idempotently, every deploy, once its unit is
+# installed — never a step by hand. It is the VM's one timer for both environments: its run (notify.sh) goes through each
+# deployed one, does nothing where push is off, and skips an image older than the push run.
+after_switch=""
+if [[ -f /etc/systemd/system/agencyboost-notify.timer ]]; then
+  systemctl enable --now agencyboost-notify.timer >/dev/null 2>&1 || true
+  if systemctl is-active --quiet agencyboost-notify.timer; then
+    log "agencyboost-notify.timer is enabled and active"
+  else
+    after_switch+="; agencyboost-notify.timer is not active (systemctl status agencyboost-notify.timer says why)"
+  fi
+else
+  log "agencyboost-notify.timer is not installed on this VM: a deploy with --bundle installs it"
+fi
+
+# And push as the new API reports it — what GET /notifications/push answers, from the same keys — which must be on
+# exactly when step 4 gave it the keys. An image older than the question answers neither, and is not held to it.
+reported=$(dc exec -T "$service" node dist/cli/push-notices.js --status 2>/dev/null || true)
+case $reported in
+  "push: $push_after") log "$service reports push: $push_after" ;;
+  "push: on" | "push: off") after_switch+="; $service reports $reported where its env file says push $push_after" ;;
+  *) log "$service's image cannot say whether push is on (it predates P19.45): not checked" ;;
+esac
+
 log "deployed $image to $env"
 if ((caddy_refused)); then
   die "$env is deployed, but Caddy refused to reload and is still running its previous configuration"
+fi
+if [[ -n $after_switch ]]; then
+  die "$env is deployed, but${after_switch#;}"
 fi

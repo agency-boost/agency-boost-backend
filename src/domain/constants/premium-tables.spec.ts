@@ -1,6 +1,6 @@
 import {
   DERIVED_FREQUENCIES, ILLUSTRATION_MATERIAL, KEY_BENEFITS, PACKAGE_BASES, PREMIUM_FREQUENCIES, PREMIUM_PACKAGE,
-  PREMIUM_PACKAGE_COLUMNS, PREMIUM_QUOTE_STATES, PREMIUM_REPORT, PREMIUM_REPORT_STATUSES, PREMIUM_TABLE_KINDS,
+  PREMIUM_DERIVED, PREMIUM_PACKAGE_COLUMNS, PREMIUM_QUOTE_STATES, PREMIUM_REPORT, PREMIUM_REPORT_STATUSES, PREMIUM_TABLE_KINDS,
   RATE_TABLE_FORMATS,
 } from './premium-tables';
 
@@ -29,6 +29,15 @@ describe('§B.47 the package premium tables’ constants', () => {
       FACTOR_MAX: 2, TERM_YEARS_MAX: 99,
     });
     expect(PREMIUM_PACKAGE.SAMPLE_PROFILES).toEqual([{ gender: 'male', age: 36 }, { gender: 'female', age: 42 }]);
+  });
+
+  /**
+   * **§B.58 — P19.42-T1 AC-2 (OD-612): the monthly divisor and its rounding, each registered once.** *Bulanan = tahunan
+   * ÷ 11*, rounded half up to the nearest Rp 1.000 (a dollar premium to the cent). A change fails here until §B.58 moves.
+   */
+  it('P19.42-T1 AC-2 pins the monthly divisor (÷ 11) and the rounding (Rp 1.000, half up) — §B.58', () => {
+    expect(PREMIUM_DERIVED.MONTHLY_DIVISOR).toBe(11);
+    expect(PREMIUM_DERIVED.ROUND_TO_MINOR).toEqual({ IDR: 100_000, USD: 1 });
   });
 
   it('pins the product page’s limits', () => {

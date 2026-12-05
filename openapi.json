@@ -1185,6 +1185,114 @@
         "x-required-permission": "lead:update"
       }
     },
+    "/api/v1/leads/{id}/client-answers": {
+      "put": {
+        "description": "(ADR-0302 §6; OD-618) The Financial Needs Analysis’ *Tentang klien* — *Umur* (the age at the next birthday, or a date of birth it is worked out from on the office’s day), *Kelamin*, *Merokok* — kept on the lead so Proposal ② starts from it, as Proposal ② (*Diri sendiri*) writes it for the analysis. **The latest answer wins**; not pinned, and no `version` moves. **Your own lead only**: a lead of somebody you coach is `404`, as one out of reach is. Any of the four; the rest kept.\n\n**Requires `lead:update`.** See `docs/00-product/roles-and-permissions.md`.",
+        "operationId": "LeadController_setClientAnswers_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLeadClientAnswersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadClientAnswersAnswerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — `birthDate` not a day, or after today; a field of the wrong shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `lead:update`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — not a lead of yours: somebody else’s, another office’s, or nobody’s.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`LEAD_AGE_OUT_OF_RANGE` — an age, or the one a date of birth gives, outside 1–100.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Keep the client’s age, gender and smoker answer on your lead",
+        "tags": [
+          "leads"
+        ],
+        "x-required-permission": "lead:update"
+      }
+    },
     "/api/v1/goals/{period}": {
       "get": {
         "description": "The goal, or **the office’s defaults** when there is none — so the screen opens on five filled cards rather than on empty ones, and a first-time reader sees what a plan looks like. `projected` is recomputed on every read; `snapshot` is what was agreed. Somebody else’s plan, named by `for`, comes back without their measured rates.\n\n**Requires `goal:read`.** See `docs/00-product/roles-and-permissions.md`.",
@@ -39806,7 +39914,7 @@
     },
     "/api/v1/proposals": {
       "get": {
-        "description": "Your own live proposals, newest change first: each row’s client, date, products with their plan, status and totals per currency and *Cara bayar*. `leadId` narrows to one lead — the lead sheet’s *Proposal* section reads `?leadId=…`, one row per proposal, drafts included (ADR-0257). **`status=done` orders by the last *Simpan PDF* (`doneAt`)** instead. A deleted lead’s proposals stay, under the client’s name, with `leadDeleted`.\n\n**Requires `proposal:read`.** See `docs/00-product/roles-and-permissions.md`.",
+        "description": "Your own live proposals, newest change first: each row’s client, date, products with their plan, status and totals per currency and *Cara bayar*. `leadId` narrows to one lead — the lead sheet’s *Proposal* section reads `?leadId=…`, one row per proposal, drafts included (ADR-0257) — **never one without a product** (ADR-0303 §4). The document icon’s sheet reads `?leadId=…&pageSize=3`: the three newest and `total`. **`status=done` orders by the last *Simpan PDF* (`doneAt`)** instead. A deleted lead’s proposals stay, under the client’s name, with `leadDeleted`.\n\n**Requires `proposal:read`.** See `docs/00-product/roles-and-permissions.md`.",
         "operationId": "ProposalController_list_v1",
         "parameters": [
           {
@@ -39939,7 +40047,7 @@
         "x-required-permission": "proposal:read"
       },
       "post": {
-        "description": "A *Draf* for one of your own live **Sales** leads: the client’s name copied from the lead, **the age at the next birthday, the gender and the optional details from `client` — the proposal’s, never written to the lead**. Without an age or a gender, `400`, `details.field: \"client.age\"` or `\"client.gender\"`; an age outside 1–100 `422 LEAD_AGE_OUT_OF_RANGE`. **Where you already have a draft on that lead with no product chosen, that draft is answered instead**, its client taken from this write, so no lead collects empty drafts; a draft with a product is never reused. Another member’s lead or another office’s is `404 NOT_FOUND`; a Recruit lead or one with no type `400`, `details.field: \"leadId\"`.\n\n**Requires `proposal:create`.** See `docs/00-product/roles-and-permissions.md`.",
+        "description": "**No proposal is saved without a product (ADR-0303 §4).** ① *Klien* and ② *Data* save nothing; the first product chosen on ③ sends the lead, ② (`insured`, and `client.details` from *+ Detail klien*) and `items` — **exactly one** — and the *Draf* is written once, with that product priced in it. Without `items`, or with more than one, `400 VALIDATION_FAILED`, `details.field: \"items\"`; a product not offered `422 PROPOSAL_PRODUCT_WITHDRAWN` (`details.reason`, `no_table` among them) — nothing written. For one of your own live **Sales** leads: another member’s lead or another office’s is `404 NOT_FOUND`; a Recruit lead or one with no type `400`, `details.field: \"leadId\"`. The lead’s *Riwayat* gains *\"Proposal dibuat · <produk>\"*; ② for *Diri sendiri* is kept on the lead (OD-618). The empty-draft reuse of P19.11 is gone with the empty draft.\n\n**Requires `proposal:create`.** See `docs/00-product/roles-and-permissions.md`.",
         "operationId": "ProposalController_create_v1",
         "parameters": [],
         "requestBody": {
@@ -39954,7 +40062,7 @@
         },
         "responses": {
           "201": {
-            "description": "The new draft, or the lead’s empty one reused.",
+            "description": "The new draft, its first product in it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -40019,7 +40127,7 @@
             "bearer": []
           }
         ],
-        "summary": "Start a proposal (step 1’s *Lanjut*)",
+        "summary": "Save a proposal with its first product (③’s first product; Simulasi premi’s *Jadikan proposal*)",
         "tags": [
           "proposals"
         ],
@@ -40713,7 +40821,7 @@
         "x-required-permission": "proposal:update"
       },
       "delete": {
-        "description": "Pinned: `expectedVersion` is the version you read. **Any write to a *Selesai* proposal makes it a *Draf* again**, until the next *Simpan PDF*. A view-only session is refused every write (`403 IMPERSONATION_READ_ONLY`).\n\n**Requires `proposal:update`.** See `docs/00-product/roles-and-permissions.md`.",
+        "description": "**Never the last one** (ADR-0303 §4): a proposal keeps a product — `400 VALIDATION_FAILED`, `details.field: \"itemId\"`; ③’s ⇄ swaps it by adding the new one first. Pinned: `expectedVersion` is the version you read. **Any write to a *Selesai* proposal makes it a *Draf* again**, until the next *Simpan PDF*. A view-only session is refused every write (`403 IMPERSONATION_READ_ONLY`).\n\n**Requires `proposal:update`.** See `docs/00-product/roles-and-permissions.md`.",
         "operationId": "ProposalController_removeItem_v1",
         "parameters": [
           {
@@ -40947,7 +41055,7 @@
     },
     "/api/v1/proposals/{proposalId}/send": {
       "post": {
-        "description": "ADR-0297 §7. A *Draf* is finished first, with *Simpan PDF*’s checks (`422 PROPOSAL_INCOMPLETE`, `PROPOSAL_PRODUCT_WITHDRAWN`); one already finished is sent as it is. `link: true` — the phone cannot share the file — also answers `link: { url, expiresAt }`, the short link for the `wa.me` message, signed, alive 30 days and opening only this PDF while it is unchanged. AgencyBoost sends nothing: the agent’s WhatsApp does. Pinned: `expectedVersion` is the version you read. **Any write to a *Selesai* proposal makes it a *Draf* again**, until the next *Simpan PDF*. A view-only session is refused every write (`403 IMPERSONATION_READ_ONLY`).\n\n**Requires `proposal:update`.** See `docs/00-product/roles-and-permissions.md`.",
+        "description": "ADR-0297 §7. A *Draf* is finished first, with *Simpan PDF*’s checks (`422 PROPOSAL_INCOMPLETE`, `PROPOSAL_PRODUCT_WITHDRAWN`); one already finished is sent as it is. `link: true` — the phone cannot share the file — also answers `link: { url, expiresAt }`, the short link for the `wa.me` message, signed, alive 30 days and opening only this PDF while it is unchanged. AgencyBoost sends nothing: the agent’s WhatsApp does. Every *Kirim* — *Kirim ulang* too — writes *\"Proposal dikirim lewat WhatsApp\"* into the lead’s *Riwayat* (ADR-0303 §5). Pinned: `expectedVersion` is the version you read. **Any write to a *Selesai* proposal makes it a *Draf* again**, until the next *Simpan PDF*. A view-only session is refused every write (`403 IMPERSONATION_READ_ONLY`).\n\n**Requires `proposal:update`.** See `docs/00-product/roles-and-permissions.md`.",
         "operationId": "ProposalController_send_v1",
         "parameters": [
           {
@@ -41065,7 +41173,7 @@
     },
     "/api/v1/proposals/{proposalId}/duplicate": {
       "post": {
-        "description": "A new *Draf* for the same lead: the lead’s name, the client’s age moved up by the years since it was entered, the products copied with their values, and any product no longer offered left out (`droppedProductIds`). A deleted lead’s proposal is `404 NOT_FOUND`.\n\n**Requires `proposal:create`.** See `docs/00-product/roles-and-permissions.md`.",
+        "description": "A new *Draf* for the same lead: the lead’s name, the client’s age moved up by the years since it was entered, the products copied with their values, and any product no longer offered left out (`droppedProductIds`); **none left is `422 PROPOSAL_PRODUCT_WITHDRAWN`**, `details.productIds`, nothing written (ADR-0303 §4). A deleted lead’s proposal is `404 NOT_FOUND`.\n\n**Requires `proposal:create`.** See `docs/00-product/roles-and-permissions.md`.",
         "operationId": "ProposalController_duplicate_v1",
         "parameters": [
           {
@@ -48236,6 +48344,59 @@
           "details"
         ]
       },
+      "ProposalInsuredViewDto": {
+        "type": "object",
+        "properties": {
+          "relation": {
+            "type": "string",
+            "enum": [
+              "client",
+              "spouse",
+              "child",
+              "other"
+            ],
+            "description": "`client` is *Diri sendiri*."
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "age": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "At the next birthday on `ageSetOn`."
+          },
+          "ageSetOn": {
+            "type": "string",
+            "example": "2026-11-26"
+          },
+          "birthDate": {
+            "type": "string",
+            "nullable": true,
+            "example": "1991-05-14"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "smoker": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "relation",
+          "name",
+          "age",
+          "ageSetOn",
+          "birthDate",
+          "gender",
+          "smoker"
+        ]
+      },
       "LeadProposalsDto": {
         "type": "object",
         "properties": {
@@ -48269,6 +48430,15 @@
                 "$ref": "#/components/schemas/LeadProposalClientDto"
               }
             ]
+          },
+          "insured": {
+            "nullable": true,
+            "description": "(ADR-0303 §1) What ② *Data* starts from after the lead’s own `clientAnswers` — the insured of the proposal updated last, the age today — now that no draft exists before the first product.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalInsuredViewDto"
+              }
+            ]
           }
         },
         "required": [
@@ -48276,7 +48446,30 @@
           "latest",
           "done",
           "latestDone",
-          "client"
+          "client",
+          "insured"
+        ]
+      },
+      "LeadFnaLadderDto": {
+        "type": "object",
+        "properties": {
+          "reached": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "How many tangga are done, each with every one below it."
+          },
+          "focus": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 5,
+            "description": "The first tangga not done — *Tangga n dari 5* — or `null` when all five are (*Kelima tangga sudah terpenuhi*)."
+          }
+        },
+        "required": [
+          "reached",
+          "focus"
         ]
       },
       "LeadFnaDto": {
@@ -48286,10 +48479,20 @@
             "type": "string",
             "format": "date-time",
             "description": "The last *Simpan di lead*."
+          },
+          "ladder": {
+            "nullable": true,
+            "description": "The saved result's ladder — the document icon's sheet draws *Laporan <date> · Tangga n dari 5 · <layer>* and the staircase from it. `null` on a record whose result holds none.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeadFnaLadderDto"
+              }
+            ]
           }
         },
         "required": [
-          "savedAt"
+          "savedAt",
+          "ladder"
         ]
       },
       "LeadResponseDto": {
@@ -48859,6 +49062,55 @@
           "pageSize"
         ]
       },
+      "LeadClientAnswersDto": {
+        "type": "object",
+        "properties": {
+          "age": {
+            "type": "number",
+            "nullable": true,
+            "example": 36,
+            "description": "The age at the next birthday **today**: from the date of birth, else moved up by the years since it was set."
+          },
+          "birthDate": {
+            "type": "string",
+            "nullable": true,
+            "example": "1990-12-20"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "nullable": true
+          },
+          "smoker": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "setAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the latest answer was given: the latest wins."
+          },
+          "from": {
+            "type": "string",
+            "enum": [
+              "proposal",
+              "fna"
+            ],
+            "description": "Which flow gave it."
+          }
+        },
+        "required": [
+          "age",
+          "birthDate",
+          "gender",
+          "smoker",
+          "setAt",
+          "from"
+        ]
+      },
       "LeadMoveDto": {
         "type": "object",
         "properties": {
@@ -48866,14 +49118,16 @@
             "type": "string",
             "enum": [
               "stage",
-              "proposal"
+              "proposal",
+              "fna",
+              "proposal_sent"
             ],
-            "description": "`stage`: a move. `proposal`: *\"Proposal dibuat · …\"*, derived."
+            "description": "`stage`: a move. `proposal`: *\"Proposal dibuat · …\"*. `fna`: *\"Financial Needs Analysis disimpan\"*. `proposal_sent`: *\"Proposal dikirim lewat WhatsApp\"*. The last three on the owner's own read only (ADR-0303 §5)."
           },
           "at": {
             "type": "string",
             "format": "date-time",
-            "description": "A move’s time, or the proposal’s first *Simpan PDF*."
+            "description": "A move’s time; the proposal’s first save (its first *Simpan PDF* for one made before P19.43); the save; the send."
           },
           "fromStatusCode": {
             "type": "string",
@@ -48888,7 +49142,7 @@
           "proposalId": {
             "type": "string",
             "nullable": true,
-            "description": "`proposal` only: the proposal to open, or `null` once it is deleted — the note stays, its link goes."
+            "description": "`proposal` and `proposal_sent`: the proposal to open, or `null` once it is deleted — the note stays, its link goes."
           },
           "products": {
             "description": "`proposal` only: its item names when first saved, in order.",
@@ -49049,8 +49303,17 @@
               }
             ]
           },
+          "clientAnswers": {
+            "nullable": true,
+            "description": "(OD-618) The client’s age, gender and smoker answer Proposal and the Financial Needs Analysis share — **your own lead only**; `null` on a lead without them and on every lead you do not own.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeadClientAnswersDto"
+              }
+            ]
+          },
           "history": {
-            "description": "Every move along its ladder, oldest first. Append-only: a reopen or a type change adds none. On your own lead, the proposals ever saved as a PDF are interleaved by date (`kind: 'proposal'`).",
+            "description": "Every move along its ladder, oldest first. Append-only: a reopen or a type change adds none. On your own lead, interleaved by date: each proposal first saved (`kind: 'proposal'`; one made before P19.43 at its first PDF), and since P19.43 each *Simpan di lead* (`fna`) and each *Kirim* (`proposal_sent`) — written by the server as they happen; none is back-filled (OD-632).",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LeadMoveDto"
@@ -49080,6 +49343,7 @@
           "overdueDays",
           "proposals",
           "fna",
+          "clientAnswers",
           "history"
         ]
       },
@@ -49295,6 +49559,48 @@
         "required": [
           "done",
           "version"
+        ]
+      },
+      "SetLeadClientAnswersDto": {
+        "type": "object",
+        "properties": {
+          "age": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 100,
+            "example": 36,
+            "description": "The age at the next birthday; clears a stored date of birth. Outside 1–100: `422 LEAD_AGE_OUT_OF_RANGE`."
+          },
+          "birthDate": {
+            "type": "string",
+            "nullable": true,
+            "example": "1990-12-20",
+            "description": "`YYYY-MM-DD`, no later than today: the age is worked out from it (Asia/Jakarta). Wins over `age`."
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "nullable": true
+          },
+          "smoker": {
+            "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
+      "LeadClientAnswersAnswerDto": {
+        "type": "object",
+        "properties": {
+          "clientAnswers": {
+            "$ref": "#/components/schemas/LeadClientAnswersDto"
+          }
+        },
+        "required": [
+          "clientAnswers"
         ]
       },
       "DeletedLeadDto": {
@@ -78063,59 +78369,6 @@
           "details"
         ]
       },
-      "ProposalInsuredViewDto": {
-        "type": "object",
-        "properties": {
-          "relation": {
-            "type": "string",
-            "enum": [
-              "client",
-              "spouse",
-              "child",
-              "other"
-            ],
-            "description": "`client` is *Diri sendiri*."
-          },
-          "name": {
-            "type": "string",
-            "nullable": true
-          },
-          "age": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 100,
-            "description": "At the next birthday on `ageSetOn`."
-          },
-          "ageSetOn": {
-            "type": "string",
-            "example": "2026-11-26"
-          },
-          "birthDate": {
-            "type": "string",
-            "nullable": true,
-            "example": "1991-05-14"
-          },
-          "gender": {
-            "type": "string",
-            "enum": [
-              "male",
-              "female"
-            ]
-          },
-          "smoker": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "relation",
-          "name",
-          "age",
-          "ageSetOn",
-          "birthDate",
-          "gender",
-          "smoker"
-        ]
-      },
       "ProposalSnapshotLimitsDto": {
         "type": "object",
         "properties": {
@@ -78674,7 +78927,7 @@
             }
           },
           "payTerms": {
-            "description": "The four buttons 5 · 10 · 15 · 20 th, then the table’s terms to an age.",
+            "description": "The four buttons 5 · 10 · 15 · 20 th, then the table’s terms to an age; empty for a table with no term (the card hides the row).",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TermChoiceDto"
@@ -79025,6 +79278,31 @@
           "choice"
         ]
       },
+      "ProposalYearTotalDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "IDR",
+              "USD"
+            ]
+          },
+          "amountMinor": {
+            "type": "number",
+            "description": "Integer minor units, a year’s premiums."
+          },
+          "items": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "currency",
+          "amountMinor",
+          "items"
+        ]
+      },
       "ProposalResponseDto": {
         "type": "object",
         "properties": {
@@ -79129,6 +79407,13 @@
               "$ref": "#/components/schemas/ProposalTotalDto"
             }
           },
+          "perYear": {
+            "description": "③’s bar — every priced premium per year (monthly × 12, plus yearly; `PAYMENTS_PER_YEAR`), one per currency, IDR first. *Sekali bayar* is no yearly figure and is left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalYearTotalDto"
+            }
+          },
           "duplicatedFrom": {
             "type": "string",
             "nullable": true
@@ -79161,6 +79446,7 @@
           "fileName",
           "items",
           "totals",
+          "perYear",
           "duplicatedFrom",
           "createdAt",
           "updatedAt"
@@ -79370,8 +79656,9 @@
             ]
           },
           "items": {
+            "minItems": 1,
             "maxItems": 1,
-            "description": "At most one: Simulasi premi’s product.",
+            "description": "**Exactly one** (ADR-0303 §4): the first product — ③’s first choice, or Simulasi premi’s. No proposal is saved without one.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CreateProposalItemDto"
@@ -79386,7 +79673,8 @@
           }
         },
         "required": [
-          "leadId"
+          "leadId",
+          "items"
         ]
       },
       "UpdateProposalDto": {
@@ -79530,6 +79818,13 @@
               "$ref": "#/components/schemas/ProposalTotalDto"
             }
           },
+          "perYear": {
+            "description": "③’s bar — every priced premium per year (monthly × 12, plus yearly; `PAYMENTS_PER_YEAR`), one per currency, IDR first. *Sekali bayar* is no yearly figure and is left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalYearTotalDto"
+            }
+          },
           "duplicatedFrom": {
             "type": "string",
             "nullable": true
@@ -79569,6 +79864,7 @@
           "fileName",
           "items",
           "totals",
+          "perYear",
           "duplicatedFrom",
           "createdAt",
           "updatedAt",
@@ -79891,6 +80187,13 @@
               "$ref": "#/components/schemas/ProposalTotalDto"
             }
           },
+          "perYear": {
+            "description": "③’s bar — every priced premium per year (monthly × 12, plus yearly; `PAYMENTS_PER_YEAR`), one per currency, IDR first. *Sekali bayar* is no yearly figure and is left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalYearTotalDto"
+            }
+          },
           "duplicatedFrom": {
             "type": "string",
             "nullable": true
@@ -79932,6 +80235,7 @@
           "fileName",
           "items",
           "totals",
+          "perYear",
           "duplicatedFrom",
           "createdAt",
           "updatedAt",
@@ -80042,6 +80346,13 @@
               "$ref": "#/components/schemas/ProposalTotalDto"
             }
           },
+          "perYear": {
+            "description": "③’s bar — every priced premium per year (monthly × 12, plus yearly; `PAYMENTS_PER_YEAR`), one per currency, IDR first. *Sekali bayar* is no yearly figure and is left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalYearTotalDto"
+            }
+          },
           "duplicatedFrom": {
             "type": "string",
             "nullable": true
@@ -80081,6 +80392,7 @@
           "fileName",
           "items",
           "totals",
+          "perYear",
           "duplicatedFrom",
           "createdAt",
           "updatedAt",
@@ -82405,6 +82717,28 @@
           "gender"
         ]
       },
+      "QuoteEstimateDto": {
+        "type": "object",
+        "properties": {
+          "coverMinor": {
+            "type": "number",
+            "description": "The santunan asked (`coverMinor`), minor units."
+          },
+          "columnMinor": {
+            "type": "number",
+            "description": "The UP column whose premium was scaled to it: the largest at or below it, else the smallest."
+          },
+          "aboveTable": {
+            "type": "boolean",
+            "description": "Past the table’s largest column: *± perkiraan · di atas tabel, perlu cek underwriting*."
+          }
+        },
+        "required": [
+          "coverMinor",
+          "columnMinor",
+          "aboveTable"
+        ]
+      },
       "PremiumQuoteDto": {
         "type": "object",
         "properties": {
@@ -82508,7 +82842,16 @@
           "derivedBy": {
             "type": "object",
             "nullable": true,
-            "description": "`{ divideBy: 11 }` or `{ factor }`: how a *Cara bayar* not in the file was worked out."
+            "description": "`{ divideBy: 11 }` or `{ factor }`: how a *Cara bayar* not in the file was worked out — rounded half up to Rp 1.000 (OD-612)."
+          },
+          "estimate": {
+            "nullable": true,
+            "description": "Asked with `coverMinor`, a santunan off the table’s columns: the estimate, flagged. `null` for an exact answer.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuoteEstimateDto"
+              }
+            ]
           },
           "smokerRated": {
             "type": "boolean"
@@ -83132,7 +83475,7 @@
             "type": "number",
             "minimum": 17,
             "maximum": 80,
-            "description": "*Umur*: the tables’ age column too."
+            "description": "*Umur* — the age at the next birthday, the tables’ age column (P0-1)."
           },
           "gender": {
             "type": "string",
@@ -83153,9 +83496,18 @@
             "minimum": 0,
             "maximum": 10
           },
-          "selfEmployed": {
+          "job": {
+            "type": "string",
+            "enum": [
+              "employee",
+              "self_employed",
+              "retired"
+            ],
+            "description": "*Pekerjaan* (P0-1): *Karyawan* · *Wiraswasta* · *Sudah pensiun*."
+          },
+          "dependants": {
             "type": "boolean",
-            "description": "*Usaha sendiri*: the emergency fund’s 9–12× patokan."
+            "description": "*Ada tanggungan?* (P0-1): whether c Jiwa is needed."
           }
         },
         "required": [
@@ -83164,7 +83516,50 @@
           "smoker",
           "married",
           "children",
-          "selfEmployed"
+          "job",
+          "dependants"
+        ]
+      },
+      "FnaInstallmentDto": {
+        "type": "object",
+        "properties": {
+          "amountMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000000,
+            "description": "Minor units (sen).",
+            "nullable": true
+          },
+          "yearsLeft": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 40,
+            "description": "*sisa __ th*."
+          }
+        }
+      },
+      "FnaInstallmentsDto": {
+        "type": "object",
+        "properties": {
+          "mortgage": {
+            "$ref": "#/components/schemas/FnaInstallmentDto"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/FnaInstallmentDto"
+          },
+          "card": {
+            "$ref": "#/components/schemas/FnaInstallmentDto"
+          },
+          "other": {
+            "$ref": "#/components/schemas/FnaInstallmentDto"
+          }
+        },
+        "required": [
+          "mortgage",
+          "vehicle",
+          "card",
+          "other"
         ]
       },
       "FnaCashflowDto": {
@@ -83182,17 +83577,29 @@
             "maximum": 10000000000000,
             "description": "Minor units (sen)."
           },
-          "installmentMinor": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 10000000000000,
-            "description": "Minor units (sen)."
+          "installments": {
+            "description": "*− Cicilan* by type; the total is worked out (P0-10 point 1).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FnaInstallmentsDto"
+              }
+            ]
+          },
+          "creditCover": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "nullable": true,
+            "description": "*Ada asuransi jiwa kredit?* under the KPR row."
           }
         },
         "required": [
           "incomeMinor",
           "livingMinor",
-          "installmentMinor"
+          "installments"
         ]
       },
       "FnaEmergencyDto": {
@@ -83229,6 +83636,32 @@
           "health",
           "income",
           "life"
+        ]
+      },
+      "FnaGoalLoanDto": {
+        "type": "object",
+        "properties": {
+          "amountMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000000,
+            "description": "Minor units (sen)."
+          },
+          "years": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "ratePct": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 30
+          }
+        },
+        "required": [
+          "amountMinor",
+          "years"
         ]
       },
       "FnaGoalDto": {
@@ -83270,6 +83703,15 @@
             "minimum": 0,
             "maximum": 10000000000000,
             "description": "Minor units (sen)."
+          },
+          "loan": {
+            "nullable": true,
+            "description": "*Pakai KPR?* (P0-10 point 6).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FnaGoalLoanDto"
+              }
+            ]
           }
         },
         "required": [
@@ -83302,6 +83744,13 @@
             "maximum": 10000000000000,
             "description": "*opsional*: null when the client would rather not say.",
             "nullable": true
+          },
+          "debtMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000000,
+            "description": "*Properti*’s *sisa utang* (P0-10 point 2), optional.",
+            "nullable": true
           }
         },
         "required": [
@@ -83313,15 +83762,21 @@
         "properties": {
           "retireAge": {
             "type": "number",
-            "minimum": 18,
+            "minimum": 17,
             "maximum": 75,
-            "description": "After the client’s age."
+            "description": "From the client’s *Umur*; not asked on the retired path."
           },
           "fundMinor": {
             "type": "number",
             "minimum": 0,
             "maximum": 10000000000000,
-            "description": "Minor units (sen)."
+            "description": "*Dana pensiun saat ini* — on the retired path *Tabungan untuk hari tua*."
+          },
+          "incomeMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000000,
+            "description": "*Penghasilan pensiun / bulan*, the retired path’s (P0-3); 0 when absent."
           }
         },
         "required": [
@@ -83527,14 +83982,14 @@
             "type": "number",
             "minimum": 0,
             "maximum": 10000000000000,
-            "description": "*Dana dibutuhkan*; null = otomatis.",
+            "description": "*Dana dibutuhkan*; null = otomatis (biaya hidup × 12 × 25, maks 70% gaji).",
             "nullable": true
           },
           "pensionFundMinor": {
             "type": "number",
             "minimum": 0,
             "maximum": 10000000000000,
-            "description": "*Sudah ada*.",
+            "description": "*Sudah ada*; null = dana pensiun + aset investasi.",
             "nullable": true
           },
           "returnPct": {
@@ -83559,14 +84014,29 @@
         "type": "object",
         "properties": {
           "strategy": {
-            "$ref": "#/components/schemas/FnaStrategyDto"
+            "nullable": true,
+            "description": "Null: Tangga 2, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FnaStrategyDto"
+              }
+            ]
           },
           "allocation": {
             "$ref": "#/components/schemas/FnaAllocationDto"
+          },
+          "emergencyMove": {
+            "type": "string",
+            "enum": [
+              "goals",
+              "pension",
+              "protection"
+            ],
+            "nullable": true,
+            "description": "*Pakai saran ini* on *Pindahkan kelebihan dana darurat* (P0-5); null = nothing moved."
           }
         },
         "required": [
-          "strategy",
           "allocation"
         ]
       },
@@ -83610,12 +84080,26 @@
             "type": "object",
             "additionalProperties": true,
             "description": "The Kalkulator alokasi (`FnaAllocation`)."
+          },
+          "why": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "ⓘ *Cara hitung* (P0-8): each calculated number’s explanation by key (`finding.pension`, `premium.income`, `flow.protection`, `calc.pension` …), written for the reader with the client’s numbers and the patokan in force."
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "What the controls are bounded by (`FNA_LIMITS`): `confirmAboveJt` (a jt box above it asks *\"Maksud Anda Rp 1,4 M?\"*), `ageMin`, `ageMax`, `ageDefault`, `retireAgeMax`, `retireAgeDefault`, `childrenMax`, `goalsMax`, `goalYearsMax`, `loanYearsMax`, `loanYearsDefault`, `loanRateMaxPct`, `returnMaxPct`, `emergencyFillOptions`."
           }
         },
         "required": [
           "patokan",
           "analysis",
-          "allocation"
+          "allocation",
+          "why",
+          "limits"
         ]
       },
       "FnaSavedDto": {
@@ -83637,6 +84121,18 @@
             "additionalProperties": true,
             "description": "The Kalkulator alokasi (`FnaAllocation`)."
           },
+          "why": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "ⓘ *Cara hitung* (P0-8): each calculated number’s explanation by key (`finding.pension`, `premium.income`, `flow.protection`, `calc.pension` …), written for the reader with the client’s numbers and the patokan in force."
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "What the controls are bounded by (`FNA_LIMITS`): `confirmAboveJt` (a jt box above it asks *\"Maksud Anda Rp 1,4 M?\"*), `ageMin`, `ageMax`, `ageDefault`, `retireAgeMax`, `retireAgeDefault`, `childrenMax`, `goalsMax`, `goalYearsMax`, `loanYearsMax`, `loanYearsDefault`, `loanRateMaxPct`, `returnMaxPct`, `emergencyFillOptions`."
+          },
           "leadId": {
             "type": "string"
           },
@@ -83652,7 +84148,7 @@
           "answers": {
             "type": "object",
             "additionalProperties": true,
-            "description": "② as saved (`FnaAnswers`), money in minor units."
+            "description": "② as saved (`FnaAnswers`), money in minor units — one saved before P0 read in its shape."
           },
           "plan": {
             "type": "object",
@@ -83664,6 +84160,8 @@
           "patokan",
           "analysis",
           "allocation",
+          "why",
+          "limits",
           "leadId",
           "version",
           "savedAt",

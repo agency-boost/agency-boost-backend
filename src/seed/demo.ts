@@ -79,6 +79,7 @@ import { seedRateTableFixture } from './rate-table-fixture';
 import { seedPremiumTablesFixture } from './premium-tables-fixture';
 import { seedProposalFlowFixture } from './proposal-flow-fixture';
 import { seedFnaFixture } from './fna-fixture';
+import { seedLeadToolsFixture } from './lead-tools-fixture';
 import { seedProductDataIntakeFixture } from './product-data-intake-fixture';
 import { seedAvatarFixture } from './avatar-fixture';
 import { seedBrandingFixture } from './branding-fixture';
@@ -4398,6 +4399,9 @@ Sign in at POST /api/v1/auth/login, then send the access token as
   // ------------------------------------------------------------------------------------------------ P19.39 (ADR-0298): Ibu
   // Kartika Dewanti's Financial Needs Analysis, the stop motion's answers, saved on Rina's lead (`fna-fixture.ts`).
   log((await seedFnaFixture({ clock, kpm0417: id0417, rina: rina.id })).guide);
+  // P19.43 (ADR-0303): MICHAEL, STEFAN, JONI, SALIM and SITI — the lead card's document icon and its sheet in every state,
+  // their Riwayat lines, and MICHAEL's empty draft for migration 0086 (`lead-tools-fixture.ts`). After both flows' fixtures.
+  log((await seedLeadToolsFixture({ clock, companyId: String(prudential._id), kpm0417: id0417, rina: rina.id })).guide);
   // ------------------- P19.15-T4: *Kelola data produk* for Maya on Prudential, and the premium table notices — the daily
   // run over the premium tables the demo holds, so last of all (`product-data-access-fixture.ts`; ADR-0260, ADR-0261).
   log((await seedProductDataAccessFixture({

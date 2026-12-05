@@ -3,7 +3,8 @@ import { FNA, FNA_PATOKAN_DEFAULTS } from '@/domain/constants/fna';
 import type { QuoteRequest } from '@/modules/product-data/premium-quote';
 import type { PremiumQuoteService, PremiumQuoteView } from '@/modules/product-data/premium-quote.service';
 import type { ProductOffer } from '@/modules/products/product-offer';
-import { KARTIKA } from '../../../test/fna';
+import { quote } from '@/modules/product-data/premium-quote';
+import { KARTIKA, PRUDENTIAL_TABLES, realRatesFor, realRatesService, tableOf } from '../../../test/fna';
 import { FnaRatesService } from './fna-rates.service';
 import { analyse, DEFAULT_PLAN, premiumForCover } from './fna.formulas';
 
@@ -82,10 +83,12 @@ describe('P19.39-T2 AC-3 FnaRatesService', () => {
     expect(rates.income).toMatchObject({ productName: 'PRUCritical Amanah', plan: 'Basic', payTermYears: 10, columns: [{ coverMinor: 1000 * JT }] });
     expect(rates.life?.columns.map((c) => c.coverMinor / JT)).toEqual([250, 500, 1000, 2500]);
     expect(premiumForCover(rates.income, 540)).toBeCloseTo(1.31, 2);
-    expect(premiumForCover(rates.life, 1800)).toBeCloseTo(2.2176, 4);
+    // P19.42-T1 AC-1: the calculation's estimate mode, half up to Rp 1.000 (Rp 2.217.600 → Rp 2.218.000; OD-612).
+    expect(premiumForCover(rates.life, 1800)).toBeCloseTo(2.218, 4);
     const r = analyse(KARTIKA, DEFAULT_PLAN, rates, FNA_PATOKAN_DEFAULTS);
     expect(r.protection.layers.map((l) => l.premiumJt)).toEqual([1.1, 1.3, 2.2]);
-    expect(r.protection).toMatchObject({ totalJt: 3.5, overJt: 2 });
+    // P19.44-T2 AC-6: one need — the layers needed and not yet *Sudah* (a is): b 1,3 + c 2,2.
+    expect(r.protection.needJt).toBe(3.5);
   });
 
   it('keeps a client’s rates five minutes: the questions recalculate without reading the tables again', async () => {
@@ -99,9 +102,84 @@ describe('P19.39-T2 AC-3 FnaRatesService', () => {
     expect(quotes.quoteFor.mock.calls.length).toBeGreaterThan(calls);
   });
 
-  it('an office with no company, or a company with nothing offered, has no rates: the Kalkulator reads the premium budget', async () => {
+  it('P19.42-T1 AC-1 asks the one calculation for Bulanan only: a table with no monthly premium is not read for a layer — never ÷ 12 here', async () => {
+    const annualOnly = { offeredProducts: jest.fn(async () => [{ _id: 'yearly', name: 'Yearly Health', category: 'health' }, ...products]) } as unknown as ProductOffer;
+    const asked: QuoteRequest[] = [];
+    const yearly = {
+      quoteFor: jest.fn((company: string, productId: string, req: QuoteRequest) => {
+        asked.push({ ...req });
+        return productId === 'yearly' ? Promise.resolve(view({ state: 'frequency_unavailable', missing: 'frequency', frequency: 'monthly' } as never)) : quoteFor(company, productId, req);
+      }),
+    } as unknown as PremiumQuoteService;
+    const rates = await new FnaRatesService(annualOnly, yearly, clock).ratesFor('co', client, '2026-11-28');
+    expect(rates.health).toMatchObject({ productName: 'PRUWell Medical' });
+    expect(asked.every((req) => req.frequency === 'monthly')).toBe(true);
+  });
+
+  it('an office with no company, or a company with nothing offered, has no rates (no 10% budget stands in since P0-6)', async () => {
     const none = { offeredProducts: jest.fn(async () => []) } as unknown as ProductOffer;
     expect(await new FnaRatesService(none, quotes, clock).ratesFor('co', client, '2026-11-27')).toEqual({ health: null, income: null, life: null });
     expect(await new FnaRatesService(offer, quotes, clock).ratesFor(null, client, '2026-11-27')).toEqual({ health: null, income: null, life: null });
+  });
+});
+
+/**
+ * **P19.44-T2 AC-6, T6 AC-5 — each layer's own product, through the one calculation, on the 2 Dec tables** (P0-6 (2 Dec);
+ * §1.5's *Check* (2 Dec); `To fix 4 (2 Dec)`; the tabel-premi README's *Check after loading* box 3): a PRUWell Medical
+ * *Bronze B · Tanpa ownrisk*, b PRUCritical Amanah *Basic · bayar 10 th*, c PRUCinta — found by code where the life
+ * category lists PRUFuture, PRUAnugerah and PRUHeritage first — and the same rupiah a Proposal prices.
+ */
+describe('P19.44 the layers’ own products on the 2 Dec tables', () => {
+  it('P19.44-T2 AC-6 a PRUWell Medical Bronze B · Tanpa ownrisk, b PRUCritical Amanah Basic · 10 th, c PRUCinta — by code, not by place', async () => {
+    const rates = await realRatesFor(KARTIKA);
+    expect(rates.health).toMatchObject({ productName: 'PRUWell Medical', plan: 'Bronze B', payTermYears: null });
+    expect(rates.income).toMatchObject({ productName: 'PRUCritical Amanah', plan: 'Basic', payTermYears: 10 });
+    expect(rates.life).toMatchObject({ productName: 'PRUCinta' });
+  });
+
+  it('P19.44-T6 AC-5 MICHAEL (36, Laki-laki, Tidak merokok): PRUCritical Amanah at Rp 1 M — Rp 20.438.000 a year and Rp 1.858.000 a month, in a Proposal and in Lihat pilihan, both the CSV’s row', async () => {
+    const michael = { age: 36, gender: 'male' as const, smoker: false };
+    const table = await tableOf('pca.csv');
+    const ask = { ...michael, plan: 'Basic', payTerm: '10', upMinor: 1000 * JT };
+    // A Proposal's ③ asks the calculation for the UP on the table's column.
+    expect(quote(table, { ...ask, frequency: 'annual' })).toMatchObject({ state: 'ok', premiumMinor: 20_438_000 * RP });
+    expect(quote(table, { ...ask, frequency: 'monthly' })).toMatchObject({ state: 'ok', premiumMinor: 1_858_000 * RP });
+    // The analysis reads the same table through the same calculation: its santunan on the column is the same rupiah.
+    const rates = await realRatesService().ratesFor('prudential', michael, '2026-12-05');
+    expect(rates.income!.columns).toEqual([{ coverMinor: 1000 * JT, monthlyMinor: 1_858_000 * RP }]);
+    expect(premiumForCover(rates.income, 1000)).toBe(1.858);
+  });
+
+  it('P19.44-T6 AC-5 one case per product of the seven: the analysis’ path to a premium is the calculation’s monthly, to the rupiah', async () => {
+    const who = { age: 40, gender: 'female' as const, smoker: false };
+    for (const product of PRUDENTIAL_TABLES) {
+      const category = { life: 'life', health: 'health', ci: 'ci' }[product.category];
+      const alone = { offeredProducts: async () => [{ ...product, code: `ALONE_${product.code}`, upMax: null }] } as unknown as ProductOffer;
+      const service = new FnaRatesService(alone, (realRatesService() as unknown as { quotes: PremiumQuoteService }).quotes, new FixedClock(new Date('2026-12-05T03:00:00Z')));
+      const rates = await service.ratesFor('prudential', who, '2026-12-05');
+      const layer = category === 'health' ? rates.health : category === 'ci' ? rates.income : rates.life;
+      expect([product.code, layer?.productName]).toEqual([product.code, product.name]);
+      const table = await tableOf(product.file);
+      const direct = quote(table, {
+        ...who, frequency: 'monthly', variant: (layer as unknown as { variant?: string }).variant ?? table.summary.variants[0] ?? null,
+        plan: table.summary.plans.length > 0 ? (layer!.plan ?? null) : null, option: table.summary.options[0] ?? null,
+        payTerm: layer!.payTermYears ? String(layer!.payTermYears) : null, upMinor: layer!.columns[0]?.coverMinor ?? null,
+      });
+      const analysed = layer!.columns[0]?.monthlyMinor ?? layer!.monthlyMinor;
+      expect([product.code, direct.state, analysed]).toEqual([product.code, 'ok', direct.premiumMinor]);
+    }
+  });
+
+  it('P19.44-T2 AC-2 the layer’s own product offered but not pricing the age: none — Tidak ada produk untuk usia ini — never another product', async () => {
+    const rates = await realRatesService().ratesFor('prudential', { age: 62, gender: 'male', smoker: false }, '2026-12-05');
+    expect(rates.income).toBeNull();
+    expect(rates.life).toBeNull();
+    expect(rates.health).toMatchObject({ productName: 'PRUWell Medical' });
+  });
+
+  it('P19.44-T4 AC-4 the product’s UP maks comes with the layer: the company’s maximum santunan', async () => {
+    const rates = await realRatesFor(KARTIKA, { PRUCRITICAL_AMANAH: 2000 * JT });
+    expect(rates.income!.maxCoverMinor).toBe(2000 * JT);
+    expect(rates.life!.maxCoverMinor).toBeNull();
   });
 });
