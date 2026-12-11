@@ -11,7 +11,7 @@ export const RATE_ROWS = ['ape', 'manpower', 'flc', 'avg_monthly_aa', 'case_subm
 /** IDR minor units in one *miliar*: *APE (Rp M)*'s rate was typed in the row's unit, and is kept in sen (invariant §9). */
 const MINOR_UNITS_PER_MILIAR = 1_000_000_000 * 100;
 
-/** *"{n} ({r} @ unit)"* — the leaders' own way of typing a rate and its product (`KPM_Owner.html:2463`, `:2470`). */
+/** *"{n} ({r} @ unit)"* — the leaders' own way of typing a rate and its product (the KPM Owner prototype at `:2463`, `:2470`). */
 const RATE_TEXT = /^\s*\d[\d.,]*\s*\(\s*(\d+(?:[.,]\d+)?)\s*@\s*unit\s*\)\s*$/i;
 
 /** *TBD*, or nothing: no target. */

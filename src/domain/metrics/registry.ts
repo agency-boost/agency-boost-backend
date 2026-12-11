@@ -7,11 +7,11 @@ import { METRIC_REGISTRY as SERVED, type MetricUnit, type Phase } from '@/domain
  * The metric registry (P4-T4) — one definition per metric, and one place to find it.
  *
  * **This exists because the prototypes carry three conflicting definitions of "active
- * agent"** and nothing said which was right. `domain-invariants.md` §8 makes that a bug
+ * agent"** and nothing said which was right. Invariant §8 makes that a bug
  * class rather than an accident: a screen needing a variant registers a **new named
  * metric**, it does not reinterpret an existing one locally.
  *
- * Every entry mirrors a section of `metrics-and-definitions.md`, which carries the formula,
+ * Every entry mirrors a documented definition, which carries the formula,
  * the prototype citation and the reasoning. This file carries what *code* needs: the id, the
  * period it is computed over, what it answers with, and the threshold — read from
  * `domain/constants`, never restated, because invariant §7 says a number lives once.
@@ -140,7 +140,7 @@ const COMPUTATIONS: Record<string, MetricComputation> = {
   COACHED_30D: { period: 'ROLLING_30D', threshold: null },
   COACHING_COVERAGE: { period: 'ROLLING_7D', threshold: null },
   /*
-   * The Overview's leaderboard reads it over `ROLLING_7D` (§A.3, `KPM_Owner.html:1024-1042`, D-coverage). It
+   * The Overview's leaderboard reads it over `ROLLING_7D` (§A.3, the KPM Owner prototype at `:1024-1042`, D-coverage). It
    * read `ROLLING_30D` here until P18-T1, the first task to compute it. `leader-coaching-frequency.ts`.
    */
   LEADER_COACHING_FREQUENCY: { period: 'ROLLING_7D', threshold: null },
@@ -319,7 +319,7 @@ const COMPUTATIONS: Record<string, MetricComputation> = {
 
   // ---- The Strategic Leader Forum's scorecard (Phase 18.1, P18.1-T1; D-cohort, OD-144) ----
   /*
-   * **The three rows the prototype draws over *FY* and *YTD* alone** (`KPM_Owner.html:2465`, `:2468`, `:2472`, the
+   * **The three rows the prototype draws over *FY* and *YTD* alone** (the KPM Owner prototype at `:2465`, `:2468`, `:2472`, the
    * single months blocked) are `CALENDAR_YEAR`: a year, or a year to date. The cohort is read over the same periods,
    * by its start day in the office's calendar (`activation-cohort.ts`).
    */
@@ -478,8 +478,8 @@ export function metric(id: string): MetricDefinition {
     throw new Error(
       `No metric called ${id}. A screen needing a variant registers a new named metric in `
         + 'domain/constants/metrics.ts, gives it a period in domain/metrics/registry.ts and '
-        + 'documents it in metrics-and-definitions.md — it does not reinterpret an existing one '
-        + 'locally (domain-invariants.md §8).',
+        + 'documents it — it does not reinterpret an existing one '
+        + 'locally (invariant §8).',
     );
   }
   return found;

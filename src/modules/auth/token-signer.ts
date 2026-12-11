@@ -11,7 +11,7 @@ import { Clock } from '@/common/clock/clock.port';
  *
  * The token deliberately carries only the subject and session id. Roles are resolved
  * per request, so revoking a KPM Admin grant takes effect on the next request rather
- * than at the next token refresh (docs/02-specs/api/auth-and-sessions.md).
+ * than at the next token refresh.
  */
 export interface AccessTokenClaims {
   /** userId */

@@ -15,8 +15,8 @@ const RETIRED = ['premiumBudgetPct', 'emergencyMonthsSelfEmployedMax'] as const;
 const NO_ROW = { amountMinor: null, yearsLeft: null };
 
 /**
- * **The Financial Needs Analysis in P0's shape** (P19.44; [ADR-0304](../../../docs/04-adr/0304-the-financial-needs-analysis-p0-one-protection-number-the-pension-on-living-costs-pekerjaan-and-cara-hitung.md)
- * §4, §6; `fna-p0-spec-2026-12-02.md` P0-1, P0-5, P0-6, P0-10).
+ * **The Financial Needs Analysis in P0's shape** (P19.44; ADR-0304
+ * §4, §6; the 2 December P0 spec, P0-1, P0-5, P0-6, P0-10).
  *
  * - **The retired patokan leave `platformSettings.fnaPatokan`** — the 10% premium budget (*"Drop the proteksi 10% Super
  *   Admin setting"*) and the self-employed's upper end (*Wiraswasta* is 9 months, one number). The value removed is kept

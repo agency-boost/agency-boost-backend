@@ -9,7 +9,7 @@ import { seedDemo } from '../demo';
 import { SETTINGS_HUB_DEMO } from '../settings-hub-fixture';
 
 /**
- * **P13.1-T3 — the seed follows the prototype** (`phase-13.1-client-revisions-iii.md`, K5): office 0417's
+ * **P13.1-T3 — the seed follows the prototype** (the client's third revisions, K5): office 0417's
  * settings are the platform's defaults, published and untouched; the settings screens' demonstration
  * states are office 0555's; and one 0417 Agent, Budi, holds more than 30 open leads.
  *

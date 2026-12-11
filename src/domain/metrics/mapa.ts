@@ -1,6 +1,6 @@
 /**
- * ***MAPA driver*'s comparisons** (P19.22-T3; ADR-0275 §3; `revisions/2026-11-19/DATA-DEFINITIONS.md`, *MAPA driver*;
- * `metrics-and-definitions.md` §A.21). Pure: the figures in, the table's numbers out. Pinned by `mapa.spec.ts`.
+ * ***MAPA driver*'s comparisons** (P19.22-T3; ADR-0275 §3; the 19 November data definitions, *MAPA driver*;
+ * the metric registry §A.21). Pure: the figures in, the table's numbers out. Pinned by `mapa.spec.ts`.
  *
  * - **The rows**, in the brief's order: **APE** alone, then **M** Manpower (*Manpower*, *Rekrut*), **A** Activation
  *   (*Active Agent*, *% agent baru aktif dalam 3 bulan*), **P** Productivity (*Polis terbit*, *Polis per Active Agent*),

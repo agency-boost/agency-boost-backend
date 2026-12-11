@@ -371,7 +371,7 @@ describe('environment validation', () => {
   });
 
   describe('VAPID keys (P19.41-T3; ADR-0300 §2; OD-499)', () => {
-    /** A fresh pair, as `deployment-gcp.md` makes one. */
+    /** A fresh pair, as the runbook makes one. */
     const pair = () => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { generateKeyPairSync } = require('node:crypto') as typeof import('node:crypto');

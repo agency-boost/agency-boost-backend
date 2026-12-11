@@ -4,7 +4,7 @@ import {
 } from 'class-validator';
 
 /**
- * **The limits a profile save and a note save are held to** (`functional/coaching.md`, the Data
+ * **The limits a profile save and a note save are held to** (the coaching spec, the Data
  * contract): a note's text at most 4,000 characters, blank allowed; a code at most 64 characters, as
  * every catalog code and subject parameter is; and a tick list no longer than a catalog could be.
  */

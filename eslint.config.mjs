@@ -19,7 +19,7 @@ export default [
       ],
       // Time is injected. `new Date()` in production code is untestable and reads the
       // server's clock rather than the tenant's — the defect the prototype shipped
-      // (prototype-parity F-01). See .claude/rules/domain-invariants.md §9.
+      // (prototype-parity F-01). See invariant §9.
       'no-restricted-syntax': [
         'error',
         {

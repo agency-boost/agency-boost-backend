@@ -17,7 +17,7 @@ const OLD_INDEX = 'ownerUserId_1';
 type Office = { _id: mongoose.Types.ObjectId; ownerUserId?: string | null; owners?: { userId: string; since: Date; addedByUserId: string | null }[]; createdAt?: Date };
 
 /**
- * **A KPM's one owner becomes a list of owners** (P19.27-T1 AC-1; [ADR-0285](../../../docs/04-adr/0285-a-kpm-has-one-or-more-owners.md)
+ * **A KPM's one owner becomes a list of owners** (P19.27-T1 AC-1; ADR-0285
  * §1; F-2 (21 Nov) *"Existing KPMs migrate with their current owner as the single owner"* — reversible, `down` keeping the
  * first owner).
  *

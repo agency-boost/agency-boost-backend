@@ -88,7 +88,7 @@ async function coacheeIds(): Promise<Record<CoacheeKey, string>> {
 }
 
 /**
- * **`GOAL_PACE_STATUS` as `metrics-and-definitions.md` §A.4 defines it**, read straight off the rows,
+ * **`GOAL_PACE_STATUS` as the metric registry §A.4 defines it**, read straight off the rows,
  * with the product's own arithmetic. An oracle for the seed's inputs, not the roster's computation: that
  * is P11-T6's, which checks the same table on the seed.
  */

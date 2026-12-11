@@ -31,7 +31,7 @@ export interface SurveysFixture {
 }
 
 /**
- * **The surveys, seeded** (P19.5-T4 AC-20; ADR-0216 §10; `functional/surveys.md`). Every run is dated from the seed's
+ * **The surveys, seeded** (P19.5-T4 AC-20; ADR-0216 §10; the surveys spec). Every run is dated from the seed's
  * today in Jakarta, so the reminder is walkable on any day:
  *
  * | Run | Its dates | What it shows, and as whom |
@@ -231,7 +231,7 @@ export async function seedSurveysFixture(deps: {
     ],
   });
 
-  // The coaching mockup's answers (`coaching-survey-results-2026-11-02.html`): Indah, Ika (Arief), Fajar (Yosef).
+  // The coaching mockup's answers (2 November): Indah, Ika (Arief), Fajar (Yosef).
   const scale = (kodes: string[], values: readonly (number | string)[]) => Object.fromEntries(kodes.map((k, i) => [k, values[i]]));
   const SALES = ['FREQUENCY', 'ACTIVITY', 'PIPELINE', 'APPOINTMENT', 'FACT_FINDING', 'PRESENTATION', 'PRODUCT'];
   const RECRUIT = ['FREQUENCY', 'ACTIVITY', 'PIPELINE', 'FILTERING', 'APPOINTMENT', 'HOT_BUTTON', 'PITCH', 'LICENSING'];

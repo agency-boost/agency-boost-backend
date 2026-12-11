@@ -89,7 +89,7 @@ export interface GuestEventList {
 }
 
 /**
- * **The agent's *KPM Events*** (P18.2-T5, P18.2-T6; `Overall.html:3423-3448`, `:8425-8771`): the reader's events,
+ * **The agent's *KPM Events*** (P18.2-T5, P18.2-T6; the agent-app prototype at `:3423-3448`, `:8425-8771`): the reader's events,
  * their RSVP and its cancellation, the claim, and the answer.
  *
  * **Whose events.** Active events whose audience holds the reader **as at the event's start** (`EventAudienceReader`,
@@ -225,7 +225,7 @@ export class EventGuestService {
   }
 
   /**
-   * `POST /events/:eventId/attendance/claim` — *"I actually attended this event"* (`Overall.html:8732-8741`).
+   * `POST /events/:eventId/attendance/claim` — *"I actually attended this event"* (the agent-app prototype at `:8732-8741`).
    *
    * **Writes the claim and nothing else** (OD-31; exit test 2): it unlocks the feedback form, and only a confirmer
    * makes `attended`. Idempotent; refused before `endsAt`.
@@ -242,7 +242,7 @@ export class EventGuestService {
   }
 
   /**
-   * `POST /events/:eventId/feedback` — the score, *Why?* and *How can we improve?*, once (`Overall.html:8654-8675`).
+   * `POST /events/:eventId/feedback` — the score, *Why?* and *How can we improve?*, once (the agent-app prototype at `:8654-8675`).
    *
    * From `endsAt`, for a member who RSVP'd, said they came or was confirmed. **`improve` is stored** (the Owner's card
    * reads it). The audit row carries the ids and the score, **never the words** (PDP).

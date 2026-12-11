@@ -6,7 +6,7 @@ import { messages } from '@/common/i18n/sentence';
  * office sells from is its *etalase*.
  */
 export const ATTACK_PLAN_MESSAGES = messages('domain/attack-plan', {
-  /** The drawer's *Details* note for a product in run-off, verbatim (`Overall.html:10240`). */
+  /** The drawer's *Details* note for a product in run-off, verbatim (the agent-app prototype at `:10240`). */
   runOffNote: {
     en: 'In run-off — not actively issued to new applicants. Shown for reference only; not part of the current sales shelf.',
     id: 'Dalam masa run-off — tidak lagi diterbitkan untuk pemohon baru. Ditampilkan hanya sebagai referensi; bukan '

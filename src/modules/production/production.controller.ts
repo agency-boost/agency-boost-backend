@@ -124,7 +124,7 @@ class CorrectCellDto {
  *
  * **Nine routes, one screen.** `/kpm/data-upload` reads the month, downloads the template, previews
  * and confirms a filled one, lists and reverts imports, locks and reopens the month, and corrects one
- * figure by hand. No endpoint here waits for a consumer (`check-api-consumers.py`).
+ * figure by hand. No endpoint here waits for a consumer.
  */
 @ApiTags('production')
 @ApiBearerAuth()

@@ -91,7 +91,7 @@ describe('P19.18 the Unit Dashboard for the whole office (ADR-0271)', () => {
       expect(everyRow(await read('ADMIN'))).toHaveLength(18);
     });
 
-    it('P19.18-T1 AC-2 a core leader keeps their own team, never the office (PERMISSIONS.md: CL own team)', async () => {
+    it('P19.18-T1 AC-2 a core leader keeps their own team, never the office (the client permissions table: CL own team)', async () => {
       const view = await wired.unitDashboard.read(as('AGUS', { isCoreLeader: true }));
       expect(view.scope).toBe('direct');
       expect(everyRow(view)).toHaveLength(11);

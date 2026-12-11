@@ -19,7 +19,7 @@ import { AUTH_REFUSALS } from './auth.messages';
  * Builds the RequestContext once per request.
  *
  * Roles are resolved here rather than read from the token, which is what makes
- * revoking a grant take effect immediately (docs/02-specs/api/auth-and-sessions.md).
+ * revoking a grant take effect immediately.
  *
  * A user with no membership is valid, not an error — that is the person who has
  * registered and not yet joined an office.

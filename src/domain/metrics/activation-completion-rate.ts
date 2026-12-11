@@ -44,7 +44,7 @@ export function activationCompletionRate(activations: readonly { state: Activati
 }
 
 /**
- * **The PRD's figure** (`prd.md` §8, OD-159): `ACTIVATION_COMPLETION_RATE` over the activations of
+ * **The PRD's figure** (PRD §8, OD-159): `ACTIVATION_COMPLETION_RATE` over the activations of
  * `ACTIVATION_COHORT` for a period — the last finished calendar year (`lastFinishedYear`) — read by **each
  * activation's own start day** in the office's calendar, both bounds included, as the cohort reads it
  * (`activationCohort`). An activation is in or out by its own day: a membership's other activation, started outside the

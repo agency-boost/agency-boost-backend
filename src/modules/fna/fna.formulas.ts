@@ -7,7 +7,7 @@ import { estimateFromColumns } from '@/modules/product-data/premium-quote';
 
 /**
  * **The Financial Needs Analysis, worked out** (P19.39-T2 AC-2; ADR-0298 §3; *since P19.44, ADR-0304:* the P0 spec of
- * 2 Dec, `fna-p0-spec-2026-12-02.md`, which supersedes R8 where they differ). **Pure, and the one place each number is
+ * 2 Dec, the 2 December P0 spec, which supersedes R8 where they differ). **Pure, and the one place each number is
  * computed**: the questions' *Bisa disisihkan*, the result (Temuan, Alur uang, Strategi, Langkah berikutnya, Kalkulator
  * alokasi), the sheets and the three-page PDF all read `analyse`; `fna-explain.ts` writes each number's *Cara hitung* from
  * what it answers. The frontend never re-declares a formula or a patokan: `POST /fna/calculate` answers this.

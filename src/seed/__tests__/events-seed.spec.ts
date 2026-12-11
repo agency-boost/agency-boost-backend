@@ -31,7 +31,7 @@ async function as(
   } as never);
 }
 
-/** The card's foot pill, as the screen derives it from the reader's own part (`Overall.html:8514-8524`). */
+/** The card's foot pill, as the screen derives it from the reader's own part (the agent-app prototype at `:8514-8524`). */
 function pill(event: GuestEvent): string {
   if (!event.ended) return event.me.rsvp === 'going' ? 'Going' : 'Not joined';
   if (event.me.feedback) return 'Feedback sent';

@@ -626,7 +626,7 @@ describe('the configuration controllers', () => {
 
   describe('the single-operation write routes the screens still call', () => {
     /*
-     * Each of these has a screen behind it (`check-api-consumers.py`), and none had ever
+     * Each of these has a screen behind it, and none had ever
      * been reached over HTTP — only by calling its service. A route whose decorator names
      * the wrong permission, or whose `:id` param is read from the wrong place, fails here
      * and nowhere else.

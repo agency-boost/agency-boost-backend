@@ -56,7 +56,7 @@ function neverOn(b: Built): void {
 }
 
 /**
- * **P19.44-T6 AC-6 — the PDF** (P19.39-T3 AC-2; ADR-0298 §7, ADR-0304; `pdf-fna-hasil-2026-12-02.html`; the P0 spec's P0-6
+ * **P19.44-T6 AC-6 — the PDF** (P19.39-T3 AC-2; ADR-0298 §7, ADR-0304; the 2 December pdf fna hasil mockup; the P0 spec's P0-6
  * *PDF*, P0-8 *PDF*, P0-9 and *Check before release*): **exactly three A4 pages with Inter embedded**, for one goal, six
  * goals and each acceptance case — IBU KARTIKA on the mockup's rates and the real tables, every profile and STEFAN on the
  * real 2 Dec tables; P0's numbers and words on the pages; the ⓘ texts as the grey *Hitungan ·* lines; the segitiga in

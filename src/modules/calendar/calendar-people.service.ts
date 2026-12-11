@@ -14,7 +14,7 @@ import { TenantDay } from '@/modules/tenants/tenant-day.service';
 import { CALENDAR_REFUSALS } from './calendar.messages';
 
 /**
- * Where somebody sits relative to the reader, as the picker groups them (`Calendar_Section.html:469-480`):
+ * Where somebody sits relative to the reader, as the picker groups them (the Calendar prototype at `:469-480`):
  * *"Your direct unit"*, *"Your group (AAB teams)"*, *"Other units in your KPM"*, *"KPM leadership"* — in
  * that order. The compare list uses the first two, as *"Direct unit"* and *"AAB & their teams (group)"*.
  */
@@ -66,7 +66,7 @@ interface OrderKey {
 }
 
 /**
- * **The people picker and the compare list** (P12-T4 AC-1 to AC-3, P12-T5 AC-2; `functional/calendar.md`,
+ * **The people picker and the compare list** (P12-T4 AC-1 to AC-3, P12-T5 AC-2; the calendar spec,
  * *The people picker* and *Compare*).
  *
  * **The picker is §2 rule 4's exception (a)** (D-picker, ADR-0094): every field role lists the office's

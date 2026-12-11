@@ -9,7 +9,7 @@ import { PACKAGE_2026_12_02, packageFilesDirectory, type PackageTableFile } from
  * Super Admin, so what an environment holds is what a person uploading them would have made:
  *
  *   AB_EMAIL=superadmin@… AB_PASSWORD=… pnpm --dir backend premium-tables:load -- \
- *     --api https://api.staging.agencyboost.id --company <Prudential's company id>
+ *     --api https://staging-api.agencyboost.id --company <Prudential's company id>
  *
  * (`AB_TOKEN=<access token>` in place of the email and password.) For each of the seven files in `--dir` (default
  * `assets/premium-tables/2026-12-02`) it finds the product by code, then by its exact name, uploads the file with its

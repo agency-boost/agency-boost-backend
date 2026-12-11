@@ -60,8 +60,7 @@ async function productOf(db: mongoose.mongo.Db, companyId: string, entry: Packag
 
 /**
  * **The seven Prudential tables of 2 December, wherever Prudential's product has none** (P19.42-T2 AC-3;
- * [ADR-0302](../../../docs/04-adr/0302-one-premium-calculation-the-seven-tables-by-migration-and-the-flow-shell.md) §4;
- * ADR-0301 §6; the tabel-premi README, *What to do on production* steps 1–7 and its table; OD-614).
+ * ADR-0302 §4; ADR-0301 §6; the tabel-premi README, *What to do on production* steps 1–7 and its table; OD-614).
  *
  * For each file of `PACKAGE_2026_12_02`, on any database — production's ids are not the demo's:
  *

@@ -22,7 +22,7 @@ export interface OfferedCatalog {
 }
 
 /**
- * **What a member is offered: the office's published snapshot's training** (P18.2-T1 AC-3; `functional/training.md`,
+ * **What a member is offered: the office's published snapshot's training** (P18.2-T1 AC-3; the training spec,
  * *Offered*). One definition, read by every learner route, the coach's read, the activation evaluator's orphan rule
  * (D-orphan) and 18.3's tree, so none of them can disagree about what a member could have done.
  *

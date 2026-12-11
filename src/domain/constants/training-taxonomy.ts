@@ -5,9 +5,9 @@
  * creates, edits and archives categories, skills and modules freely. This is what gets copied
  * when a company has published no `training_taxonomy` template of its own (ADR-0018).
  *
- * **What the Owner's settings screen shows** (`KPM_Owner.html:4267-4292`), which the Training
- * Section file matches for Sales (`Training Section.html:3876-3894`): six categories, and only
- * Sales holds anything. `Overall.html`'s 24 modules, the older consolidated cut, are not
+ * **What the Owner's settings screen shows** (the KPM Owner prototype at `:4267-4292`), which the Training
+ * Section file matches for Sales (the Training prototype at `:3876-3894`): six categories, and only
+ * Sales holds anything. The agent-app prototype's 24 modules, the older consolidated cut, are not
  * seeded. Every seeded module is published, as the prototype shows them.
  *
  * **Codes, never numbers.** The prototype keys modules by the integers 1–10, and an
@@ -23,11 +23,11 @@ export type TrainingPublishState = (typeof TRAINING_PUBLISH_STATES)[number];
 
 /**
  * **A member's status on one module** (P18.2-T1, `trainingProgress.status`): the prototype's three, in its
- * order (`Overall.html:7657-7661`) — *Not started*, *In progress*, *Done*.
+ * order (the agent-app prototype at `:7657-7661`) — *Not started*, *In progress*, *Done*.
  *
  * **The member's own word** (OD-149, answered 2026-10-10 as recommended): the three-way toggle they set, and
  * nothing that verifies it — no quiz, no certificate, no leader's mark. `in_progress` is not done, and *Done*
- * back to *Not started* is allowed (`Overall.html:7905-7911`). `TRAINING_COMPLETION_PCT` counts `done` only.
+ * back to *Not started* is allowed (the agent-app prototype at `:7905-7911`). `TRAINING_COMPLETION_PCT` counts `done` only.
  */
 export const TRAINING_STATUSES = ['not_started', 'in_progress', 'done'] as const;
 export type TrainingStatus = (typeof TRAINING_STATUSES)[number];
@@ -35,7 +35,7 @@ export type TrainingStatus = (typeof TRAINING_STATUSES)[number];
 /**
  * **A skill's and a module's *Deskripsi singkat*** (P19.6-T4, ADR-0220 §1; UI-161): the grey line under the name, at most
  * `DESCRIPTION_MAX` characters of plain text, `null` for none. A category keeps its own `description` and its own bound
- * (`TRAINING_BOUNDS.description`, 200). Pinned in `training-taxonomy.spec.ts`; documented in `metrics-and-definitions.md`.
+ * (`TRAINING_BOUNDS.description`, 200). Pinned in `training-taxonomy.spec.ts`; documented in the metric registry.
  */
 export const TRAINING_TEXT = {
   DESCRIPTION_MAX: 160,
@@ -92,7 +92,7 @@ export interface SeedTrainingModule {
 
 /**
  * Sales's subtitle as seeded before OD-150 (ADR-0029's *"the Skill tracker stays separate"*): the prototype's promise
- * of a link nothing builds (`Overall.html:7865`). Kept only so migration `0029` can recognise the words an office
+ * of a link nothing builds (the agent-app prototype at `:7865`). Kept only so migration `0029` can recognise the words an office
  * never changed; no office is given it any more.
  */
 export const SEEDED_SALES_SUBTITLE_BEFORE_OD_150 = 'Structured modules — tracked here, and later in your Skill Tracker.';
@@ -130,9 +130,9 @@ export const MOTIVATION_CATEGORY: SeedTrainingCategory = {
 };
 
 /**
- * `KPM_Owner.html:4267`, the six categories in its order, and since UI V1 the owner's seventh, *Motivation*, fifth. **Each carries one real line saying what it teaches**
+ * The KPM Owner prototype at `:4267`, the six categories in its order, and since UI V1 the owner's seventh, *Motivation*, fifth. **Each carries one real line saying what it teaches**
  * (P18.9-T4 AC-9, ADR-0176 §9; UI-031), shown under a category's title on an agent's training page and under its name
- * in the Owner's settings. Sales's read *"Structured modules — tracked here."* — `Training Section.html:1201` less
+ * in the Owner's settings. Sales's read *"Structured modules — tracked here."* — the Training prototype at `:1201` less
  * OD-150's Skill Tracker promise — and the other five nothing. A new office is given these; migration `0045` gives
  * them to an existing office only where it still holds the seeded words. **Drafted 2026-10-28, for the product owner
  * to confirm at the walk.**
@@ -181,7 +181,7 @@ export const SEED_TRAINING_CATEGORIES: readonly SeedTrainingCategory[] = [
 
 /**
  * **The words the seed gave before P18.10-T7** (OD-238, option 1), per code — the prototype's English labels and
- * titles (`KPM_Owner.html:4267-4291`) and P18.9-T4's English descriptions. Kept only so migration `0046` can
+ * titles (the KPM Owner prototype at `:4267-4291`) and P18.9-T4's English descriptions. Kept only so migration `0046` can
  * recognise the Template company's Default template where it still holds them, so `0045` still writes the words it
  * was written for, and for the specs. No office and no template is given them any more. *Sales* and *Closing* are
  * kept English, so their labels are not here.
@@ -226,7 +226,7 @@ export const SEEDED_TRAINING_WORDINGS_BEFORE_OD_238: {
   },
 };
 
-/** `KPM_Owner.html:4272-4277`. Only Sales has skills; the rest start empty. */
+/** the KPM Owner prototype at `:4272-4277`. Only Sales has skills; the rest start empty. */
 export const SEED_TRAINING_SKILLS: readonly SeedTrainingSkill[] = [
   { code: 'PROSPECTING', categoryCode: 'SALES', label: 'Pencarian prospek', displayOrder: 1 },
   { code: 'NEEDS_ANALYSIS', categoryCode: 'SALES', label: 'Analisis kebutuhan', displayOrder: 2 },
@@ -237,7 +237,7 @@ export const SEED_TRAINING_SKILLS: readonly SeedTrainingSkill[] = [
 ];
 
 /**
- * `KPM_Owner.html:4282-4291`, in the prototype's order — which interleaves skills (a Closing
+ * The KPM Owner prototype at `:4282-4291`, in the prototype's order — which interleaves skills (a Closing
  * module sits between two Objection Handling ones), so `displayOrder` counts within the skill.
  */
 export const SEED_TRAINING_MODULES: readonly SeedTrainingModule[] = [

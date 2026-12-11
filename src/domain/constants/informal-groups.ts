@@ -1,5 +1,5 @@
 /**
- * **Informal groups and the monthly targets per AB group** (P19.17-T4; ADR-0270; `metrics-and-definitions.md` §A.19,
+ * **Informal groups and the monthly targets per AB group** (P19.17-T4; ADR-0270; the metric registry §A.19,
  * *AB group targets*). One source for every bound (invariant §7); the frontend reads them from the API, never re-declares.
  */
 export const INFORMAL_GROUPS = {
@@ -7,7 +7,7 @@ export const INFORMAL_GROUPS = {
   NAME_MAX: 80,
   /**
    * The most ABs one *+ Tambah ke grup* may move at once (`POST /members/groups/:groupId/members`): the 500-member
-   * ceiling an office is measured at (`performance-and-scale.md`), `UNIT_DASHBOARD.MAX_TAGGED_PER_ADD`'s.
+   * ceiling an office is measured at, `UNIT_DASHBOARD.MAX_TAGGED_PER_ADD`'s.
    */
   MAX_PER_ADD: 500,
 } as const;

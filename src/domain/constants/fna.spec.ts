@@ -4,7 +4,7 @@ import {
 } from './index';
 
 /**
- * **The Financial Needs Analysis' numbers, pinned** (`metrics-and-definitions.md` §B.53; ADR-0298; R8 with every *Update
+ * **The Financial Needs Analysis' numbers, pinned** (the metric registry §B.53; ADR-0298; R8 with every *Update
  * 27 Nov*). The patokan are the Super Admin's settings and these their defaults: a drift here is a drift in every client's
  * analysis that the Super Admin did not make.
  */

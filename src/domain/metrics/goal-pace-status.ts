@@ -1,5 +1,5 @@
 /**
- * `GOAL_PACE_STATUS` — the coaching triage of a member's month (`metrics-and-definitions.md` §A.4,
+ * `GOAL_PACE_STATUS` — the coaching triage of a member's month (the metric registry §A.4,
  * ADR-0080), the roster's *Status* (P11-T6 AC-4).
  *
  * ```
@@ -77,6 +77,6 @@ function monthPace(month: NonNullable<GoalPaceInputs['month']>): number {
   if (month.apeMinor !== null) return month.apeMinor / month.targetMinor;
   const closings = month.closings;
   if (closings && closings.target > 0) return closings.last30Days / closings.target;
-  // Nothing to divide by: the prototype's pace of 0 (`Overall.html:7042`).
+  // Nothing to divide by: the prototype's pace of 0 (the agent-app prototype at `:7042`).
   return 0;
 }

@@ -14,7 +14,7 @@ export const CALENDAR_ANSWERS = ['pending', 'accepted', 'declined'] as const;
 export type CalendarAnswer = (typeof CALENDAR_ANSWERS)[number];
 
 /**
- * **One member on an entry** (`erd.md`, *`calendarEvents`*): an invitee, whose `answer` is theirs to
+ * **One member on an entry** (the data model, *`calendarEvents`*): an invitee, whose `answer` is theirs to
  * give, or the member a block was placed on, `placed: true` with no answer at all.
  *
  * By membership, never a user id or a name (invariant §2). An attendee is an active field member of
@@ -45,7 +45,7 @@ export class CalendarAttendee {
 export const CalendarAttendeeSchema = SchemaFactory.createForClass(CalendarAttendee);
 
 /**
- * **One calendar entry** (P12-T1 AC-4; `erd.md`, *`calendarEvents`*; `functional/calendar.md`).
+ * **One calendar entry** (P12-T1 AC-4; the data model, *`calendarEvents`*; the calendar spec).
  *
  * **One record per entry, however many people are on it** — the prototype keeps a copy per person, and
  * its copies disagree (contradiction 11). Its organiser is the only member who edits or deletes it

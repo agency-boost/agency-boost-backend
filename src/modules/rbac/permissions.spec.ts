@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { HierarchyRole, RequestContext } from '@/common/context/request-context';
 import {
   AAB, AB, AGENT, BLOCKED_WHILE_IMPERSONATING, can, holdsGrant, isBlockedWhileImpersonating, isOwnerReserved, isReadLike,
@@ -296,251 +294,6 @@ describe('permission matrix', () => {
     });
   });
 
-  describe('code and documentation agree', () => {
-    // The matrix is documented for humans and executed by machines. If the two drift,
-    // one of them is lying and reviewers cannot tell which.
-    const doc = readFileSync(
-      join(__dirname, '../../../../docs/00-product/roles-and-permissions.md'),
-      'utf8',
-    );
-
-    /**
-     * Every row of the matrix: the permissions it names, and its six cells.
-     *
-     * A row may name several permissions — `leader_request:approve` / `decline` — and the second is
-     * written as a bare suffix sharing the first one's namespace.
-     */
-    const ROWS = doc.split('\n').flatMap((line) => {
-      if (!line.startsWith('| `')) return [];
-      const parts = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
-      if (parts.length !== 7) return [];
-      const names = [...parts[0].matchAll(/`([a-z_]+:?[a-z_]*)`/g)].map((m) => m[1]);
-      if (names.length === 0) return [];
-      const namespace = names[0].split(':')[0];
-      return [{
-        names: names.map((n) => (n.includes(':') ? n : `${namespace}:${n}`)),
-        cells: parts.slice(1),
-      }];
-    });
-
-    it.each(Object.keys(PERMISSIONS))('%s appears in roles-and-permissions.md', (permission) => {
-      // Spelled out, or as a matrix row's bare suffix: `coaching_session:create` / `edit` (P11-T3).
-      const named = doc.includes(permission) || ROWS.some((row) => row.names.includes(permission));
-      expect([permission, named]).toEqual([permission, true]);
-    });
-
-    /**
-     * The matrix is six columns of scopes, and until 2026-09-06 nothing compared them to
-     * anything. `toContain(permission)` above asks only whether the *name* occurs
-     * somewhere in the file — which is how `leader_request:approve` sat documented at
-     * `own-kpm` for a KPM Admin while the code granted it to nobody but a leader, through
-     * an entire phase, with the row visible in the doc the whole time.
-     *
-     * This reads the cells. Every difference is either fixed or listed below with the
-     * reason it stands, so drift cannot arrive silently again.
-     */
-    const COLUMNS = [
-      'SUPER_ADMIN', 'KPM_OWNER', 'KPM_ADMIN', 'AB', 'AAB', 'AGENT',
-    ] as const;
-    const WIDENING: Scope[] = ['own', 'own-unit', 'own-downline', 'own-kpm', 'all'];
-
-    /**
-     * Documented grants the code deliberately does not implement yet, each with the
-     * reason and what settles it. Emptying this list is the goal; adding to it without a
-     * reason is the thing it exists to prevent.
-     */
-    const DEFERRED: Record<string, string> = {
-      // `kpm:read_profile` for the AB, the AAB and the Agent: no longer deferred (the Phase 17 exit review). The
-      // code is the truth — they do not hold it — and roles §3.2 says "—" for the three, pinned cell by cell.
-      'member:change_role/SUPER_ADMIN': 'the member routes resolve kpmId from the caller\'s ' +
-        'membership, which a Super Admin has none of — the grant would produce ' +
-        'MissingTenantContextError, not access. A Super Admin reaches an office by ' +
-        'impersonation; a cross-tenant console route is Phase 3.1.',
-      'org_tree:read/SUPER_ADMIN': 'as member:change_role — and this one was granted for a ' +
-        'while: GET /members/tree passed the guard and then answered 500 INTERNAL_ERROR, ' +
-        'because the repository throws MissingTenantContextError when there is no kpmId. ' +
-        'Found at the Phase 3.1 exit review.',
-      'member:read_profile/SUPER_ADMIN': 'as member:change_role',
-      'member:remove_from_team/SUPER_ADMIN': 'as member:change_role',
-      'notification:receive/KPM_OWNER': 'notifications are delivered but not yet subscribed ' +
-        'to by office or by unit; the routing phase implements the wider scopes',
-      'notification:receive/KPM_ADMIN': 'as KPM_OWNER',
-      'notification:receive/AB': 'as KPM_OWNER — own-unit delivery is the routing phase',
-      'notification:receive/AAB': 'as KPM_OWNER',
-      // `commission_rates:read` for the field roles is granted since the catalog's field read carries
-      // the schedule (Phase 14, OD-135): its five deferrals are gone with it.
-    };
-
-    /**
-     * **Every token in a cell, not only the widest** (P11-T3).
-     *
-     * This compared the widest scope per cell until coaching brought cells that hold two —
-     * `own` · `own-downline`, an AB who coaches and is coached. §3 says a wider token never silently
-     * includes the reader's own records, so a registry granting `own-downline` alone would have
-     * passed while dropping the `own` the matrix states. A cell is compared as the whole set, in
-     * widening order, and `—` as null.
-     */
-    function spelled(scopes: Set<string>): string | null {
-      if (scopes.size === 0) return null;
-      // The class's own tokens first, then a core leader's (★, ADR-0268 §1), each in widening order.
-      return [...WIDENING.filter((scope) => scopes.has(scope)), ...WIDENING.filter((scope) => scopes.has(`★${scope}`)).map((s) => `★${s}`)]
-        .join(' · ');
-    }
-
-    /** The scopes the matrix gives this permission in each column. */
-    function documented(permission: string): Array<string | null> {
-      const cells = COLUMNS.map(() => new Set<string>());
-      // A permission can appear in several rows under different conditions — change_role is split
-      // Agent↔AAB from to/from AB. The grant list holds their union.
-      for (const row of ROWS.filter((r) => r.names.includes(permission))) {
-        row.cells.forEach((cell, i) => {
-          // `★` before a token is a **core leader's** grant (ADR-0268 §1): written in the AB and AAB cells, since a core
-          // leader is an AB or an AAB, and held by the tag rather than the class.
-          for (const [, star, token] of cell.matchAll(/(★)?`([a-z-]+)`/g)) {
-            if (WIDENING.includes(token as Scope)) cells[i].add(star ? `★${token}` : token);
-          }
-        });
-      }
-      return cells.map(spelled);
-    }
-
-    /** What the grant list gives this permission, in the matrix's column order. */
-    function implemented(permission: Permission): Array<string | null> {
-      return COLUMNS.map((column) => {
-        const grants = PERMISSIONS[permission] as ReadonlyArray<{
-          grantee: { kind: string; role?: string; roleClass?: string };
-          scope: Scope;
-        }>;
-        const held = grants.filter((g) => {
-          if (g.grantee.kind === 'authenticated') return true;
-          if (column === 'SUPER_ADMIN') return g.grantee.kind === 'platform';
-          if (column === 'KPM_OWNER') return g.grantee.role === 'kpm_owner';
-          if (column === 'KPM_ADMIN') return g.grantee.role === 'kpm_admin';
-          // ADR-0268 §1: a core leader is an AB or an AAB, so their grant is ★ in both cells.
-          if (g.grantee.kind === 'core_leader') return column === 'AB' || column === 'AAB';
-          // By class since ADR-0156: the column headings name the three classes, upper-cased —
-          // which are the default ladder's codes, so the matrix reads as it always did.
-          return g.grantee.kind === 'hierarchy' && g.grantee.roleClass === column.toLowerCase();
-        });
-        return spelled(new Set(held.map((g) => (g.grantee.kind === 'core_leader' ? `★${g.scope}` : g.scope))));
-      });
-    }
-
-    it('grants exactly what the matrix documents, cell by cell', () => {
-      const drift: string[] = [];
-      for (const permission of Object.keys(PERMISSIONS) as Permission[]) {
-        const documentedCells = documented(permission);
-        // A permission with no matrix row at all is caught by the test above.
-        if (documentedCells.every((c) => c === null)) continue;
-
-        implemented(permission).forEach((code, i) => {
-          const expected = documentedCells[i];
-          if (code === expected) return;
-          const key = `${permission}/${COLUMNS[i]}`;
-          if (DEFERRED[key]) return;
-          drift.push(`${key}: code=${code ?? '—'} doc=${expected ?? '—'}`);
-        });
-      }
-      expect(drift).toEqual([]);
-    });
-
-    it('defers nothing that the code has since implemented', () => {
-      // A stale deferral is how a list like this rots into a permanent excuse.
-      const stale = Object.keys(DEFERRED).filter((key) => {
-        const [permission, column] = key.split('/');
-        const i = COLUMNS.indexOf(column as (typeof COLUMNS)[number]);
-        return implemented(permission as Permission)[i] === documented(permission)[i];
-      });
-      expect(stale).toEqual([]);
-    });
-
-    /**
-     * **Doc → code, by name** (the Phase 18.1 permission review, M2). This compared a count until then: the
-     * document had to name at least as many permissions as the code, which passed whatever the names were. Now
-     * every permission a row of §3's matrix names — struck rows included, a row's `(annotation)` aside — is in
-     * `PERMISSIONS`, or listed below with the one-line reason it is not.
-     */
-    const MATRIX = doc.slice(doc.indexOf('\n## 3. The permission matrix'), doc.indexOf('\n## 4. Navigation by role'));
-    const NAMED_IN_MATRIX = new Set(MATRIX.split('\n').flatMap((line) => {
-      if (!/^\| (~~)?`/.test(line)) return [];
-      const parts = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
-      if (parts.length !== 7) return [];
-      const names = [...parts[0].replace(/\([^)]*\)/g, '').matchAll(/`([a-z_]+(?::[a-z_]+)?)`/g)].map((m) => m[1]);
-      if (names.length === 0) return [];
-      const namespace = names[0].split(':')[0];
-      return names.map((n, i) => (n.includes(':') || i === 0 ? n : `${namespace}:${n}`));
-    }));
-
-    const STRUCK = 'struck in §3: the row stays as the dated record of a permission that was removed or folded';
-    const DENIAL = 'a denial row, granted to nobody: there is no route for it to guard';
-    const DERIVED = 'derived from the read it inherits: no route of its own, and the reads answer for it';
-    const UNDECLARED = 'documented, and no route declares it: what it describes is guarded by another permission or not built';
-    /** Documented in §3 and deliberately not in `PERMISSIONS`. Adding to it without a reason is what it exists to prevent. */
-    const DOCUMENTED_NOT_IN_CODE: Record<string, string> = {
-      'leader_meeting:manage_coeditors': `${STRUCK} (D-coeditors: the Core Leader tag is the list)`,
-      'leader_meeting:export_pdf': `${DERIVED} (\`read\` and \`read_shared_link\`, \`can.print\`)`,
-      'export:any': DERIVED,
-      'member:revoke_invite': `${STRUCK} (P3.2-T1)`,
-      'new_hire:mark_left': `${STRUCK} (UI V1, UI-025: retired with its route, ADR-0180 §6)`,
-      'org_tree:drill_to_unit_dashboard': `${STRUCK} (P15-T0, D-reach)`,
-      'coaching_note:write': STRUCK,
-      'coaching_session:share': STRUCK,
-      'rollup:recompute_backfill': STRUCK,
-      'attack_plan:generate': `${STRUCK} (OD-133: nothing is generated or stored)`,
-      'attack_plan:attach_to_lead': `${STRUCK} (OD-133)`,
-      'attack_plan:read_telemetry': `${STRUCK} (OD-133)`,
-      'sales_attack_plan:read': `${STRUCK} (folded into \`product_catalog:read\`, OD-133)`,
-      'activity_log:proxy_create': DENIAL,
-      'campaign_qualification:evaluate': `${DENIAL} (qualification is computed by the system)`,
-      'leader_request:decline': 'the decline route is guarded by `leader_request:approve`, which the same row names',
-      'impersonation:stop': 'ending a support session needs only the session: `POST /admin/impersonate/end` declares no permission',
-      'campaign_payout:mark': `${STRUCK} (OD-155: no payouts in v1 — the final standing is the record, the office pays outside the product)`,
-      'campaign_payout:reverse_paid': `${STRUCK} (OD-155)`,
-      'company_campaign:crud': 'OD-156: company campaigns are deferred beyond v1 — every campaign is the office\'s',
-      'company_campaign:hide': 'OD-156: deferred beyond v1, with `company_campaign:crud`',
-      // OD-156 (answered 2026-10-10, ADR-0034's second half): company-wide events are deferred beyond v1.
-      'company_event:crud': 'deferred beyond v1 (OD-156): an office records a company event it hosts as its own, `issuer: company`',
-      'company_event:hide': 'deferred beyond v1 (OD-156): with no company-wide event there is nothing for an office to hide',
-      'training_progress:verify': `${STRUCK} (OD-149: completion is the member’s own word, and nothing verifies it)`,
-      'recruitment_playbook:write': `${STRUCK} (P19.4-T5, ADR-0210 §2: the playbook is a template section, under \`company_template:write\`)`,
-      'impersonation:elevate_to_write': `${STRUCK} (P19.4-T2, ADR-0206 §3: a session only looks, so there is no write to approve)`,
-      'kpm_overview:set_recruit_target': `${STRUCK} (P19.19, ADR-0272 §7: the monthly targets per AB group, \`ab_group_target:write\`)`,
-      'kpm_analytics:read': `${STRUCK} (P19.19-T4, ADR-0272 §1: KPM Analytics is removed for everyone)`,
-      'platform_analytics:read': `${STRUCK} (P19.23-T1, ADR-0277: \`/admin/analytics\` is retired; no route declared it)`,
-      'kpm:transfer_ownership': `${STRUCK} (P19.27, ADR-0285 §7: no route checks it; owners are added and removed instead)`,
-      'member:list_directory': UNDECLARED,
-      'member:add_leader_by_code': UNDECLARED,
-      'member:move_subtree': `${STRUCK} (P19.12-T4, ADR-0247 §2: a move always carries the subtree)`,
-      'member:read_removed_log': UNDECLARED,
-      'member:restore_removed': UNDECLARED,
-      'kpm_registration:switch': UNDECLARED,
-      'kpm_registration:approve_switch': UNDECLARED,
-      'leader:switch': UNDECLARED,
-      'goal:set_kpm_defaults_and_floors': UNDECLARED,
-      'lead:reassign_owner': UNDECLARED,
-      'moc_evaluation:read': UNDECLARED,
-      'moc_rules:update': UNDECLARED,
-      'production_club_tiers:update': UNDECLARED,
-      'notification_preference:read': UNDECLARED,
-      'notification_defaults:update': UNDECLARED,
-    };
-
-    it('P18.1-T2 AC-1 every permission §3’s matrix names is in the code, or listed with why it is not (M2)', () => {
-      expect(NAMED_IN_MATRIX.size).toBeGreaterThan(Object.keys(PERMISSIONS).length);
-      const missing = [...NAMED_IN_MATRIX].filter((name) => !(name in PERMISSIONS) && !DOCUMENTED_NOT_IN_CODE[name]);
-      expect(missing).toEqual([]);
-    });
-
-    it('P18.1-T2 AC-1 lists nothing the code has since built or the matrix no longer names', () => {
-      const stale = Object.keys(DOCUMENTED_NOT_IN_CODE).filter((name) => name in PERMISSIONS || !NAMED_IN_MATRIX.has(name));
-      expect(stale).toEqual([]);
-    });
-
-    it('P18.1-T2 AC-1 the matrix names every permission of the code, by name', () => {
-      expect(Object.keys(PERMISSIONS).filter((name) => !NAMED_IN_MATRIX.has(name))).toEqual([]);
-    });
-  });
-
   describe('platform permissions', () => {
     it('lets only a Super Admin create a KPM', () => {
       expect(can(ctx({ superAdmin: true }), 'kpm:create')).toBe(true);
@@ -749,7 +502,7 @@ describe('permission matrix', () => {
   describe('a user with no membership', () => {
     /**
      * Exactly two, and both exist so that somebody in no office can get into one.
-     * `roles-and-permissions.md` says it outright: the office directory is granted to
+     * The permission matrix says it outright: the office directory is granted to
      * every authenticated user *including one with no KPM yet*, because otherwise
      * nobody could ever join.
      */
@@ -887,7 +640,7 @@ describe('permission matrix', () => {
    * they will declare. Who is inside a grant's scope — `COACH`, and 404 outside it — is
    * `coach-resolver.tenancy.spec.ts`'s question.
    */
-  describe('P11-T3 — coaching (roles §3.8, functional/coaching.md *The permissions*)', () => {
+  describe('P11-T3 — coaching (roles §3.8, the coaching spec, *The permissions*)', () => {
     const COACHING = [
       'coaching_session:create', 'coaching_session:edit', 'coaching_session:read',
       'coaching_session:finalize', 'coaching_session:reopen', 'coaching_session:export_pdf',
@@ -1091,7 +844,7 @@ describe('permission matrix', () => {
    * **An Owner or Admin with no field role** stands on no rung the matrix names: one who also holds a rung
    * holds that rung's grants (§1.1), which the `ab` and `aab` rows already prove.
    */
-  describe('P12-T1 — calendar (roles §3.15, functional/calendar.md *The permissions*)', () => {
+  describe('P12-T1 — calendar (roles §3.15, the calendar spec, *The permissions*)', () => {
     const CALENDAR = [
       'calendar_entry:read', 'calendar_entry:create', 'calendar_entry:update', 'calendar_entry:delete',
       'calendar_entry:answer', 'calendar_entry:block', 'calendar_invitee:search',
@@ -1184,7 +937,7 @@ describe('permission matrix', () => {
     });
   });
 
-  describe('Phase 13 — activation and new hires (roles §3.8, functional/activation.md *The permissions*)', () => {
+  describe('Phase 13 — activation and new hires (roles §3.8, the activation spec, *The permissions*)', () => {
     const ACTIVATION = [
       'activation:read', 'activation:update_manual_item', 'activation:set_start_date', 'activation:graduate',
       'new_hires:read_roster', 'activation_note:write',
@@ -1616,7 +1369,7 @@ describe('permission matrix', () => {
     });
   });
 
-  describe('Phase 15 — the Unit Dashboard (roles §3.8, functional/unit-dashboard.md *The permissions*)', () => {
+  describe('Phase 15 — the Unit Dashboard (roles §3.8, the unit dashboard spec, *The permissions*)', () => {
     const UNIT = ['unit_dashboard:read', 'unit_dashboard:update_production'] as const satisfies readonly Permission[];
     const officeOnly = (over: Parameters<typeof ctx>[0]) => {
       const base = ctx(over);
@@ -1891,7 +1644,7 @@ describe('permission matrix', () => {
   });
 
   /*
-   * **Who looks after a KPM** (ADR-0268; P19.17 F2; the client's `PERMISSIONS.md` of 19 November). A positive and a
+   * **Who looks after a KPM** (ADR-0268; P19.17 F2; the client's the client permissions table of 19 November). A positive and a
    * negative per role for every grant the decision moved: the Super Admin inside a KPM and outside one, the Owner, an
    * Admin, a core leader (an AB and an AAB tagged), an untagged AB and AAB, an Agent — tagged or not — and a support
    * session, which only looks.

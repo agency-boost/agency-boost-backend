@@ -59,7 +59,7 @@ export function officeHeadcount(memberships: readonly CountedMembership[], endOf
 }
 
 /**
- * `OFFICE_NEW_MEMBERS_THIS_MONTH` — *"+{n} new this month"* (`KPM_Owner.html:946`): the members counted at the
+ * `OFFICE_NEW_MEMBERS_THIS_MONTH` — *"+{n} new this month"* (the KPM Owner prototype at `:946`): the members counted at the
  * end of today whose **join date** is in this calendar month in the office's zone (`[monthStart, endOfToday)`;
  * `joinedAt` for a row with none, ADR-0172 §1). An existing agent added today with a join date years back is not new
  * this month: they were here all along. A person who left and rejoined is new on their new membership, as the

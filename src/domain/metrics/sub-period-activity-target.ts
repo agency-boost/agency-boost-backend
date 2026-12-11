@@ -2,7 +2,7 @@ import { SUB_PERIOD } from '@/domain/constants';
 
 /**
  * `SUB_PERIOD_ACTIVITY_TARGET` — *the last 7 days' activity target, pro-rated*
- * (`metrics-and-definitions.md` §A.4), first served by `GET /activity/summary` for the coaching session's
+ * (the metric registry §A.4), first served by `GET /activity/summary` for the coaching session's
  * Activity card (P11-T4 AC-4).
  *
  * ```
@@ -12,7 +12,7 @@ import { SUB_PERIOD } from '@/domain/constants';
  *                when monthly.closings > 0, else 0
  * ```
  *
- * The prototype's `derive(p, '7')` (`Overall.html:7055-7061`), whose own comment concedes the
+ * The prototype's `derive(p, '7')` (the agent-app prototype at `:7055-7061`), whose own comment concedes the
  * proportion: *"Last 7 days is a genuine sub-window of the month, so it's fine to derive
  * proportionally"*. Every screen labels the result *pro-rated* (§B.3).
  *

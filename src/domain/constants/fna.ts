@@ -1,6 +1,6 @@
 /**
  * **The Financial Needs Analysis' numbers** (P19.39; ADR-0298; R8 of the 26 Nov package with every *Update 27 Nov* note;
- * `metrics-and-definitions.md` §B.53).
+ * the metric registry §B.53).
  *
  * **Two kinds of number live here.**
  *
@@ -16,7 +16,7 @@
  * stop motion does — *since P19.44 (ADR-0304 §3)* the pension's monthly saving too (*"±Rp 15,3 jt"*, the 2 Dec stop
  * motion's `PEN`), where 19.39 rounded it to whole jt.
  *
- * *Since P19.44 (ADR-0304; `fna-p0-spec-2026-12-02.md`):* every % and × the P0 spec names is a patokan — 50%, 30%, 10%
+ * *Since P19.44 (ADR-0304):* every % and × the P0 spec names is a patokan — 50%, 30%, 10%
  * sisa, 70%, × 25, 3 / 6 / 9 months (and 6 for a retiree, 1 for the *dana darurat awal*), 7%, 4% and the KPR's 8%.
  */
 

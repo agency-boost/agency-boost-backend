@@ -30,7 +30,7 @@ const CLOSED = '`ACTIVATION_CLOSED` — the activation is complete, or its six m
   + 'nor after its first year, when it is served empty.';
 
 /**
- * **A leader's new hires** (`functional/activation.md`, the Data contract; roles §3.8): the roster, one
+ * **A leader's new hires** (the activation spec, the Data contract; roles §3.8): the roster, one
  * hire's activation — which the coaching *Activation* tab reads too — a leader's tick, the join date's
  * correction and the coaching note. **Every route reaches only the hires the reader coaches now**
  * (`COACH`), and every read of a hire's activation is recorded.

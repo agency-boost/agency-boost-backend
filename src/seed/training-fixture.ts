@@ -17,8 +17,8 @@ import { demonstrationPdf } from './recruitment-fixture';
 
 /**
  * **Training, as its learners live it** (Phase 18.2, P18.2-T1 AC-11, P18.2-T3 AC-8; the phase file's *Seed*):
- * progress across 0417's coaching cast, modelled on the prototype's Rina and Jordan (`Overall.html:7756-7763`) and the
- * Owner tree's Joko, Andi and Ayu (`KPM_Owner.html:3025-3054`); the training link bound in 0555 for Lina
+ * progress across 0417's coaching cast, modelled on the prototype's Rina and Jordan (the agent-app prototype at `:7756-7763`) and the
+ * Owner tree's Joko, Andi and Ayu (the KPM Owner prototype at `:3025-3054`); the training link bound in 0555 for Lina
  * (D-seed-link a); a module Lina did and the office then withdrew (D-history); a draft nobody is offered; and the
  * company's material for the Sales modules, by reference.
  *
@@ -462,7 +462,7 @@ export async function seedTrainingFixture(deps: TrainingFixtureDeps): Promise<Tr
   }
 
   /*
-   * ---- The checklist binding item 9 to the closing module (`KPM_Owner.html:1546`): the newest published version that
+   * ---- The checklist binding item 9 to the closing module (the KPM Owner prototype at `:1546`): the newest published version that
    * binds it, or one this fixture publishes as the office's next version — **never past an Owner's draft**, whose
    * number is the next version's and which would then be published under an older number than this one. With a draft
    * there and no binding, the binding is skipped and the run says so.

@@ -78,7 +78,7 @@ export interface ProposalItemView {
   choice: null;
 }
 
-/** The proposal, as every route answers it (`functional/proposal.md`, *The proposal, as every route answers it*). */
+/** The proposal, as every route answers it (the proposal spec, *The proposal, as every route answers it*). */
 export interface ProposalView {
   id: string;
   version: number;
@@ -180,7 +180,7 @@ export function resumeStepOf(doc: { status: ProposalStatus; insured?: unknown; c
 
 /**
  * **The simple proposal: the agent's own record, saved on every change** (P19.7-T2; ADR-0221; ADR-0225 §6–§8;
- * `functional/proposal.md`).
+ * the proposal spec).
  *
  * - **Owned by one membership and answered to nobody else.** Every route finds the proposal by its id **and its owner**,
  *   in the caller's office, so another member's — a leader's downline's included — another KPM's, a deleted one and an

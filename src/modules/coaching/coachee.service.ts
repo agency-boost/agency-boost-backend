@@ -36,7 +36,7 @@ export interface CoacheeView {
 
 /**
  * **`GET /coaching/coachees/:membershipId` — the person the shell opens on** (P11-T7 AC-1, AC-8;
- * `functional/coaching.md`, the Data contract).
+ * the coaching spec, the Data contract).
  *
  * **`COACH(reader, subject)`, and nothing wider.** The roster's rule, per person: somebody the reader
  * coaches is answered, and anybody else is 404 — a member outside the reader's downline, a peer's
@@ -48,7 +48,7 @@ export interface CoacheeView {
  * **Directory facts only, so no audit entry**: the name, the pronoun, the rung, the leader and how
  * many people are below them — what `GET /members/:membershipId` serves unaudited. No figure of the
  * coachee's is here; the tabs read those, and those reads write the §3.5 entry
- * (`functional/coaching.md`, *Audit and privacy*).
+ * (the coaching spec, *Audit and privacy*).
  *
  * **With the office's today** (`TenantDay`, from `kpms.timezone`): the day the page's dates count from,
  * so the browser never decides it from its own clock (invariant §9).

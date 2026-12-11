@@ -6,8 +6,8 @@ import { combine, criterionMet } from './criteria';
 import { MOC_MESSAGES as SAY } from './moc-status.messages';
 
 /**
- * `MOC_STATUS` — Maintenance of Contract (`metrics-and-definitions.md` §A.7; Phase 18, OD-22 → option 1,
- * D-moc): the unit comparison's MOC column and its dialog (`KPM_Owner.html:1248`, `:3254-3324`).
+ * `MOC_STATUS` — Maintenance of Contract (the metric registry §A.7; Phase 18, OD-22 → option 1,
+ * D-moc): the unit comparison's MOC column and its dialog (the KPM Owner prototype at `:1248`, `:3254-3324`).
  *
  * **The rule is the company's**, of kind `moc`, read live (ADR-0026, ADR-0035): its groups, their criteria and
  * thresholds, and whether the groups are ORed — never a threshold in code. **None of the prototype's
@@ -65,7 +65,7 @@ export interface MocCriterion {
 
 export interface Moc {
   status: 'met' | 'not_met' | 'unknown';
-  /** The dialog's sentence about the paths (`KPM_Owner.html:3307-3316`), verbatim. */
+  /** The dialog's sentence about the paths (the KPM Owner prototype at `:3307-3316`), verbatim. */
   path: string;
   criteria: MocCriterion[];
   /** What is not uploaded, when the status is unknown; `null` otherwise. */
@@ -84,7 +84,7 @@ export function mocRuleFor<R extends MocRule>(rules: readonly R[], orgLevelCode:
 export { combine, criterionMet };
 
 /**
- * The dialog's labels (`KPM_Owner.html:3302-3313`), verbatim but one; a criterion the prototype never drew, by its
+ * The dialog's labels (the KPM Owner prototype at `:3302-3313`), verbatim but one; a criterion the prototype never drew, by its
  * registry name. *Since P19.3-T1* (ADR-0201 §1, D5): the APE criterion is ***APE***, where the prototype wrote *Net APE*
  * — under its stored key `MOC_APE`, or the `NET_APE` an older rule holds.
  */
@@ -102,7 +102,7 @@ export function criterionLabel(metricKey: string, rule: Pick<MocRule, 'appliesTo
 }
 
 /**
- * The path sentence (`KPM_Owner.html:3307-3316`). An OR of groups is the AB's shape: met by the first group is
+ * The path sentence (the KPM Owner prototype at `:3307-3316`). An OR of groups is the AB's shape: met by the first group is
  * *the standard three-criteria path*, by a later one *the Direct AB (AB on AB) override path*, and otherwise
  * what it needs, the override's threshold from the rule. A single group is the AAB's: no alternate path.
  */
@@ -185,7 +185,7 @@ function groupText(rule: MocRule, criteria: readonly MocRuleCriterion[], reader:
 }
 
 /**
- * **The MOC column's tooltip** (`KPM_Owner.html:1248`), composed from the company's `moc` rules rather than
+ * **The MOC column's tooltip** (the KPM Owner prototype at `:1248`), composed from the company's `moc` rules rather than
  * typed (item 8 of the Phase 18 exit review): a line per rule, in the order given — *"AAB: APE ≥ Rp 200 Jt AND
  * Monthly2 AA ≥ 2 AND Rolling Persistency DU ≥ 75%."* — an OR of groups with each group of several criteria in
  * brackets, as the prototype writes the AB's. A carrier that changes a threshold changes the sentence with it.

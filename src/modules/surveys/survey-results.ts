@@ -5,7 +5,7 @@ import type { SurveySnapshot } from './survey-run.schema';
 import { isIssue, isLeaderClass, npsScore, pctOf, scrambled, severityOf, underFloor } from './survey-rules';
 
 /*
- * **The results, pure** (P19.5-T4, rebuilt by P19.22-T6 and T7; ADR-0216 §4, ADR-0276; `metrics-and-definitions.md`
+ * **The results, pure** (P19.5-T4, rebuilt by P19.22-T6 and T7; ADR-0216 §4, ADR-0276; the metric registry
  * §A.15): `NPS_SCORE`, `NPS_KPM_OVERALL`, `QUAL_ITEM_ISSUE_PCT`, `QUAL_LEADER_SUPPORT`, `QUAL_COACHING_DOWNLINE_PCT` and
  * `SURVEY_RESPONSE_RATE`, over a run's sent forms and on its own snapshot, for one of the three views *Semua · Leader ·
  * Agent* (`SurveyWho`).

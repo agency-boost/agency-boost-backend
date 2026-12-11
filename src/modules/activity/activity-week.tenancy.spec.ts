@@ -12,7 +12,7 @@ const M = 1_000_000 * 100;
 
 /**
  * **`SUB_PERIOD_ACTIVITY_TARGET`, as `GET /activity/summary` serves it** (P11-T4 AC-4, AC-6;
- * `metrics-and-definitions.md` §A.4).
+ * the metric registry §A.4).
  *
  * The 7-day targets are this month's `SUMMARY_ACTIVITY_TARGET`s pro-rated: so this spec holds them to the
  * Summary's own *Monthly* targets for the same person, read through `GET /summary?for=`'s service, rather

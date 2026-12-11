@@ -1,6 +1,6 @@
 /**
  * **The first sale and the data-backed checklist items, seeded** (P18.8-T4; ADR-0171 §1, §3;
- * `functional/activation.md`, *Data-backed items — Seed*). Defined here, inserted by `demo.ts`; every row's `_id` is
+ * the activation spec, *Data-backed items — Seed*). Defined here, inserted by `demo.ts`; every row's `_id` is
  * derived (`seedObjectId`), so a re-run writes nothing and a row a walk changed is never written over.
  *
  * Each person's `firstSaleDate` is then **computed, never typed**: `demo.ts` runs migration 0042's backfill over the
@@ -32,7 +32,7 @@ export interface FirstSaleFixtureInput {
   joined: { novi: LocalDate; raka: LocalDate };
 }
 
-/** A sales lead, by `erd.md`'s names, walked to *Paid and issued* and won there. */
+/** A sales lead, by the data model's names, walked to *Paid and issued* and won there. */
 export interface FirstSaleLeadSeed {
   _id: string;
   kpmId: string;
@@ -60,7 +60,7 @@ export interface FirstSaleLeadSeed {
   updatedAt: Date;
 }
 
-/** A finalized 1:1, by `erd.md`'s names, as the workspace finalizes one. Its snapshot is taken by `demo.ts`. */
+/** A finalized 1:1, by the data model's names, as the workspace finalizes one. Its snapshot is taken by `demo.ts`. */
 export interface FirstSaleSessionSeed {
   _id: string;
   kpmId: string;

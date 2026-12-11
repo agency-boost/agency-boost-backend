@@ -1,8 +1,8 @@
 import { PERFORMANCE } from '@/domain/constants';
 
 /**
- * `PACING_TO_MAA` — *pacing to Monthly Active Agent* (`metrics-and-definitions.md` §A.2, as
- * `functional/coaching.md` corrects its *Reads*), computed for the first time by the coaching roster
+ * `PACING_TO_MAA` — *pacing to Monthly Active Agent* (the metric registry §A.2, as
+ * the coaching spec corrects its *Reads*), computed for the first time by the coaching roster
  * (P11-T6 AC-4).
  *
  * ```

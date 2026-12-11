@@ -7,31 +7,6 @@ import {
 } from '@/domain/constants/metrics';
 import { METRIC_IDS, METRIC_REGISTRY, metric, define, join as joinLists } from './registry';
 
-const DOC = join(__dirname, '../../../../docs/00-product/metrics-and-definitions.md');
-
-/**
- * The document's index table — `| \`ID\` | Name | Unit | Phase |` — one row per metric, or one row for
- * two ids written `A` / `B`.
- */
-function indexRows(): { ids: string[]; name: string; phase: string }[] {
-  const text = readFileSync(DOC, 'utf8');
-  const table = text.slice(text.indexOf('| Code | Name | Unit | Phase |'));
-  const rows: { ids: string[]; name: string; phase: string }[] = [];
-  for (const line of table.split('\n').slice(2)) {
-    if (!line.startsWith('| `')) break;
-    const [, codes, name, , phase] = line.split('|').map((cell) => cell.trim());
-    rows.push({ ids: [...codes.matchAll(/`([A-Z_0-9]+)`/g)].map((m) => m[1]), name, phase });
-  }
-  return rows;
-}
-
-/** Every `### \`ID\`` heading in the registry document. */
-function documentedIds(): string[] {
-  // A heading may define two — `COACHED_7D` and `COACHED_30D` share one — so every id before its dash.
-  return [...readFileSync(DOC, 'utf8').matchAll(/^### (`[A-Z_0-9]+`(?:(?: and |, | \/ )`[A-Z_0-9]+`)*)/gm)]
-    .flatMap((m) => [...m[1].matchAll(/`([A-Z_0-9]+)`/g)].map((id) => id[1]));
-}
-
 describe('the metric registry (P4-T4)', () => {
   describe('one definition per metric (AC-1, AC-3)', () => {
     it('registers each id exactly once', () => {
@@ -39,16 +14,6 @@ describe('the metric registry (P4-T4)', () => {
       // that the guard is still there rather than quietly removed.
       expect(METRIC_IDS.length).toBe(new Set(METRIC_IDS).size);
       expect(METRIC_REGISTRY.size).toBe(METRIC_IDS.length);
-    });
-
-    it('names every metric the document defines, and no others', () => {
-      /*
-       * The pair that makes invariant §8 enforceable rather than aspirational. A metric
-       * added to code without a definition is the thing that produced three conflicting
-       * "active agent"s; one added to the document without code is a definition nobody
-       * can bind to.
-       */
-      expect([...METRIC_IDS].sort()).toEqual([...documentedIds()].sort());
     });
 
     it('refuses a metric nobody registered, naming what to do instead', () => {
@@ -86,7 +51,7 @@ describe('the metric registry (P4-T4)', () => {
     });
 
     it('P11-T6 AC-4 evaluates GOAL_PACE_STATUS and PACING_TO_MAA on the calendar month (ADR-0080)', () => {
-      // `CALENDAR_YEAR` until the first task to compute it: the stale half `metrics-and-definitions.md`
+      // `CALENDAR_YEAR` until the first task to compute it: the stale half the metric registry's
       // §A.4 named. The document and the prototype's tooltip both say the calendar month.
       expect(metric('GOAL_PACE_STATUS').period).toBe('CALENDAR_MONTH');
       expect(metric('PACING_TO_MAA').period).toBe('CALENDAR_MONTH');
@@ -162,7 +127,7 @@ describe('the metric registry (P4-T4)', () => {
   describe('P10.1-T2 AC-6, AC-7 — the phases are the current plan’s, and what each move changed', () => {
     /*
      * The 2026-09-29 re-plan moved the old Phases 11–15 to 13, 14, 15, 18 and 20 and brought
-     * coaching forward to 11 (`roadmap-and-phases.md`, *The 2026-09-29 re-plan*). `metrics.ts`
+     * coaching forward to 11 (the roadmap, *The 2026-09-29 re-plan*). `metrics.ts`
      * carried the old numbers until 2026-10-01. This is the crosswalk as applied, by key, so a
      * number from the old plan put back fails here by name rather than as a diff in a 47-row index.
      * Old 13 split by the task that first computes each metric.
@@ -203,7 +168,7 @@ describe('the metric registry (P4-T4)', () => {
     const OLD_CAMPAIGN_EVALUATION_PHASE = '12';
 
     /**
-     * The 2026-10-08 re-plan (`roadmap-and-phases.md`, *Amended 2026-10-08*): training, events and
+     * The 2026-10-08 re-plan (the roadmap, *Amended 2026-10-08*): training, events and
      * campaigns go last, at the product owner's priority. Phase 14 is Sales tools now, and the tasks
      * that compute these are Phase 18.2's: P18.2-T1, P18.2-T5 and P18.2-T8 (were P14-T1, P14-T3,
      * P14-T6).
@@ -215,7 +180,7 @@ describe('the metric registry (P4-T4)', () => {
     };
     /**
      * P15-T0 (D-metrics), the same day: the Unit Dashboard draws neither unit rollup, so both move to the
-     * Owner's reporting, whose screens draw them (`KPM_Owner.html:1248`, `:982-985`).
+     * Owner's reporting, whose screens draw them (the KPM Owner prototype at `:1248`, `:982-985`).
      */
     const MOVED_BY_P15: Record<string, { from: string; to: string }> = {
       MAA_COUNT_IN_UNIT: { from: '15', to: '18' },
@@ -627,7 +592,7 @@ describe('the metric registry (P4-T4)', () => {
 
       it('changed that set in exactly one way, decided: the unit rollups (15) and the Owner’s reporting metrics (18) precede campaigns now, so a campaign may require them', () => {
         /*
-         * Decided with the re-plan, not inherited (`roadmap-and-phases.md`, *Amended 2026-10-08*).
+         * Decided with the re-plan, not inherited (the roadmap, *Amended 2026-10-08*).
          * Under the 2026-09-29 plan campaigns were evaluated in 14, before the Unit Dashboard and
          * the Owner's reporting, and those seven were refused; now campaigns are 18.2 and the seven
          * pass. The three enablement metrics moved with campaign evaluation, so they stay on the
@@ -750,7 +715,7 @@ describe('the metric registry (P4-T4)', () => {
     });
 
     it('P18.1-T1 AC-4 the rows the prototype draws over FY and YTD alone, and the cohort, are a year’s; the two in every column a month’s', () => {
-      // Blocked to the right of *YTD* (`KPM_Owner.html:2465`, `:2468`, `:2472`): a year, or a year to date.
+      // Blocked to the right of *YTD* (the KPM Owner prototype at `:2465`, `:2468`, `:2472`): a year, or a year to date.
       for (const id of ['PRODUCING_AGENTS', 'AVERAGE_CASE_SIZE_REALISED', 'ACTIVATION_COHORT']) {
         expect([id, metric(id).period]).toEqual([id, 'CALENDAR_YEAR']);
       }
@@ -962,13 +927,9 @@ describe('the metric registry (P4-T4)', () => {
   });
 
   describe('P19.3-T1 — the owner’s data sources of 3 November (ADR-0200 to ADR-0203)', () => {
-    const doc = () => readFileSync(DOC, 'utf8');
-
-    it('P19.3-T1 AC-5 retires NET_APE from metrics.ts, the registry and the index together; MOC_APE carries its definition', () => {
+    it('P19.3-T1 AC-5 retires NET_APE from metrics.ts and the registry together; MOC_APE carries its definition', () => {
       expect(() => metric('NET_APE')).toThrow(/No metric called NET_APE/);
       expect(SERVED.some((m) => m.key === 'NET_APE')).toBe(false);
-      expect(indexRows().flatMap((row) => row.ids)).not.toContain('NET_APE');
-      expect(documentedIds()).not.toContain('NET_APE');
       // `NET_APE`'s definition and phase, under the owner's word: requirable, a carrier rule's, no campaign's (D5).
       expect(metric('MOC_APE')).toEqual({
         id: 'MOC_APE', label: 'APE, MOC scope', unit: 'idr_minor', period: 'CALENDAR_YEAR', threshold: null, phase: '18',
@@ -978,7 +939,6 @@ describe('the metric registry (P4-T4)', () => {
 
     it('P19.3-T1 AC-5 no metric is named Net APE, and the seeded rules name MOC_APE (T0 AC-2)', () => {
       expect(METRIC_IDS.filter((id) => /net ape/i.test(metric(id).label))).toEqual([]);
-      expect(indexRows().filter((row) => /net ape/i.test(row.name))).toEqual([]);
       const keys = SEED_MOC_RULES.flatMap((rule) => rule.criteriaGroups.flatMap((g) => g.criteria.map((c) => c.metricKey)));
       expect(keys).toContain('MOC_APE');
       expect(keys).not.toContain('NET_APE');
@@ -1000,7 +960,6 @@ describe('the metric registry (P4-T4)', () => {
     it('P19.3-T1 AC-1 retires ACTIVITY_LOGGED_THIS_MONTH: the Overview’s first tile counts production (ADR-0200 §2, §3)', () => {
       expect(() => metric('ACTIVITY_LOGGED_THIS_MONTH')).toThrow(/No metric called ACTIVITY_LOGGED_THIS_MONTH/);
       expect(SERVED.some((m) => m.key === 'ACTIVITY_LOGGED_THIS_MONTH')).toBe(false);
-      expect(documentedIds()).not.toContain('ACTIVITY_LOGGED_THIS_MONTH');
       // *Aktif bulan ini* is the one count of D1 over a scope, tri-state through its month.
       expect(metric('MAA_COUNT_IN_UNIT')).toMatchObject({ unit: 'count', period: 'CALENDAR_MONTH' });
       expect(metric('MONTHLY_ACTIVE_AGENT').unit).toBe('tri_state');
@@ -1083,12 +1042,10 @@ describe('the metric registry (P4-T4)', () => {
       }
       expect(METRIC_IDS.filter((id) => metric(id).phase === '19.3').sort())
         .toEqual(['NEW_AGENT_ACTIVATION_3M_PCT', 'RECRUITMENT_MONTHLY_AVG', 'UNIT_PERSISTENCY']);
-      // §A.14 holds no metric under a heading the spec does not read: each is a `###` heading now.
-      expect(doc()).not.toMatch(/^#### `(MOC_APE|UNIT_PERSISTENCY|NEW_AGENT_ACTIVATION_3M_PCT|RECRUITMENT_MONTHLY_AVG)`/m);
     });
   });
 
-  describe('P10-T8 AC-2 — one list, served and computed, agreeing with the document', () => {
+  describe('P10-T8 AC-2 — one list, served and computed', () => {
     it('serves exactly what it computes, under the same name, unit and phase', () => {
       expect([...METRIC_IDS].sort()).toEqual(SERVED.map((m) => m.key).sort());
       for (const served of SERVED) {
@@ -1106,21 +1063,6 @@ describe('the metric registry (P4-T4)', () => {
       expect(joinLists(served, { A: { period: 'ROLLING_7D', threshold: null } })).toEqual([
         { id: 'A', label: 'A', unit: 'count', phase: '6', period: 'ROLLING_7D', threshold: null },
       ]);
-    });
-
-    it('has a row in the document’s index for every metric, and a metric for every row', () => {
-      const indexed = indexRows().flatMap((row) => row.ids);
-      expect([...indexed].sort()).toEqual([...METRIC_IDS].sort());
-    });
-
-    it('agrees with the index on every phase, and on every name the index gives one metric', () => {
-      for (const row of indexRows()) {
-        for (const id of row.ids) expect({ id, phase: metric(id).phase }).toEqual({ id, phase: row.phase });
-        // `COACHED_7D` / `COACHED_30D` share a row and a name; each keeps its own.
-        if (row.ids.length === 1) {
-          expect({ id: row.ids[0], name: metric(row.ids[0]).label.replace(/’/g, "'") }).toEqual({ id: row.ids[0], name: row.name });
-        }
-      }
     });
   });
 

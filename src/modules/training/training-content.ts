@@ -28,7 +28,7 @@ export interface CheckedContent {
 
 export const emptyContent = (): CheckedContent => ({ files: [], videos: [], links: [] });
 
-/** The three sections the prototype's modal names, in its order (`KPM_Owner.html:1618-1630`). */
+/** The three sections the prototype's modal names, in its order (the KPM Owner prototype at `:1618-1630`). */
 export const CONTENT_SECTIONS = ['files', 'videos', 'links'] as const;
 
 const LABEL = { min: 1, max: 200 } as const;

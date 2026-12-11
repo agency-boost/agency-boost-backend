@@ -16,7 +16,7 @@ const reader = (membershipId: string, coaches: string[] = []): Reader => ({
 });
 
 /**
- * **What each reader is answered of an entry** (`functional/calendar.md`, *Who reads what*, *An entry*,
+ * **What each reader is answered of an entry** (the calendar spec, *Who reads what*, *An entry*,
  * *A busy block*) — the pure rule the routes serve, so the shapes the HTTP specs read are this.
  */
 describe('calendar-view', () => {

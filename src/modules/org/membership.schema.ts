@@ -80,8 +80,8 @@ export class Membership {
    *
    * **One per membership, generated with it, never reissued and never withdrawn**
    * (P3.2-T1). The prototype shows exactly this — a link, a code and a QR, all three
-   * *copyable*, over a value that already exists (`Overall.html:3578-3596`,
-   * `User_Management_Section.html:446-454`). It has no create button and no revoke, and
+   * *copyable*, over a value that already exists (the agent-app prototype at `:3578-3596`,
+   * the User Management prototype at `:446-454`). It has no create button and no revoke, and
    * neither do we any more: a code that cannot be reissued must not be revocable, or
    * withdrawing it leaves that leader permanently unable to invite anybody.
    *
@@ -226,7 +226,7 @@ export class Membership {
   firstSaleRecordId!: string | null;
 
   /**
-   * **`ACTIVATION_3M`, kept once decided** (ADR-0171 §2, P18.8-T6 AC-1; `metrics-and-definitions.md`, *3M
+   * **`ACTIVATION_3M`, kept once decided** (ADR-0171 §2, P18.8-T6 AC-1; the metric registry, *3M
    * activation*): `activated` or `not_activated` — decided after day 90 of the join date, or on the day a new hire
    * left within it — and **never written over**, so a closing logged later with an earlier day, a production file
    * uploaded late or a corrected join date moves nothing. `null` while in progress, for an existing agent, and for a
@@ -312,7 +312,7 @@ export class Membership {
   sourceLeadId!: string | null;
 
   /**
-   * ***Hide my personal activities*** (ADR-0110, amending ADR-0093; `functional/calendar.md`, *Who reads
+   * ***Hide my personal activities*** (ADR-0110, amending ADR-0093; the calendar spec, *Who reads
    * what*): when `true`, a leader who compares this member's week is answered every entry the member
    * organised as a busy block — its time and nothing else — unless that leader is on it. **Off by
    * default**, and the member's own to switch, from `/calendar` (`PUT /calendar/settings`).

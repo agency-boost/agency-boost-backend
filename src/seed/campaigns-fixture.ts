@@ -118,7 +118,7 @@ export async function seedCampaignsFixture(deps: CampaignsFixtureDeps): Promise<
   const mdrtApe = topYtd > 0 ? Math.floor(topYtd / JT) * JT : 2_400 * JT;
   /*
    * **The push's requirement, from last month's file** — persistency first, as the prototype's *Mid-Year Persistency
-   * Push* asks (`Overall.html:7961`); then APE, New Hire, new active agents, and the goal's touches logged that month —
+   * Push* asks (the agent-app prototype at `:7961`); then APE, New Hire, new active agents, and the goal's touches logged that month —
    * the first on which Rina's figure is above Budi's, at Rina's figure, so she is met and he is not. The prototype's
    * *90%* if none separates them, and the guide says what the run chose.
    */

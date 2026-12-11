@@ -663,7 +663,7 @@ describe('auth and admin over HTTP', () => {
       // At the HTTP layer deliberately. Mongoose runs strict, so a field attached to a
       // hydrated document never reaches `_doc` and never reaches the response — while a
       // service test reading the same object back would pass. That is the two-halves
-      // failure `.claude/rules/backend-then-frontend.md` describes, and only a request
+      // failure the backend-then-frontend rule describes, and only a request
       // catches it.
       const sa = await makeUser('sa-owner@agencyboost.test', 'super_admin');
       const auth = { Authorization: `Bearer ${sa.accessToken}` };
@@ -1587,7 +1587,7 @@ describe('auth and admin over HTTP', () => {
 
     it('AC-1: resends a verification email, and answers the same either way', async () => {
       /*
-       * `agent/01-getting-started.md` has told readers to request another since Phase 2,
+       * The Agent's user guide has told readers to request another since Phase 2,
        * against a route that did not exist. `202` whether or not the address exists or is
        * already verified — anything else is an account-enumeration oracle.
        */

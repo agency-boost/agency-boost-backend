@@ -1,5 +1,5 @@
 /**
- * **P19.15-T2, T3 — *Unggah file* and the illustration** (ADR-0259; `metrics-and-definitions.md` §B.40): the bounds of
+ * **P19.15-T2, T3 — *Unggah file* and the illustration** (ADR-0259; the metric registry §B.40): the bounds of
  * an upload, how long a reading may be *Sedang dibaca* before it is reported failed, and the illustration's blocks.
  * Each value is pinned by `product-data-intake.spec.ts`; the screens read them from the API, never re-declare them.
  */

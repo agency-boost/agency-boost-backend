@@ -85,7 +85,7 @@ export interface EarlierVersionView {
   tips: TipView[];
 }
 
-/** One session, as this reader may see it (`functional/coaching.md`, *Who reads a session*). */
+/** One session, as this reader may see it (the coaching spec, *Who reads a session*). */
 export interface CoachingSessionView {
   sessionId: string;
   coachee: SessionPerson;
@@ -192,7 +192,7 @@ export async function standingOf(
 }
 
 /**
- * **Who reads a session's finalized versions** (`functional/coaching.md`, *Who reads a session*;
+ * **Who reads a session's finalized versions** (the coaching spec, *Who reads a session*;
  * ADR-0078, ADR-0082): its coach — while they coach the coachee, and after their edge closes, the sessions
  * they led — any current coach of the coachee, the Owner and the Admin (`own-kpm`), and the coachee.
  * Anybody else is 404. A draft is a separate question: it is its coach's alone, while they coach.
@@ -257,7 +257,7 @@ export function historyCounts(
 }
 
 /**
- * **The coaching session's lifecycle** (P11-T5; `functional/coaching.md`, *The session*, *The snapshot*,
+ * **The coaching session's lifecycle** (P11-T5; the coaching spec, *The session*, *The snapshot*,
  * *Who reads a session*, and the Data contract): start, the draft, finalize, reopen, and the reads.
  *
  * **A session is its coach's working copy until it is finalized, and a record of the office after that.**

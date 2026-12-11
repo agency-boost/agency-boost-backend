@@ -2,7 +2,7 @@
  * **QR check-in and activity from Calendar** (Phase 19.34; ADR-0293; the 24 Nov brief R9, R11; UI-235, UI-239).
  *
  * Every number the check-in and the Calendar's activity count read lives here, once (invariant §7), documented in
- * `metrics-and-definitions.md` and pinned by `event-check-in.spec.ts`. The frontend reads them from the API.
+ * the metric registry and pinned by `event-check-in.spec.ts`. The frontend reads them from the API.
  */
 
 /**

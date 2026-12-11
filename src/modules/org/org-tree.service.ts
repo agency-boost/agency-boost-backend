@@ -44,7 +44,7 @@ export interface OrgTreeNode {
    * The direct reports split by role.
    *
    * The prototype's node writes a sentence — *"3 direct agents, 2 AAB"*
-   * (`Group_Overview.html:219-228`) — not a bare number. A total alone cannot be
+   * (the Group Overview prototype at `:219-228`) — not a bare number. A total alone cannot be
    * rendered as that sentence, so the split travels rather than being recomputed from a
    * second query per node.
    */
@@ -91,7 +91,7 @@ export interface OrgTree {
 /**
  * A cap, not a page size.
  *
- * The office ceiling is 500 members (`performance-and-scale.md`). This refuses at four
+ * The office ceiling is 500 members (the performance budget). This refuses at four
  * times that rather than shipping a response no phone can render: a tree is not
  * paginable — a page of a tree is not a tree — so the honest failure is a refusal
  * naming the number, not a silent truncation that draws a wrong org chart.
@@ -219,7 +219,7 @@ export class OrgTreeService {
       if (row.leaderId === null || !present.has(row.leaderId)) rootIds.push(id);
 
       // The self node is excluded from the breakdown, as the prototype excludes it
-      // (`Overall.html:8250-8251`): the question is how many people are *under* you.
+      // (the agent-app prototype at `:8250-8251`): the question is how many people are *under* you.
       if (id !== self) {
         counts[row.role] += 1;
         counts.total += 1;
@@ -293,7 +293,7 @@ export class OrgTreeService {
     if (!leader || leader.status === 'removed') return null;
 
     // Four fields and no more — no photo either (UI-059's upline row draws initials): this card is the registered
-    // exception to "you see your downline only" (`multi-tenancy-and-scoping.md`), bounded on purpose.
+    // exception to "you see your downline only" (the tenancy rules), bounded on purpose.
     const fullName = (await this.namesFor([leader.userId])).get(leader.userId)?.fullName
       ?? render(ORG_MESSAGES.unknownName, ctx.reader);
     return {

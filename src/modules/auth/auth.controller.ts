@@ -47,8 +47,7 @@ import {
  *
  * A body value has to be stored somewhere JavaScript can read, which makes any XSS a
  * full account takeover. The cookie is unreachable from script, and `SameSite=Lax`
- * keeps it off cross-site requests. This is what
- * docs/02-specs/api/auth-and-sessions.md specifies.
+ * keeps it off cross-site requests.
  *
  * Swagger still works: the browser holds the cookie, so /auth/refresh and /auth/logout
  * succeed from the UI without pasting anything.
@@ -611,7 +610,7 @@ export class AuthController {
     description:
       'Always `202`, whether or not the address exists or is already verified — anything '
       + 'else is an account-enumeration oracle, the same reason `forgot-password` answers '
-      + 'this way. `agent/01-getting-started.md` told readers to request another before this '
+      + 'this way. The Agent\'s user guide told readers to request another before this '
       + 'route existed.',
   })
   async resendVerification(@Body() dto: ForgotPasswordDto, @Req() req: Request) {

@@ -1,7 +1,7 @@
 /**
  * `CASES_PER_PRODUCING_AGENT` — the forum's *Cases/producing agents*, the client's reference slide's *Productivity* row
  * (Phase 18.9, P18.9-T1 AC-5; UI-004). **Per active agent per month since P19.3-T1** (ADR-0203 §5; the data sources'
- * SLF map, *"Case issued, per active agent — per month"*; `metrics-and-definitions.md` §A.12, amended 2026-11-05).
+ * SLF map, *"Case issued, per active agent — per month"*; the metric registry §A.12, amended 2026-11-05).
  *
  * **Σ policies ÷ Σ monthly active agents, over the same months held** — each month's policy count over the office's file
  * (`policyCountMonthly` summed, a leaver's kept) and its `MAA_COUNT_IN_UNIT` over the office (its members on the month's

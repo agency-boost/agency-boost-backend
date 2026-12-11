@@ -7,7 +7,7 @@ import { Lead, LeadSchema } from '@/modules/leads/lead.schema';
 import { seedObjectId } from './coaching-fixture';
 
 /**
- * **The Personal Summary's leads, for the AB demo login** (P19.11-T5; UX-13; `functional/summary.md`, *Seed*): the
+ * **The Personal Summary's leads, for the AB demo login** (P19.11-T5; UX-13; the Personal Summary spec, *Seed*): the
  * section *Leads yang perlu perhatian Anda* draws the shared lead card, the **top 5** of every open lead, what needs
  * attention first, and ***Lihat semua (N)*** for the rest. `agus@kpm0417.test` holds open leads from other fixtures —
  * *Ibu Ratna Wulandari* due on the run's day and *Pak Yusuf Hidayat* ticked (`home-fixture.ts`), three this week

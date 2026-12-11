@@ -22,8 +22,7 @@ const asId = (id: string): mongoose.Types.ObjectId | string =>
 type Row = Record<string, unknown> & { _id: unknown };
 
 /**
- * **Informal groups belong to ABs** (P19.17-T4;
- * [ADR-0270](../../../docs/04-adr/0270-informal-groups-belong-to-abs-and-targets-are-set-per-ab-group-per-month.md) §1,
+ * **Informal groups belong to ABs** (P19.17-T4; ADR-0270 §1,
  * §2, §7 — reversible). Until now a group had one ★ (`ownerMembershipId`, an AB or an AAB, ADR-0253 §2) and anybody could
  * carry tags (`memberships.groupIds`: a leader one, an agent several). Now **only an AB carries a group, one or none**;
  * their AABs and agents follow them; and a group has **any number of Group Leaders, ABs in it**

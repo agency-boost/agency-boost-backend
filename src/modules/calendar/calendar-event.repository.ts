@@ -38,7 +38,7 @@ export class CalendarEventRepository extends TenantScopedRepository<CalendarEven
 
   /**
    * **The entries of one filter that overlap a period**, by `startsAt` then `_id`
-   * (`functional/calendar.md`, *Time*): `startsAt` before the period's end and `endsAt` after its
+   * (the calendar spec, *Time*): `startsAt` before the period's end and `endsAt` after its
    * start, the ends being the office's midnights.
    *
    * The lower bound on `startsAt` is the period's start less the longest an entry lasts
@@ -61,7 +61,7 @@ export class CalendarEventRepository extends TenantScopedRepository<CalendarEven
    * changed by **targeted** additions and removals, and `version` moved on — in one conditional write,
    * which lands only while the entry is still at the `version` the organiser read.
    *
-   * **An edit never rewrites an answer** (`functional/calendar.md`, *The entry's life*). The new list is
+   * **An edit never rewrites an answer** (the calendar spec, *The entry's life*). The new list is
    * computed on the server from the list as stored at the moment of the write — every attendee kept as
    * they are, the dropped invitees filtered out, the new ones appended — so an answer given between the
    * organiser's read and their save survives, and so does the member a block was placed on, whom no

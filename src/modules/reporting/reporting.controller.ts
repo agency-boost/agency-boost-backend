@@ -25,7 +25,7 @@ const NO_SUCH_GROUP = refusal(
 );
 
 /**
- * **The KPM Overview, second version** (P19.19; ADR-0272; `functional/kpm-overview.md`, the Data contract): the page the
+ * **The KPM Overview, second version** (P19.19; ADR-0272; the KPM Overview spec, the Data contract): the page the
  * Owner, the Admins and core leaders land on, and its *Performa vs target*. **Literal paths only**, so none shadows
  * another; `GET /kpm/overview/compliance` is `ComplianceController`'s. Until P19.19 this also served the first version's
  * `not-logged` list and `PUT recruit-target`; both are gone (ADR-0272 §2, §7).

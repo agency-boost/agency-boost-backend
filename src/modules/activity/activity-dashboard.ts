@@ -105,7 +105,7 @@ function spanDays(from: LocalDate, to: LocalDate): number {
  * - **Last 7 days**, and a custom range up to `DASHBOARD_DAILY_MAX_DAYS`: a column a day.
  * - **Last 30 days**, and a longer custom range: 7-day blocks counted back from the range's end —
  *   *Week 1* is the most recent seven days, not a calendar week — and a remainder for what is left.
- *   The prototype's own shape (`Overall.html:5031-5050`); a calendar week would split the range into a
+ *   The prototype's own shape (the agent-app prototype at `:5031-5050`); a calendar week would split the range into a
  *   part-week at both ends.
  */
 export function bucketsFor({ range, from, to, days }: ResolvedRange): DashboardBucket[] {

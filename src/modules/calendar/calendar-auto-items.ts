@@ -18,7 +18,7 @@ import { officeClockOf, type OfficeTiming } from './calendar-time';
 
 /**
  * **What other features put on a calendar, merged at query time** (UI V1, 2026-10-30, UI-104 point 1; ADR-0180 §11;
- * `functional/calendar.md`, *UI V1*). Nothing is copied into `calendarEvents`: each item is read from its source on
+ * the calendar spec, *UI V1*). Nothing is copied into `calendarEvents`: each item is read from its source on
  * every read, so it follows the source — a next action moved, an action item ticked, an RSVP withdrawn — with no sync
  * to break. Read-only in Calendar; a tap opens the source.
  *

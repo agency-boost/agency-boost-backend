@@ -33,7 +33,7 @@ export class Notification {
   readAt!: Date | null;
 
   /**
-   * **One notice for several writes** (P11-T8; `functional/coaching.md`, *One notice per session*): every
+   * **One notice for several writes** (P11-T8; the coaching spec, *One notice per session*): every
    * goal a leader saves through one coaching session, in one round, lands on the notification carrying
    * this key — the session's id and how many times it has been reopened, `{sessionId}:{round}`. The
    * first write creates it, delivers it in-app and holds its email (`delivery.email.status: 'held'`); a

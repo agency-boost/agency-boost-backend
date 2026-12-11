@@ -78,7 +78,7 @@ export interface RateGap {
 }
 
 /**
- * **A premium table version of one product of one insurer** (P19.15-T1; ADR-0258; `erd.md`, *Company: premium
+ * **A premium table version of one product of one insurer** (P19.15-T1; ADR-0258; the data model, *Company: premium
  * tables*). **Company-partitioned like `products`** — `companyId`, no `kpmId`: every office of the insurer reads the same
  * version, live (ADR-0033).
  *

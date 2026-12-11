@@ -129,7 +129,7 @@ describe('Phase 15 the Unit Dashboard seed — a run at 10:00 on 8 October 2026 
   });
 
   /**
-   * **P18.8-T5 — who counts where, on the seed** (ADR-0172; `functional/unit-dashboard.md`, *Seed*). Yanti rejoined 28
+   * **P18.8-T5 — who counts where, on the seed** (ADR-0172; the Unit Dashboard spec, *Seed*). Yanti rejoined 28
    * days ago and has sold nothing: last month's file lists her with no policy and this month's leaves her out, so her
    * live membership has no first sale. Rina and Budi are new hires whose first sales (T4's leads) are behind them; Sari
    * is an existing agent with no first sale, who counts as she always did.

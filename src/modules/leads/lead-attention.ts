@@ -28,7 +28,7 @@ export function leadFlags(
    * **Two flags, not one** (AC-4). Forgetting to set a date and missing one are different failures with
    * different answers: the first wants a decision, the second wants a call. The `else` is precedence
    * rather than suppression — a lead with no date cannot also be late for one — and it is the
-   * prototype's own order (`leads-management.md` §4).
+   * prototype's own order.
    */
   if (!lead.nextActionDate) flags.push('no-next-action');
   // `YYYY-MM-DD` sorts lexicographically in calendar order, which is the reason the field is stored in

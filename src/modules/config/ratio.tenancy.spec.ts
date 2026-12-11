@@ -50,7 +50,7 @@ describe('the office ratio definitions (P4-T2)', () => {
 
     it('binds every formula to activity codes, not to the prototype’s numbers', async () => {
       /*
-       * `Overall.html` writes these as `6 / (4+5)` and the same prototype lets an Owner
+       * The agent-app prototype writes these as `6 / (4+5)` and the same prototype lets an Owner
        * reorder those items. Dragging a row would have rebound every formula in the
        * office — invariant §4 exists because of exactly this.
        */

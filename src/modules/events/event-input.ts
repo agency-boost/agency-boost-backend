@@ -44,7 +44,7 @@ const HEX = /^#[0-9A-Fa-f]{6}$/;
 
 /**
  * **A location link is a web address** (the exit review): `http` or `https` and nothing else. The card renders it as
- * a link with ↗ (`Overall.html:8493-8498`), and a `javascript:` or `data:` link there would run in the member's
+ * a link with ↗ (the agent-app prototype at `:8493-8498`), and a `javascript:` or `data:` link there would run in the member's
  * session on a click.
  */
 const WEB_LINK = /^https?:\/\/\S+$/i;

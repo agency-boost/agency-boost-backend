@@ -15,7 +15,7 @@ import { monthField, seedMonthFigures, seedUnitPersistency } from './production-
 
 /**
  * **The Owner's reporting, seeded** (Phase 18, *Seed*; P18-T1 AC-13, P18-T2 AC-11, P18-T8 AC-5;
- * `functional/kpm-analytics.md`, *Seed*).
+ * the KPM analytics spec, *Seed*).
  *
  * Much of what the Overview and the analytics read is seeded already — the coaching cast's weeks of activity and
  * finalized sessions, leads with late stages and promises, goals, this month's and last month's files with the

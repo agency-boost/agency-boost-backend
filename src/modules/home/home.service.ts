@@ -181,7 +181,7 @@ export interface HomeLeader {
 }
 
 /**
- * **Home** (UI V1, 2026-10-30, Phase 18.11 T11; UI-100, UI-101; ADR-0180 §10; `functional/home.md`): `GET /home`, one
+ * **Home** (UI V1, 2026-10-30, Phase 18.11 T11; UI-100, UI-101; ADR-0180 §10; the Home spec): `GET /home`, one
  * read for every block of the page every field member lands on. **It is about the reader** — their activity, their
  * schedule, their leads — and, for somebody who leads, two tiles and the team's report list.
  *

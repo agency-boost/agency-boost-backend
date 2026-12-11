@@ -229,7 +229,7 @@ describe('the office’s production, month by month (P9-T1)', () => {
 
     it('P11-T6 AC-4 conflict regression: an agent pacing to MAA who logged activity and sold nothing is compliant, and not active', async () => {
       /*
-       * `metrics-and-definitions.md`, testing obligation 3: the definitions of *active* the prototypes
+       * The metric registry, testing obligation 3: the definitions of *active* the prototypes
        * mixed up must give different answers on one fixture, on purpose. `ACTIVITY_COMPLIANCE_MONTH`
        * asks whether they reported; this asks whether they produced. `PACING_TO_MAA`, the third, joined
        * this fixture in P11-T6, the task that computes it (ADR-0054): a forward-looking signal, so an

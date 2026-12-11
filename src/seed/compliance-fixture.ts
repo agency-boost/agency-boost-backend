@@ -40,7 +40,7 @@ import { SALES } from './training-fixture';
 
 /**
  * **The Owner's compliance tree, seeded** (Phase 18.3, P18.3-T3 AC-1; the phase file's *Seed*). Almost everything the
- * tree reads is seeded already — `local-development.md`'s *Activation*, *Owner reporting*, *Training*, *Events* and
+ * tree reads is seeded already — the local-development guide's *Activation*, *Owner reporting*, *Training*, *Events* and
  * *Campaigns* — so this adds two things, and **no member, activity day, goal, production month, event, RSVP,
  * confirmation, answer or chase**:
  *
@@ -58,7 +58,7 @@ import { SALES } from './training-fixture';
  * says so. **A standing with any override history is left as it is** — the row's `version` moves with every override
  * write, so one a walk set, changed or cleared since is never restored or audited again by a re-run without `--reset`
  * (the exit review's L1), and the guide says which. **The one visible change**
- * is the Owner's view of the push (flagged in `local-development.md`); Budi's own screens do not move.
+ * is the Owner's view of the push (flagged in the local-development guide); Budi's own screens do not move.
  *
  * **No reviewed walk moves**: Phase 18's cast's training is read by no reviewed walk (their activations graduated long
  * ago, so no training link is evaluated for them). **Derived ids, written once until `--reset`**: a progress row only

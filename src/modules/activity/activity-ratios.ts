@@ -3,7 +3,7 @@
  * value and a status out — so every rule the five cards follow is a unit test.
  *
  * **A zero denominator is `null`**, and `null` is *not enough data*: never `0`, never a division error,
- * never a failure (`metrics-and-definitions.md` §A.5, the phase's exit criterion).
+ * never a failure (the metric registry §A.5, the phase's exit criterion).
  */
 
 export type RatioStatus = 'success' | 'alert' | 'neutral';

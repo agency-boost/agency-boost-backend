@@ -5,7 +5,7 @@ import {
 } from './premium-tables';
 
 /**
- * **`metrics-and-definitions.md` §B.47, pinned** (P19.37; ADR-0296): each number the package's reading, the calculation
+ * **The metric registry's §B.47, pinned** (P19.37; ADR-0296): each number the package's reading, the calculation
  * and the product page read, once — a change here fails until the document changes with it.
  */
 describe('§B.47 the package premium tables’ constants', () => {

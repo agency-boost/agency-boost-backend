@@ -52,7 +52,7 @@ const OFFICE_ONLY = refusal(
 );
 
 /**
- * **The Strategic Leader Forum** (`functional/leader-forum.md`, the Data contract; P19.22-T8, ADR-0276): the agency's
+ * **The Strategic Leader Forum** (the leader-forum spec, the Data contract; P19.22-T8, ADR-0276): the agency's
  * numbered forums of its core leaders — a date and time, one agenda checklist and the action items, the unfinished
  * ones carried to the next forum — written together by the Super Admin inside the KPM, the Owner, the Admins and the
  * core leaders, and shared read-only with the agency by a link that expires (*Bagikan*, in a WhatsApp message).

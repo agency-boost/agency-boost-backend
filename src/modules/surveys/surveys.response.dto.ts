@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SURVEY_ROLE_CLASSES } from '@/domain/constants';
 
 /**
- * **The surveys' answers, declared for OpenAPI** (P19.5-T4; `functional/surveys.md`, *Data contract*). The wire shapes
+ * **The surveys' answers, declared for OpenAPI** (P19.5-T4; the surveys spec, *Data contract*). The wire shapes
  * are the services' (`surveys.service.ts`, `survey-runs.service.ts`, `coaching-survey.service.ts`), as
  * `frontend/src/lib/surveys.ts` reads them. No shape here carries a person beside an answer, but the coaching read's.
  */

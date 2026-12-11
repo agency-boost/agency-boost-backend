@@ -1,8 +1,8 @@
 import { UNIT_DASHBOARD, type UnitView } from '@/domain/constants';
 
 /*
- * **The Unit Dashboard's four views** (`metrics-and-definitions.md`, *The views*; ADR-0249, ADR-0271 §2;
- * `functional/unit-dashboard.md`, *Views*): who a leader's figures are over, defined once and pure, so every reader that
+ * **The Unit Dashboard's four views** (the metric registry, *The views*; ADR-0249, ADR-0271 §2;
+ * the Unit Dashboard spec, *Views*): who a leader's figures are over, defined once and pure, so every reader that
  * says *Group* reads the same people (invariant §8).
  *
  * The client's message of 11 November 2026, items 5 and 7: *"AB di bawah gw harusnya ga masuk grup gw, cuma muncul di

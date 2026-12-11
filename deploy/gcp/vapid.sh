@@ -8,7 +8,7 @@
 # **Once per environment, and never again.** A phone subscribes with its environment's public key, and a new pair would
 # make every phone allow notifications again (ADR-0300). So this never makes a second pair for an api-vapid-<env> that
 # already holds a version, of any state, and has no --force. Switching push off is disabling that version, never
-# replacing it (docs/03-engineering/deployment-gcp.md §9.4).
+# replacing it (the runbook, Push notifications).
 #
 # **Safe to run again.** The read access (step 5) is its own idempotent step: run for an api-vapid-<env> that already
 # holds a version, the script makes no keys, applies api-runtime's binding again and stops — which finishes a run that
@@ -104,7 +104,7 @@ if gcloud secrets describe "$secret" --project="$project" >/dev/null 2>&1; then
     grant_read
     say "done: $secret is as it was; $runtime_sa may read it"
     note "This finishes a run that stopped after adding the version, or mends a binding lost since. Next: deploy $env."
-    note "To switch push off for $env, disable that version and deploy with allow_push_off (deployment-gcp.md §9.4)."
+    note "To switch push off for $env, disable that version and deploy with allow_push_off (the runbook, Push notifications)."
     exit 0
   fi
   note "$secret exists with no version: its first is added below"

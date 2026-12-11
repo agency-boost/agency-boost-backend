@@ -8,8 +8,8 @@ import { KpmOwnersService } from './kpm-owners.service';
 const refusal = (status: number, description: string) => ({ status, description, type: ApiErrorEnvelope });
 
 /**
- * **A KPM's owners, from inside it** (P19.27-T1 AC-4, T2, T4; [ADR-0285](../../../../docs/04-adr/0285-a-kpm-has-one-or-more-owners.md)
- * §4; F-2 (21 Nov)): *Tambah owner* and *Hapus sebagai owner*, on the KPM page's *KPM Owner · n* (the Super Admin, inside
+ * **A KPM's owners, from inside it** (P19.27-T1 AC-4, T2, T4; ADR-0285 §4; F-2 (21 Nov)):
+ * *Tambah owner* and *Hapus sebagai owner*, on the KPM page's *KPM Owner · n* (the Super Admin, inside
  * the KPM) and on People › *KPM admins* (an owner). Tenant-scoped: the membership is the reader's KPM's, through the
  * scoped repository — another KPM's is `404`. Both answer the owners as the section lists them (`KpmOwnerList`); the
  * list itself is read with the page (`GET /people/stewards`, `GET /admin/tenants/:id/people`).

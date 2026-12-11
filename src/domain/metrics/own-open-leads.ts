@@ -1,5 +1,5 @@
 /**
- * **`OWN_OPEN_LEADS` — every open lead the reader owns** (P19.9-T1 AC-5; `metrics-and-definitions.md` §A.17; ADR-0232,
+ * **`OWN_OPEN_LEADS` — every open lead the reader owns** (P19.9-T1 AC-5; the metric registry §A.17; ADR-0232,
  * answering OD-283): Home's *Leads* tile, the one figure an Agent and a leader both have — **exactly what `/leads` opens
  * on**, *Leads milik: Saya* under *Semua* (`GET /leads?scope=own&outcome=open`).
  *

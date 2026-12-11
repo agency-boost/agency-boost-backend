@@ -23,7 +23,7 @@ import {
 } from './proposal-pdf.model';
 
 /**
- * **P19.14-T3 — the proposal's PDF, redrawn** (ADR-0256; `functional/proposal.md`, *The PDF*; the 11 Nov spec's *The PDF
+ * **P19.14-T3 — the proposal's PDF, redrawn** (ADR-0256; the proposal spec, *The PDF*; the 11 Nov spec's *The PDF
  * design*). Each test builds the real file with the real fonts and reads it back as a viewer would (`test/pdf-text.ts`)
  * — or reads the layout the file is drawn from: every line's place, size, colour and role.
  */

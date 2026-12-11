@@ -17,8 +17,7 @@ export interface AuditEntry {
 
 /**
  * The audit log is append-only by construction: this service exposes `record` and
- * `query`, and no update or delete. See docs/02-specs/nfr/security-and-privacy.md for
- * the list of actions that must be audited without exception.
+ * `query`, and no update or delete.
  */
 @Injectable()
 export class AuditService {

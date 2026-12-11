@@ -17,10 +17,10 @@ const JAKARTA = 'Asia/Jakarta';
  * that drifts fails here rather than in somebody's plan.
  */
 describe('the goal cascade', () => {
-  /** The prototype's own defaults, as the registry holds them (`Overall.html:2872-2996`). */
+  /** The prototype's own defaults, as the registry holds them (the agent-app prototype at `:2872-2996`). */
   const defaults: CascadeInputs = {
     mode: 'direct',
-    // The prototype's own figures (`Overall.html:2872`, `:2884`): the worked example. No default since P19.33-T2.
+    // The prototype's own figures (the agent-app prototype at `:2872`, `:2884`): the worked example. No default since P19.33-T2.
     annualApeTargetMinor: 500_000_000_00,
     savingsTargetMinor: 50_000_000_00,
     commissionRatePct: GOAL_DEFAULTS.COMMISSION_RATE_PCT,
@@ -33,7 +33,7 @@ describe('the goal cascade', () => {
 
   describe('AC-2 — the defaults are the registry’s, and the registry is the prototype’s', () => {
     it('holds the four numbers the screen opens with', () => {
-      // `Overall.html:2872` / `:2884` / `:2893` / `:2954` — the default inputs, and `:5919`,
+      // The agent-app prototype at `:2872` / `:2884` / `:2893` / `:2954` — the default inputs, and `:5919`,
       // `:5935`, `:5940` where the calculator reads them back.
       // P19.33-T2 (UI-222): the targets start at Rp 0; the prototype's Rp 500 M and Rp 50 M are the fixture above.
       expect(GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR).toBe(0);
@@ -43,29 +43,29 @@ describe('the goal cascade', () => {
     });
 
     it('holds the two conversion rates', () => {
-      // `Overall.html:2987` and `:2996`.
+      // The agent-app prototype at `:2987` and `:2996`.
       expect(GOAL_DEFAULTS.LEADS_TO_APPOINTMENT_PCT).toBe(30);
       expect(GOAL_DEFAULTS.CLOSING_RATE_PCT).toBe(30);
     });
 
     it('holds the two time conversions', () => {
-      // `Overall.html:5751` (30.44 days) and `:5818` (4.33 weeks).
+      // The agent-app prototype at `:5751` (30.44 days) and `:5818` (4.33 weeks).
       expect(TIME.AVG_DAYS_PER_MONTH).toBe(30.44);
       expect(TIME.WEEKS_PER_MONTH).toBe(4.33);
     });
 
     it('reproduces the prototype’s own default check', () => {
-      // `goal-settings.md` §4: 50,000,000 / 0.10 = 500,000,000, matching the static result tile.
+      // The Goal Settings flow §4: 50,000,000 / 0.10 = 500,000,000, matching the static result tile.
       const derived = annualTargetOf({ ...defaults, mode: 'from_savings' });
 
       expect(derived).toBe(500_000_000_00);
     });
   });
 
-  describe('AC-1 — the five steps (`Overall.html:5798-5822`)', () => {
+  describe('AC-1 — the five steps (the agent-app prototype at `:5798-5822`)', () => {
     it('computes the numbers the flow doc works out by hand', () => {
       /*
-       * `goal-settings.md` §5: with the defaults over five months,
+       * The Goal Settings flow §5: with the defaults over five months,
        *   ape          = 500,000,000 / 5  = 100,000,000
        *   policies     = ceil(100M / 18M) =   6
        *   appointments = ceil(6 / 0.30)   =  20
@@ -125,7 +125,7 @@ describe('the goal cascade', () => {
     });
   });
 
-  describe('the two entry modes (`Overall.html:5780-5791`)', () => {
+  describe('the two entry modes (the agent-app prototype at `:5780-5791`)', () => {
     it('takes the annual target as typed, in direct mode', () => {
       expect(annualTargetOf({ ...defaults, annualApeTargetMinor: 300_000_000_00 }))
         .toBe(300_000_000_00);
@@ -182,7 +182,7 @@ describe('the goal cascade', () => {
   });
 
   describe('AC-5 — months left is the office’s, and overridable', () => {
-    it('counts days to 31 December and divides by 30.44 (`Overall.html:5745-5752`)', () => {
+    it('counts days to 31 December and divides by 30.44 (the agent-app prototype at `:5745-5752`)', () => {
       // 2026-10-01 in Jakarta: 91 days to the 31st, +1 for today, ÷ 30.44 = 3.02 → 3.0.
       const months = defaultMonthsLeft('2026', new Date('2026-10-01T02:00:00Z'), JAKARTA);
 

@@ -1,5 +1,5 @@
 /**
- * **The Super Admin's reads across KPMs** (ADR-0207; P19.4-T3; `metrics-and-definitions.md` §B.35): the page size, the
+ * **The Super Admin's reads across KPMs** (ADR-0207; P19.4-T3; the metric registry §B.35): the page size, the
  * fixed purposes each read records, and the audit actions. One source, pinned by `platform-reads.spec.ts`.
  */
 export const PLATFORM_READ = {

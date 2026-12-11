@@ -13,7 +13,7 @@
  * keeps the names it had, because the permission matrix and seven `modules/org` sites are written in them (OD-50);
  * what changed is that it always follows the rung, whatever the rung is called.
  *
- * Documented once in `docs/00-product/metrics-and-definitions.md` and pinned by `leader-tier.spec.ts`.
+ * Documented once in the metric registry and pinned by `leader-tier.spec.ts`.
  */
 export const LEADER_TIERS = ['senior', 'associate'] as const;
 export type LeaderTier = (typeof LEADER_TIERS)[number];

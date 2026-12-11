@@ -112,7 +112,7 @@ export class CoachingTip {
 export const CoachingTipSchema = SchemaFactory.createForClass(CoachingTip);
 
 /**
- * One of *From leads (automatic)* (`Overall.html:11041-11059`), **taken at every finalize** from the
+ * One of *From leads (automatic)* (the agent-app prototype at `:11041-11059`), **taken at every finalize** from the
  * coachee's leads as they stand. Empty while the session is open, when every read derives the list.
  */
 @Schema({ _id: false })
@@ -176,7 +176,7 @@ export class CoachingSessionCorrection {
 
 export const CoachingSessionCorrectionSchema = SchemaFactory.createForClass(CoachingSessionCorrection);
 
-// ------------------------------------------------------------------ the snapshot (`erd.md`)
+// ------------------------------------------------------------------ the snapshot (the data model)
 
 /** One period's goal figures as the Summary showed them, `null` wherever it had none — never a 0. */
 export interface SnapshotPeriodFigures {
@@ -245,7 +245,7 @@ export interface SnapshotActivity {
 }
 
 /**
- * **What the 1:1 was held over** (`erd.md`, `functional/coaching.md` *The snapshot*): taken once, at the
+ * **What the 1:1 was held over** (the data model, the coaching spec *The snapshot*): taken once, at the
  * first finalize, and carried unchanged by every later version. Dated evidence and never a display
  * source for a live surface (P11-T5 AC-4). The three figure groups are stored as the shapes above,
  * filled by finalize's own builder (P11-T8); labels are copied because an office may rename a type or a
@@ -270,8 +270,8 @@ export class CoachingSnapshot {
 export const CoachingSnapshotSchema = SchemaFactory.createForClass(CoachingSnapshot);
 
 /**
- * **A 1:1 between a coach and a coachee** (P11-T5; `erd.md` *`coachingSessions`*;
- * `functional/coaching.md` *The session*).
+ * **A 1:1 between a coach and a coachee** (P11-T5; the data model *`coachingSessions`*;
+ * the coaching spec *The session*).
  *
  * A record with its own id: the coach, the coachee and the date are its attributes, and two 1:1s on one
  * day are two records (ADR-0081). Both people are **membership** ids (invariant §2) — the coachee's named

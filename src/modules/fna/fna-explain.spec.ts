@@ -78,7 +78,7 @@ describe('P19.44-T5 AC-3 the Cara hitung texts', () => {
   });
 });
 
-/** **The profile check's *Tooltip text (ⓘ)*, where its numbers are P0's** (`fna-profile-check-2026-12-02.md`). */
+/** **The profile check's *Tooltip text (ⓘ)*, where its numbers are P0's** (the 2 December six-profile check). */
 describe('P19.44-T5 AC-3 the profile check’s tooltip numbers', () => {
   it('RINA: Kurang Rp 11,5 jt — target 3 bulan × Rp 4,5 jt (hidup 4 + cicilan 0,5) = Rp 13,5 jt, ada Rp 2 jt; santunan b 3 × (6 × 12 = 72 jt) = Rp 216 jt; pensiun 4 jt × 12 × 25 = Rp 1,2 M', async () => {
     const w = whyOf(PROFILES.rina.answers, await realRatesFor(PROFILES.rina.answers));

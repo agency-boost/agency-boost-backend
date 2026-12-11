@@ -428,7 +428,7 @@ interface Roster {
 }
 
 /**
- * **The Unit Dashboard** (Phase 15; `functional/unit-dashboard.md`): `GET /unit/dashboard` and *Update
+ * **The Unit Dashboard** (Phase 15; the Unit Dashboard spec): `GET /unit/dashboard` and *Update
  * production*.
  *
  * **One roster, read once** (D-api). The unit is its head — the reader, or `for` — and everybody
@@ -921,7 +921,7 @@ export class UnitDashboardService {
   }
 
   /**
-   * **The head, and the view's people** (ADR-0249; `metrics-and-definitions.md`, *The views*): the head as `headOf`
+   * **The head, and the view's people** (ADR-0249; the metric registry, *The views*): the head as `headOf`
    * answers it — the same reach and the same 404s — then `DOWNLINE(H)`: the head's coachees, or **every active member of
    * the office** for the Owner or an Admin on their own dashboard (one read more). Of it the view asked for while it is
    * offered (`viewsOffered`), else the reader's default; and **without `views`** — Activities and Home, whose *Group* is

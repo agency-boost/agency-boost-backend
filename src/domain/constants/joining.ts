@@ -7,7 +7,7 @@ import { JOINING_REFUSALS } from './joining.messages';
  *
  * `memberships.joinDate` is an office date the leader gives when the person is added or approved, the office's today
  * by default. `memberships.joinedAs` is decided from it **once**, when it is first set, and nothing recomputes it: a
- * later correction of the date does not reclassify. Documented once in `docs/00-product/metrics-and-definitions.md`
+ * later correction of the date does not reclassify. Documented once in the metric registry
  * and pinned by `joining.spec.ts`; the frontend re-declares none of it.
  */
 export const JOINING = {
@@ -26,7 +26,7 @@ export const JOINING = {
 
 /**
  * **A leader's invite to somebody who is not in the office yet** (ADR-0170 §2, P18.8-T3 AC-2). Documented once in
- * `docs/00-product/metrics-and-definitions.md` and pinned by `joining.spec.ts`.
+ * the metric registry and pinned by `joining.spec.ts`.
  */
 export const INVITES = {
   /**
@@ -42,7 +42,7 @@ export const INVITES = {
  * **Search, never browse** (ADR-0291 §3; P19.32-T2; UI-232 (24 Nov)): how a newcomer finds their KPM and, inside it, their
  * leader. A search answers only once something is typed — `MIN_QUERY` characters after trimming — and never more than
  * `MAX_SUGGESTIONS` rows, so no request lists every KPM, or every leader of a KPM. Enforced on the server
- * (`OnboardingService.searchKpms`, `leaders`); documented once in `docs/00-product/metrics-and-definitions.md` and pinned
+ * (`OnboardingService.searchKpms`, `leaders`); documented once in the metric registry and pinned
  * by `joining.spec.ts`.
  */
 export const JOIN_SEARCH = {
@@ -55,7 +55,7 @@ export const JOIN_SEARCH = {
 /**
  * **A KPM's office staff, invited as admins by email** (ADR-0291 §4; P19.32-T3; UI-221 (24 Nov)): the link works for
  * `EXPIRY_DAYS`, as a leader's invite does, and *Kirim ulang* gives it a new link and the days again. Documented once in
- * `docs/00-product/metrics-and-definitions.md` and pinned by `joining.spec.ts`.
+ * the metric registry and pinned by `joining.spec.ts`.
  */
 export const STAFF_INVITES = {
   /** The link's lifetime, from when it was sent or last sent again: 14 days, `INVITES.EXPIRY_DAYS`. */
@@ -68,7 +68,7 @@ export const STAFF_INVITES = {
  * **Sign-ups from one address** (the P18.8 exit review, L2): `POST /auth/register` — on an invite's link or without
  * one — is limited per client address, as an invite link's banner is, so one place cannot script accounts or walk a
  * list of agent codes against `AGENT_CODE_TAKEN`. Twenty an hour lets an office's onboarding session sign up on one
- * Wi-Fi and stops a script within minutes. Documented once in `docs/00-product/metrics-and-definitions.md` and pinned
+ * Wi-Fi and stops a script within minutes. Documented once in the metric registry and pinned
  * by `joining.spec.ts`.
  */
 export const REGISTRATION = {
@@ -82,7 +82,7 @@ export const REGISTRATION = {
  * **Opening an invite link from one address** (ADR-0291 §1, OD-501; P19.32-T1, T3): `GET /join/invite` — a leader's
  * link — and `GET /staff-invites/:token` — a staff admin's — are public, since the person opening one may have no
  * account yet, so each is limited per client address, sixty openings an hour, as an invite's banner is. The sixty-first
- * in the hour is `429 AUTH_RATE_LIMITED`. Documented once in `docs/00-product/metrics-and-definitions.md` and pinned by
+ * in the hour is `429 AUTH_RATE_LIMITED`. Documented once in the metric registry and pinned by
  * `joining.spec.ts`.
  */
 export const JOIN_LINK_READS = {
@@ -95,7 +95,7 @@ export const JOIN_LINK_READS = {
 /**
  * **Redeeming a leader's code from one account** (P4-T13): `POST /join/redeem` is limited per signed-in account. The
  * code space is 32⁶ and a right guess joins a stranger's unit; somebody opening a link from a WhatsApp message gets it
- * wrong twice, not twenty times. Documented once in `docs/00-product/metrics-and-definitions.md` and pinned by
+ * wrong twice, not twenty times. Documented once in the metric registry and pinned by
  * `joining.spec.ts`.
  */
 export const LEADER_CODE_REDEEMS = {
@@ -106,7 +106,7 @@ export const LEADER_CODE_REDEEMS = {
 } as const;
 
 /**
- * **3M activation** (ADR-0171 §2, ADR-0173; P18.8-T6). Documented once in `docs/00-product/metrics-and-definitions.md`
+ * **3M activation** (ADR-0171 §2, ADR-0173; P18.8-T6). Documented once in the metric registry
  * (*3M activation*) and pinned by `activation-3m.spec.ts`; the frontend re-declares none of it.
  *
  * *Changed 2026-11-08 (ADR-0233, OD-288): `WINDOW_MONTHS` — the rolling twelve months `/new-hires` listed — is retired.

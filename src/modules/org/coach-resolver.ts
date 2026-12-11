@@ -189,7 +189,7 @@ export class CoachResolver {
   }
 
   /**
-   * The member a subject read names, or a 404 (`functional/coaching.md`, the Data contract's
+   * The member a subject read names, or a 404 (the coaching spec, the Data contract's
    * preamble for the existing routes).
    *
    * **Absent, or the caller, is the caller's own read.** Anybody else is resolved by the widest

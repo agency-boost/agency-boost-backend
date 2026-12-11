@@ -24,7 +24,7 @@ class LeadsController {
 }
 
 /**
- * The validation contract from docs/02-specs/api/conventions.md, exercised through a
+ * The validation contract of the API conventions, exercised through a
  * real request rather than asserted in prose.
  */
 describe('request validation', () => {

@@ -8,7 +8,7 @@ const NOW = new Date('2026-09-14T03:00:00Z');
 const KPM_A = '66f0000000000000000000a1';
 const COMPANY = '66f0000000000000000000c1';
 
-/** The 500-member ceiling (`performance-and-scale.md`): one AB, ten AABs, forty-nine agents under each. */
+/** The 500-member ceiling (the performance budget): one AB, ten AABs, forty-nine agents under each. */
 const UNITS = 10;
 const PER_UNIT = 49;
 /** Entries each member organises over the six weeks around today, on top of the AB's standups. */
@@ -34,7 +34,7 @@ async function p95(work: () => Promise<unknown>): Promise<number> {
 }
 
 /**
- * **The calendar's reads, measured at the office ceiling** (`functional/calendar.md`, the Data contract:
+ * **The calendar's reads, measured at the office ceiling** (the calendar spec, the Data contract:
  * *"Each read answers inside the 300 ms p95 budget"*): a member's own week and month, a compared pane, and
  * the people picker over all 500 members — each read through the service, on the in-memory database, with
  * some six thousand entries on file. And the shape of the cost: the range read is served by the two

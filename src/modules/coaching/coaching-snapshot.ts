@@ -23,8 +23,8 @@ function periodOf(figures: PeriodFigures): SnapshotPeriodFigures {
 }
 
 /**
- * **What the 1:1 looked at, frozen at the first finalize** (P11-T5 AC-4; `functional/coaching.md`, *The
- * snapshot*; `erd.md`, `coachingSessions.snapshot`).
+ * **What the 1:1 looked at, frozen at the first finalize** (P11-T5 AC-4; the coaching spec, *The
+ * snapshot*; the data model, `coachingSessions.snapshot`).
  *
  * Three figure groups, each **from the read the live card makes, through that service's subject-taking
  * internal** — never a second calculation of any of them:

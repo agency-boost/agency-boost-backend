@@ -5,11 +5,11 @@ import {
 } from './index';
 
 /**
- * **The Sales Attack Plan's numbers, pinned** (D-scoring; `metrics-and-definitions.md`, *Sales Attack
- * Plan*). Each is the prototype's own (`Overall.html:9599-9611`, `:9697-9699`), and a change to one is a
+ * **The Sales Attack Plan's numbers, pinned** (D-scoring; the metric registry, *Sales Attack
+ * Plan*). Each is the prototype's own (the agent-app prototype at `:9599-9611`, `:9697-9699`), and a change to one is a
  * change to every recommendation an agent is shown — so it starts by failing here.
  */
-describe('ATTACK_PLAN (Overall.html:9599-9611)', () => {
+describe('ATTACK_PLAN (the agent-app prototype at :9599-9611)', () => {
   it('scores an eligible age band 1 (`:9605`)', () => {
     expect(ATTACK_PLAN.AGE_WEIGHT).toBe(1);
   });
@@ -28,7 +28,7 @@ describe('ATTACK_PLAN (Overall.html:9599-9611)', () => {
   });
 });
 
-describe('the words the two sales screens print (Overall.html)', () => {
+describe('the words the two sales screens print (the agent-app prototype)', () => {
   it('names every need as the brief’s chips do (`:3803-3810`), and no other', () => {
     expect(Object.keys(PRODUCT_NEED_LABELS)).toEqual([...PRODUCT_NEEDS]);
     expect(PRODUCT_NEED_LABELS).toEqual({

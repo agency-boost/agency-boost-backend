@@ -1,7 +1,6 @@
 # Migrations
 
-Forward-only, versioned, idempotent — the convention in
-[`docs/03-engineering/environments-and-configuration.md`](../../../docs/03-engineering/environments-and-configuration.md).
+Forward-only, versioned, idempotent.
 
 One file per migration, named `NNNN-kebab-case.ts`, exporting `up(db)`. Run by `deploy.yml` before
 the new image starts. Never edited after it has run anywhere: a correction is a new migration.

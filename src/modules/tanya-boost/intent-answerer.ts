@@ -33,7 +33,7 @@ const SUGGESTED_LEADER = ['Siapa di tim yang belum lapor?', 'Cara buat proposal?
 
 const hasAny = (words: ReadonlySet<string>, list: readonly string[]) => list.some((w) => words.has(w));
 
-/** Names in capitals, as the design rules write a person (`DESIGN-RULES.md`, *Names*). */
+/** Names in capitals, as the design rules write a person (the design rules, *Names*). */
 const NAME = (name: string) => name.toUpperCase();
 
 /**

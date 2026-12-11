@@ -42,7 +42,7 @@ describe('P19.11-T1 AC-1 a lead’s Tugas in a range: its open next action, else
 });
 
 /**
- * **The two pure rules of the calendar's auto items** (UI V1, 2026-10-30, UI-104; `functional/calendar.md`, *UI V1*):
+ * **The two pure rules of the calendar's auto items** (UI V1, 2026-10-30, UI-104; the calendar spec, *UI V1*):
  * the *Tugas* checklist's order, which the Agenda and Home's *Aksi hari ini* both draw, and a joined event's span read
  * on the office's clock. `calendar-auto-items.int.spec.ts` walks them on real rows.
  */

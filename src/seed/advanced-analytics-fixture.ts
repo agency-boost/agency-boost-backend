@@ -5,7 +5,7 @@ import { latestRunPeriodEnd, periodMonths, plusMonths } from '@/domain/metrics/q
 import { seedObjectId } from './coaching-fixture';
 
 /**
- * **The KPM's *Advanced analytics* page, seeded** (P19.5-T3; P19.22, ADR-0275; `functional/advanced-analytics.md`), so every
+ * **The KPM's *Advanced analytics* page, seeded** (P19.5-T3; P19.22, ADR-0275; the Advanced analytics spec), so every
  * tab of 0417's page shows something a reviewer can check, each with its test (`advanced-analytics-seed.spec.ts`).
  *
  * | What | Where | What a reviewer sees |

@@ -6,7 +6,7 @@ import { seedObjectId } from './coaching-fixture';
 
 /**
  * **Changing who somebody reports to, seeded** (P19.12-T4; ADR-0247; the client's message of 11 November 2026, items 4
- * and 8; `functional/org-hierarchy.md`, *Changing a leader*): what no other fixture leaves behind — a leader's move to a
+ * and 8; the org-hierarchy spec, *Changing a leader*): what no other fixture leaves behind — a leader's move to a
  * leader **outside their tree**, waiting on the office. One row in office 0417; nobody moves, and no count changes.
  *
  * | Signed in as | Sees |

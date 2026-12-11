@@ -24,16 +24,16 @@ import {
 
 /**
  * These tests exist to fail when a number drifts. Every value here is documented in
- * docs/00-product/metrics-and-definitions.md with a prototype citation; changing one
+ * the metric registry with a prototype citation; changing one
  * without changing the documentation should break the build.
  */
 describe('domain constants', () => {
   /*
-   * **The client's benchmarks, not the prototype's** (ADR-0160 §2, P18.5-T9 AC-3): `Overall.html` reads
+   * **The client's benchmarks, not the prototype's** (ADR-0160 §2, P18.5-T9 AC-3): the agent-app prototype reads
    * 15%, 15%, 0.30 and 1.50. `activity-taxonomy.spec.ts` pins the prototype's against these as named
    * exceptions; the band is the prototype's.
    */
-  describe('ratio benchmarks (Overall.html:5208-5273, raised by ADR-0160)', () => {
+  describe('ratio benchmarks (the agent-app prototype at :5208-5273, raised by ADR-0160)', () => {
     it('P18.5-T9 AC-1 pins the selling success rate at 30%', () => {
       expect(RATIO_BENCHMARKS.SELLING_SUCCESS_RATE).toBe(0.3);
     });
@@ -51,7 +51,7 @@ describe('domain constants', () => {
     });
   });
 
-  describe('goal defaults (Overall.html:2872-2996)', () => {
+  describe('goal defaults (the agent-app prototype at :2872-2996)', () => {
     it('pins the default case size at Rp 18,000,000 expressed in minor units', () => {
       expect(GOAL_DEFAULTS.CASE_SIZE_MINOR).toBe(18_000_000 * MINOR_UNITS_PER_MAJOR);
     });
@@ -84,11 +84,11 @@ describe('domain constants', () => {
 
   /**
    * Invariant §4 in three assertions. The prototype's footnote reads "Maps to activities #3, #4, #6
-   * in Activity Management" (`Overall.html:3064`, `:5967`), and those numbers are **display order**,
+   * in Activity Management" (the agent-app prototype at `:3064`, `:5967`), and those numbers are **display order**,
    * which an office can drag. These pin the codes the cascade actually binds to, against the table in
-   * `metrics-and-definitions.md` — a test that compares the constant to itself pins nothing.
+   * the metric registry — a test that compares the constant to itself pins nothing.
    */
-  describe('the goal cascade binds to codes (Overall.html:3064, :5967)', () => {
+  describe('the goal cascade binds to codes (the agent-app prototype at :3064, :5967)', () => {
     it('pins the leads stage to LEADS_CONTACTED', () => {
       expect(CASCADE_ACTIVITY_CODES.leadsCode).toBe('LEADS_CONTACTED');
     });
@@ -103,7 +103,7 @@ describe('domain constants', () => {
     });
   });
 
-  describe('time conversion (Overall.html:5751, :5818, :7023)', () => {
+  describe('time conversion (the agent-app prototype at :5751, :5818, :7023)', () => {
     it('pins the projection constants', () => {
       expect(TIME.AVG_DAYS_PER_MONTH).toBe(30.44);
       expect(TIME.WEEKS_PER_MONTH).toBe(4.33);
@@ -113,14 +113,14 @@ describe('domain constants', () => {
     it('keeps the two month constants mutually consistent to within a day', () => {
       expect(TIME.AVG_DAYS_PER_MONTH / 7).toBeCloseTo(TIME.WEEKS_PER_MONTH, 1);
     });
-    it('P11-T4 AC-4 pins SUB_PERIOD_TARGET_SCALING at 7 / 30.44 (§B.3, Overall.html:7023)', () => {
+    it('P11-T4 AC-4 pins SUB_PERIOD_TARGET_SCALING at 7 / 30.44 (§B.3, the agent-app prototype at :7023)', () => {
       // The document's value, written out: the prototype's `PERIOD_MULT['7']`.
       expect(SUB_PERIOD.TARGET_SCALING).toBe(7 / 30.44);
       expect(SUB_PERIOD.TARGET_SCALING).toBeCloseTo(0.22996, 5);
       // Derived from the 7-day window and the average month, never restated beside them.
       expect(SUB_PERIOD.TARGET_SCALING).toBe(PERIOD.ROLLING_7D_DAYS / TIME.AVG_DAYS_PER_MONTH);
     });
-    it('P11-T4 AC-4 pins SUB_PERIOD_CLOSING_TARGET_FLOOR at one policy (§B.4, Overall.html:7061)', () => {
+    it('P11-T4 AC-4 pins SUB_PERIOD_CLOSING_TARGET_FLOOR at one policy (§B.4, the agent-app prototype at :7061)', () => {
       expect(SUB_PERIOD.CLOSING_TARGET_FLOOR).toBe(1);
     });
   });
@@ -140,7 +140,7 @@ describe('domain constants', () => {
       expect(ACTIVITY.DASHBOARD_BLOCK_DAYS).toBe(PERIOD.ROLLING_7D_DAYS);
     });
     it('P13.1-T5 AC-2 pins the pace sentence’s window at the prototype’s 30 days, today included (ADR-0109)', () => {
-      // `Overall.html:6295`: `const days = currentPeriod === 'month' ? 30 : 365`, summed by `:6316`.
+      // The agent-app prototype at `:6295`: `const days = currentPeriod === 'month' ? 30 : 365`, summed by `:6316`.
       expect(SUMMARY.PACE_WINDOW_DAYS).toBe(30);
       // It is `ROLLING_30D` (ADR-0022): one number, not a second copy of it.
       expect(SUMMARY.PACE_WINDOW_DAYS).toBe(PERIOD.ROLLING_30D_DAYS);
@@ -160,7 +160,7 @@ describe('domain constants', () => {
       expect(ACTIVATION.WINDOW_DAYS).toBe(90);
       expect(ACTIVATION.DAY_INDEX_BASE).toBe(1);
     });
-    it('P13-T1 AC-5 pins an activation’s life at six calendar months (OD-120, Overall.html:3349)', () => {
+    it('P13-T1 AC-5 pins an activation’s life at six calendar months (OD-120, the agent-app prototype at :3349)', () => {
       expect(ACTIVATION.VISIBLE_MONTHS).toBe(6);
     });
     it('P19.9-T3 AC-5 pins the first year at twelve calendar months (OD-289), past the six every write is refused after', () => {
@@ -221,7 +221,7 @@ describe('domain constants', () => {
     expect(DEFAULT_ORG_LADDER.map((l) => l.code.toLowerCase())).toEqual(['agent', 'aab', 'ab']);
 
     // Three registry rows that named no test until the Phase 3.1 exit re-review. The rule
-    // is that every number in `metrics-and-definitions.md` is pinned by a test that fails
+    // is that every number in the metric registry is pinned by a test that fails
     // if it drifts, and these three were the exceptions.
     expect(PERFORMANCE.COMPLIANCE_WINDOW_DAYS).toBe(7);
     // The cap is on a *percentage*, and is deliberately not the same constant as the

@@ -5,7 +5,7 @@ import type { ActivationItemSource, ActivationRecordCollection } from './activat
 import type { ActivationState, AspectStatus } from './activation-rules';
 
 /**
- * **The activation's wire shapes** (`functional/activation.md`, the Data contract). The response DTOs
+ * **The activation's wire shapes** (the activation spec, the Data contract). The response DTOs
  * `implements` each, so the document and the code cannot drift.
  */
 

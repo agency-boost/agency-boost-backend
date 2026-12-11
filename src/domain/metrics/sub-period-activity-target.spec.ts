@@ -4,14 +4,14 @@ import { subPeriodActivityTarget } from './sub-period-activity-target';
 /** The cascade on Rp 85 M at Rp 18 M a case, 30% and 30%: 5 closings, 17 appointments, 57 leads. */
 const MONTH = { leads: 57, appointments: 17, policies: 5 };
 
-/** `SUB_PERIOD_ACTIVITY_TARGET` (`metrics-and-definitions.md` §A.4, P11-T4 AC-4). */
+/** `SUB_PERIOD_ACTIVITY_TARGET` (the metric registry §A.4, P11-T4 AC-4). */
 describe('SUB_PERIOD_ACTIVITY_TARGET (§A.4)', () => {
   it('P11-T4 AC-4 scales each monthly target by 7 / 30.44 and rounds it', () => {
     // 57 × 0.22996 = 13.11, 17 × 0.22996 = 3.91, 5 × 0.22996 = 1.15.
     expect(subPeriodActivityTarget(MONTH)).toEqual({ leads: 13, appointments: 4, policies: 1 });
   });
 
-  it('P11-T4 AC-4 reproduces the prototype’s card: Rina’s 70, 20 and 5 a month are 16, 5 and 1 a week (Overall.html:4224-4236, :6933)', () => {
+  it('P11-T4 AC-4 reproduces the prototype’s card: Rina’s 70, 20 and 5 a month are 16, 5 and 1 a week (the agent-app prototype at :4224-4236, :6933)', () => {
     expect(subPeriodActivityTarget({ leads: 70, appointments: 20, policies: 5 }))
       .toEqual({ leads: 16, appointments: 5, policies: 1 });
   });

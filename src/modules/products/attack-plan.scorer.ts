@@ -10,18 +10,18 @@ export interface ScoredProduct {
   readonly budgetBands: readonly number[];
 }
 
-/** The customer brief: the three questions the plan asks (`Overall.html:3795-3836`, OD-134). */
+/** The customer brief: the three questions the plan asks (the agent-app prototype at `:3795-3836`, OD-134). */
 export interface Brief {
   readonly need: string;
   readonly age: number;
   readonly budget: number;
 }
 
-/** Which of the brief's bands the product is outside, in the fit note's order (`Overall.html:9669-9675`). */
+/** Which of the brief's bands the product is outside, in the fit note's order (the agent-app prototype at `:9669-9675`). */
 export type FitIssue = 'age' | 'budget';
 
 export interface Fit {
-  /** *Good fit* only when both bands match (`fullFit = ageFits && budgetFits`, `Overall.html:9643-9645`). */
+  /** *Good fit* only when both bands match (`fullFit = ageFits && budgetFits`, the agent-app prototype at `:9643-9645`). */
   readonly verdict: 'good_fit' | 'check_fit';
   readonly outside: readonly FitIssue[];
 }
@@ -37,11 +37,11 @@ export interface Plan<P extends ScoredProduct> {
   readonly fit: Fit | null;
   /** The brief's other matches in score order, the shown one left out — at most `ALTERNATIVES_SHOWN`. */
   readonly alternatives: readonly P[];
-  /** How many more match beyond the chips: *"{n} more also match."* (`Overall.html:9699`). */
+  /** How many more match beyond the chips: *"{n} more also match."* (the agent-app prototype at `:9699`). */
   readonly moreCount: number;
 }
 
-/** The fit of one product against a brief: the pill and the note (`Overall.html:9660-9675`). */
+/** The fit of one product against a brief: the pill and the note (the agent-app prototype at `:9660-9675`). */
 export function fitOf(product: ScoredProduct, brief: Brief): Fit {
   const outside: FitIssue[] = [];
   if (!product.ageBands.includes(brief.age)) outside.push('age');
@@ -50,7 +50,7 @@ export function fitOf(product: ScoredProduct, brief: Brief): Fit {
 }
 
 /**
- * Every candidate for the brief, best first (D-scoring; `findMatches`, `Overall.html:9599-9611`).
+ * Every candidate for the brief, best first (D-scoring; `findMatches`, the agent-app prototype at `:9599-9611`).
  *
  * **Candidates** are the products on the shelf it is given — the office's, kept on (D-shelf) — whose
  * lifecycle is *active* and whose needs include the brief's (`:9602`): a run-off product is never

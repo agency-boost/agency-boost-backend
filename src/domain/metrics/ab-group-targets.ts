@@ -1,9 +1,8 @@
 import { AB_GROUP_TARGETS } from '@/domain/constants';
 
 /**
- * **Monthly targets per AB group** (P19.17-T4;
- * [ADR-0270](../../../../docs/04-adr/0270-informal-groups-belong-to-abs-and-targets-are-set-per-ab-group-per-month.md)
- * §4–§6; `DATA-DEFINITIONS.md`, *Targets*; `metrics-and-definitions.md` §A.19). Pure: the stored rows in, the month's
+ * **Monthly targets per AB group** (P19.17-T4; ADR-0270
+ * §4–§6; the 19 November data definitions, *Targets*; the metric registry §A.19). Pure: the stored rows in, the month's
  * targets out. Pinned by `ab-group-targets.spec.ts`.
  *
  * - **`AB_GROUP_TARGET(ab, M)`** — *Target Active Agent per bulan* and *Target Rekrut per bulan* — is the row saved for

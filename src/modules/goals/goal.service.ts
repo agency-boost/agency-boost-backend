@@ -377,7 +377,7 @@ export interface GoalView {
  * arrives with the constants and the five steps rather than leaking into the record a field at a
  * time.
  *
- * **No route, either.** `.claude/rules/backend-then-frontend.md` refuses an endpoint no screen
+ * **No route, either.** The backend-then-frontend rule refuses an endpoint no screen
  * calls, so the honest way to respect it is to add none: the routes land in P8-T3 with the screen
  * that calls them. The same shape P7-T1 took.
  */
@@ -1147,7 +1147,7 @@ export class GoalService {
    * opens the screen, and the person most likely not to open it is the one who did not know there
    * was anything new on it.
    *
-   * **One notice per save, or one per coaching session** (P11-T8; `functional/coaching.md`, *One notice
+   * **One notice per save, or one per coaching session** (P11-T8; the coaching spec, *One notice
    * per session*). A save from Goal Settings is its own notice, on both channels at once: a whole plan
    * saved deliberately is news each time. A save through a session coalesces under the session's key —
    * the first in the round is delivered in-app with its email held, each later one updates that notice to

@@ -25,7 +25,7 @@ const JT = FNA.JT_MINOR;
 const body = { answers: KARTIKA, plan: DEFAULT_PLAN };
 
 /**
- * **P19.39 — the Financial Needs Analysis over HTTP** (ADR-0298; `functional/financial-needs-analysis.md`, *Data
+ * **P19.39 — the Financial Needs Analysis over HTTP** (ADR-0298; the Financial Needs Analysis spec, *Data
  * contract*): every route's happy path, each validation failure, each role allowed and refused, the cross-tenant `404`,
  * and the Super Admin's patokan — saved, ranged, ordered, audited, and refused to every tenant role.
  */

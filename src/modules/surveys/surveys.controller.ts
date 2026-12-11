@@ -24,7 +24,7 @@ const READ_GATE = refusal(
 );
 
 /**
- * **A member's own surveys** (P19.5-T4; ADR-0216 §5, §6; C-R1 to C-R10; `functional/surveys.md`). Every tenant role
+ * **A member's own surveys** (P19.5-T4; ADR-0216 §5, §6; C-R1 to C-R10; the surveys spec). Every tenant role
  * holds `survey:respond`, `own`; only an invitee is answered. **The reads declare no permission** — a view-as session
  * reads them as its member does, with no saved answer and no popup — and `SurveysService` checks the grant; the writes
  * declare it, and a session is refused each one.

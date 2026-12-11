@@ -381,7 +381,7 @@ const wellFormed = (value: unknown, shape: RegExp): value is string => typeof va
  * - `COACHING_SESSION_FINALIZED` opens the session it announces, at `/coaching/me?session={sessionId}` —
  *   the coachee's own read-only page (ADR-0078, P11-T10 AC-8). A payload without a well-formed id opens
  *   `/coaching/me` on its latest session rather than on an address that would fail.
- * - **The calendar's three** (ADR-0095; `functional/calendar.md`, *The address*) open the entry at its
+ * - **The calendar's three** (ADR-0095; the calendar spec, *The address*) open the entry at its
  *   week, `/calendar?entry={entryId}&date={date}`; a cancellation opens the week it was in,
  *   `/calendar?date={date}`, since the entry no longer reads. A payload without a well-formed id or date
  *   opens `/calendar`.

@@ -1,6 +1,6 @@
 /**
- * `PRODUCTION_CLUB_TIER` (`metrics-and-definitions.md` §A.7; Phase 18, D-clubs) — the badge on an agency's row
- * (`KPM_Owner.html:3205-3210`, `:3340`): the **highest** tier whose threshold the agency's year-to-date APE
+ * `PRODUCTION_CLUB_TIER` (the metric registry §A.7; Phase 18, D-clubs) — the badge on an agency's row
+ * (the KPM Owner prototype at `:3205-3210`, `:3340`): the **highest** tier whose threshold the agency's year-to-date APE
  * reaches, or none. A Chairman's Club agency is not also badged Star.
  *
  * **The tiers are the company's carrier rules**, of kind `production_club`, read live (ADR-0026) — never a

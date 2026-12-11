@@ -383,7 +383,7 @@ export class AuthService {
   /**
    * A second verification email (P4-T13).
    *
-   * `agent/01-getting-started.md` has told readers to "sign in and request another" since
+   * The Agent's user guide has told readers to "sign in and request another" since
    * Phase 2, against a route that did not exist. It does now — and it matters more since
    * `P4-T14`, because the first one is finally being sent.
    *

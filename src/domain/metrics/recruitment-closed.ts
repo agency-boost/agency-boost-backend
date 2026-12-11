@@ -1,5 +1,5 @@
 /**
- * `RECRUITMENT_CLOSED_LAST_MONTH` — *Recruitment last month* (`metrics-and-definitions.md` §A.11; P19.3-T1, ADR-0200 §5,
+ * `RECRUITMENT_CLOSED_LAST_MONTH` — *Recruitment last month* (the metric registry §A.11; P19.3-T1, ADR-0200 §5,
  * the data sources' D2: *"The upload `RECRUITMENT` column, everywhere … Overview 'last month'"*).
  *
  * **The office's file's recruitment for the previous calendar month**: the upload's `RECRUITMENT` summed over the

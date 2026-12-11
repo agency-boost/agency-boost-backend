@@ -32,7 +32,7 @@ const NUMBER_ATTEMPTS = 3;
 
 /**
  * **The office's forums: the list, a forum, and making, moving and removing one** (P19.22-T8; ADR-0276, amending
- * ADR-0129 and ADR-0130; `functional/leader-forum.md`). The agenda's and the action items' writes are
+ * ADR-0129 and ADR-0130; the leader-forum spec). The agenda's and the action items' writes are
  * `LeaderMeetingMinutes`'; the links, `LeaderMeetingSharing`'s, which serves a forum opened by a link through `view`.
  *
  * **No scorecard any more** (ADR-0276): a forum's *MAPA driver* and *Informal group* tabs are Advanced analytics' own,

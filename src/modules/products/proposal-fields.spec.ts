@@ -31,7 +31,7 @@ const check = (input: Record<string, unknown>, facts: Partial<ProductFacts> = {}
 
 /**
  * **P19.7-T1 AC-2, AC-3 — a product's proposal fields, and every bound a save checks** (ADR-0225 §1, §2, §4;
- * `metrics-and-definitions.md` §B.34). Each refusal is `400 VALIDATION_FAILED` with `details.field` naming the path.
+ * the metric registry §B.34). Each refusal is `400 VALIDATION_FAILED` with `details.field` naming the path.
  */
 describe('P19.7-T1 the catalogue’s proposal fields (proposal-fields.ts)', () => {
   it('P19.7-T1 AC-2 pins the bounds of §B.34', () => {

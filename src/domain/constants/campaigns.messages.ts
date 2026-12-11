@@ -18,14 +18,14 @@ export const CALENDAR_YEAR_DAYS: Readonly<Record<Language, string>> = { id: '1 J
  */
 const CAMPAIGN_WORDS = messages('domain/campaigns', {
   /**
-   * `calendar_year`: verbatim where the prototype writes it (`Overall.html:7972`, `:8012`) but for its dates — a
+   * `calendar_year`: verbatim where the prototype writes it (the agent-app prototype at `:7972`, `:8012`) but for its dates — a
    * figure, so the reader's (*1 Jan – 31 Des* where it wrote *Jan 1 – Dec 31*; ADR-0167 §1).
    */
   calendarYear: {
     en: (figures) => `Standing — evaluated per calendar year (${CALENDAR_YEAR_DAYS[figures]})`,
     id: `Selalu aktif — dinilai per tahun kalender (${CALENDAR_YEAR_DAYS.id})`,
   },
-  /** `rolling_12m` (`Overall.html:7972`). */
+  /** `rolling_12m` (the agent-app prototype at `:7972`). */
   rolling12m: {
     en: 'Rolling 12-month window',
     id: 'Periode 12 bulan bergulir',

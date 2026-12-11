@@ -203,7 +203,7 @@ export class Lead {
 
   /**
    * `null` is a real state, not a missing value: the prototype lets a lead be saved before the
-   * agent picks a ladder and renders it as *Unassigned* (`Overall.html:6160`).
+   * agent picks a ladder and renders it as *Unassigned* (the agent-app prototype at `:6160`).
    */
   @Prop({ type: String, enum: LEAD_TYPES, default: null })
   type!: LeadType | null;
@@ -257,7 +257,7 @@ export class Lead {
    *
    * **There is no stored `thisMonth`, and that is the rollover.** It was a boolean, and a boolean
    * has to be *cleared* by something — which the prototype does in `localStorage`, per agent, so a
-   * commitment silently persists for anybody who does not open the app (`leads-management.md` §4).
+   * commitment silently persists for anybody who does not open the app.
    * A job on the server would fix that and introduce its own failure: a sweep that does not run
    * leaves every office wrong, and nothing on any screen says so.
    *

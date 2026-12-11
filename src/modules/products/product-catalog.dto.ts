@@ -7,7 +7,7 @@ import {
 
 /**
  * **The customer brief**, as `GET /attack-plan` reads it from its query (OD-134: the three questions as
- * drawn, `Overall.html:3795-3836`, and no channel).
+ * drawn, the agent-app prototype at `:3795-3836`, and no channel).
  *
  * A need, an age band or a budget band outside the domain constants is refused **400**, by name, by the
  * global pipe — as is any other parameter (`forbidNonWhitelisted`). The bands arrive as strings and opt

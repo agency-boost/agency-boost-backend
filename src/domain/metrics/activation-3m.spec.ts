@@ -7,7 +7,7 @@ import {
 } from './activation-3m';
 
 /**
- * `ACTIVATION_3M` and `ACTIVATION_3M_PCT` (ADR-0171 §2, P18.8-T6 AC-1, AC-2; `metrics-and-definitions.md`, *3M
+ * `ACTIVATION_3M` and `ACTIVATION_3M_PCT` (ADR-0171 §2, P18.8-T6 AC-1, AC-2; the metric registry, *3M
  * activation*): the boundaries the definition names, every one an office date.
  */
 const JOINED = '2026-07-01';

@@ -1,5 +1,5 @@
 /**
- * **Who is counted: never a test account** (P19.17-T1 AC-1; ADR-0267 §1; `revisions/2026-11-19/DATA-DEFINITIONS.md`,
+ * **Who is counted: never a test account** (P19.17-T1 AC-1; ADR-0267 §1; the data definitions of 19 November,
  * *Who is counted*).
  *
  * The clause every read of a KPM's members adds to its membership filter, so a test account is never listed, counted,
@@ -39,7 +39,7 @@ export function withoutTestAccounts<F extends Record<string, unknown>>(filter: F
 }
 
 /**
- * ***Anggota* — the counted member** (P19.26-T1 AC-1; ADR-0284 §1; UI-204 (21 Nov); `metrics-and-definitions.md`,
+ * ***Anggota* — the counted member** (P19.26-T1 AC-1; ADR-0284 §1; UI-204 (21 Nov); the metric registry,
  * *Anggota (counted member)*). **One definition for every count of members on the console**: the Dashboard's *Anggota*
  * tile and *Pemakaian AgencyBoost*, the KPM list's tile and each card's *n anggota*, a KPM page's tile, *Anggota*'s
  * footer and its *Aktif n*, and *Perusahaan*'s *n anggota*.

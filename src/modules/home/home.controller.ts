@@ -9,7 +9,7 @@ import { HomeService, type HomeView } from './home.service';
 import { ActivityCredits } from '@/modules/activity/activity-credits';
 
 /**
- * **Home** (UI V1, 2026-10-30, Phase 18.11 T11; UI-100, UI-101; `functional/home.md`): `GET /home`, every block of the
+ * **Home** (UI V1, 2026-10-30, Phase 18.11 T11; UI-100, UI-101; the Home spec): `GET /home`, every block of the
  * page every field member lands on, in one read. Takes nothing: it is the reader's own.
  */
 @ApiTags('home')

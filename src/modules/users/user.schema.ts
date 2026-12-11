@@ -75,7 +75,7 @@ export class User {
    * refused anything for it — they complete them on `/profile`. A screen reads a missing one as
    * *Not recorded*.
    *
-   * Personal data under UU 27/2022 (`security-and-privacy.md`): shown to the person, the Owner and the
+   * Personal data under UU 27/2022 (the security and privacy rules): shown to the person, the Owner and the
    * Admins, and nobody else; carried by the export and the erasure cascade (P20-T1).
    */
 
@@ -155,7 +155,7 @@ export class User {
 
   /**
    * ***Akun tes*: a test account, never shown or counted anywhere** (ADR-0267 §1; P19.17-T1 AC-1;
-   * `revisions/2026-11-19/DATA-DEFINITIONS.md`, *Who is counted*). On the global identity, because a test account is a
+   * the data definitions of 19 November, *Who is counted*). On the global identity, because a test account is a
    * fact about the person, whichever office they sit in. `isTestAccount` is the one predicate.
    *
    * **Stored, never worked out at read time**: every demo address ends in `.test` and a one-word name may be a real

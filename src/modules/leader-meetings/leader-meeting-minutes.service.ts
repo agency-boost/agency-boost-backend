@@ -38,7 +38,7 @@ const nextOrder = (meeting: Pick<LeaderMeetingDocument, 'actionItems'>) =>
 
 /**
  * **The agenda and the action items, written field by field** (P19.22-T8 AC-3, AC-4; ADR-0276, amending ADR-0132;
- * `functional/leader-forum.md`, *Agenda*, *Action items*, *Saving*).
+ * the leader-forum spec, *Agenda*, *Action items*, *Saving*).
  *
  * - **One field per write**, each with the version of the item it changes, refused `409 VERSION_CONFLICT` **only when
  *   that same item changed since** — so two leaders writing two lines both land.

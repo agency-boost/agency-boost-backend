@@ -6,7 +6,7 @@ import {
 import { ProposalItemDto } from '@/modules/proposals/proposal.response.dto';
 
 /**
- * **The *Proposal* tab's answers, as the OpenAPI document describes them** (ADR-0258; `functional/proposal.md`, *Proposal
+ * **The *Proposal* tab's answers, as the OpenAPI document describes them** (ADR-0258; the proposal spec, *Proposal
  * data per insurer › Premium tables and the card*). Shapes only: `product-data.service.ts` and `rate-table.service.ts`
  * build them.
  */

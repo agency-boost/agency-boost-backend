@@ -221,7 +221,7 @@ describe('UI-059 GET /members/tree carries today’s activity count and the phot
     // UI-111: the stored key, signed into a link — never the key itself.
     expect(nodeOf(body, m.INDAH).photoUrl).toBe('https://signed.test/https://cdn.test/indah.jpg');
     expect(nodeOf(body, m.NOVI).photoUrl).toBeNull();
-    // The registered exception to "your downline only" is bounded (`multi-tenancy-and-scoping.md`): Wilson has a
+    // The registered exception to "your downline only" is bounded (the tenancy rules): Wilson has a
     // photo, and the card does not carry it.
     expect(body.leader).toEqual({ membershipId: m.WILSON, fullName: 'Wilson Tanoto', initials: 'WT', role: 'ab' });
   });

@@ -32,7 +32,7 @@ export function loggedCount(
 }
 
 /**
- * `ACTIVITY_COMPLIANCE_RATE` over a window (the *Activity logging — this week* card, `KPM_Owner.html:980-985`):
+ * `ACTIVITY_COMPLIANCE_RATE` over a window (the *Activity logging — this week* card, the KPM Owner prototype at `:980-985`):
  * the members who logged, those who did not, and the share who did. *Logged* is `ACTIVITY_COMPLIANCE_7D` over
  * `ROLLING_7D` — the card's *"in the last 7 days"*.
  */
@@ -48,7 +48,7 @@ export function activityComplianceRate(
 /**
  * **Last month to the same day** (D-figures): the trend under the card compares this month so far with the
  * same stretch of last month — from its first day to the same day of the month, or its last day when last
- * month is shorter — never a whole month against part of one (`KPM_Owner.html:977`, contradiction 3).
+ * month is shorter — never a whole month against part of one (the KPM Owner prototype at `:977`, contradiction 3).
  */
 export function lastMonthToSameDay(today: LocalDate): { from: LocalDate; to: LocalDate } {
   const lastMonthEnd = addDays(`${today.slice(0, 7)}-01`, -1);

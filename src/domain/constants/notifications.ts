@@ -1,5 +1,5 @@
 /**
- * **The inbox's page sizes** (P12.1-T4, `functional/notifications.md`, the Data contract), held once
+ * **The inbox's page sizes** (P12.1-T4, the notifications spec, the Data contract), held once
  * here and read by the query DTO, the service and the OpenAPI document (invariant §7).
  *
  * `/notifications` asks for the default and the bell's popover for fewer; nobody is answered more than

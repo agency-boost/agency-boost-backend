@@ -7,7 +7,7 @@ describe('EVENT_NPS (P18.2-T6 AC-6)', () => {
     expect(EVENT_FEEDBACK_TEXT_MAX).toBe(1000);
   });
 
-  it('P18.2-T6 AC-6 the Town Hall’s eight answers give 0, as drawn (KPM_Owner.html:2990-2998)', () => {
+  it('P18.2-T6 AC-6 the Town Hall’s eight answers give 0, as drawn (the KPM Owner prototype at :2990-2998)', () => {
     expect(eventNps([10, 9, 9, 8, 7, 6, 5, 4])).toEqual({ nps: 0, n: 8, promoters: 3, passives: 2, detractors: 3 });
   });
 

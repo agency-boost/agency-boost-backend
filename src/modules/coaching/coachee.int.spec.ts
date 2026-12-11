@@ -24,7 +24,7 @@ import { CoachingSessionService } from './coaching-session.service';
 
 /**
  * **`GET /coaching/coachees/:membershipId` over HTTP, per role** (P11-T7 AC-1, AC-8;
- * `functional/coaching.md`, the Data contract).
+ * the coaching spec, the Data contract).
  *
  * The person the shell opens on, through the real `PermissionsGuard`, the production pipe and the real
  * services over `test/coaching-office.ts`'s office: who is answered (`COACH` and nothing wider), who is

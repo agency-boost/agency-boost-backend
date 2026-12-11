@@ -21,7 +21,7 @@ import { TrainingModule, TrainingModuleSchema } from '@/modules/training/trainin
 /**
  * **The owner's 23 lessons, attached to one company's template modules** (P19.6-T3 AC-1, AC-2; the 11-03 handover's
  * §B6 *Then upload the HTML*). The operator runs it per company, over IAP SSH, pointing it at a copy of the delivered
- * folder on the VM (`revisions/2026-11-03/files/training-modules`, copied there first):
+ * lesson folder on the VM (copied there first):
  *
  *   sudo /opt/agencyboost/bin/import-lessons.sh prod <company id or slug> <folder> --from-kpm <KaiZen's id> --dry-run
  *   sudo /opt/agencyboost/bin/import-lessons.sh prod <company id or slug> <folder> --from-kpm <KaiZen's id>
@@ -32,7 +32,7 @@ import { TrainingModule, TrainingModuleSchema } from '@/modules/training/trainin
  * - **`--from-kpm`** names the KPM whose own PDFs say which lesson each module takes — production's KaiZen, whose 31
  *   modules each hold one A4 lesson PDF (Part A). Read, never written. Without it a module takes the lesson titled as
  *   it is, and any other module is reported unmapped.
- * - **`--dry-run`** prints what would be attached, and the table by module code `training.md` records, and writes and
+ * - **`--dry-run`** prints what would be attached, and the table by module code the training spec records, and writes and
  *   sends nothing. Run it first.
  * - **`--template <id>`** limits it to one of the company's templates; otherwise every active one.
  * - **Running it twice changes nothing**: the second run's last line counts no module attached, no version published,
@@ -90,7 +90,7 @@ export function parseArgs(argv: readonly string[]): Args {
 
 /**
  * **The report**: per template what happened, and per module its lesson and outcome; with `--dry-run`, the table by
- * module code that `training.md` records; and **one summary line, last**, which a second run prints with zeros.
+ * module code that the training spec records; and **one summary line, last**, which a second run prints with zeros.
  */
 export function describeReport(companyName: string, set: LessonSet, report: LessonImportReport): string {
   const folderOf = new Map(set.lessons.map((lesson) => [lesson.number, lesson.folder]));
@@ -112,7 +112,7 @@ export function describeReport(companyName: string, set: LessonSet, report: Less
     }
   }
   if (report.dryRun) {
-    lines.push('', 'For training.md, "The lessons in the modules", the table by module code:', '',
+    lines.push('', 'For the training spec, "The lessons in the modules", the table by module code:', '',
       '| Module code | Module title | Lesson | Folder | By |', '|---|---|---|---|---|');
     const seen = new Set<string>();
     for (const module of report.templates.flatMap((t) => t.modules)) {

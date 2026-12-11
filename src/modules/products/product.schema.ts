@@ -29,7 +29,7 @@ export const ObjectionSchema = SchemaFactory.createForClass(Objection);
 
 /**
  * The words an agent sells a product with — the seven fields the Owner's override modal names
- * (`KPM_Owner.html:1786-1793`).
+ * (the KPM Owner prototype at `:1786-1793`).
  *
  * **Named fields, not one authored paragraph.** The prototype parses the opening and the closing
  * question out of `<b>` tags, so the script's structure lives in its formatting and the first person

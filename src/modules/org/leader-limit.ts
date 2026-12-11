@@ -21,7 +21,7 @@ import { LEADER_LIMIT_REFUSALS, type StaleReason } from './leader-limit.messages
  * whose **class is `ab` or `aab`**, the Owner and an Admin included at whichever of the two they hold.
  * The class follows the rung's leader tier (ADR-0156 §4, amending ADR-0113 §1), so a member on a rung
  * the company named `SM` and marked *Senior Leader* counts, and one on `AB` marked *Not a leader* does
- * not. A named metric (`metrics-and-definitions.md`), and not ADR-0087's *leader*: an AAB with nobody
+ * not. A named metric (the metric registry), and not ADR-0087's *leader*: an AAB with nobody
  * under them counts here, an Agent with a direct report does not.
  *
  * **One definition, read three ways**: the Super Admin's offices list and the *Edit subscription*

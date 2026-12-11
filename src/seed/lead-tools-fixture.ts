@@ -22,7 +22,7 @@ import { seedObjectId } from './coaching-fixture';
 
 /**
  * **The lead card's document icon and its sheet, as the 2 December package draws them** (P19.43-T4 AC-1; ADR-0303;
- * `revisions/2026-12-02/mockups/leads-fna-proposal-2026-12-02.html`, `prototype-proposal-fna-leads-2026-12-02.html`).
+ * its leads, Financial Needs Analysis and proposal mockups).
  * Rina's leads, after the premium tables, Proposal's and the Financial Needs Analysis' fixtures — every product priced by
  * the table in force through the module's own functions, as `proposal-flow-fixture.ts` prices them.
  *

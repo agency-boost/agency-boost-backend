@@ -25,7 +25,7 @@ export interface ActiveAgentsReading {
 }
 
 /**
- * **Active Agent, and who is behind the number** (P19.17-T1 AC-2; ADR-0267 §2; `revisions/2026-11-19/DATA-DEFINITIONS.md`,
+ * **Active Agent, and who is behind the number** (P19.17-T1 AC-2; ADR-0267 §2; the data definitions of 19 November,
  * *Production*): of the people given, those whose month in the office's uploaded production shows **APE > 0 or a policy**
  * — `MONTHLY_ACTIVE_AGENT` (ADR-0054), counted by `MAA_COUNT_IN_UNIT` — each with the month's APE and policies, for the
  * sheet a tile opens. **No definition of its own** (invariant §8): the rule is `monthlyActiveAgent`, the figures are the

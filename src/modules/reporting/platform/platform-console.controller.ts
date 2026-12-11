@@ -13,7 +13,7 @@ const PLATFORM_ONLY = refusal(
 );
 
 /**
- * **The Super Admin console's own reads** (P19.23-T1, T2; ADR-0277; `functional/super-admin-console.md` §10): the
+ * **The Super Admin console's own reads** (P19.23-T1, T2; ADR-0277; the Super Admin console spec §10): the
  * Dashboard, which the KPM list reads too, and a KPM page's people.
  */
 @ApiTags('admin (Super Admin)')

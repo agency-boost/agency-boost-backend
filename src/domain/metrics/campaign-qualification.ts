@@ -4,7 +4,7 @@ import { combine, compare } from './criteria';
 
 /**
  * `CAMPAIGN_QUALIFICATION_STATUS` — one member's standing against one campaign's requirements
- * (`metrics-and-definitions.md` §A.6; P18.2-T8 AC-3, AC-4, AC-6; OD-153, OD-154, OD-157). Pure: the requirements
+ * (the metric registry §A.6; P18.2-T8 AC-3, AC-4, AC-6; OD-153, OD-154, OD-157). Pure: the requirements
  * and each one's reading in, a row per requirement and a status out.
  *
  * **A row per requirement, as the dialog prints it** (OD-157): *"{current} of {target}"* with ✓ when met; *Not

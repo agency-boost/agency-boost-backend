@@ -10,7 +10,7 @@ type Row = { membershipId: string; name: string; group: string; leaderName: stri
 
 /**
  * **Invitations, the people picker and the notices** (P12-T4; ADR-0094, ADR-0095, ADR-0097;
- * `functional/calendar.md`), over HTTP with the real `NotificationService` on the real collection and a
+ * the calendar spec), over HTTP with the real `NotificationService` on the real collection and a
  * recording adapter on each channel — so what is counted is what reached an inbox and an email.
  */
 describe('invitations, the picker and the notices (P12-T4)', () => {

@@ -5,7 +5,7 @@ import { baseSchemaOptions } from '@/common/schema/base.schema';
 export type LeaderMeetingShareLinkDocument = HydratedDocument<LeaderMeetingShareLink>;
 
 /**
- * **A meeting's shared link** (OD-146, ADR-0131, D-share; `functional/leader-forum.md`, *The share links*): it
+ * **A meeting's shared link** (OD-146, ADR-0131, D-share; the leader-forum spec, *The share links*): it
  * opens the meeting read-only for any signed-in member of the office until it expires or is revoked.
  *
  * **Only the token's SHA-256 is kept.** The raw token is in the answer that makes the link and nowhere else, as

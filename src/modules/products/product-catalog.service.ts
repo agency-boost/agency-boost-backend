@@ -16,7 +16,7 @@ import {
   effectiveWordsOf, KpmProductService, type OfficeShelf, type OfficeShelfEntry,
 } from './kpm-product.service';
 
-/** One card of the office's shelf (`Overall.html:10172-10181`). */
+/** One card of the office's shelf (the agent-app prototype at `:10172-10181`). */
 export interface CatalogCardView {
   code: string;
   name: string;
@@ -45,7 +45,7 @@ export interface CatalogRiderView {
   name: string;
 }
 
-/** One product as the drawer reads it (`Overall.html:10200-10386`), and as the plan shows it. */
+/** One product as the drawer reads it (the agent-app prototype at `:10200-10386`), and as the plan shows it. */
 export interface CatalogProductView extends CatalogCardView {
   benefits: string[];
   differentiator: string;
@@ -99,7 +99,7 @@ type TextKey = 'goodFit' | 'opening' | 'fullScript' | 'nextAction';
 
 /**
  * **The field reads of the office's products** — the Product Catalog, its drawer, a document's link and
- * the Sales Attack Plan (`functional/sales-tools.md`; D-shelf, D-api, D-scoring).
+ * the Sales Attack Plan (the sales-tools spec; D-shelf, D-api, D-scoring).
  *
  * **One read, laid over three times.** Each product is the company's row (`products`, read live,
  * ADR-0033), with the office's decision on it — kept on or not, its display name, its documents — from

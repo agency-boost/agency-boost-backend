@@ -7,7 +7,7 @@ import {
 
 /**
  * **The print and `/coaching/me` hold the office boundary** (P11-T10; invariant §1;
- * `multi-tenancy-and-scoping.md`): another office's session is 404 — never 403 — to every reader, the
+ * the tenancy rules): another office's session is 404 — never 403 — to every reader, the
  * Owner of this office included, and nothing is recorded; a reader's own coaching lists their office's
  * sessions and no other, even where another office's records name the same membership ids.
  */

@@ -81,7 +81,7 @@ export function columnPeriods(meetingDate: string): Record<ColumnKey, ColumnPeri
 }
 
 /**
- * **The forum's *Overview & Stats*, computed** (OD-144, ADR-0129, ADR-0175; `functional/leader-forum.md`, *Overview &
+ * **The forum's *Overview & Stats*, computed** (OD-144, ADR-0129, ADR-0175; the leader-forum spec, *Overview &
  * Stats*): the five chips, *AS OF*, and the nine rows over the six periods a meeting's date names (*Full Year {Y−1}*,
  * *YTD {Y−1}*, *YTD {Y}*, *This Month, Last Year*, *Last Month*, *This Month*). The forum's service calls it for a live
  * meeting on every read and once more for the freeze; the meeting overlays its typed *Monthly Target* and its

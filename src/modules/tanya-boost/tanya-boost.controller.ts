@@ -15,7 +15,7 @@ const ASKERS = 'A member of the KPM — the Owner, an Admin, an AB, an AAB, an A
 /**
  * ***Tanya Boost*** (P19.40-T3; ADR-0299 §5, §6; R10; UI-261 (26 Nov)): ask Boost, answered from what the app holds —
  * the guides, the catalogue and premium tables, the asker's own numbers within their role — **without a language model**
- * (OD-493). `functional/tanya-boost.md`, the Data contract.
+ * (OD-493).
  */
 @ApiTags('tanya-boost')
 @ApiBearerAuth()

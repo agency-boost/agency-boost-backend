@@ -1,7 +1,7 @@
 import type { LocalDate } from '@/common/time/local-day';
 
 /**
- * **`FIRST_SALE_DATE`** (ADR-0171 §1, P18.8-T4 AC-1; `metrics-and-definitions.md`, *First sale*) — the day of a
+ * **`FIRST_SALE_DATE`** (ADR-0171 §1, P18.8-T4 AC-1; the metric registry, *First sale*) — the day of a
  * person's first sale, and where it came from. **Defined here once**: the membership's stored `firstSaleDate`, the
  * migration that backfills it, the seed, and the checklist's `sales:first` link all call `firstSaleOf`.
  *

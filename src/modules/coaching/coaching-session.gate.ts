@@ -7,7 +7,7 @@ import { CoachingSessionRepository } from './coaching-session.repository';
 import { coalesceKeyOf } from './coaching-session.rules';
 import { COACHING_REFUSALS } from './coaching.messages';
 
-/** The refusal of a write to a finalized session, wherever it is made (`functional/coaching.md`, *Errors*). */
+/** The refusal of a write to a finalized session, wherever it is made (the coaching spec, *Errors*). */
 export function sessionFinalized(sessionId: string): DomainException {
   return new DomainException(
     ErrorCode.COACHING_SESSION_FINALIZED,
@@ -19,7 +19,7 @@ export function sessionFinalized(sessionId: string): DomainException {
 
 /**
  * **`PUT /goals/:period?for=&session=`'s question: is this the caller's own open session with that
- * coachee?** (P11-T8, ADR-0075; `functional/coaching.md`, *The Goal card*.)
+ * coachee?** (P11-T8, ADR-0075; the coaching spec, *The Goal card*.)
  *
  * The goals module asks here rather than reading sessions itself, and this reads no further than the
  * session and `COACH`: it depends on nothing that depends on goals.

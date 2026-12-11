@@ -13,7 +13,7 @@ function clock(hhmm: string, language: Language): string {
 /**
  * **What each push says** (R12's table; the stop motion's lock screen and confirmation; ADR-0300 §6).
  *
- * **No person's name and nothing a member typed** (UU 27/2022; `security-and-privacy.md`, *Push notifications*): a push
+ * **No person's name and nothing a member typed** (UU 27/2022; the security and privacy rules, *Push notifications*): a push
  * is read on a lock screen by whoever holds the phone. So N1 counts and gives the first time — never *"Presentasi BUDI
  * CONTOH"*, which is a client's name typed into an entry (OD-598) — N3 names an office event by its title, which the
  * office wrote, and a calendar entry by its time alone; N5 names nobody; N7 counts. Office content — an Agency Update's

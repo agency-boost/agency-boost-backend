@@ -1,6 +1,6 @@
 /**
  * **Proposal data per insurer: premium tables, their rules and the calculation** (P19.15-T1, T4 AC-1; ADR-0258;
- * `metrics-and-definitions.md` §B.39). Every bound and window the premium tables, their upload, their three test
+ * the metric registry §B.39). Every bound and window the premium tables, their upload, their three test
  * profiles, the Proposal tab's *Perlu dicek* and the agent's calculating card read, once, pinned by
  * `product-data.spec.ts`.
  */

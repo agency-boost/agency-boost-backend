@@ -34,7 +34,7 @@ function keysOf(node: unknown, into = new Set<string>()): Set<string> {
 }
 
 /**
- * **The coaching roster, on real rows** (P11-T6 AC-2 to AC-6; `functional/coaching.md`, *`/coaching` — the
+ * **The coaching roster, on real rows** (P11-T6 AC-2 to AC-6; the coaching spec, *`/coaching` — the
  * roster*, and the Data contract's `GET /coaching/coachees`). The office is `test/coaching-office.ts`'s.
  */
 describe('the coaching roster (P11-T6)', () => {

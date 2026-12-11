@@ -15,7 +15,7 @@ const JAKARTA = 'Asia/Jakarta';
  * copies `process.env`, so setting `TZ` here would move nothing and prove nothing.
  */
 describe('the calendar’s clock, in the office’s zone', () => {
-  describe('weeks run Monday to Sunday (metrics-and-definitions.md; Calendar_Section.html:457)', () => {
+  describe('weeks run Monday to Sunday (the metric registry; the Calendar prototype at :457)', () => {
     it('P12-T2 AC-3 numbers the days Monday 0 to Sunday 6', () => {
       expect(['2026-09-28', '2026-09-29', '2026-10-03', '2026-10-04'].map(weekdayOf)).toEqual([0, 1, 5, 6]);
     });

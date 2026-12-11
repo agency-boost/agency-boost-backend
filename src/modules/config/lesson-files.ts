@@ -7,8 +7,7 @@ import {
 import { SNIFF_SAMPLE_BYTES, sniffedContentType } from '@/modules/assets/content-sniff';
 
 /**
- * **The owner's lessons, read from the folder they were delivered in** (P19.6-T3; the 11-03 handover's §B6;
- * `revisions/2026-11-03/files/training-modules/`).
+ * **The owner's lessons, read from the folder they were delivered in** (P19.6-T3; the 11-03 handover's §B6).
  *
  * The folder holds `index.html` and one folder per lesson, `<nn>-<slug>/`, each with `default.html` and its A4
  * `default.pdf`; `_pdf-upload/` holds the same PDFs under the names they were uploaded with in production
@@ -172,7 +171,7 @@ function uploadedSizes(dir: string): Map<number, number[]> {
 export function loadLessonSet(dir: string): LessonSet {
   const indexPath = join(dir, 'index.html');
   if (!existsSync(indexPath)) {
-    throw new LessonFilesError(`${dir} holds no index.html: point at the lessons' folder (revisions/2026-11-03/files/training-modules).`);
+    throw new LessonFilesError(`${dir} holds no index.html: point at the lessons' folder (training-modules, as the owner delivered it).`);
   }
   const uploads = uploadedSizes(dir);
   const lessons = readLessonIndex(readFileSync(indexPath, 'utf8')).map((entry): Lesson => {

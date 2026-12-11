@@ -26,7 +26,7 @@ const READERS =
 
 /**
  * **The Product Catalog's reads** (`/product-catalog`, its drawer at `/product-catalog/[productCode]`;
- * `functional/sales-tools.md`, the Data contract; roles §3.10).
+ * the sales-tools spec, the Data contract; roles §3.10).
  *
  * Field reads, apart from the settings routes (D-api): those carry an office's drafts and review state,
  * which ADR-0037 keeps from agents. Every word here is the office's **approved** word or the company's.

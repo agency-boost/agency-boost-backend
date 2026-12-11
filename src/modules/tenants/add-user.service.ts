@@ -160,8 +160,8 @@ export const userInviteLink = (appOrigin: string, token: string) =>
   `${appOrigin.replace(/\/+$/, '')}/user-invite/${encodeURIComponent(token)}`;
 
 /**
- * ***Tambah user* and *Masukkan*** (P19.28-T1; [ADR-0286](../../../../docs/04-adr/0286-tambah-user-and-masukkan-one-sheet-adds-and-places-people-in-any-kpm.md);
- * the 21 November brief, F-1). One sheet, three doors (Anggota, a KPM page's *Anggota* card, *All members*' *Undang
+ * ***Tambah user* and *Masukkan*** (P19.28-T1; ADR-0286; the 21 November brief, F-1).
+ * One sheet, three doors (Anggota, a KPM page's *Anggota* card, *All members*' *Undang
  * anggota*), and these writes behind it:
  *
  * - **`add`** — *Tambah user*: an invitation (`userInvitations`) carrying the placement, and its one-time link. The

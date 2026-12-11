@@ -3,7 +3,7 @@ import { USAGE, type UsageStatus } from '@/domain/constants/usage';
 
 /**
  * **One person's use of AgencyBoost** (`APP_USE_IN_PERIOD`, `APP_EVER_USED`, `APP_USED_LAST_14D`, `POWER_USER`;
- * `metrics-and-definitions.md` §A.20; ADR-0267 §4). Pure: the reading behind it is `ActivityReadings.usageOf`.
+ * the metric registry §A.20; ADR-0267 §4). Pure: the reading behind it is `ActivityReadings.usageOf`.
  *
  * **One fact, the family's own** (ADR-0042, ADR-0200 §3): a day counts as *logged* when the person saved an entry for
  * it, an all-zero day included — *did this person report* — exactly as *Pengguna aktif* and `POWER_USER_COUNT` read it.

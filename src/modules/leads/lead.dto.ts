@@ -330,7 +330,7 @@ export class CreateLeadQueryDto {
  * **The shape here, the rule in the service.** The pipe refuses what is not a list of ids; whether those
  * are exactly the caller's open leads needs the database, so `LeadService.reorder` answers that — with the
  * same `400 VALIDATION_FAILED`. The ceiling is ten times the 50 open leads an agent is planned for
- * (`performance-and-scale.md`), and above the 500 an agent holds in a working lifetime.
+ * (the performance budget), and above the 500 an agent holds in a working lifetime.
  */
 export class ReorderLeadsDto {
   @ApiProperty({

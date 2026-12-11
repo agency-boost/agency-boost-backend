@@ -2,7 +2,7 @@ import { PERFORMANCE } from '@/domain/constants';
 import { wholePercent } from './rate';
 
 /**
- * **The Unit Dashboard's rollups** (Phase 15, D-metrics; `metrics-and-definitions.md`, *the rollup rule*,
+ * **The Unit Dashboard's rollups** (Phase 15, D-metrics; the metric registry, *the rollup rule*,
  * `POTENTIAL_MAA_COUNT_IN_UNIT` and `CASCADE_ACTIVITY_TOUCHES`). Pure: rows in, a figure out, so every
  * rule is a unit test and exit criterion 1 — *a unit figure is the sum of the rows beneath it* — is
  * asserted where it can fail.
@@ -113,7 +113,7 @@ export interface CountAgainst {
 
 /**
  * **`CASCADE_ACTIVITY_TOUCHES`** — one person's *touches* for a period: the goal's three cascade codes
- * logged, against the three targets summed (`Overall.html:7057-7073`). A count of those three codes only,
+ * logged, against the three targets summed (the agent-app prototype at `:7057-7073`). A count of those three codes only,
  * never the glossary's *touch* of any item. **The target is `null` if any of the three is**: a sum that
  * silently dropped one target would read as a smaller target met.
  */
@@ -138,7 +138,7 @@ export function rollUpCounts(rows: readonly CountAgainst[]): CountAgainst {
 
 /**
  * **`POTENTIAL_MAA_COUNT_IN_UNIT`** — *Active Agent* — how many of a group are `PACING_TO_MAA`, out of how many people
- * the group holds (`Overall.html:7239`, `:7465`). A person with no target (`null`) is in `of` and not in `count`.
+ * the group holds (the agent-app prototype at `:7239`, `:7465`). A person with no target (`null`) is in `of` and not in `count`.
  * Always labelled *potential* (§A.1): it projects, it does not count the month's file, so it is never
  * `MAA_COUNT_IN_UNIT`.
  *

@@ -6,8 +6,8 @@
  * renames, reorders and removes items, and publishes a version of its own. This is what gets copied
  * when a company has published no `activation_checklist` template (ADR-0018).
  *
- * **Sixteen items in five aspects**, verbatim from `Overall.html:6435-6458`, with item 13 reading
- * *"Close first case independently"* — the Owner's own template (`KPM_Owner.html:1553`), which is
+ * **Sixteen items in five aspects**, verbatim from the agent-app prototype at `:6435-6458`, with item 13 reading
+ * *"Close first case independently"* — the Owner's own template (the KPM Owner prototype at `:1553`), which is
  * the document that defines the item (ADR-0031).
  *
  * **Codes, never positions.** A hire's progress names its items by code, so a code that moved would
@@ -144,7 +144,7 @@ export const SEED_ACTIVATION_ASPECTS: readonly SeedActivationAspect[] = [
  *
  * Three carry a link, and they are the three the flow doc marks `Auto`: items 5, 7 and 14. **Item 9
  * carries none**, although the prototype's settings screen shows it bound to a training module
- * (`KPM_Owner.html:1546`): which module an office means is the office's choice, and a seeded link to
+ * (the KPM Owner prototype at `:1546`): which module an office means is the office's choice, and a seeded link to
  * a module the office might archive would refuse its own provisioning.
  */
 export const SEED_ACTIVATION_ITEMS: readonly SeedActivationItem[] = [
@@ -163,7 +163,7 @@ export const SEED_ACTIVATION_ITEMS: readonly SeedActivationItem[] = [
   { code: 'ROLE_PLAY', aspectCode: 'TRAINING_AND_CERTIFICATION', label: 'Role play dengan leader', displayOrder: 3, autoLink: null },
 
   { code: 'JOINT_FIELD_WORK', aspectCode: 'FIRST_SALE', label: 'Joint field work dengan leader', displayOrder: 1, autoLink: null },
-  // ADR-0031: the Owner template's wording, *Close first case independently*. `Overall.html:6453` drops the last
+  // ADR-0031: the Owner template's wording, *Close first case independently*. The agent-app prototype at `:6453` drops the last
   // word, and the item before it is the one done *with* a leader.
   { code: 'FIRST_CASE_CLOSED', aspectCode: 'FIRST_SALE', label: 'Closing case pertama secara mandiri', displayOrder: 2, autoLink: null },
 
@@ -181,7 +181,7 @@ export const ACTIVATION_FIRST_CASE_CODE = 'FIRST_CASE_CLOSED';
 
 /**
  * **The words the seed gave before P18.10-T7** (OD-238, option 1), per code — the prototype's English
- * (`Overall.html:6435-6458`; item 13 `KPM_Owner.html:1553`). Kept only so migration `0046` can recognise the Template company's
+ * (the agent-app prototype at `:6435-6458`; item 13 the KPM Owner prototype at `:1553`). Kept only so migration `0046` can recognise the Template company's
  * Default template where it still holds them, and for the specs. No office and no template is given them any more.
  */
 export const SEEDED_ACTIVATION_LABELS_BEFORE_OD_238: {
@@ -261,7 +261,7 @@ export interface ActivationDataLinkKind extends ActivationLinkKind {
 
 /**
  * **The data kinds' entries** (P18.8-T4 AC-2). `label` is the source line's — *"Completed from {label} · {date}"*
- * (`functional/activation.md`, *Data-backed items*) — and `route` is `null`: the item's way in is its own form, not
+ * (the activation spec, *Data-backed items*) — and `route` is `null`: the item's way in is its own form, not
  * a *Go to* (AC-3).
  */
 export const ACTIVATION_DATA_LINK_KINDS: Readonly<Record<ActivationDataLink, ActivationDataLinkKind>> = {

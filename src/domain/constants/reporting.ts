@@ -1,12 +1,12 @@
 /**
- * The Owner's reporting: the KPM Overview (`functional/kpm-overview.md`) and the platform's adoption read. Every number
- * here is **Fixed** (`metrics-and-definitions.md` §B), pinned by `reporting.spec.ts`; the thresholds a figure is judged
+ * The Owner's reporting: the KPM Overview (the KPM Overview spec) and the platform's adoption read. Every number
+ * here is **Fixed** (the metric registry §B), pinned by `reporting.spec.ts`; the thresholds a figure is judged
  * against are the company's carrier rules, read live, never a constant (ADR-0026).
  *
  * *Changed 2026-11-20 (P19.19; ADR-0272):* KPM Analytics is removed (`/kpm/analytics`, its two periods and its 70% row
  * split), and with it the Overview's first version (*Belum mencatat*'s five, the recruitment target). What stays: the six
  * months of *Produksi 6 bulan*, and the compliance cards' two splits, which moved from 50 / 80 to **34 / 67**
- * (`revisions/2026-11-19/BRIEF-ADJUSTMENTS-2026-11-19.md`, §6 Compliance: *"red < 34%, yellow < 67%, green from 67%"*).
+ * (the 19 November brief, §6 Compliance: *"red < 34%, yellow < 67%, green from 67%"*).
  */
 export const KPM_REPORTING = {
   /** *Produksi 6 bulan* (section 6): the six months ending with the office's current one (UI-091, ADR-0272 §5). */

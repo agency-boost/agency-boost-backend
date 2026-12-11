@@ -22,7 +22,7 @@ import { TrainingService } from './training.service';
 const DUPLICATE_KEY = 11000;
 
 /**
- * **The learner's training, and the coach's read of it** (P18.2-T1, T2, T4; `functional/training.md`, the Data
+ * **The learner's training, and the coach's read of it** (P18.2-T1, T2, T4; the training spec, the Data
  * contract; roles §3.7).
  *
  * - **What is offered is the snapshot's** (`OfferedTraining`): a module not offered is 404 on every route here,

@@ -3,7 +3,7 @@ import { QUANT_METRICS } from '@/domain/constants';
 import { MAPA_ROW_KEYS } from '@/domain/metrics/mapa';
 
 /**
- * **The KPM's *Advanced analytics* page, declared for OpenAPI** (P19.5-T3; `functional/advanced-analytics.md`, *Data
+ * **The KPM's *Advanced analytics* page, declared for OpenAPI** (P19.5-T3; the advanced-analytics spec, *Data
  * contract*). The wire shapes are `advanced-analytics.service.ts`'s and `quant-runs.service.ts`'s, as
  * `frontend/src/lib/advanced-analytics-page.ts` reads them. **No shape names a respondent, and none carries another
  * KPM's figure, name or id** (ADR-0215 §4, §5).

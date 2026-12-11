@@ -17,8 +17,7 @@ const LISTED = 'Lists each **active** member of the KPM in context whose account
   + '`membershipIds` narrows it to those memberships; one that is not this KPM\'s is `404`.';
 
 /**
- * ***Unduh akun & password (PDF)*** (P19.30-T1, T2;
- * [ADR-0288](../../../../docs/04-adr/0288-a-kpm-may-hand-out-temporary-passwords-in-one-pdf-and-each-person-chooses-their-own-at-first-sign-in.md)):
+ * ***Unduh akun & password (PDF)*** (P19.30-T1, T2; ADR-0288):
  * the KPM page's ⋯ for the Super Admin, *All members*' ⋯ for an Owner, and *Import people*'s result. The confirmation
  * asks `preview` how many first; the download issues. **The PDF's body is never logged**: the request log records a
  * request's line and status, never a response's body (`logging.module.ts`).

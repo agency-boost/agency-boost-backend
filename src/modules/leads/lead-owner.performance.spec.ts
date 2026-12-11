@@ -16,7 +16,7 @@ const LEADER_USER = '66f0000000000000000004ff';
 type Explained = { queryPlanner: unknown; executionStats: { nReturned: number; totalDocsExamined: number } };
 
 /**
- * **`GET /leads?owner=`, measured** (P11-T4 AC-7; `performance-and-scale.md`, 300 ms at p95 for a read):
+ * **`GET /leads?owner=`, measured** (P11-T4 AC-7; the performance budget, 300 ms at p95 for a read):
  * the coaching session's Leads card, one coachee's leads read by their leader.
  *
  * The read resolves the owner through `COACH`, reads that one owner's leads by the tenant index, names

@@ -9,7 +9,7 @@ export type GroupStatus = 'active' | 'archived';
  *
  * A **tag**, never hierarchy. The prototype is explicit about it — *"just tags the KPM
  * Owner defines for their own organizing … no access logic wired up"*
- * (`KPM_Owner.html:4373-4375`) — and P3-T9 AC-1 makes it a rule: a group never
+ * (the KPM Owner prototype at `:4373-4375`) — and P3-T9 AC-1 makes it a rule: a group never
  * participates in scope resolution. Nothing in `visibleTo` may ever read this.
  *
  * **Only an AB carries one** (P19.17-T4; ADR-0270 §1): `memberships.groupIds` on an AB holds their one group or none, and

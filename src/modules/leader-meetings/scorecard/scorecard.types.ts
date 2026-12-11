@@ -1,5 +1,5 @@
 /**
- * **The forum's scorecard as it is computed** (OD-144, ADR-0129, ADR-0175; `functional/leader-forum.md` *Overview &
+ * **The forum's scorecard as it is computed** (OD-144, ADR-0129, ADR-0175; the leader-forum spec *Overview &
  * Stats*): the frontend's `Scorecard` (`frontend/src/lib/leader-meetings.ts`) without what the meeting itself adds —
  * each row's typed *Monthly Target*, the instant it was frozen, and what the read derives from the cells (the change a
  * phone's card shows, the partial periods the (\*) notes name). The meeting overlays those.
@@ -43,7 +43,7 @@ export const RETIRED_ROW_KEYS = ['new_aa'] as const;
 
 /**
  * **The rows the table does not track in the *Monthly View*** — their three month cells *Not tracked* and no *Monthly
- * Target* (the prototype's `blockedCols`, `KPM_Owner.html:2465`, `:2468`, `:2472`, and *Cases/producing agents*, not
+ * Target* (the prototype's `blockedCols`, the KPM Owner prototype at `:2465`, `:2468`, `:2472`, and *Cases/producing agents*, not
  * tracked where *Annual Active Agents* is not, AC-5).
  */
 export const BLOCKED_ROW_KEYS: readonly RowKey[] = [

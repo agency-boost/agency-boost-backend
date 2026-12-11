@@ -11,7 +11,7 @@ const KPM_A = '66f0000000000000000000a1';
 const COMPANY = '66f0000000000000000000c1';
 const M = 1_000_000 * 100;
 
-/** The 500-member ceiling (`performance-and-scale.md`): one AB, ten AABs, forty-nine agents under each. */
+/** The 500-member ceiling (the performance budget): one AB, ten AABs, forty-nine agents under each. */
 const UNITS = 10;
 const PER_UNIT = 49;
 const DAYS = 14;
@@ -131,7 +131,7 @@ describe('the coaching roster, measured (P11-T6 AC-9)', () => {
     }
   };
 
-  /** Nearest-rank p95 of twenty reads, as `performance-and-scale.md` states the budget. */
+  /** Nearest-rank p95 of twenty reads, as the performance budget states it. */
   const p95 = async (ctx: RequestContext): Promise<number> => {
     await wired.coachingRoster.read(ctx);
     const times: number[] = [];

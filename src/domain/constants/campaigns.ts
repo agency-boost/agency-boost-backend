@@ -1,16 +1,16 @@
 /**
  * An office's campaigns, as the agent's *Campaigns* screen draws them (Phase 18.2, P18.2-T7, T8; D-fields,
- * D-windows, D-lists; `metrics-and-definitions.md` §B.22).
+ * D-windows, D-lists; the metric registry §B.22).
  *
  * Every word and number a campaign screen needs that is not the office's own data lives here once, and is served
  * to the screen rather than re-declared there (invariant §7).
  */
 
-/** *Seasonal* — a dated contest; *Structural* — a standing programme: a promotion path or an ongoing incentive (`Overall.html:3667-3670`). */
+/** *Seasonal* — a dated contest; *Structural* — a standing programme: a promotion path or an ongoing incentive (the agent-app prototype at `:3667-3670`). */
 export const CAMPAIGN_KINDS = ['seasonal', 'structural'] as const;
 export type CampaignKind = (typeof CAMPAIGN_KINDS)[number];
 
-/** A structural campaign's section: *Promotion Criteria* or *Production Clubs* (`Overall.html:3697-3701`). */
+/** A structural campaign's section: *Promotion Criteria* or *Production Clubs* (the agent-app prototype at `:3697-3701`). */
 export const CAMPAIGN_SUBTYPES = ['promotion', 'ongoing'] as const;
 export type CampaignSubtype = (typeof CAMPAIGN_SUBTYPES)[number];
 
@@ -31,9 +31,9 @@ export type CampaignWindow = (typeof CAMPAIGN_WINDOWS)[number];
 export const STRUCTURAL_CAMPAIGN_WINDOWS: readonly CampaignWindow[] = ['calendar_year', 'rolling_12m'];
 
 /**
- * **The poster's colours, as token names** — the prototype's seven raw hexes (`Overall.html:7925-8021`: `#F2994A`,
+ * **The poster's colours, as token names** — the prototype's seven raw hexes (the agent-app prototype at `:7925-8021`: `#F2994A`,
  * `#D97F30`, `#1B2B4B`, `#2E4370`, `#5F5E5A`, `#3B6D11`, `#C9A227`) mapped to the design tokens the screen paints
- * with (`tokens.md`); never a hex in the record.
+ * with; never a hex in the record.
  */
 export const CAMPAIGN_POSTER_COLORS = ['amber', 'amber-dark', 'navy', 'navy-soft', 'muted', 'success', 'gold'] as const;
 export type CampaignPosterColor = (typeof CAMPAIGN_POSTER_COLORS)[number];
@@ -45,7 +45,7 @@ export const DEFAULT_CAMPAIGN_POSTER: { readonly emoji: string; readonly color: 
 
 /** The bounds of what an Owner types into a campaign's new fields (D-fields). */
 export const CAMPAIGN_LIMITS = {
-  /** The card's one-line blurb (`Overall.html:8040-8074`); the prototype's longest is 81 characters. */
+  /** The card's one-line blurb (the agent-app prototype at `:8040-8074`); the prototype's longest is 81 characters. */
   BLURB_MAX: 200,
   /** One emoji, which may be several code points (🎖️ is two, a flag four); a word is refused by length. */
   POSTER_EMOJI_MAX: 8,
@@ -82,7 +82,7 @@ export const MDRT_CAMPAIGN_CODE = 'MDRT_QUALIFICATION';
 
 /**
  * **What a window reads as on the card and in the dialog**, verbatim where the prototype writes one
- * (`Overall.html:7972`, `:8012`) but for its dates, which are written in the reader's figures (ADR-0167 §1) — *1 Jan –
+ * (the agent-app prototype at `:7972`, `:8012`) but for its dates, which are written in the reader's figures (ADR-0167 §1) — *1 Jan –
  * 31 Des* where it wrote *Jan 1 – Dec 31*; a campaign's own dates are composed in the office's calendar instead.
  * **Sentences in both languages since P18.10-T5** (`campaigns.messages.ts`), written for the reader who reads them.
  *
@@ -91,7 +91,7 @@ export const MDRT_CAMPAIGN_CODE = 'MDRT_QUALIFICATION';
  */
 export { CAMPAIGN_DURATION_WORDS, MDRT_TOOLTIP } from './campaigns.messages';
 
-/** The rolling window's length, in months held (`Overall.html:7972`, *"Rolling 12-month window"*). */
+/** The rolling window's length, in months held (the agent-app prototype at `:7972`, *"Rolling 12-month window"*). */
 export const CAMPAIGN_ROLLING_MONTHS = 12;
 
 /**

@@ -2,7 +2,7 @@ import type { FnaAssetType, FnaGoalType, FnaInstallmentType, FnaTangga } from '@
 
 /**
  * **The PDF's words and figures** (P19.39-T3 AC-2): the client's copy, in Bahasa Indonesia as the mockup
- * (`pdf-fna-hasil-2026-11-27.html`) writes it. The screens write their own, in both languages; these are the file's.
+ * (the 27 November pdf fna hasil mockup) writes it. The screens write their own, in both languages; these are the file's.
  */
 
 /** `3,2` · `1.800` — the Indonesian decimal comma and thousands dot, to 0,1. */

@@ -77,7 +77,7 @@ export class Campaign {
   endsAt!: Date | null;
 
   /**
-   * *Seasonal* or *Structural* (P18.2-T7, D-fields; `Overall.html:3667-3670`). Every campaign written before the
+   * *Seasonal* or *Structural* (P18.2-T7, D-fields; the agent-app prototype at `:3667-3670`). Every campaign written before the
    * field is seasonal (migration `0027-campaign-kinds`).
    */
   @Prop({ type: String, enum: CAMPAIGN_KINDS, required: true, default: 'seasonal' })
@@ -110,7 +110,7 @@ export class Campaign {
   }))
   poster!: { emoji: string; color: CampaignPosterColor; imageKey?: string | null };
 
-  /** The card's one line under the title (`Overall.html:8040-8074`). Plain text, rendered as text. */
+  /** The card's one line under the title (the agent-app prototype at `:8040-8074`). Plain text, rendered as text. */
   @Prop({ type: String, default: '', trim: true })
   blurb!: string;
 

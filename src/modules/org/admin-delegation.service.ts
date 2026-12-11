@@ -31,7 +31,7 @@ export interface DelegatedAdmin {
   grantedByName: string | null;
   /** Whether the reader may take it away. False for the Owner's own row. */
   canRevoke: boolean;
-  /** **Their photo, signed** (P19.20-T4 AC-2; `DESIGN-RULES.md`, *Names*), or `null` — the row draws initials. */
+  /** **Their photo, signed** (P19.20-T4 AC-2; the design rules, *Names*), or `null` — the row draws initials. */
   photoUrl: string | null;
   /**
    * **A KPM's staff admin** (ADR-0291 §4; UI-221 (24 Nov)): office staff invited by email, not an agent — the *Staf* pill,

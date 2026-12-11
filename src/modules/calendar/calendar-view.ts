@@ -5,7 +5,7 @@ import type { CalendarAnswer, CalendarEvent } from './calendar-event.schema';
 import { officeTimingOf, type CalendarView, type OfficeTiming } from './calendar-time';
 
 /**
- * **What each reader is answered of an entry** (`functional/calendar.md`, *Who reads what* and the Data
+ * **What each reader is answered of an entry** (the calendar spec, *Who reads what* and the Data
  * contract's *An entry* and *A busy block*). Pure: the service resolves who the reader is, whom they
  * coach and everybody's name, and this decides the shape — so the rule a test reads is the rule the
  * wire carries.

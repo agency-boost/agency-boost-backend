@@ -6,7 +6,7 @@ import { MemberPerformanceDto } from './member-performance.response.dto';
 import { MemberPerformanceService } from './member-performance.service';
 
 /**
- * **A member's four tiles** (ADR-0205 §1–§2; `functional/org-hierarchy.md`, *The member page*). Its own controller on
+ * **A member's four tiles** (ADR-0205 §1–§2; the org-hierarchy spec, *The member page*). Its own controller on
  * the roster's prefix, beside `OrgController`: the figures are the Summary's, the Unit Dashboard's and coaching's, so the
  * service lives with the Summary, which reads all three already. A literal last segment, so `GET /members/:membershipId`
  * does not swallow it.

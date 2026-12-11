@@ -47,7 +47,7 @@ export function matcherOf(people: readonly { membershipId: string; fullName: str
 
 /**
  * **The forum's agenda becomes one checklist, and its action items the 19 November shape** (P19.22-T8;
- * [ADR-0276](../../../docs/04-adr/0276-nps-kualitatif-and-their-surveys-and-the-strategic-leader-forum.md) — reversible).
+ * ADR-0276 — reversible).
  *
  * For every forum not yet reshaped (no `agendaItems`):
  *

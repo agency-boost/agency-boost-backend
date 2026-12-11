@@ -5,7 +5,7 @@ import { pacingToMaa, projectedSubmissions } from './pacing-to-maa';
 const MONTH = { leads: 57, appointments: 17, closings: 5 };
 
 /**
- * `PACING_TO_MAA` (`metrics-and-definitions.md` §A.2, P11-T6 AC-4). Its place among the definitions of
+ * `PACING_TO_MAA` (the metric registry §A.2, P11-T6 AC-4). Its place among the definitions of
  * *active* it must not be confused with is `production.tenancy.spec.ts`'s conflict-regression fixture.
  */
 describe('PACING_TO_MAA (§A.2)', () => {

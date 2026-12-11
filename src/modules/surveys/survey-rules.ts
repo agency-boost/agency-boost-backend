@@ -374,7 +374,7 @@ export function tenureBandOf(years: number, uppers: readonly number[]): number {
 // ------------------------------------------------------------------------------------------------- the scores
 
 /**
- * **`NPS_SCORE`** (`metrics-and-definitions.md` §A.15): `round(100 · (P − D) / n)` on the run's own cut-offs — `P` the
+ * **`NPS_SCORE`** (the metric registry §A.15): `round(100 · (P − D) / n)` on the run's own cut-offs — `P` the
  * scores ≥ `promoterMin`, `D` those ≤ `passiveMin − 1`. `null` with no answer.
  */
 export function npsScore(scores: readonly number[], promoterMin: number, passiveMin: number): {

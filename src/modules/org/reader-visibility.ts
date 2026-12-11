@@ -34,7 +34,7 @@ export const DIRECTORY_READ: Permission = 'member:read_profile';
  * was not a tenant admin, and no caller passed a scope because it took none.
  *
  * **`own-unit` resolves to the subtree here, and that is deliberate.** The matrix's rules
- * 1 and 2 (`roles-and-permissions.md:187-196`) say so in as many words: *"`own-unit` for
+ * 1 and 2 say so in as many words: *"`own-unit` for
  * an AB resolves to `own-downline`"*, with role change and removal named as the only
  * exceptions, and for an AAB *"`own-downline` is still the correct token"* even where a
  * KPM nests AAB under AAB. This function serves **reading** — the roster and the org
@@ -94,7 +94,7 @@ export function scopeFilter(scope: Scope | null, self: string): FilterQuery<Memb
  *
  * The narrowing for `own` is `{ _id: self }`, which is the one filter shape that collides with an id being asked
  * for: spread second, it replaced the id, and the read answered about the caller while claiming to be about somebody
- * else (the Phase 3.1 exit review; `org-hierarchy.md`, *How the narrowing composes, and why it is `$and`*). Under
+ * else (the Phase 3.1 exit review; the org-hierarchy spec, *How the narrowing composes, and why it is `$and`*). Under
  * `$and` a colliding narrowing can only ever match nothing, which is the direction a visibility filter must fail in.
  */
 export function withinReach(

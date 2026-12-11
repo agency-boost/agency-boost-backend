@@ -2,7 +2,7 @@
  * What a person records about themselves (ADR-0158, P18.5-T4): a birth date, a gender, the month they
  * joined their insurer, and how they work in an office — and the shape of the agent code they are given.
  *
- * Documented once in `docs/00-product/metrics-and-definitions.md` and pinned by `personal-data.spec.ts`.
+ * Documented once in the metric registry and pinned by `personal-data.spec.ts`.
  * The frontend re-declares none of it: the registration screen and `/profile` send what was typed, and
  * show the server's sentence when it is refused.
  */

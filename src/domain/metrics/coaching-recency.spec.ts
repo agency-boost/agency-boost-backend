@@ -11,7 +11,7 @@ const days = (from: string, to: string) => clock.daysBetween(TZ, from, to);
 
 /**
  * `DAYS_SINCE_LAST_COACHING`, `COACHED_7D` / `COACHED_30D` and the roster's *overdue*
- * (`metrics-and-definitions.md` §A.3; P11-T5 AC-8, P11-T6 AC-3). The reads that feed them, the office's
+ * (the metric registry §A.3; P11-T5 AC-8, P11-T6 AC-3). The reads that feed them, the office's
  * day boundary at 23:59 and 00:01 Jakarta among them, are `coaching-readings.tenancy.spec.ts`.
  */
 describe('coaching recency (§A.3)', () => {
@@ -49,7 +49,7 @@ describe('coaching recency (§A.3)', () => {
   });
 
   describe('the roster’s overdue', () => {
-    it('P11-T6 AC-3 is overdue above the threshold, and not at it (`> 7`, Overall.html:10622)', () => {
+    it('P11-T6 AC-3 is overdue above the threshold, and not at it (`> 7`, the agent-app prototype at :10622)', () => {
       expect(oneOnOneOverdue(7, PERFORMANCE.COACHING_OVERDUE_DAYS)).toBe(false);
       expect(oneOnOneOverdue(8, PERFORMANCE.COACHING_OVERDUE_DAYS)).toBe(true);
       expect(oneOnOneOverdue(0, PERFORMANCE.COACHING_OVERDUE_DAYS)).toBe(false);

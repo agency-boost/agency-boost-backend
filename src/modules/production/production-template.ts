@@ -4,7 +4,7 @@ import { PRODUCTION_METRICS, type ProductionMetric } from './monthly-agent-data.
 import { cellKey } from './upload-columns';
 
 /**
- * The file's own words for the six metrics (`KPM_Owner.html:4681`), verbatim.
+ * The file's own words for the six metrics (the KPM Owner prototype at `:4681`), verbatim.
  *
  * *Rp M* stays in the label because the file is for the person filling it in, and they think in
  * millions. What is *stored* is minor units — `production-units.ts` is where the two meet.
@@ -30,7 +30,7 @@ export const UNIT_PERSISTENCY_FILE_LABEL = 'Unit Persistency (%)';
  * The header row is the contract, and the contract is the version.
  *
  * **Monthly columns first, then the same six as YTD** — the prototype's own order
- * (`KPM_Owner.html:4683`: *"one file covers both cadences instead of needing a separate annual
+ * (the KPM Owner prototype at `:4683`: *"one file covers both cadences instead of needing a separate annual
  * upload"*). The separator is the prototype's em dash (`:4687-4688`), so a file produced by either
  * side carries the same fourteen cells.
  *
@@ -128,7 +128,7 @@ const FORMULA_LEAD = /^[=+\-@]/;
 /**
  * A member's name, as one quoted field that a spreadsheet will read as text.
  *
- * **Always quoted**, as the prototype has it (`KPM_Owner.html:4714`), so the column reads as one
+ * **Always quoted**, as the prototype has it (the KPM Owner prototype at `:4714`), so the column reads as one
  * kind of thing. **A quote inside is doubled**, which the prototype does not do: it writes
  * `"${name}"` and escapes nothing, which is malformed CSV for any conforming reader — a spreadsheet,
  * or the parser P9-T3 builds — even though its own `split(',')` happens to tolerate it.
@@ -166,7 +166,7 @@ export function templateBody(header: readonly string[], rows: readonly { agentCo
     header.map(csvField).join(','),
     ...rows.map((r) => [csvField(r.agentCode), csvName(r.name), ...Array<string>(blanks).fill('')].join(',')),
   ];
-  // `\n`, as the prototype writes it (`KPM_Owner.html:4717`). A spreadsheet saves `\r\n`; reading
+  // `\n`, as the prototype writes it (the KPM Owner prototype at `:4717`). A spreadsheet saves `\r\n`; reading
   // both is the importer's.
   return lines.join('\n');
 }

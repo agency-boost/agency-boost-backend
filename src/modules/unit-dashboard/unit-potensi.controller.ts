@@ -14,7 +14,7 @@ const MONTH_REFUSED =
   + 'name. `details.field` names it.';
 
 /**
- * **The Unit Dashboard's *Potensi* tab** (P19.1-T6; UI-155, UI-159 item 4; ADR-0193; `functional/unit-dashboard.md`,
+ * **The Unit Dashboard's *Potensi* tab** (P19.1-T6; UI-155, UI-159 item 4; ADR-0193; the Unit Dashboard spec,
  * *November 2026*): the tiles and the list grouped per unit, and a person's read-only sheet. Its own controller beside
  * `UnitDashboardController`, on the same prefix, on **`unit_dashboard:read_potensi`** — the dashboard's grant without
  * the Agent's (*"agents see no Potensi tab"*). Literal paths, so neither shadows `GET /unit/dashboard`.

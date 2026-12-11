@@ -4,7 +4,7 @@ import type { FnaAllocation, FnaAnalysis, FnaAnswers, FnaPlan } from './fna.form
 
 const ANALYSIS = 'The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, '
   + 'protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, '
-  + 'steps and allocation. The screens write the words (`functional/financial-needs-analysis.md`, *Data contract*).';
+  + 'steps and allocation. The screens write the words.';
 
 /** **`POST /fna/calculate`**. */
 export class FnaCalculationDto {

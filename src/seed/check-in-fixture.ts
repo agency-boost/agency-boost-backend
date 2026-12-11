@@ -28,7 +28,7 @@ import { seedObjectId } from './coaching-fixture';
  *
  * The Owner's Home shows the card with *Tampilkan QR*. Each check-in added one to *Menghadiri meeting atau training…*
  * today, with its receipt, so Log Activity says *· dari Calendar*. **Agus is the one who stays away**: the reporting
- * fixture's Agus has never used the app (`kpm-overview.md`), and a check-in would credit him activity today. *Amended
+ * fixture's Agus has never used the app, and a check-in would credit him activity today. *Amended
  * 2026-11-30*: until then the two were the other way round (Agus by QR, Sari away).
  *
  * **Rina's calendar** (UI-231, UI-235): yesterday a *1:1 coaching* Sari held with her, answered *Hadir*, and her own

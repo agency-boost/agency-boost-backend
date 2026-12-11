@@ -102,7 +102,7 @@ describe('MOC_STATUS (OD-22 → option 1, D-moc)', () => {
     expect(mocStatus(override, { MOC_APE: i(1) }, EN).path).toMatch(/reach 9 Direct ABs\.$/);
   });
 
-  it('P18-T2 AC-4, P18.7-T1 AC-4, P18.9-T3 AC-2 the MOC column’s tooltip, composed from the company’s rules in the prototype’s words (`KPM_Owner.html:1248`), its sums and percentages as ADR-0174 writes them', () => {
+  it('P18-T2 AC-4, P18.7-T1 AC-4, P18.9-T3 AC-2 the MOC column’s tooltip, composed from the company’s rules in the prototype’s words (the KPM Owner prototype at `:1248`), its sums and percentages as ADR-0174 writes them', () => {
     expect(mocRulesText([AAB, AB], EN)).toBe(
       'AAB: APE ≥ Rp 200 Jt AND Monthly2 AA ≥ 2 AND Rolling Persistency DU ≥ 75%.\n'
       + 'AB: (APE ≥ Rp 600 Jt AND Monthly2 AA DU ≥ 4 / DG ≥ 6 AND Rolling Persistency DU/DG ≥ 75%) OR Direct AB (AB on AB) ≥ 5.',

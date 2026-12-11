@@ -4,7 +4,7 @@
  *
  * Every host lives on one registrable domain: `agencyboost.id`, `staging.agencyboost.id`,
  * `api.agencyboost.id` and `staging-api.agencyboost.id`. That is what lets the refresh cookie stay
- * `SameSite=Lax` (`auth-and-sessions.md`), and it also means a page on staging is *same-site* with
+ * `SameSite=Lax`, and it also means a page on staging is *same-site* with
  * the production API. So the browser sends production's cookie with a request from staging, and keeps
  * the cookie a sign-in from staging sets. CORS keeps the answer from that page, but by then the server
  * has already rotated the token, ended the session, or signed the browser in.

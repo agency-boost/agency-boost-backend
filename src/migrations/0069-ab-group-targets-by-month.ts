@@ -19,8 +19,7 @@ const asId = (id: string): mongoose.Types.ObjectId | string =>
   (mongoose.isValidObjectId(id) ? new mongoose.Types.ObjectId(id) : id);
 
 /**
- * **Targets are per AB group per month** (P19.17-T4;
- * [ADR-0270](../../../docs/04-adr/0270-informal-groups-belong-to-abs-and-targets-are-set-per-ab-group-per-month.md) §4,
+ * **Targets are per AB group per month** (P19.17-T4; ADR-0270 §4,
  * §7; OD-387 — reversible). Until now *Perbaikan sub-group* read **a leader's AA and recruitment targets for a year**
  * (`analyticsTargets`, kind `subgroup`, one per `(kpmId, headMembershipId, year)`, ADR-0253 §4). Now the owner sets
  * *Target Active Agent per bulan* and *Target Rekrut per bulan* **per AB group per month** (`abGroupTargets`).

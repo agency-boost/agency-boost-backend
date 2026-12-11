@@ -13,7 +13,7 @@ const lead = (over: Partial<SessionLead> & { id: string }): SessionLead => ({
 const FINALIZED_AT = new Date('2026-09-10T04:00:00Z');
 
 /**
- * **The session's rules** (P11-T5; `functional/coaching.md`, *The session*), pure: what *Start* copies and
+ * **The session's rules** (P11-T5; the coaching spec, *The session*), pure: what *Start* copies and
  * carries, *From leads (automatic)*, the five finalize checks in the prototype's order, the reopen window,
  * the finalized version that counts, and the key a session's goal notice coalesces under.
  */
@@ -46,7 +46,7 @@ describe('the coaching session’s rules (P11-T5)', () => {
     });
   });
 
-  describe('From leads (automatic) (Overall.html:11041-11059)', () => {
+  describe('From leads (automatic) (the agent-app prototype at :11041-11059)', () => {
     it('P11-T8 AC-9 lists every dated lead, closed ones included, nearest first, then by registration and id', () => {
       const actions = leadActionsOf([
         lead({ id: 'b', nextActionDate: '2026-09-20', registeredAt: 2 }),
@@ -128,7 +128,7 @@ describe('the coaching session’s rules (P11-T5)', () => {
     });
   });
 
-  describe('finalize: the prototype’s five checks, in its order (AC-4, Overall.html:11110-11117)', () => {
+  describe('finalize: the prototype’s five checks, in its order (AC-4, the agent-app prototype at :11110-11117)', () => {
     const ok = {
       leadActions: [],
       actionItems: [{ text: 'Book two presentations', dueDate: '2026-09-20' }],

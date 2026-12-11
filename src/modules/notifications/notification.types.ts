@@ -14,7 +14,7 @@ export const NOTIFICATION_CHANNELS: readonly NotificationChannel[] = ['in_app', 
 
 /**
  * Where one channel's delivery stands. **`held`** is a coalesced notice's email, kept back until the
- * coaching session it belongs to is finalized and then sent once (`functional/coaching.md`, *One notice
+ * coaching session it belongs to is finalized and then sent once (the coaching spec, *One notice
  * per session*); `pending` is that email claimed for sending, between the claim and the adapter's answer.
  */
 export type DeliveryStatus = 'pending' | 'held' | 'sent' | 'failed' | 'suppressed';
@@ -84,7 +84,7 @@ export const NotificationTemplate = {
   GOAL_SET_BY_LEADER: 'goal.set_by_leader',
   COACHING_SESSION_FINALIZED: 'coaching.session_finalized',
   /*
-   * The calendar's three (ADR-0095; `functional/calendar.md`, *Notifications*): an invitation to each
+   * The calendar's three (ADR-0095; the calendar spec, *Notifications*): an invitation to each
    * invitee added, a block to the member it was placed on, and a change — moved or cancelled — to each
    * attendee of a future entry. The payload is ids and the entry's office date, never anything typed.
    */

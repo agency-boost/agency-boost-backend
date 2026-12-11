@@ -11,7 +11,7 @@ export interface MembershipRegisteredByResult {
 
 /**
  * **Who registered each person, for the memberships that came before the field** (P19.17-T1 AC-3; ADR-0267 §3;
- * `revisions/2026-11-19/DATA-DEFINITIONS.md`, *Recruitment / Rekrut*: *"credited to the person who registered them"*).
+ * the 19 November data definitions, *Recruitment / Rekrut*: *"credited to the person who registered them"*).
  *
  * `memberships.registeredByMembershipId` is written by every path that places somebody since this change. For every
  * membership **without the field** — written before it — the best record there is:

@@ -7,7 +7,7 @@ import { MySessionsDto, SessionPrintDto } from './coaching-record.response.dto';
 import { CoachingRecordService } from './coaching-record.service';
 
 /**
- * **The record after the meeting** (`functional/coaching.md`, *Archive*, *`/coaching/me`*, *Exports*, and
+ * **The record after the meeting** (the coaching spec, *Archive*, *`/coaching/me`*, *Exports*, and
  * the Data contract): a finalized session's print, and the reader's own coaching.
  *
  * Beside `CoachingController` rather than in it, under the same prefix. Neither path can shadow, or be

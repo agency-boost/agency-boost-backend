@@ -6,7 +6,7 @@ import { ErrorCode, type ErrorCodeValue } from './error-codes';
 
 /**
  * **Outside a reader's scope is 404, `NOT_FOUND`, never a refusal that names the reason** (P11-T3
- * AC-3, `conventions.md` *Errors*). A 403 confirms that the person exists; a code that says *you do
+ * AC-3, the API conventions' *Errors*). A 403 confirms that the person exists; a code that says *you do
  * not coach them* or *these notes are private* tells a subject that notes about them exist.
  */
 describe('ErrorCode (P11-T3 AC-3)', () => {

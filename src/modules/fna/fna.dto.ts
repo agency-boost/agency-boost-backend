@@ -10,7 +10,7 @@ import {
 } from '@/domain/constants/fna';
 
 /**
- * **The Financial Needs Analysis' request shapes** (P19.39; `functional/financial-needs-analysis.md`, *Data contract*).
+ * **The Financial Needs Analysis' request shapes** (P19.39; the Financial Needs Analysis spec, *Data contract*).
  * The pipe checks the shape — types, kinds, bounds; the service checks what needs two fields (a retirement age after the
  * client's age). **Money is integer minor units** (IDR sen; one jt = 100.000.000), as everywhere (invariant §9).
  */

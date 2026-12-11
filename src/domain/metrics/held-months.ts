@@ -1,6 +1,6 @@
 /**
  * **The forum's figures over the months the office's file holds** (Phase 18.1, P18.1-T1 AC-3, AC-4; OD-144):
- * `MAA_MONTHLY_AVG`, `CASE_SUBMISSIONS` and `AVERAGE_CASE_SIZE_REALISED` (`KPM_Owner.html:2470-2472`), and since
+ * `MAA_MONTHLY_AVG`, `CASE_SUBMISSIONS` and `AVERAGE_CASE_SIZE_REALISED` (the KPM Owner prototype at `:2470-2472`), and since
  * P19.3-T1 `RECRUITMENT_MONTHLY_AVG` (ADR-0203 §2).
  * `NEW_ACTIVE_AGENTS_MONTHLY_AVG` (*New AA (avg. monthly)*, `:2467`) was here: retired by ADR-0175 §2 (P18.9-T1 AC-6) —
  * not on the client's reference slide — as `NEW_AGENT_3M_ACTIVE_PCT` was. Nothing computes it any more; the scorecards

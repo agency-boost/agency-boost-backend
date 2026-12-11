@@ -1,6 +1,6 @@
 /**
  * **Install on the phone and notifications** (Phase 19.41; ADR-0300; the 26 Nov report's R11, R12, UI-262 (26 Nov);
- * `metrics-and-definitions.md` §B.57).
+ * the metric registry §B.57).
  *
  * Every time, count and window the push notices read lives here, once (invariant §7), and is pinned by `push.spec.ts`.
  * The API sends the times the screens print (`GET /notifications/push`); the ask's three numbers are mirrored in the

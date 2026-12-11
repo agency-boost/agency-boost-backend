@@ -27,7 +27,7 @@ const rowsOf = (group: UnitGroup): UnitRow[] => [group.head, ...group.members, .
 const everyRow = (view: UnitDashboardView): UnitRow[] => [...view.yourUnit.rows, ...view.units.flatMap(rowsOf)];
 
 /**
- * **The Unit Dashboard on real rows** (P15-T1, P15-T3; `functional/unit-dashboard.md`), and **its tenant
+ * **The Unit Dashboard on real rows** (P15-T1, P15-T3; the Unit Dashboard spec), and **its tenant
  * boundary** (P15-T1 AC-9, P15-T4 AC-5): office 0417 (KPM A) and 0555 (KPM B) on one database, a leader of
  * one never reading or writing the other's people. The office is `test/coaching-office.ts`'s, with the leads
  * `test/unit-office.ts` adds. Over HTTP, per role, is `unit-dashboard.int.spec.ts`.

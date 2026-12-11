@@ -37,7 +37,7 @@ class RecordingAdapter extends NotificationChannelAdapter {
 }
 
 /**
- * **One notice for several writes, emailed once** (P11-T8; `functional/coaching.md`, *One notice per
+ * **One notice for several writes, emailed once** (P11-T8; the coaching spec, *One notice per
  * session*): `NotificationService.sendCoalesced` and `releaseHeld`, on the real collection and its unique
  * index, with recording adapters for both channels.
  */

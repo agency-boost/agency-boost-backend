@@ -10,8 +10,7 @@ import { serializeRequest } from './redact-url';
  *
  * Every line carries `requestId`, and — once a request is authenticated — `userId` and
  * `kpmId`. The tenant id on every line is what makes "is this one office or everyone?"
- * answerable in seconds rather than hours
- * (docs/02-specs/nfr/accessibility-and-observability.md).
+ * answerable in seconds rather than hours.
  *
  * Never logged: passwords, tokens, full lead contact details, coaching note bodies.
  * Logs are the easiest place to leak personal data without noticing, so redaction is

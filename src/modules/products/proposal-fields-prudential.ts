@@ -2,7 +2,7 @@ import type { ProductCurrency, ProposalCalcType, ProposalNeedTag, ProposalPayFre
 
 /**
  * **The Prudential proposal fields of 11 November 2026** (P19.14-T2 AC-5; ADR-0255 §9;
- * `revisions/2026-11-13/files/proposal/product-fields-prudential.md`): every product's category, need, calculation type,
+ * the Prudential field list of 13 November): every product's category, need, calculation type,
  * fields, pay terms with their maximum entry age, entry ages and smoker rating, mapped to the Prudential catalogue's
  * product codes. **It replaces the draft of 3 November** (`prudential-2026-11-03`, P19.7-T1), which the import
  * overwrites wherever a product still holds exactly what that draft wrote (`PRUDENTIAL_PROPOSAL_SUPERSEDES`).

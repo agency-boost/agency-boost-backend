@@ -4,7 +4,7 @@ import { wholePercent } from './rate';
 
 /**
  * ***Informal group*'s drivers, and the events' NPS for a period** (P19.5-T3 AC-3; P19.22-T5 AC-2 to AC-4; ADR-0215 §4,
- * ADR-0275 §5; `metrics-and-definitions.md` §A.15). Pure: each takes what its caller read once.
+ * ADR-0275 §5; the metric registry §A.15). Pure: each takes what its caller read once.
  *
  * *Changed 2026-11-20 (P19.22-T5; ADR-0275 §5):* *Perbaikan sub-group* became *Informal group* — four drivers per AB
  * group, informal group and KPM, each coloured by its progress. Its power-user count, weekly activity target and
@@ -33,7 +33,7 @@ export function progressTone(pct: number | null): ProgressTone | null {
 
 /**
  * **`SUBGROUP_ONE_ON_ONES_PER_WEEK` — *1-on-1 per minggu*, actual**: the 1-on-1 sessions of the last 30 days ÷
- * `INFORMAL_GROUP.WEEKS_IN_WINDOW` (4,35), to one decimal (`DATA-DEFINITIONS.md`, *Coaching*). *Changed 2026-11-20:* it
+ * `INFORMAL_GROUP.WEEKS_IN_WINDOW` (4,35), to one decimal (the 19 November data definitions, *Coaching*). *Changed 2026-11-20:* it
  * divided by `TIME.WEEKS_PER_MONTH` (4.33); the client's figure is 4,35.
  */
 export function oneOnOnesPerWeek(sessions: number): number {

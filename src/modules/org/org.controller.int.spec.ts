@@ -170,7 +170,7 @@ describe('GET /members/tree over HTTP', () => {
   });
 
   it('answers an Agent with 200 and a tree of one — themselves — rather than a refusal', async () => {
-    // `org_tree:read` at scope `own` (`roles-and-permissions.md`): the guard admits them, and the
+    // `org_tree:read` at scope `own` (the permission matrix): the guard admits them, and the
     // narrowing leaves them their own node, their leader as the card above it, and nobody under.
     session.current = await asMember(agent);
 

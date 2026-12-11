@@ -9,7 +9,7 @@ import {
 } from '@/domain/constants';
 
 /**
- * **The Proposal tab's request shapes** (P19.15-T1, T4 AC-1; ADR-0258; `functional/proposal.md`, *Proposal data per
+ * **The Proposal tab's request shapes** (P19.15-T1, T4 AC-1; ADR-0258; the proposal spec, *Proposal data per
  * insurer*). The pipe checks the shape; the services check the rest against what is stored — a rule against the
  * catalogue's own rules (`checkProposalSettings`), a column against the file kept with the draft.
  */

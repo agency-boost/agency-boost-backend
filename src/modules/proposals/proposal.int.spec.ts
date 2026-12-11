@@ -22,7 +22,7 @@ import { ProposalPdfService } from './proposal-pdf.service';
 import { ProposalService } from './proposal.service';
 
 /**
- * **P19.7-T2 — the proposal's routes over HTTP** (ADR-0221 §2, §3; `functional/proposal.md`, *Data contract*): each
+ * **P19.7-T2 — the proposal's routes over HTTP** (ADR-0221 §2, §3; the proposal spec, *Data contract*): each
  * route under its grant, the AB, the AAB and the Agent let in and nobody else, the pipe's refusals, the view-only
  * session that reads and writes nothing (Acc. 22), and `PROPOSAL_NOT_FOUND` in the reader's language.
  */

@@ -3,7 +3,7 @@ import { FixedClock } from '@/common/clock/clock.port';
 import { ageToday, wholeYearsBetween } from './lead-age';
 
 /**
- * **P19.7-T1 AC-1 — the client's age at the next birthday** (ADR-0224 §2, §3; `metrics-and-definitions.md` §B.34,
+ * **P19.7-T1 AC-1 — the client's age at the next birthday** (ADR-0224 §2, §3; the metric registry §B.34,
  * *The client's age*): read as today's, moving up on each anniversary of the day it was written, on the KPM's calendar.
  */
 describe('P19.7-T1 AC-1 the lead’s age (lead-age.ts)', () => {

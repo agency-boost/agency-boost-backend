@@ -6,7 +6,7 @@ import type { FnaAnalysis, FnaAnswers, FnaPlan } from './fna.formulas';
 export type FnaRecordDocument = HydratedDocument<FnaRecord>;
 
 /**
- * **A Financial Needs Analysis saved on a lead** (P19.39-T3 AC-1; ADR-0298 §6; `erd.md`, *Tenant: the Financial Needs
+ * **A Financial Needs Analysis saved on a lead** (P19.39-T3 AC-1; ADR-0298 §6; the data model, *Tenant: the Financial Needs
  * Analysis*). *Simpan di lead* writes it; the lead's card shows *Financial Needs Analysis · <date>* and reopening it
  * restores the answers, the strategy and the Kalkulator's values.
  *

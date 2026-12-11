@@ -1,6 +1,6 @@
 /**
  * ***Agency Update* and *Tanya Boost*** (Phase 19.40; ADR-0299; the 26 Nov report's R9, R10; UI-259, UI-261 (26 Nov);
- * `metrics-and-definitions.md` §B.54).
+ * the metric registry §B.54).
  *
  * Every number the two features read lives here, once (invariant §7), and is pinned by `agency-update.spec.ts`. The
  * frontend reads them from the API's answers (`isNew`, the Home card's presence, a refusal's `retryAfterSeconds`) and

@@ -3,7 +3,7 @@ import { AUDIT_LOG } from '@/domain/constants';
 import { AuditEntryResponseDto } from '@/modules/tenants/platform.response.dto';
 
 /**
- * **One line of the audit page** (P19.2-T2 AC-6; `metrics-and-definitions.md` §B.32): the newest row of a run of
+ * **One line of the audit page** (P19.2-T2 AC-6; the metric registry §B.32): the newest row of a run of
  * identical rows — the same actor, action and target, each within the window of the newest — with how many it stands
  * for. A row nothing repeats is a group of one.
  */

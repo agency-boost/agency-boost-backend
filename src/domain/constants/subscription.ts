@@ -7,7 +7,7 @@
  * `PATCH /admin/tenants/:kpmId/subscription` hold a value to, so a typing slip of three extra
  * zeros is refused rather than stored.
  *
- * Documented once in `docs/00-product/metrics-and-definitions.md` and pinned by
+ * Documented once in the metric registry and pinned by
  * `subscription.spec.ts`.
  */
 export const SUBSCRIPTION = {

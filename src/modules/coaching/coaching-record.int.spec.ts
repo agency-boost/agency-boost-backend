@@ -31,7 +31,7 @@ const PRINT_FIELDS = [
 
 /**
  * **The record after the meeting, over HTTP, per role** (P11-T10 AC-3, AC-4, AC-9, AC-10; ADR-0077,
- * ADR-0078, ADR-0088; `functional/coaching.md`, *Archive*, *`/coaching/me`*, *Exports*, the Data contract).
+ * ADR-0078, ADR-0088; the coaching spec, *Archive*, *`/coaching/me`*, *Exports*, the Data contract).
  *
  * `GET /coaching/sessions/:sessionId/print` and `GET /coaching/me/sessions` through the real
  * `PermissionsGuard`, the production pipe and the real services over `test/coaching-office.ts`'s office,

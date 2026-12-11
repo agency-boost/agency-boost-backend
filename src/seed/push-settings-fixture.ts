@@ -45,6 +45,6 @@ export async function seedPushSettingsFixture(deps: {
     written,
     guide: 'Profil › Notifikasi (P19.41): Rina (rina@kpm0417.test) has Kontes & streak off; Agus has quiet hours off. '
       + 'The install sheet and the ask open by themselves on the first Home of a visit, by the browser you open (a new '
-      + 'private window shows them again); push needs api-vapid-<env> (deployment-gcp.md §9.4).',
+      + 'private window shows them again); push needs api-vapid-<env> (the runbook, Push notifications).',
   };
 }

@@ -58,9 +58,8 @@ const isLeader = (role: string | undefined) => role === 'ab' || role === 'aab';
 const roleOf = (role: string | undefined): ReportRole => (role === 'ab' || role === 'aab' ? role : 'agent');
 
 /**
- * **What the KPM report reads, and nothing it computes a second way** (P19.24-T1 AC-1, AC-2;
- * [ADR-0280](../../../../docs/04-adr/0280-the-kpm-report-is-one-pdf-built-on-the-server-from-the-pages-own-readings.md)
- * §2, §3): every figure through the service or reading its page already uses, over the KPM Overview's people.
+ * **What the KPM report reads, and nothing it computes a second way** (P19.24-T1 AC-1, AC-2; ADR-0280 §2, §3):
+ * every figure through the service or reading its page already uses, over the KPM Overview's people.
  *
  * - **The context is the Super Admin inside the KPM** (`RequestContext.superAdminInKpm`, ADR-0268 §3): the KPM as its
  *   Owner sees it — the stewards' services answer it, and the surveys' views are the Owner's. It writes nothing of its

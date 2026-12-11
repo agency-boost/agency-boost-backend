@@ -8,7 +8,7 @@ import {
 import { BillingPricesDto } from './billing.response.dto';
 
 /**
- * *Paket & harga* and the calculator's numbers (ADR-0279 §1; `functional/billing.md`).
+ * *Paket & harga* and the calculator's numbers (ADR-0279 §1; the billing spec).
  *
  * **It stores nothing and reads nothing stored.** The price list is a domain constant, served so the browser's
  * calculator never re-declares it (invariant §7). So the controller has no constructor: no repository, no model, no

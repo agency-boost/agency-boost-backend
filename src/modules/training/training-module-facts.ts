@@ -39,7 +39,7 @@ export function materialItemOf(content: CheckedContent): ModuleMaterialItem | nu
 }
 
 /**
- * **"n dari 30 selesai" for every module, in two queries** (P19.25-T4 AC-2; ADR-0282 §2; `metrics-and-definitions.md`,
+ * **"n dari 30 selesai" for every module, in two queries** (P19.25-T4 AC-2; ADR-0282 §2; the metric registry,
  * `TRAINING_MODULE_DONE_COUNT`):
  *
  * - **Who is counted** is the office's active memberships without a test account (`NOT_A_TEST_ACCOUNT`, ADR-0267 §1) —

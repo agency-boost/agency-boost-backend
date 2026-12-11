@@ -28,7 +28,7 @@ type Row = {
 };
 
 /**
- * **Each product's *Aktif* from today's agent view** (P19.37-T1 AC-2; [ADR-0296](../../../docs/04-adr/0296-one-product-page-the-package-premium-tables-aktif-and-the-premium-calculation.md)
+ * **Each product's *Aktif* from today's agent view** (P19.37-T1 AC-2; ADR-0296
  * §2; OD-492; UI-252: *"admin count of active products = agent count"*). Every base product without the switch, of every
  * company, is written once:
  *

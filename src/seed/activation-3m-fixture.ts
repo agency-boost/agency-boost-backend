@@ -11,7 +11,7 @@ import { markNewHires } from './join-dates';
 
 /**
  * **3M activation on `/new-hires`, seeded** (P18.8-T6; ADR-0171 §2, ADR-0173; amended by UI V1, UI-023, the owner's
- * D-24, and by P19.11-T2, UX-3, UX-4 and ADR-0239; `functional/activation.md`, *3M activation — Seed*): the two cases
+ * D-24, and by P19.11-T2, UX-3, UX-4 and ADR-0239; the activation spec, *3M activation — Seed*): the two cases
  * Agus's people had none of. Every other new
  * hire under him has a first sale — Indah's, Dimas's and Siti's on day 39 to 46, Rina's, Budi's, Novi's and Wahyu's
  * inside their 90 days, all ***Teraktivasi*** since UI V1 — but Yanti, inside her 90 days with none. So two new hires are

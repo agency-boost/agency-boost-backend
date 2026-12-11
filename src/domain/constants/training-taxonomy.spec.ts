@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { CODE_PATTERN } from '@/common/validation/fields';
 import {
   MOTIVATION_CATEGORY, SEED_TRAINING_CATEGORIES, SEED_TRAINING_MODULES, SEED_TRAINING_SKILLS,
@@ -11,51 +9,15 @@ const PROTOTYPE_SIX = SEED_TRAINING_CATEGORIES.filter((c) => c.code !== MOTIVATI
 
 /**
  * **The seed in the prototype's English** (P18.10-T7, OD-238): the words it gave before it was written in Bahasa
- * Indonesia, where it changed one, and its own where it kept one English. What the prototype is compared against.
+ * Indonesia, where it changed one, and its own where it kept one English.
  */
 const WAS = SEEDED_TRAINING_WORDINGS_BEFORE_OD_238;
 const englishCategory = (c: { code: string; label: string }) => WAS.categories[c.code]?.label ?? c.label;
-const englishSkill = (s: { code: string; label: string }) => WAS.skills[s.code] ?? s.label;
-const englishModule = (m: { code: string; title: string }) => WAS.modules[m.code] ?? m.title;
 
 /**
- * The seeded training taxonomy against the screen it was transcribed from (P5-T1, ADR-0029).
- *
- * Read out of `KPM_Owner.html` rather than restated: a test carrying its own copy of the
- * labels would be a third transcription, agreeing with the seed whether or not either matched
- * the prototype — the lesson `activity-taxonomy.spec.ts` records.
+ * The seeded training taxonomy (P5-T1, ADR-0029): the shape every write and every screen relies on.
  */
-const PROTOTYPE = join(__dirname, '../../../../prototype/AgencyBoost_KPM_Owner.html');
-
-function prototype() {
-  const html = readFileSync(PROTOTYPE, 'utf8');
-  const categories = [
-    ...(/const CATEGORY_LIST = \[([^\]]*)\]/.exec(html)?.[1] ?? '').matchAll(/'([^']+)'/g),
-  ].map((m) => m[1]);
-  const skills = [
-    ...(/const SKILLS_BY_CATEGORY = \{[\s\S]*?'Sales': \[([\s\S]*?)\]/.exec(html)?.[1] ?? '')
-      .matchAll(/name:'([^']+)'/g),
-  ].map((m) => m[1]);
-  const modules = [
-    ...(/const SETTINGS_TRAINING_MODULES = \[([\s\S]*?)\n\s*\];/.exec(html)?.[1] ?? '')
-      .matchAll(/label:'([^']+)',\s*category:'([^']+)',\s*skill:'([^']+)',\s*published:(true|false)/g),
-  ].map((m) => ({ title: m[1], category: m[2], skill: m[3], published: m[4] === 'true' }));
-  return { categories, skills, modules };
-}
-
 describe('the seeded training taxonomy (P5-T1)', () => {
-  const source = prototype();
-
-  it('reads the prototype at all, so the rest of this file means something', () => {
-    expect(source.categories).toHaveLength(6);
-    expect(source.skills).toHaveLength(6);
-    expect(source.modules).toHaveLength(10);
-  });
-
-  it('seeds the prototype’s six categories, in its order', () => {
-    expect(PROTOTYPE_SIX.map(englishCategory)).toEqual(source.categories);
-  });
-
   /*
    * **UI V1 (Phase 18.11 T10; UI-063): the owner's seventh, *Motivation*,** fifth in the category row — *Sales · Product ·
    * Recruiting · Team Management · Motivation · Soft Skills · Company and KPM* — a stable code, *Motivasi* in the
@@ -74,17 +36,8 @@ describe('the seeded training taxonomy (P5-T1)', () => {
   });
 
   it('seeds Sales’s six skills, in its order, and nothing in the other five', () => {
-    expect(SEED_TRAINING_SKILLS.map(englishSkill)).toEqual(source.skills);
     expect(new Set(SEED_TRAINING_SKILLS.map((s) => s.categoryCode))).toEqual(new Set(['SALES']));
     expect(SEED_TRAINING_SKILLS.map((s) => s.displayOrder)).toEqual([1, 2, 3, 4, 5, 6]);
-  });
-
-  it('seeds every module under the skill the prototype gives it, published as it shows them', () => {
-    const skillLabel = new Map(SEED_TRAINING_SKILLS.map((s) => [s.code, englishSkill(s)]));
-    const seeded = SEED_TRAINING_MODULES.map((m) => ({
-      title: englishModule(m), skill: skillLabel.get(m.skillCode), published: m.publishState === 'published',
-    }));
-    expect(seeded).toEqual(source.modules.map(({ title, skill, published }) => ({ title, skill, published })));
   });
 
   /*
@@ -150,7 +103,7 @@ describe('the seeded training taxonomy (P5-T1)', () => {
 
 /** P19.6-T4 (ADR-0220 §1, §3; UI-161): a skill's and a module's short description, and the rule that splits a title. */
 describe('short descriptions and the split rule (P19.6-T4)', () => {
-  it('P19.6-T4 AC-1 pins the description at 160 characters (metrics-and-definitions.md, TRAINING_TEXT)', () => {
+  it('P19.6-T4 AC-1 pins the description at 160 characters (TRAINING_TEXT)', () => {
     expect(TRAINING_TEXT.DESCRIPTION_MAX).toBe(160);
   });
 

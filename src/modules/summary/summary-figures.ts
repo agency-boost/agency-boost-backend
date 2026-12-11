@@ -198,7 +198,7 @@ function yearlyCountsOf(
 export interface FigureSource {
   /**
    * `self_reported` is **typed in the app, not uploaded** (ADR-0183): by the member, or by whoever coaches them — then
-   * `typedBy` names them (S2). Kept as the code, and documented as that, in `metrics-and-definitions.md`.
+   * `typedBy` names them (S2). Kept as the code, and documented as that, in the metric registry.
    */
   provenance: 'imported' | 'corrected' | 'self_reported';
   /**
@@ -436,7 +436,7 @@ export function monthWithManual(
 
 /**
  * The pace sentence's figures (ADR-0109, superseding ADR-0057) — the prototype's own arithmetic
- * (`Overall.html:6326-6347`): *"At your current pace, you're tracking to close **N** policies this month
+ * (the agent-app prototype at `:6326-6347`): *"At your current pace, you're tracking to close **N** policies this month
  * against a target of **M**. With **W** weeks left, you'd need to close roughly **K** policies/week to
  * catch up."*
  */
@@ -499,7 +499,7 @@ export function paceFor(input: {
   };
 }
 
-/** Which of the cascade's three counts a chip is (`Overall.html:3146-3160`). */
+/** Which of the cascade's three counts a chip is (the agent-app prototype at `:3146-3160`). */
 export type ActivityTargetKey = 'leads' | 'appointments' | 'closings';
 
 /** One of *Your sales activity targets* (P10-T5): a cascade role's codes logged against the period's target. */
@@ -586,7 +586,7 @@ export interface SectionChip {
 /**
  * **One chip per summary tile the reader is shown** (ADR-0064, P10.1-T6 AC-5), less the tiles holding
  * any of the cascade's three codes, which the target chips already count. On the seed that is the
- * prototype's two, *Recruitment activities* and *Development activities* (`Overall.html:3164-3183`):
+ * prototype's two, *Recruitment activities* and *Development activities* (the agent-app prototype at `:3164-3183`):
  * Personal and Team Development share the tile `DEVELOPMENT`.
  *
  * - **A tile is the sections sharing a `summaryGroupCode`**, labelled by the group; a section with

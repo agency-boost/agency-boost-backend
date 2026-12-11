@@ -8,8 +8,7 @@ import { AbGroupTarget, AbGroupTargetSchema } from '@/modules/reporting/ab-group
 
 /**
  * **Informal groups on ABs, and the monthly targets per AB group, seeded** (P19.17-T4;
- * [ADR-0270](../../../docs/04-adr/0270-informal-groups-belong-to-abs-and-targets-are-set-per-ab-group-per-month.md);
- * `revisions/2026-11-19/BRIEF-ADJUSTMENTS-2026-11-19.md`, *Informal groups and Group Leaders*' example data).
+ * ADR-0270; the 19 November brief, *Informal groups and Group Leaders*' example data).
  *
  * **Only ABs carry a group**; their AABs and agents follow. On 0417:
  *

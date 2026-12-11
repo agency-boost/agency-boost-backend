@@ -12,7 +12,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class ApiErrorBody {
   @ApiProperty({
     example: 'PERM_DENIED',
-    description: 'A stable code from `docs/02-specs/api/error-catalog.md`. Branch on this, never on the message.',
+    description: 'A stable code from `ErrorCode` (`src/common/errors/error-codes.ts`). Branch on this, never on the message.',
   })
   code!: string;
 

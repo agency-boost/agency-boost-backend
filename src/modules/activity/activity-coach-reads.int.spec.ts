@@ -21,7 +21,7 @@ const LEADER_ONLY = ['SELLING_VS_RECRUITMENT', 'RECRUITMENT_SUCCESS_RATE'];
 
 /**
  * **The session's Ratios and Activity cards' reads, over HTTP, per role** (P11-T4 AC-2, AC-4, AC-5;
- * `functional/coaching.md`, the Data contract's *existing routes this phase changes*).
+ * the coaching spec, the Data contract's *existing routes this phase changes*).
  *
  * `GET /activity/ratios?for=` and `GET /activity/summary?membershipId=` through the real
  * `PermissionsGuard`, the production pipe and the real services over `test/coaching-office.ts`'s office:

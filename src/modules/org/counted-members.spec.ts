@@ -4,7 +4,7 @@ import {
 } from './counted-members';
 
 /**
- * **The counted member, pinned** (P19.26-T1 AC-1; ADR-0284 §1; `metrics-and-definitions.md`, *Anggota (counted
+ * **The counted member, pinned** (P19.26-T1 AC-1; ADR-0284 §1; the metric registry, *Anggota (counted
  * member)*). Every count of members on the console reads this one rule; a change to it must fail here first.
  */
 describe('the counted member (UI-204, 21 Nov)', () => {

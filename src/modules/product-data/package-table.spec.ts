@@ -8,7 +8,7 @@ import { quote, type QuoteTable } from './premium-quote';
 
 /**
  * **P19.37-T2 AC-1 — the package's long format and each table's quirks** (ADR-0296 §3, §5), pinned with real rows of
- * the eight tables (`revisions/2026-11-26-Proposal/rate-tables/*.csv`, agency-made, not official — OD-498).
+ * the eight tables (the rate-table CSVs of 26 November, agency-made, not official — OD-498).
  */
 const HEADER = 'product,variant,currency,gender,smoker,age_next_birthday,up,plan,premium_term_years,frequency,premium_idr,source_file,page';
 

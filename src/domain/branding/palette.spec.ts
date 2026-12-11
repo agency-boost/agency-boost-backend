@@ -6,7 +6,7 @@ import {
 import { isSafeSvg } from './svg-check';
 
 /**
- * **P19.6-T1: the palette and the contrast rule** (ADR-0218 §5; `metrics-and-definitions.md`, *KPM branding*). Every
+ * **P19.6-T1: the palette and the contrast rule** (ADR-0218 §5; the metric registry, *KPM branding*). Every
  * constant pinned, and the one function that derives every shade a KPM's two colours paint.
  */
 describe('P19.6-T1 the branding constants (ADR-0218 §5)', () => {

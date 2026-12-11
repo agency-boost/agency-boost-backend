@@ -1,5 +1,5 @@
 /**
- * `MAA_COUNT_IN_UNIT` and `MONTHLY2_AA` (`metrics-and-definitions.md` §A.2, §A.7; Phase 18, D-period, OD-22; the
+ * `MAA_COUNT_IN_UNIT` and `MONTHLY2_AA` (the metric registry §A.2, §A.7; Phase 18, D-period, OD-22; the
  * average since P19.3-T1).
  *
  * Both count `MONTHLY_ACTIVE_AGENT` (`monthly-active-agent.ts`, ADR-0054) over a group's members: neither has a
@@ -8,7 +8,7 @@
  */
 
 /**
- * `MAA_COUNT_IN_UNIT` — *Active this month* / *Active last month* (`KPM_Owner.html:1248`, `:3367`): the members
+ * `MAA_COUNT_IN_UNIT` — *Active this month* / *Active last month* (the KPM Owner prototype at `:1248`, `:3367`): the members
  * who are Monthly Active Agents for the month. **`null` when the office holds no file for the month** — *Not
  * uploaded yet*, never 0. A member whose own figures are not reported (`null`) is counted in the denominator
  * the screen draws beside it and not here.

@@ -31,7 +31,7 @@ export interface ProfileCatalogView {
   grids: CapabilityGridView[];
 }
 
-/** `GET /coaching/coachees/:membershipId/profile` (`functional/coaching.md`, the Data contract). */
+/** `GET /coaching/coachees/:membershipId/profile` (the coaching spec, the Data contract). */
 export interface CoachingProfileView {
   catalog: ProfileCatalogView;
   milestoneCodes: string[];
@@ -53,7 +53,7 @@ export interface CoachingProfileSaved {
 
 /**
  * **The capability ladder and the skill tracker of one coachee** (P11-T9 AC-1, AC-2, AC-3, AC-7;
- * `functional/coaching.md`, *Who reads the profile* and *Leader Notes*).
+ * the coaching spec, *Who reads the profile* and *Leader Notes*).
  *
  * **One profile per coachee, read and ticked by every current coach of that person**: `COACH(reader,
  * subject)` and nothing wider. Anybody else is 404 — the coachee themselves first of all, a leader who
@@ -65,7 +65,7 @@ export interface CoachingProfileSaved {
  * and not through the config snapshot (AC-3).
  *
  * **No audit entry.** Only those who write the profile read it, and a save is attributed in the record
- * itself: `updatedBy`, and the tick set it replaced in `revisions[]` (`functional/coaching.md`, *Writes*).
+ * itself: `updatedBy`, and the tick set it replaced in `revisions[]` (the coaching spec, *Writes*).
  */
 @Injectable()
 export class CoachingProfileService {
@@ -210,7 +210,7 @@ export class CoachingProfileService {
   }
 }
 
-/** The tick set a save replaces, kept whole with when and by whom it was written (`erd.md`). */
+/** The tick set a save replaces, kept whole with when and by whom it was written (the data model). */
 function replacedTickSet(profile: CoachingProfileDocument) {
   return {
     version: profile.version,

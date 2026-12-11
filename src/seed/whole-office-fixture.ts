@@ -9,7 +9,7 @@ import { markNewHires } from './join-dates';
 
 /**
  * **The whole office, for its Owner: something behind *Recruitment · {Bln}*** (P19.18; ADR-0271 §3, §7, §8;
- * `functional/unit-dashboard.md`, *Seed*).
+ * the Unit Dashboard spec, *Seed*).
  *
  * The rest of what Phase 19.18 draws is seeded already: Wilson's office of ABs (`demo.ts`, `reporting-fixture.ts`), the
  * month's production file that shows a policy for nearly everybody — *Active Agent* and its sheet — the coaching cast's

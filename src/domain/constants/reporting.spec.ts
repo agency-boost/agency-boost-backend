@@ -20,7 +20,7 @@ describe('the Owner’s reporting constants (Phase 18, §B)', () => {
     expect(KPM_REPORTING.COMPLIANCE_HIGH_FROM_PCT).toBe(67);
   });
 
-  it('P18-T2 AC-4 MOC_PERSISTENCY_MIN_PCT is 75, and both seeded MOC rules ask for it (`KPM_Owner.html:3305`, `:3313`)', () => {
+  it('P18-T2 AC-4 MOC_PERSISTENCY_MIN_PCT is 75, and both seeded MOC rules ask for it (the KPM Owner prototype at `:3305`, `:3313`)', () => {
     expect(MOC_PERSISTENCY_MIN_PCT).toBe(75);
     for (const rule of SEED_MOC_RULES) {
       const first = rule.criteriaGroups[0].criteria as readonly { metricKey: string; comparator: string; value: number }[];

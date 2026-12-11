@@ -1,6 +1,6 @@
 /**
- * **The KPM report's numbers** (P19.24-T1, T2; [ADR-0280](../../../../docs/04-adr/0280-the-kpm-report-is-one-pdf-built-on-the-server-from-the-pages-own-readings.md);
- * the Super Admin spec of 20 November 2026 §4 and §11; `metrics-and-definitions.md` §B.46). Every value is pinned by
+ * **The KPM report's numbers** (P19.24-T1, T2; ADR-0280;
+ * the Super Admin spec of 20 November 2026 §4 and §11; the metric registry §B.46). Every value is pinned by
  * `kpm-report.spec.ts`. The colour scale is the console's (`CONSOLE.SCALE`), never re-declared here (invariant §7).
  */
 export const KPM_REPORT = {

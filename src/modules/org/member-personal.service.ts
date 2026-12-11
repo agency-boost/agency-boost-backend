@@ -61,7 +61,7 @@ type Stored = Partial<Record<PersonalField, string | null>>;
 
 /**
  * **The member sheet: the Owner, the Admins and a core leader change any field of a member** (P19.20-T2 AC-2; ADR-0273
- * §3, amending ADR-0248 §3 — *the office fills blanks only* — and ADR-0158 §3; `PERMISSIONS.md`, *Edit a member's data in
+ * §3, amending ADR-0248 §3 — *the office fills blanks only* — and ADR-0158 §3; the client permissions table, *Edit a member's data in
  * the detail sheet*).
  *
  * - **Who**: `member:complete_personal` — the Owner and the Admins `own-kpm`, a core leader **strictly below them**
@@ -79,7 +79,7 @@ type Stored = Partial<Record<PersonalField, string | null>>;
  * - **The agent code moves in both places it lives**: the account's, unique at the insurer, and this office's copy on
  *   the membership (one live membership per person, v1). Production already uploaded stays with the member — its key is
  *   the membership (`monthly-agent-data.schema.ts`); the next upload matches the new code.
- * - **Every change logged** (`PERMISSIONS.md`: *who, when, what*; the Super Admin spec §1: *before → after*): one
+ * - **Every change logged** (the client permissions table: *who, when, what*; the Super Admin spec §1: *before → after*): one
  *   `member.details_edited` audit entry naming the fields, **before and after** (ADR-0273 §3; OD-401).
  */
 @Injectable()

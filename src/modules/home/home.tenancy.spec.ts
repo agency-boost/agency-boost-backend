@@ -10,7 +10,7 @@ import {
 import { HomeService, type HomeView } from './home.service';
 
 /**
- * **Home's read on real rows** (UI V1, Phase 18.11 T11; UI-100, UI-101; `functional/home.md`): office 0417 (KPM A) beside
+ * **Home's read on real rows** (UI V1, Phase 18.11 T11; UI-100, UI-101; the Home spec): office 0417 (KPM A) beside
  * 0555 (KPM B), the coaching roster's office (`test/coaching-office.ts`) — *today* is Monday 14 September 2026, 10:00 in
  * Jakarta. Every figure is held against the screen it must equal: the Unit Dashboard's tile, the Calendar's today, the
  * activity log's saved totals.

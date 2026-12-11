@@ -36,7 +36,7 @@ export interface OfficePerson {
   removedAt: Date | null;
 }
 
-/** The office as its console names it: *"{company} · KPM {code} — {branch}"* (`KPM_Owner.html:933`). */
+/** The office as its console names it: *"{company} · KPM {code} — {branch}"* (the KPM Owner prototype at `:933`). */
 export interface OfficeHeader {
   companyName: string;
   code: string;
@@ -197,7 +197,7 @@ export class OfficePeople {
 
 /**
  * **The company's rungs, senior first**, as the prototype draws its tiles (*Agency Builders*, *Associate AB*,
- * *Agents*, `KPM_Owner.html:944-962`), labelled by the ladder; an archived rung only while somebody still
+ * *Agents*, the KPM Owner prototype at `:944-962`), labelled by the ladder; an archived rung only while somebody still
  * stands on it, and a code no rung names under its own code — so the tiles always add up to the people.
  */
 export function rungsFor(ladder: readonly OrgLevelRow[], codes: readonly string[]): { code: string; label: string }[] {

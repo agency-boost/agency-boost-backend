@@ -3,7 +3,7 @@ import type { activeAgentsIn } from '@/modules/production/active-agents';
 import type { OfficialApe } from '@/modules/production/official-ape';
 
 /*
- * **The Unit Dashboard's UI V1 figures** (Phase 18.11 T4; `functional/unit-dashboard.md`, *UI V1 (2026-10-30)*): the
+ * **The Unit Dashboard's UI V1 figures** (Phase 18.11 T4; the Unit Dashboard spec, *UI V1 (2026-10-30)*): the
  * rules the read and the Activities read apply, pure, so each is a unit test.
  */
 

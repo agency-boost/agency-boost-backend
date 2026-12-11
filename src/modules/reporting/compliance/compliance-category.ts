@@ -5,7 +5,7 @@ import type { Office } from '@/modules/tenants/tenant-day.service';
 
 /**
  * The seven categories, in the brief's order (P19.19-T3 AC-2: *"Training, Goal Setting, Activity Mgmt, Leads Mgmt
- * (new), Activation, Events, Campaigns"*); *Leads Mgmt* joined the prototype's six (`KPM_Owner.html:3013-3020`) on
+ * (new), Activation, Events, Campaigns"*); *Leads Mgmt* joined the prototype's six (the KPM Owner prototype at `:3013-3020`) on
  * 2026-11-20 (ADR-0272 §6).
  */
 export const COMPLIANCE_CATEGORIES = ['training', 'goals', 'activity', 'leads', 'activation', 'events', 'campaigns'] as const;

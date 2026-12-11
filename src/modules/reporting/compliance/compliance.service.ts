@@ -77,7 +77,7 @@ export interface ComplianceQuery {
 }
 
 /**
- * **The KPM Overview's *Compliance*** (P19.19-T3 AC-2, AC-3; ADR-0272 §6; `functional/kpm-overview.md`, section 4) —
+ * **The KPM Overview's *Compliance*** (P19.19-T3 AC-2, AC-3; ADR-0272 §6; the KPM Overview spec, section 4) —
  * where KPM Analytics' compliance tree went when that page was removed (the brief's *KPM Analytics: remove the page*,
  * §6). One read for the cards, one for the card a reader opens; computed on each read, not paginated.
  *

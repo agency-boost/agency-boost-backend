@@ -1,6 +1,6 @@
 /**
  * The vendor is mocked at the boundary — we test our adapter, not Google's SDK
- * (docs/03-engineering/testing-strategy.md, "What we deliberately do not test"). The real bucket is the opt-in
+ * (the testing strategy, "What we deliberately do not test"). The real bucket is the opt-in
  * `pnpm test:storage-live` suite's (`gcs.adapter.live.spec.ts`).
  */
 const mockFile = {

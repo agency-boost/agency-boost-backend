@@ -6,7 +6,7 @@ import {
 /**
  * **A rung's leader tier decides who leads** (ADR-0156, P18.5-T1): the tiers, the class each gives, the classes the
  * leader limit counts, and the default ladder's tiers — pinned so a change to one fails here before it re-classes
- * anybody. Each is documented once in `docs/00-product/metrics-and-definitions.md`.
+ * anybody. Each is documented once in the metric registry.
  */
 describe('P18.5-T1 the leader tier (ADR-0156)', () => {
   it('AC-1 has two tiers, Senior and Associate; no tier is *Not a leader*', () => {

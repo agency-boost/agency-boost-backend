@@ -18,7 +18,7 @@ import type { OfficeSettings } from './office-template';
  * `named-cross-tenant-reads.tenancy.spec.ts` fails if it is given anything else, or if anything
  * else calls the method.
  *
- * What it reads is what the office's agents read (`multi-tenancy-and-scoping.md`, *Phase 13.2's named
+ * What it reads is what the office's agents read (the tenancy rules, *Phase 13.2's named
  * cross-tenant reads*): the newest snapshot — the taxonomy, ratios, pipelines, training, event types
  * and capability catalog agents are on — the newest **published** checklist, and the content of the
  * modules that snapshot offers, by code. **Not the live training, event-type or capability rows**

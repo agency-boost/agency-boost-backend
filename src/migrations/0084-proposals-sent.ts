@@ -9,7 +9,7 @@ export interface ProposalsSentResult {
 }
 
 /**
- * **Every proposal finished before *Kirim* existed, *Terkirim*** (P19.38-T3 AC-1; [ADR-0297](../../../docs/04-adr/0297-proposal-and-simulasi-premi-three-steps-one-product-card-proposal-saya-and-kirim.md)
+ * **Every proposal finished before *Kirim* existed, *Terkirim*** (P19.38-T3 AC-1; ADR-0297
  * §7; OD-563). *Proposal saya* has two tabs, *Draf* and *Terkirim* (R4), and no *Selesai*: a proposal saved as a PDF
  * before 2026-11-30 was the client's PDF, shared from the phone's share sheet (P19.14-T3), so it reads as sent — `sentAt`
  * its `doneAt`, `firstSentAt` its `firstDoneAt`. A draft is left as it is (`sentAt: null`).

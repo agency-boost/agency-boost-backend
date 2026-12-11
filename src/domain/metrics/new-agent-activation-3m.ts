@@ -5,7 +5,7 @@ import { rateOver } from './rate';
 /**
  * **`NEW_AGENT_ACTIVATION_3M_PCT` — *3M new agent %*, the forum's row** (P19.3-T1; ADR-0202 §1, the owner's data
  * sources of 3 November, D7 *"A new agent counts as activated if they have their first policy in the join month or the 3
- * months after. The same rule applies in SLF and Quant B1"*; `metrics-and-definitions.md` §A.14).
+ * months after. The same rule applies in SLF and Quant B1"*; the metric registry §A.14).
  *
  * **Not `ACTIVATION_3M_PCT`** (`activation-3m.ts`), which New Hires, Home and the Unit Dashboard keep: a first paid and
  * issued case by day 90 of the join date, decided the day of the sale (ADR-0171, ADR-0180 §6). This one reads **the

@@ -1,11 +1,11 @@
 import { CALENDAR, CALENDAR_ALL_DAY_TYPE, CALENDAR_ENTRY_TYPES } from './index';
 
 /**
- * **The calendar's limits, pinned** (`functional/calendar.md`, *Its fields*). The DTOs, the service and
+ * **The calendar's limits, pinned** (the calendar spec, *Its fields*). The DTOs, the service and
  * the OpenAPI document read them from here; a drift fails this before it reaches a screen that
  * promises the old number.
  */
-describe('calendar limits (functional/calendar.md, Its fields)', () => {
+describe('calendar limits (Its fields)', () => {
   it('P12-T2 AC-5 pins the title at 120 characters and the notes at 1,000', () => {
     expect(CALENDAR.TITLE_MAX).toBe(120);
     expect(CALENDAR.NOTES_MAX).toBe(1000);

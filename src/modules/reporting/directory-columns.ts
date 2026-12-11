@@ -12,7 +12,7 @@ import { CoachingReadings } from '@/modules/coaching/coaching-readings';
 import type { DirectoryMember, DirectoryPage } from '@/modules/org/directory.service';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
 
-/** The directory's two columns (`KPM_Owner.html:1834`, `:4490-4519`), on each row. */
+/** The directory's two columns (the KPM Owner prototype at `:1834`, `:4490-4519`), on each row. */
 export interface DirectoryActivityColumns {
   /** The member's latest day logged, in the office's calendar; `null` is *Never*. */
   lastActivityOn: LocalDate | null;

@@ -5,8 +5,8 @@ import {
   type RecruitmentPlaybookBody,
 } from '@/domain/constants';
 import {
-  inChipOrder, nonEmptySubsets, PROTOTYPE, renderPlanPort, shippedChips, type PrototypeWords, type RenderedPlan,
-} from '../../../test/recruitment-prototype';
+  inChipOrder, nonEmptySubsets, renderPlanPort, type PrototypeWords, type RenderedPlan,
+} from '../../../test/recruitment-plan-port';
 import { readBrief, recruitmentPlanFor, recruitmentVocabulary, type RecruitmentPlan } from './recruitment-plan';
 import { defaultPlaybookBody } from './recruitment-playbook-defaults';
 
@@ -88,7 +88,8 @@ describe('the recruitment plan (D-plan)', () => {
       expect(briefs).toHaveLength(2325);
     });
 
-    it('exit test 3 equals a port of renderPlan over the prototype’s own words, for every one of the 2,325', () => {
+    it('exit test 3 equals a port of renderPlan over the seed playbook’s words, for every one of the 2,325', () => {
+      const words = prototypeWordsOf(SEED_RECRUITMENT_PLAYBOOK);
       const differing: string[] = [];
       for (const state of briefs) {
         // Sent as the address carries them — and in reverse, which the chips’ order must undo (`:521`).
@@ -98,7 +99,7 @@ describe('the recruitment plan (D-plan)', () => {
           hesitation: [...state.hesitation].reverse().join(','),
         })!;
         const plan = recruitmentPlanFor(SEED_RECRUITMENT_PLAYBOOK, brief, EN);
-        const expected = renderPlanPort(PROTOTYPE, {
+        const expected = renderPlanPort(words, {
           type: state.type, motivation: inChipOrder('motivation', state.motivation), hesitation: inChipOrder('hesitation', state.hesitation),
         });
         if (JSON.stringify(rendered(plan)) !== JSON.stringify(expected)) differing.push(JSON.stringify(state));
@@ -126,7 +127,7 @@ describe('the recruitment plan (D-plan)', () => {
           type: state.type, motivations: state.motivation, hesitations: state.hesitation,
         }, EN);
         expect(plan.objections.map((o) => o.profileOwn))
-          .toEqual(state.hesitation.map((h) => Boolean(PROTOTYPE.OBJECTION_OVERRIDES[state.type]?.[h])));
+          .toEqual(state.hesitation.map((h) => Boolean(prototypeWordsOf(SEED_RECRUITMENT_PLAYBOOK).OBJECTION_OVERRIDES[state.type]?.[h])));
       }
     });
   });
@@ -145,7 +146,7 @@ describe('the recruitment plan (D-plan)', () => {
       expect(plan.objections).toEqual([{
         hesitation: { code: 'stable-job', label: 'Already has a stable job' },
         theySay: 'I already have my own thing running — why add this?',
-        youSay: PROTOTYPE.OBJECTION_OVERRIDES['business-owner']['stable-job'].reply,
+        youSay: SEED_RECRUITMENT_PLAYBOOK.profileObjections['business-owner']!['stable-job']!.youSay,
         profileOwn: true,
       }]);
     });
@@ -171,7 +172,7 @@ describe('the recruitment plan (D-plan)', () => {
       expect(plan.objections.every((o) => !o.profileOwn)).toBe(true);
       expect(plan.brief.type.label).toBe('Fresh grad');
       expect(plan.profile).toMatchObject({ code: 'fresh-grad', label: 'Fresh graduate' });
-      expect(plan.nextAction).toBe(PROTOTYPE.CLOSING);
+      expect(plan.nextAction).toBe(SEED_RECRUITMENT_PLAYBOOK.nextAction);
     });
 
     it('Agent (other insurer) · Career change · Already has a stable job — the other insurer’s own reply (`:505`)', () => {
@@ -181,7 +182,7 @@ describe('the recruitment plan (D-plan)', () => {
       expect(plan.objections[0]).toMatchObject({
         theySay: 'I\'ve already built relationships at my current agency — why start over?', profileOwn: true,
       });
-      expect(plan.profile.benefits).toEqual(PROTOTYPE.PROFILES['other-insurer'].benefits);
+      expect(plan.profile.benefits).toEqual([...SEED_RECRUITMENT_PLAYBOOK.profiles['other-insurer'].benefits]);
     });
   });
 
@@ -231,7 +232,9 @@ describe('the recruitment plan (D-plan)', () => {
 
   it('P18.7-T6 AC-2 serves the vocabulary as the chips draw it, in their order, in the client’s shorter words', () => {
     expect(recruitmentVocabulary(EN)).toEqual({
-      types: shippedChips('type'), motivations: shippedChips('motivation'), hesitations: shippedChips('hesitation'),
+      types: RECRUITMENT_CANDIDATE_TYPES.map((c) => ({ ...c })),
+      motivations: RECRUITMENT_MOTIVATIONS.map((c) => ({ ...c })),
+      hesitations: RECRUITMENT_HESITATIONS.map((c) => ({ ...c })),
     });
   });
   describe('P18.10-T7 the chips in the reader’s language (ADR-0179 §7)', () => {

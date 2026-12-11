@@ -270,7 +270,7 @@ describe('the office activation checklist (P5-T3)', () => {
     });
 
     /*
-     * P13-T1 AC-2 (`functional/activation.md`, *Publishing*): a version number is what a hire's activation
+     * P13-T1 AC-2 (the activation spec, *Publishing*): a version number is what a hire's activation
      * pins, so a draft identical to the newest published version is refused rather than minted as one that
      * means nothing. Its order counts: a reorder alone is a change.
      */

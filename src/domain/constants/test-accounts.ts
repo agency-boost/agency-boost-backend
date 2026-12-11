@@ -1,6 +1,6 @@
 /**
- * **Test accounts are never shown or counted** (`revisions/2026-11-19/DATA-DEFINITIONS.md`, *Who is counted*; ADR-0267
- * §1; `metrics-and-definitions.md`, *Who is counted*; glossary *Akun tes*).
+ * **Test accounts are never shown or counted** (the 19 November data definitions, *Who is counted*; ADR-0267
+ * §1; the metric registry, *Who is counted*; glossary *Akun tes*).
  *
  * An account is a test account when **`users.testAccount` is `true`** — a stored flag on the global identity, never
  * worked out from an email or a name at read time. Every staging demo address ends in `.test`, the real demo logins

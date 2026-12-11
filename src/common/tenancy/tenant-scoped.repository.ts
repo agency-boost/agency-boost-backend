@@ -14,7 +14,7 @@ import { MissingTenantContextError } from './tenant-scope.error';
  *
  * Soft delete is also applied here: `deletedAt: null` is part of the default filter, so
  * a caller has to opt in to seeing deleted rows. Nothing is ever hard-deleted
- * (.claude/rules/domain-invariants.md §6).
+ * (invariant §6).
  */
 /**
  * Is there an `_id` in this filter that cannot match anything?

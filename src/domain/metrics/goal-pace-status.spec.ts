@@ -9,7 +9,7 @@ const month = (
 ) => ({ targetMinor, apeMinor, pacing, closings });
 
 /**
- * `GOAL_PACE_STATUS` (`metrics-and-definitions.md` §A.4, ADR-0080): the roster's *Status* (P11-T6 AC-4).
+ * `GOAL_PACE_STATUS` (the metric registry §A.4, ADR-0080): the roster's *Status* (P11-T6 AC-4).
  * Each of the four states, and the order the branches are tested in.
  */
 describe('GOAL_PACE_STATUS (§A.4)', () => {

@@ -4,7 +4,7 @@ import { WHOLE_OFFICE_SEED } from './whole-office-fixture';
 
 /**
  * **Home's new order and the welcome tour, to look at in 0417** (P19.36-T3 AC-1; ADR-0295; the 24 Nov brief R10, UI-237,
- * UI-240, Cases 1 and 2; `functional/home.md`, *Seed*).
+ * UI-240, Cases 1 and 2; the Home spec, *Seed*).
  *
  * Most of what Home draws now is seeded already — the points, streaks and tiers (`gamification-fixture.ts`), the event
  * whose check-in is open (`check-in-fixture.ts`), *Bintang KPM*'s winners and *Naik tier*, the leaderboard — and every

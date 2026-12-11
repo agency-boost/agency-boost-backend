@@ -806,7 +806,7 @@ describe('RosterImportService (P3.2-T4; A3 since P19.3-T4, ADR-0205)', () => {
   });
 
   /*
-   * **The client's import test of 11 November** (P19.12-T7; ADR-0250; `revisions/2026-11-11/TES-IMPORT-PEOPLE-…`): a bad
+   * **The client's import test of 11 November** (P19.12-T7; ADR-0250): a bad
    * optional cell is left empty, `L` and `P` are read, a row says what it leaves out, and an Agent with no email is
    * invited on WhatsApp through *+ Tambah agent*'s own invitation.
    */

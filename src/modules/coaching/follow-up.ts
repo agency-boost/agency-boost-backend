@@ -1,7 +1,7 @@
 import type { LocalDate } from '@/common/time/local-day';
 
 /**
- * **The roster's *Flagged follow-up (system-detected)*** (OD-140, option 1, ADR-0124; `Overall.html:7287-7300`):
+ * **The roster's *Flagged follow-up (system-detected)*** (OD-140, option 1, ADR-0124; the agent-app prototype at `:7287-7300`):
  * the person's **next open action item** — typed, or from a lead — from their latest session finalized at
  * least once, the one `DAYS_SINCE_LAST_COACHING` reads, by `CoachingReadings`' own rule.
  *

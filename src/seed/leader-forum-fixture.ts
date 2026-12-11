@@ -12,7 +12,7 @@ import type {
 import { seedObjectId } from './coaching-fixture';
 
 /**
- * **The Strategic Leader Forum, seeded** (Phase 18.1; P19.22-T8, ADR-0276; `functional/leader-forum.md`, *Seed*): office
+ * **The Strategic Leader Forum, seeded** (Phase 18.1; P19.22-T8, ADR-0276; the forum spec, *Seed*): office
  * 0417's forums every two weeks at 14:00, as the 19 November mockup draws them (`slf-tablet` frames 1–9), the unfinished
  * action items **carried from one forum to the next** — the same lineage, *dari forum #n*. Dates count from the run's
  * today in Jakarta. Which account shows what:

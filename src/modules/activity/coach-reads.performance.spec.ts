@@ -18,7 +18,7 @@ const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09'].map((m) =>
 type Explained = { queryPlanner: unknown; executionStats: { nReturned: number; totalDocsExamined: number } };
 
 /**
- * **The session's Ratios and Activity cards' reads, measured** (P11-T4 AC-7; `performance-and-scale.md`,
+ * **The session's Ratios and Activity cards' reads, measured** (P11-T4 AC-7; the performance budget,
  * 300 ms at p95 for a read) — and the *Activity* tab's Dashboard of a coachee (P13.1-T9).
  *
  * A leader's read of one coachee is the coachee's own read plus the resolution and the audit entry: the

@@ -14,7 +14,7 @@ import { LeaderNoteService } from './leader-note.service';
 const refusal = (status: number, description: string) => ({ status, description, type: ApiErrorEnvelope });
 
 /**
- * **The Leader Notes tab** (`functional/coaching.md`, *Leader Notes* and the Data contract): the
+ * **The Leader Notes tab** (the coaching spec, *Leader Notes* and the Data contract): the
  * capability ladder and the skill tracker of somebody you coach, and the private notes about them.
  *
  * Its own controller beside `CoachingController`, under the same `coaching` prefix. Every path here

@@ -25,7 +25,7 @@ export class CoachingItemDoneResponseDto implements CoachingItemDoneView {
 }
 
 /**
- * **A coachee's tick on an action item** (UI V1, UI-104 point 4; `functional/coaching.md`, *UI V1*). Its own controller
+ * **A coachee's tick on an action item** (UI V1, UI-104 point 4; the coaching spec, *UI V1*). Its own controller
  * beside `CoachingController`: the calendar's *Tugas* is its one caller, and the session's own routes stay the coach's.
  * Held to `calendar_entry:update` — the coachee's write on their own calendar, `own` for an AB, an AAB and an Agent —
  * and **refused in every support session, an elevated one included** (the Phase 18.11 exit review, L3): ticking an item

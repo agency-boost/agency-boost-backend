@@ -11,7 +11,7 @@ const REQUIRED = VALIDATION_REFUSALS.VALIDATION_FAILED.required;
 
 /**
  * **The calendar's clock, in the office's zone and nowhere else** (invariant §9; P12-T2 AC-3, P12-T3
- * AC-5; `functional/calendar.md`, *Time*).
+ * AC-5; the calendar spec, *Time*).
  *
  * Pure: every function takes the zone, and none reads the process's clock or its `TZ`. Calendar
  * arithmetic on a `YYYY-MM-DD` is done with `local-day.ts`, which has no zone in it; a wall-clock time
@@ -54,7 +54,7 @@ const WALL_CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MIDNIGHT = '00:00';
 const MINUTES_PER_DAY = 1440;
 
-/** Monday 0 … Sunday 6, for an office date. Weeks run Monday to Sunday (`metrics-and-definitions.md`). */
+/** Monday 0 … Sunday 6, for an office date. Weeks run Monday to Sunday (the metric registry). */
 export function weekdayOf(date: LocalDate): number {
   const [y, m, d] = date.split('-').map(Number);
   return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
@@ -171,7 +171,7 @@ export function isAllDayTrip(entry: { type: CalendarEntryType; allDay?: boolean 
 }
 
 /**
- * **An entry's timing, checked and converted** (P12-T2 AC-5; `functional/calendar.md`, *Its fields*):
+ * **An entry's timing, checked and converted** (P12-T2 AC-5; the calendar spec, *Its fields*):
  * the stored instants, or every rule it breaks, each naming its field.
  *
  * - A timed type takes `date`, `start` and `end`, all three: `end` after `start` on that date, an `end`

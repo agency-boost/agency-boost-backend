@@ -11,7 +11,7 @@ export interface LeavingDecidesNo3MResult {
 }
 
 /**
- * **A leaving decides no 3M result** (UI V1, 2026-10-30; the owner's D-24, UI-023, UI-025; `metrics-and-definitions.md`,
+ * **A leaving decides no 3M result** (UI V1, 2026-10-30; the owner's D-24, UI-023, UI-025; the metric registry,
  * *3M activation*). Until now *Mark left* decided a new hire's 3M activation on the day they left, inside their 90
  * days, and kept it on the membership (`activation3M`, `activation3MLockedAt`). Since UI V1 there is no *Keluar*: a hire
  * marked left reads from their first sale and their join date like anybody else, and a result is kept only once day 90

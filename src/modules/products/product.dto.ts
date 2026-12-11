@@ -363,7 +363,7 @@ export class ProductFieldsDto {
   @ApiPropertyOptional({
     type: [Number],
     description: `Band numbers, 1–${BUDGET_BAND_MAX}. The seven-band scale of the prototype's `
-      + '`Overall.html` copy, which the ERD records; `Sales_Attack_Plan.html` scores the same '
+      + 'the agent-app prototype copy, which the ERD records; the Sales Attack Plan prototype scores the same '
       + 'products on five.',
   })
   @IsOptional() @IsArray() @IsInt({ each: true })

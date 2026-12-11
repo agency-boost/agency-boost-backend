@@ -18,7 +18,7 @@ import { PROPOSAL_REFUSALS } from './proposals.messages';
 /**
  * **A proposal's items: what one is made of, and every rule that reads or writes one** (P19.7-T2; ADR-0221 §1, §3, §4;
  * ADR-0225 §6, §8; *since 2026-11-12, P19.14-T2:* ADR-0255 — *Cara bayar*, the insured's gender, the pay term, the
- * smoker and the sum assured per product; `metrics-and-definitions.md` §B.34). Pure, so each rule is a unit test
+ * smoker and the sum assured per product; the metric registry §B.34). Pure, so each rule is a unit test
  * (`proposal-items.spec.ts`), and the service, the seed, the migration and the PDF read one definition.
  */
 
@@ -89,7 +89,7 @@ export interface ItemMoney {
   currency: ProductCurrency;
 }
 
-/** One item, as `proposals.items[]` stores it (`erd.md`, *Tenant: the proposal*). */
+/** One item, as `proposals.items[]` stores it (the data model, *Tenant: the proposal*). */
 export interface StoredItem {
   itemId: string;
   productId: string;

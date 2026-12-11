@@ -124,7 +124,7 @@ export class ProductionRowDto {
   apeYtdMinor?: number;
 }
 
-/** *Save all* (`Overall.html:7542-7555`): the rows whose figures changed, pinned to the month's revision. */
+/** *Save all* (the agent-app prototype at `:7542-7555`): the rows whose figures changed, pinned to the month's revision. */
 export class UpdateProductionDto {
   @ApiProperty({ example: '2026-09', description: 'The agency’s current month, `YYYY-MM`. No other month is accepted.' })
   @IsString()

@@ -47,7 +47,7 @@ export class TrainingContentLink {
 
 export const TrainingContentLinkSchema = SchemaFactory.createForClass(TrainingContentLink);
 
-/** The three sections the prototype's modal names (`KPM_Owner.html:1618-1630`). */
+/** The three sections the prototype's modal names (the KPM Owner prototype at `:1618-1630`). */
 @Schema({ _id: false })
 export class TrainingContent {
   @Prop({ type: [TrainingContentFileSchema], default: [] })

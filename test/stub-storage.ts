@@ -5,7 +5,7 @@ import {
 /**
  * Storage, doubled at the port (P5-T2).
  *
- * The vendor is never reached from a test — `testing-strategy.md`, *"What we deliberately do not
+ * The vendor is never reached from a test — the testing strategy, *"What we deliberately do not
  * test"*. What this has to be faithful about is the two things the service reasons over: the
  * folder a key lands in, which decides whether an asset is an office's or the company's, and
  * whether `describe` finds anything, which is the whole of the confirm step.

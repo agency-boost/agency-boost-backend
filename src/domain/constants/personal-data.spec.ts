@@ -2,7 +2,7 @@ import { AGENT_CODE_PATTERN, GENDERS, PERSONAL_DATA, WORK_STATUSES } from './ind
 
 /**
  * What a person records (ADR-0158), pinned so a change to one fails here before it reaches the import,
- * registration or `/profile`. Each is documented once in `docs/00-product/metrics-and-definitions.md`.
+ * registration or `/profile`. Each is documented once in the metric registry.
  */
 describe('the personal data constants (ADR-0158)', () => {
   it('takes a person at 18 or older', () => {

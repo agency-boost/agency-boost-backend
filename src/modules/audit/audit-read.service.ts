@@ -215,7 +215,7 @@ export class AuditReadService {
   ) {}
 
   /**
-   * **One page of the log** (P19.2-T2 AC-6; `metrics-and-definitions.md` §B.32).
+   * **One page of the log** (P19.2-T2 AC-6; the metric registry §B.32).
    *
    * Rows are read newest first, **after** the reach, the filters and ADR-0073's drop of the rows about the reader, and
    * folded as they come: a row joins the group above it when it is the next row of that list and has the same actor

@@ -2,7 +2,7 @@ import type { LocalDate } from '@/common/time/local-day';
 
 /**
  * **The client's age at the next birthday, moved up by the years since it was entered** (P19.7-T1 AC-1; ADR-0224 §2;
- * *since 2026-11-12, P19.14-T1 AC-5, ADR-0254 §4:* a proposal's client, never a lead's; `metrics-and-definitions.md`
+ * *since 2026-11-12, P19.14-T1 AC-5, ADR-0254 §4:* a proposal's client, never a lead's; the metric registry
  * §B.34, *The client's age*). The rule is written here once; every route answers what it reads, and the frontend never
  * computes it.
  *

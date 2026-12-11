@@ -29,7 +29,7 @@ const markersAbout = (who: Who) => ABOUT[who]!.map(([, text]) => text);
 
 /**
  * **Exit criterion 3: no leader note reaches its subject** (P11-T9 AC-5; ADR-0073; P11-T3 AC-7, P11-T10
- * AC-7; `functional/coaching.md`, *No leader note reaches its subject*).
+ * AC-7; the coaching spec, *No leader note reaches its subject*).
  *
  * Not one check but the shape of everything a subject can receive. Notes are written about Rina, an
  * Agent, and about Sari, an AAB who leads people of her own, and then — signed in as each of them, over

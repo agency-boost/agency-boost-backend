@@ -5,7 +5,7 @@ import { SEED_PRODUCTS } from '@/domain/constants';
  * the shelf office 0417 keeps on in the demo seed — the two halves of exit criterion 3.
  */
 
-/** A product as the prototype's `PRODUCTS` array holds what `findMatches` reads (`Overall.html:9285-9480`). */
+/** A product as the prototype's `PRODUCTS` array holds what `findMatches` reads (the agent-app prototype at `:9285-9480`). */
 export interface PrototypeProduct {
   readonly code: string;
   readonly needs: readonly string[];
@@ -16,7 +16,7 @@ export interface PrototypeProduct {
 }
 
 /**
- * **A port of `findMatches`** (`Overall.html:9599-9611`), over a `PRODUCTS` array in the company's
+ * **A port of `findMatches`** (the agent-app prototype at `:9599-9611`), over a `PRODUCTS` array in the company's
  * `sortOrder`. The sort is the prototype's, `b.score - a.score`, on an array already in shelf order, which
  * `Array.prototype.sort` keeps stable for ties — so ties fall in `sortOrder`, as D-scoring says.
  */
@@ -36,7 +36,7 @@ export function findMatches(
 }
 
 /**
- * What the prototype's **first render** of a brief shows (`renderResult`, `Overall.html:9630-9701`): the
+ * What the prototype's **first render** of a brief shows (`renderResult`, the agent-app prototype at `:9630-9701`): the
  * top product, its pill, the first four alternatives and the *"{n} more"* count.
  */
 export function prototypeRender(
@@ -57,7 +57,7 @@ export function prototypeRender(
 
 /**
  * **Office 0417 BSD City's decisions that move its shelf**, as the demo seed writes them
- * (`functional/sales-tools.md`, *Seed*): *PRUSmart Plan* turned off, and *PRULink Generasi Baru (PGB)*
+ * (the sales-tools spec, *Seed*): *PRUSmart Plan* turned off, and *PRULink Generasi Baru (PGB)*
  * kept on although it is in run-off. Every other product follows the company's `activeByDefault`.
  */
 export const OFFICE_0417 = {

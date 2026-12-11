@@ -133,7 +133,7 @@ const leaderClass = (role: string) => role === 'ab' || role === 'aab';
 const CLASS_ORDER: Record<string, number> = { ab: 0, aab: 1, agent: 2 };
 
 /**
- * **The Super Admin console's reads** (P19.23-T1, T2; [ADR-0277](../../../../../docs/04-adr/0277-the-super-admin-console-works-inside-every-kpm-and-reads-adoption-across-them.md)):
+ * **The Super Admin console's reads** (P19.23-T1, T2; ADR-0277):
  * the Dashboard — the summary, *Pemakaian AgencyBoost*, *Perlu tindakan* and *Adopsi per KPM* — which the KPM list reads
  * too, and a KPM page's people.
  *

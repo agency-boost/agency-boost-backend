@@ -2,7 +2,7 @@
  * **A person's WhatsApp number** (UI V1, 2026-10-30; UI-081, the owner's D-22): what *Isi nomor WhatsApp* saves on a
  * person — their own, from *Profil saya*, or an agent's, from their leader's screen.
  *
- * Documented once in `docs/00-product/metrics-and-definitions.md` and pinned by `phone.spec.ts`. The frontend mirrors
+ * Documented once in the metric registry and pinned by `phone.spec.ts`. The frontend mirrors
  * the two bounds for its inline error, beside a comment naming this file, as `LEAD_NAME_MIN` mirrors the leads'; the
  * server's answer is the one that counts.
  *

@@ -1,7 +1,6 @@
 /**
  * **Informal groups: an AB's tag, the AB group that follows it, and the KPM partitioned by them** (P19.17-T4;
- * [ADR-0270](../../../../docs/04-adr/0270-informal-groups-belong-to-abs-and-targets-are-set-per-ab-group-per-month.md);
- * `revisions/2026-11-19/DATA-DEFINITIONS.md`, *Who is counted*; `metrics-and-definitions.md` §A.19). Pure: memberships
+ * ADR-0270; the 19 November data definitions, *Who is counted*; the metric registry §A.19). Pure: memberships
  * and groups in, the placement out, no rule but these. Pinned at 100% branch by `leader-groups.spec.ts`.
  *
  * - **An AB group** (`AB_GROUP`) is an active AB, their AABs and every agent under them — **down to, and not including,

@@ -23,14 +23,14 @@ const ROUTES: Record<string, string> = {
   saveSettings: 'calendar_entry:update',
 };
 
-/** The keys an entry is answered with, in full (`functional/calendar.md`, *An entry*). */
+/** The keys an entry is answered with, in full (the calendar spec, *An entry*). */
 const ENTRY_KEYS = [
   'allDay', 'date', 'end', 'endsAt', 'endsOn', 'entryId', 'invitees', 'myAnswer', 'notes', 'organiser',
   'readerIs', 'start', 'startsAt', 'startsOn', 'title', 'type', 'version',
 ];
 
 /**
- * **My calendar over HTTP** (P12-T2, P12-T3; `functional/calendar.md`, the Data contract): every route's
+ * **My calendar over HTTP** (P12-T2, P12-T3; the calendar spec, the Data contract): every route's
  * permission, a positive and a negative per role, the period read's shape on the office's clock, and the
  * entry's life — created, read, edited, deleted — with each refusal the contract names.
  */

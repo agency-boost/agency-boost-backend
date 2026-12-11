@@ -4,8 +4,8 @@ import { eventNps } from './event-nps';
 import { wholePercent } from './rate';
 
 /**
- * **`EVENT_KEHADIRAN` — hadir or tidak hadir** (P19.25-T1, T2; ADR-0281 §1, §3, §5; `metrics-and-definitions.md`;
- * `revisions/2026-11-19/DATA-DEFINITIONS.md`, *Events*).
+ * **`EVENT_KEHADIRAN` — hadir or tidak hadir** (P19.25-T1, T2; ADR-0281 §1, §3, §5; the metric registry;
+ * the 19 November data definitions, *Events*).
  *
  * - **Every member the event was for is expected** — its audience as at its start (ADR-0039, ADR-0135), test accounts
  *   never counted (ADR-0267 §1). There is no *tidak diundang*: somebody outside the audience is simply not expected, and
@@ -18,7 +18,7 @@ import { wholePercent } from './rate';
  * Pure: the facts in, the figures out. The reading (`EventAnalytics`) reads the rows.
  */
 
-/** A share's colour (`DESIGN-RULES.md`, *Status colours*). */
+/** A share's colour (the client's design rules, *Status colours*). */
 export type KehadiranTone = 'green' | 'yellow' | 'red';
 
 /** One member at one event: `'1'` hadir, `'0'` tidak hadir, `'.'` not expected (outside its audience), `'?'` not recorded. */

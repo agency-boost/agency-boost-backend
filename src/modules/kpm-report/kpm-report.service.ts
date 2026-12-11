@@ -39,7 +39,7 @@ export const KPM_REPORT_ACTIONS = {
 interface OfficeRow { _id: unknown; branchName: string; code: string; companyId: string; timezone?: string; owners?: KpmOwner[]; pendingOwner?: { fullName: string; phone?: string | null } | null }
 
 /**
- * **The KPM report** (P19.24-T1, T2; [ADR-0280](../../../../docs/04-adr/0280-the-kpm-report-is-one-pdf-built-on-the-server-from-the-pages-own-readings.md)):
+ * **The KPM report** (P19.24-T1, T2; ADR-0280):
  * the Super Admin's *Unduh PDF* and *Kirim ke owner* for any KPM and month, and the Owner opening the link.
  *
  * - **The Super Admin's, as themselves** (§6): `kpm_report:read`, the route's guard first and this second — a Super

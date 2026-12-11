@@ -38,7 +38,7 @@ const T0 = new Date('2026-11-02T16:14:00Z').getTime();
 const MINUTE = 60_000;
 
 /**
- * **`GET /admin/audit`, a page at a time** (P19.2-T2 AC-6; UI-132, its Appendix D row; `metrics-and-definitions.md`
+ * **`GET /admin/audit`, a page at a time** (P19.2-T2 AC-6; UI-132, its Appendix D row; the metric registry
  * §B.32): the first fifty groups and a cursor, the filters, the grouping's edges, the reach — a Super Admin's any scope,
  * an Owner or an Admin pinned to their own office whatever they pass, nobody else at all — ADR-0073's drop before
  * grouping, and an operator in the query refused.

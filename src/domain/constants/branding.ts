@@ -1,5 +1,5 @@
 /**
- * **A KPM's branding: its bounds and its rules** (P19.6-T1; ADR-0218 §2, §4, §5, §9; `metrics-and-definitions.md`,
+ * **A KPM's branding: its bounds and its rules** (P19.6-T1; ADR-0218 §2, §4, §5, §9; the metric registry,
  * *KPM branding*). The single source for every number the contrast rule, the palette and the images use — the palette
  * is derived from these by `domain/branding/palette.ts` alone, and the frontend reads what it derives, never these.
  */
@@ -62,7 +62,7 @@ export const BRANDING = Object.freeze({
    * on every screen and email its members read — trimmed, 1 to 40 characters, no control characters.
    */
   SYSTEM_NAME_MAX_LENGTH: 40,
-  /** The app's own name, and every KPM's system name until it sets one (`glossary.md`, *AgencyBoost*). */
+  /** The app's own name, and every KPM's system name until it sets one (the glossary, *AgencyBoost*). */
   DEFAULT_SYSTEM_NAME: 'AgencyBoost',
   /** How long an email's read of a KPM's system name is kept, so a batch of invitations reads it once (ADR-0274). */
   SYSTEM_NAME_CACHE_SECONDS: 60,

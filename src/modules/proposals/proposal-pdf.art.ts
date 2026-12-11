@@ -3,7 +3,7 @@ import { AGENCYBOOST_COLOURS } from '@/modules/branding/branding-reader';
 /**
  * **The PDF's pictures, as vector art** (P19.14-T3 AC-5; ADR-0256 §5; the 11 Nov spec's *Category illustrations*).
  *
- * - **The five category illustrations** are `revisions/2026-11-13/files/proposal/mockups/illus-defs.svg`, copied path for
+ * - **The five category illustrations** are the 13 November mockups' illustrations, copied path for
  *   path (the revision stays frozen). Each is the inside of a `0 0 200 150` box. The mockup's CSS variables are
  *   parameters here: `a` the main colour, `b` the second, `a1` and `a2` the main colour's tints, `b2` the second's — the
  *   mockup's one raw `#f6c693` (a coin's top) is the second colour at {@link COIN_TINT}. **So a picture is drawn in the
@@ -12,7 +12,7 @@ import { AGENCYBOOST_COLOURS } from '@/modules/branding/branding-reader';
  *   colour); *Keluarga* has none in the mockups, so `umbrella` is drawn in their idiom — a Fill.
  * - **AgencyBoost's 3-dot logo** is `logo-agencyboost.svg`, its navy and orange the tokens' (ADR-0218 §6), never raw.
  *
- * Small strings, a few hundred bytes each: the 512 MB container carries no picture file (`deployment-gcp.md` §14).
+ * Small strings, a few hundred bytes each: the 512 MB container carries no picture file.
  */
 
 /** The colours a picture is drawn in: the KPM's two and their tints. */

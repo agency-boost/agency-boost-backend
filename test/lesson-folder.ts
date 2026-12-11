@@ -3,12 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /**
- * **A lesson folder shaped as the owner delivered it** (P19.6-T3; `revisions/2026-11-03/files/training-modules/`),
+ * **A lesson folder shaped as the owner delivered it** (P19.6-T3),
  * written to a temporary directory: `index.html` with the delivered numbers, folders, titles and headings, one folder
  * per lesson with a small `default.html` — `:root` colours, anchors, the lesson's own scroll script — and a
  * `default.pdf`, and `_pdf-upload/` with the same PDFs under the names production's were uploaded with.
  *
- * The specs run on this, never on the superproject's folder, which a CI checkout of the backend alone does not have.
+ * The specs run on this, never on the delivered folder, which a CI checkout of the backend alone does not have.
  * Each PDF has its own size, `pdfSize(n)`, as the delivered ones do.
  */
 export const DELIVERED_LESSONS: readonly { folder: string; title: string; category: string }[] = [

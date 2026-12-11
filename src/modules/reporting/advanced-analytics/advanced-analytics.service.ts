@@ -264,7 +264,7 @@ export interface InformalSheetView {
 }
 
 /**
- * **The KPM's *Advanced analytics* page** (P19.5-T3, P19.22; ADR-0215, ADR-0275; `functional/advanced-analytics.md`): the
+ * **The KPM's *Advanced analytics* page** (P19.5-T3, P19.22; ADR-0215, ADR-0275; the advanced-analytics spec): the
  * shell, *Demografi*, *MAPA driver*, *Analisa kuantitatif*, *Informal group* and *Event*, each its own read. *NPS* and
  * *Analisa kualitatif* are the surveys' (`SurveyRunsService`, ADR-0216, ADR-0276).
  *

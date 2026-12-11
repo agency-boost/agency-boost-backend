@@ -12,8 +12,8 @@ import { LeaderNoteSchema } from './leader-note.schema';
 type Doc = Record<string, unknown>;
 
 /**
- * **Leader notes** (P11-T9 AC-4, AC-5, AC-6, AC-7; ADR-0073; `functional/coaching.md`, *Who reads a
- * leader note*, *A note read writes its own entry*; `erd.md`, *`leaderNotes`*).
+ * **Leader notes** (P11-T9 AC-4, AC-5, AC-6, AC-7; ADR-0073; the coaching spec, *Who reads a
+ * leader note*, *A note read writes its own entry*; the data model, *`leaderNotes`*).
  *
  * The record, the audited read and the pinned save over `test/coaching-office.ts`'s office:
  *
@@ -68,7 +68,7 @@ describe('leader notes (P11-T9)', () => {
     jest.restoreAllMocks();
   });
 
-  describe('the record (erd.md)', () => {
+  describe('the record (the data model)', () => {
     it('P11-T9 declares exactly the one-note-per-author-and-coachee index, and kpmId leads it', async () => {
       expect(LeaderNoteSchema.indexes()).toEqual([[
         { kpmId: 1, coacheeMembershipId: 1, authorMembershipId: 1 },

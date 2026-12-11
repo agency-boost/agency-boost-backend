@@ -66,7 +66,7 @@ export interface MyKpmRequestState {
  * never been provisioned left its people with no way in at all — they would search the
  * directory, find nothing, and stop.
  *
- * The requester **is** the proposed Owner. `Superadmin.html:329-331` writes them as one
+ * The requester **is** the proposed Owner. The Super Admin prototype at `:329-331` writes them as one
  * person with one intent — *"Rangga Wibisono (proposed KPM Owner)"* — and that is right:
  * somebody asking for an office is asking to run one.
  *

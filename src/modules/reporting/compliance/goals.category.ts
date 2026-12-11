@@ -21,7 +21,7 @@ export interface GoalsComplianceCatalog {
  *   year to date is passed: the annual target does not depend on it).
  * - **The chip** is `GOAL_SET_RATE` over the tree's members (D-chips). It equals the Overview's headcount less its
  *   `membersWithoutGoal`, less the members the tree places nowhere (`compliance.reconciliation.int.spec.ts`).
- * - **No §3.5 entry** (D-audit-tree; `goals.md`: a goal is no activity record).
+ * - **No §3.5 entry** (D-audit-tree; the goals spec: a goal is no activity record).
  */
 @Injectable()
 export class GoalsComplianceCategory implements ComplianceCategory<GoalsComplianceCatalog> {

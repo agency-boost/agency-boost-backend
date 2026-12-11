@@ -96,7 +96,7 @@ export class SaveGoalDto {
 }
 
 /**
- * **`GET /goals/:period`'s query: whose plan, and nothing else** (P11-T7; `functional/coaching.md`, the
+ * **`GET /goals/:period`'s query: whose plan, and nothing else** (P11-T7; the coaching spec, the
  * Data contract). `for` was a raw `@Query('for')` since P8-T4, the one subject parameter in the API the
  * validation pipe never saw; it is validated as every query field is, so a parameter of any other name
  * is refused by name rather than ignored. `PUT`'s `for` joined it with its `session` (P11-T8):
@@ -117,7 +117,7 @@ export class GoalReadQueryDto {
 
 /**
  * **`PUT /goals/:period`'s query: whose plan, and through which coaching session** (P11-T8, ADR-0075;
- * `functional/coaching.md`, *The Goal card*). Both validated as every query field is, so a parameter of
+ * the coaching spec, *The Goal card*). Both validated as every query field is, so a parameter of
  * any other name is refused by name.
  */
 export class SaveGoalQueryDto {

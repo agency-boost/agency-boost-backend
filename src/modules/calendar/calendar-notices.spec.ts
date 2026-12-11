@@ -13,7 +13,7 @@ const ctx = RequestContext.forJob(KPM, 'spec');
 const member = (id: string) => ({ _id: id, userId: `u-${id}` });
 
 /**
- * **A notice never fails the write that caused it** (ADR-0095; `functional/calendar.md`, *Notifications*):
+ * **A notice never fails the write that caused it** (ADR-0095; the calendar spec, *Notifications*):
  * every way a send can go wrong — one recipient's send, the lookup of who they are, the held email's
  * release, thrown or rejected — is caught and logged at error level, and the others still go.
  */

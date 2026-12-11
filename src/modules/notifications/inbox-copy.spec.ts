@@ -263,7 +263,7 @@ describe('inbox copy', () => {
   });
 
   /*
-   * **ADR-0095: the calendar's three notices** (P12-T4 AC-7; `functional/calendar.md`, *Notifications*).
+   * **ADR-0095: the calendar's three notices** (P12-T4 AC-7; the calendar spec, *Notifications*).
    * General words in ADR-0096's terms — the payload carries ids and a date and nothing anybody typed —
    * and an address that opens the entry at its week, or the week a cancelled entry was in.
    */

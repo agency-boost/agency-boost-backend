@@ -11,7 +11,7 @@ import { isOwnerOf } from '@/modules/tenants/kpm-owners';
  * |---|---|---|
  * | the first member of 0417 who has never signed in and was never invited, and whom no walk signs in as (on a fresh seed Lukman; the guide names them) | `TEMPORARY_DEMO_PASSWORD` (*Sementara7*) | sign in → *Buat kata sandi Anda sendiri*; choose one, and they are in |
  *
- * **A demo credential, never a real one**: the password is written here for the walk and is in `local-development.md`
+ * **A demo credential, never a real one**: the password is written here for the walk and is in the local-development guide
  * with the demo's other logins. It is the shape a real one has (ten characters, no look-alike), but chosen, not drawn.
  *
  * **The PDF re-issues it**: 0417's Owner downloading *Akun & password* gives this person a fresh password too, and this

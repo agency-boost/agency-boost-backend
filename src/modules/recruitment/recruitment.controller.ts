@@ -25,7 +25,7 @@ const READERS =
 
 /**
  * **The agents' *Recruitment*** (`/recruitment/attack-plan`, `/recruitment/pitch-materials`;
- * `functional/recruitment.md`, the Data contract): the plan for a candidate brief, the office's six pitch
+ * the recruitment spec, the Data contract): the plan for a candidate brief, the office's six pitch
  * documents — four required, two optional (ADR-0177) — and a document's short-lived link. Field reads under
  * `recruitment:read`; nothing here writes.
  */

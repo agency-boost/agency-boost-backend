@@ -4,7 +4,7 @@ import type { LeadType } from './lead.schema';
  * **The keys `GET /leads` sorts on** (P10.1-T4 AC-3).
  *
  * `/leads` offers the prototype's four header sorts — *Lead name*, *Type*, *Status*, *Registered*
- * (`Overall.html:2805-2813`). `nextActionDate` is not one of them and stays anyway: coaching's
+ * (the agent-app prototype at `:2805-2813`). `nextActionDate` is not one of them and stays anyway: coaching's
  * *Leads* card and the Summary may order by it, and a key a screen stops offering is not a key the
  * API has to stop answering.
  */
@@ -70,7 +70,7 @@ export function ladderRanks(
 
 /**
  * **Blank first, then Sales, then Recruitment** — the prototype's `typeValue`
- * (`Overall.html:5434-5436`). A lead with no ladder is usually the one just added.
+ * (the agent-app prototype at `:5434-5436`). A lead with no ladder is usually the one just added.
  */
 export function typeOrder(type: LeadType | null): number {
   return type === 'sales' ? 1 : type === 'recruitment' ? 2 : 0;
@@ -78,7 +78,7 @@ export function typeOrder(type: LeadType | null): number {
 
 /**
  * **Case and accents do not count.** The prototype lowercases both names and compares them with
- * `localeCompare` (`Overall.html:5443-5445`, `:5488`), so *budi* sits between *Adi* and *Zed*.
+ * `localeCompare` (the agent-app prototype at `:5443-5445`, `:5488`), so *budi* sits between *Adi* and *Zed*.
  * A byte order puts every lowercase name after every capital, and a name here is stored as it was
  * typed, not capitalised as the prototype does (D-12).
  */
@@ -87,7 +87,7 @@ const NAMES = new Intl.Collator('id', { sensitivity: 'base' });
 /**
  * The order of the prototype's *Lead name*, *Type* and *Status* columns (P10.1-T4 AC-3).
  *
- * **Status is the stage's place in its own ladder, blank first** (`Overall.html:5437-5439`). This is
+ * **Status is the stage's place in its own ladder, blank first** (the agent-app prototype at `:5437-5439`). This is
  * the prototype's `statusRank`, read from the office's configuration instead of from two hardcoded
  * arrays. A stage the ladder does not hold counts as blank, which is what `indexOf` returning -1
  * does there.

@@ -20,7 +20,7 @@ import { CoachingSessionService } from './coaching-session.service';
 const refusal = (status: number, description: string) => ({ status, description, type: ApiErrorEnvelope });
 
 /**
- * Coaching (Phase 11; `functional/coaching.md`, the Data contract).
+ * Coaching (Phase 11; the coaching spec, the Data contract).
  *
  * **Literal paths before parameters.** `coaching/coachees` is declared ahead of the routes whose
  * parameters could shadow it, when the person shell and the session routes join this controller.

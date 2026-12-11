@@ -41,8 +41,7 @@ const KPM_A = '66f0000000000000000000a1';
 const KPM_B = '66f0000000000000000000b1';
 
 /**
- * ***Hapus akun*** **over HTTP** (P19.31-T1 AC-1 to AC-5, T3 AC-1;
- * [ADR-0289](../../../../docs/04-adr/0289-the-super-admin-may-retire-an-account-so-its-address-and-code-can-be-used-again-and-its-history-stays.md)).
+ * ***Hapus akun*** **over HTTP** (P19.31-T1 AC-1 to AC-5, T3 AC-1; ADR-0289).
  *
  * KPM A: Wilson (owner, root AB), Dewi (AAB under Wilson, with Rina under her), Rina (agent), Budi (agent under Wilson,
  * the one retired). KPM B: Hendra (owner). An account in no KPM (Fajar), and a Super Admin's (Root). The sign-in, the

@@ -98,7 +98,7 @@ describe('the Personal Summary’s figures (P10-T4)', () => {
 
   /*
    * **P13.1-T5 — the prototype's sentence, by the prototype's arithmetic** (ADR-0109, superseding
-   * ADR-0057; `Overall.html:6326-6347`). N is what the caller counted over the last 30 days; W comes from
+   * ADR-0057; the agent-app prototype at `:6326-6347`). N is what the caller counted over the last 30 days; W comes from
    * the office's calendar; K is the APE gap in policies over W.
    */
   describe('P13.1-T5 — the pace (ADR-0109)', () => {
@@ -302,7 +302,7 @@ describe('the Personal Summary’s figures (P10-T4)', () => {
           .map((t) => ({ code: t.code, label: t.label, status: 'active' as const })),
       }));
 
-    it('the seed gives the prototype’s two: Recruitment and Development (`Overall.html:3164-3183`)', () => {
+    it('the seed gives the prototype’s two: Recruitment and Development (the agent-app prototype at `:3164-3183`)', () => {
       const chips = sectionChips(seed, new Map(), cascade);
       // *Development* in Bahasa Indonesia since P18.10-T7 (OD-238); *Recruitment* is kept English.
       expect(chips.map((c) => [c.code, c.label])).toEqual([

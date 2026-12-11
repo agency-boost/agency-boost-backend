@@ -1,11 +1,11 @@
 /**
  * **Premium tables in the package's long format, *Aktif*, *Ilustrasi & manfaat* and *Laporan agen*** (P19.37; ADR-0296;
- * `functional/proposal.md`, *The product page*; `metrics-and-definitions.md` §B.39). One source for every number the
+ * the proposal spec, *The product page*; the metric registry §B.39). One source for every number the
  * importer, the calculation and the product page read (invariant §7).
  */
 
 /**
- * **The package's long format** (`revisions/2026-11-26-Proposal/README-ENGINEER.md`, *Data*): one price a row. Every one
+ * **The package's long format** (the 26 November proposal package's engineer notes, *Data*): one price a row. Every one
  * of these columns is in the header; `source_file` and `page` may follow and are not read.
  */
 export const PREMIUM_PACKAGE_COLUMNS = [
@@ -79,7 +79,7 @@ export const PREMIUM_PACKAGE = {
 } as const;
 
 /**
- * **A *Cara bayar* worked out from the annual premium** (P19.42-T1 AC-2; ADR-0302 §1; OD-612; `metrics-and-definitions.md`
+ * **A *Cara bayar* worked out from the annual premium** (P19.42-T1 AC-2; ADR-0302 §1; OD-612; the metric registry
  * §B.58; the 2 Dec tabel-premi README, *Notes per file* and *To fix 1*). Each registered once, here, and pinned by
  * `premium-tables.spec.ts`; the one premium calculation (`premium-quote.ts`) is the only reader.
  *

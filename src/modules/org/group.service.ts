@@ -105,8 +105,7 @@ export interface MemberTags {
 }
 
 /**
- * **Informal groups, Group Leaders, and the Core Leader tag** (P19.17-T4;
- * [ADR-0270](../../../../docs/04-adr/0270-informal-groups-belong-to-abs-and-targets-are-set-per-ab-group-per-month.md)).
+ * **Informal groups, Group Leaders, and the Core Leader tag** (P19.17-T4; ADR-0270).
  *
  * - **Only an AB carries a group** (§1), one or none (*Tanpa group*), on `memberships.groupIds`; their AABs and agents
  *   **follow them** — nothing is copied, so moving an AB moves the whole team, and the KPM's totals regroup at once.
@@ -375,7 +374,7 @@ export class GroupService {
 
   /**
    * **A change to the Core Leader tag** (ADR-0159 §1): checked against `member:tag_core_leader` — the Super Admin in the
-   * KPM, the Owner and an Admin, **never a core leader** (PERMISSIONS.md) — and set only on a leader: `400
+   * KPM, the Owner and an Admin, **never a core leader** (the client permissions table) — and set only on a leader: `400
    * CORE_LEADER_NOT_A_LEADER` otherwise. Nothing is asked when the tag is not changing.
    */
   requireCoreLeaderChange(ctx: RequestContext, member: MembershipDocument, wanted: boolean): void {

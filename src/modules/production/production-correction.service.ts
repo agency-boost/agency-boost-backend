@@ -319,7 +319,7 @@ export class ProductionCorrections {
    * - **One claim of the month's revision for the whole save**, and only when a cell changes — as `correct`
    *   claims only for a change. A stale revision is `VERSION_CONFLICT`, and nothing is written.
    * - **A cell already holding the figure is unchanged**: not written, not audited, not counted. `updated`
-   *   counts the rows with a cell changed (the prototype counted every row, `Overall.html:7554`).
+   *   counts the rows with a cell changed (the prototype counted every row, the agent-app prototype at `:7554`).
    * - **A leader cannot clear a figure**: the rows carry numbers only, and clearing stays the month table's
    *   (ADR-0051).
    */

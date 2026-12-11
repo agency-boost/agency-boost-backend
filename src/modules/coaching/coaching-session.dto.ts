@@ -7,7 +7,7 @@ import { field } from '@/common/validation/violations';
 import { COACHING_REFUSALS } from './coaching.messages';
 
 /**
- * **The limits a session's editable state is held to** (`functional/coaching.md`, the Data contract):
+ * **The limits a session's editable state is held to** (the coaching spec, the Data contract):
  * at most 50 items and 50 tips, each text at most 500 characters, and a reopen reason at most 500. An
  * id the client echoes back is at most 64 characters, as every subject parameter is.
  */
@@ -17,7 +17,7 @@ export const SESSION_LIMITS = { ITEMS_MAX: 50, TIPS_MAX: 50, TEXT_MAX: 500, REAS
 const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_MESSAGE = field(COACHING_REFUSALS.VALIDATION_FAILED.dateShape);
 
-/** What every pinned session write carries: the version it was read at (`conventions.md`, *Concurrency*). */
+/** What every pinned session write carries: the version it was read at (the API conventions, *Concurrency*). */
 export class PinnedSessionDto {
   @ApiProperty({
     example: 3,

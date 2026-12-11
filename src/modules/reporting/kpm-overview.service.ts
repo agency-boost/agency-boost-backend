@@ -129,8 +129,8 @@ export interface OverviewPerformanceView extends Omit<AbGroupTargetsView, 'total
 }
 
 /**
- * **The KPM Overview, second version** (Phase 19.19; [ADR-0272](../../../../docs/04-adr/0272-the-kpm-overview-reads-usage-compliance-and-results-on-one-page-and-kpm-analytics-is-removed.md);
- * `functional/kpm-overview.md`; the brief's *KPM Overview, new content*): the page the Owner, the Admins and core leaders
+ * **The KPM Overview, second version** (Phase 19.19; ADR-0272;
+ * the KPM Overview spec; the brief's *KPM Overview, new content*): the page the Owner, the Admins and core leaders
  * land on — **usage first, then compliance, then results** — over the KPM or one informal group.
  *
  * - **Who** (ADR-0268 §1): the KPM's stewards — the Super Admin inside the KPM, the Owner, an Admin, a core leader, who

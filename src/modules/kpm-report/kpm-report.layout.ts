@@ -15,7 +15,7 @@ import {
 
 /**
  * **The KPM report's pages** (P19.24-T1 AC-1 to AC-3; ADR-0280 §4; the approved template
- * `revisions/2026-11-20-Superadmin/files/report/laporan-kpm-template-2026-11-20.html`). Pure: a {@link KpmReportModel} in,
+ * of 20 November). Pure: a {@link KpmReportModel} in,
  * the file's `pdfmake` definition out — flowed, not placed, so a table runs onto the next page with **its header row
  * repeated** (`headerRows`) and a row is never split (`dontBreakRows`).
  *

@@ -1,10 +1,10 @@
 import type { LeadCountsRow } from './unit-rollup';
 
 /**
- * **A person's lead counts on the Unit Dashboard** (Phase 15, D-leads; `metrics-and-definitions.md`,
+ * **A person's lead counts on the Unit Dashboard** (Phase 15, D-leads; the metric registry,
  * `OPEN_SALES_LEADS`, `SALES_LEADS_CLOSING_THIS_MONTH`, `RECRUITMENT_PIPELINE_NOW` and
  * `RECRUITMENT_NOMINATED_THIS_MONTH`) — the *Leads* column's *Sales: {n} · {m} closing* and *Recruit: {n}
- * · {m} nominated* (`Overall.html:7371-7373`, `:7399-7403`).
+ * · {m} nominated* (the agent-app prototype at `:7371-7373`, `:7399-7403`).
  *
  * **`LeadService.summary`'s rules, per owner.** A lead is *open* while it has no outcome, a deleted one is
  * no lead at all (the repository's), and a *commitment* is the owner's promise for the office's month —
@@ -59,7 +59,7 @@ export interface DatedLead extends CountedLead {
 
 /**
  * **A person's four lead counts as they stood at the end of a month** (Phase 18, D-period): *Total leads* under
- * *Previous month* on the unit comparison (`KPM_Owner.html:3328-3346`). The same rules as `personLeadCounts`
+ * *Previous month* on the unit comparison (the KPM Owner prototype at `:3328-3346`). The same rules as `personLeadCounts`
  * over each lead **as it was then**: registered by then; open unless closed by then (`outcomeAt`); on the stage
  * its last move by then names (`transitions[]`, append-only, ADR-0044) — a lead moved to the terminal stage
  * after the month ended was still running in it; and *promised* for that month, from the promise kept by

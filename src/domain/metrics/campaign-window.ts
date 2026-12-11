@@ -67,7 +67,7 @@ export function monthRangeWords(from: string, to: string, figures: Language = DE
 }
 
 /**
- * *1 Jul – 30 Sep 2026*, *1 Nov 2026 – 31 Jan 2027* — the card's duration (`Overall.html:7930`), written the
+ * *1 Jul – 30 Sep 2026*, *1 Nov 2026 – 31 Jan 2027* — the card's duration (the agent-app prototype at `:7930`), written the
  * Indonesian way through the shared formatter (ADR-0167 §1) where the prototype wrote *Jul 1 – Sep 30, 2026*.
  */
 export function dayRangeWords(from: LocalDate, to: LocalDate, figures: Language = DEFAULT_LANGUAGE): string {
