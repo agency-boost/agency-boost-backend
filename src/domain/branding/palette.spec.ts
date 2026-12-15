@@ -115,7 +115,6 @@ describe('P19.6-T1 AC-5 the palette of two colours (ADR-0218 §6)', () => {
     expect(palette.today).toBe(palette.primary100);
     expect(palette.todayInk).toBe(palette.primaryInk);
     expect(palette.sidebarText).toBe(palette.secondaryContrast);
-    expect(palette.secondaryMuted).toBe(palette.secondaryContrast);
   });
 
   it('P19.6-T1 AC-5 keeps the focus ring the primary where it reads 3:1 on white, else its ink', () => {
@@ -123,9 +122,22 @@ describe('P19.6-T1 AC-5 the palette of two colours (ADR-0218 §6)', () => {
     expect(derivePalette('#f2c14e', '#1b2b4b').palette.focusRing).toBe(inkOf('#f2c14e'));
   });
 
-  it('P19.6-T1 AC-5 writes the primary on the secondary only where it reads, else the secondary’s words', () => {
-    expect(palette.primaryOnSecondary).toBe('#1b2b4b');
+  it('fix-brand-colors writes the primary on the secondary only where it reads, else the accent on it — never the plain words', () => {
+    expect(palette.primaryOnSecondary).toBe(palette.onSecondaryAccent);
+    expect(palette.primaryOnSecondary).not.toBe(palette.secondaryContrast);
     expect(derivePalette('#e8954a', '#1b2b4b').palette.primaryOnSecondary).toBe('#e8954a');
+  });
+
+  it('fix-brand-colors makes the quieter word quieter than the words, where the secondary leaves room for one', () => {
+    expect(derivePalette('#e8954a', '#1b2b4b').palette.secondaryMuted).toBe('#aeb4c6');
+    for (const [p, q, muted] of [['#0a6e5c', '#1f3a5f', '#aeb4c6'], ['#f00000', '#f29c9c', '#44454a'], ['#1b2b4b', '#ffd400', '#5b5e67']]) {
+      const { palette: c } = derivePalette(p, q);
+      expect(c.secondaryMuted).toBe(muted);
+      expect(c.secondaryMuted).not.toBe(c.secondaryContrast);
+      expect(contrastRatio(c.secondaryMuted, c.secondary)).toBeGreaterThanOrEqual(4.5);
+    }
+    // A mid red leaves no room: only white reads on it, so the quieter word is white too.
+    expect(derivePalette('#ffd400', '#eb0000').palette.secondaryMuted).toBe('#ffffff');
   });
 
   it('every value is #rrggbb, lower-cased', () => {
@@ -207,18 +219,26 @@ describe('P19.12-T3 every KPM colour is accepted, and a filled surface takes its
     const result = derivePalette('#A96800', '#808080');
     expect(result.primary).toMatchObject({ fill: '#a66600', adjusted: true });
     expect(result.secondary).toMatchObject({ fill: '#757575', adjusted: true });
-    expect(result.palette).toMatchObject(paletteBefore('#a66600', '#757575'));
+    expect(result.palette).toMatchObject(keep('#a66600', '#757575'));
     expect(contrastRatio(result.palette.primary, result.palette.primaryContrast)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(result.palette.secondary, result.palette.secondaryContrast)).toBeGreaterThanOrEqual(4.5);
   });
 
   /**
    * **The tokens P19.6-T1 derived, as it derived them** (ADR-0246 §2). fix-brand-colors adds tokens of its own (each
-   * pinned below); this holds every token that was there before them to its old value.
+   * pinned below) and changes two on purpose: `secondaryMuted` was the secondary's words, so a quieter word read as loud
+   * as a heading, and `primaryOnSecondary` fell back to those words, so the accent vanished. This holds every other
+   * token that was there before to its old value.
    */
+  const CHANGED = new Set(['secondaryMuted', 'primaryOnSecondary']);
   const asBefore = (palette: BrandingPalette, p: string, q: string): Partial<BrandingPalette> => {
     const before = paletteBefore(p, q);
-    return Object.fromEntries(Object.keys(before).map((k) => [k, palette[k as keyof BrandingPalette]]));
+    return Object.fromEntries(Object.keys(before).filter((k) => !CHANGED.has(k)).map((k) => [k, palette[k as keyof BrandingPalette]]));
+  };
+  const keep = (p: string, q: string) => {
+    const before: Partial<PaletteBefore> = { ...paletteBefore(p, q) };
+    for (const k of CHANGED) delete before[k as keyof PaletteBefore];
+    return before;
   };
 
   it('P19.12-T3 AC-2 a colour the old rule accepted derives exactly the palette it did — every stored colour unchanged', () => {
@@ -228,14 +248,14 @@ describe('P19.12-T3 every KPM colour is accepted, and a filled surface takes its
     for (const hex of accepted) {
       for (const [p, q] of [[hex, '#1b2b4b'], ['#e8954a', hex]] as const) {
         const now = derivePalette(p, q);
-        if (JSON.stringify(asBefore(now.palette, p, q)) !== JSON.stringify(paletteBefore(p, q))) changed.push(`${p}/${q}`);
+        if (JSON.stringify(asBefore(now.palette, p, q)) !== JSON.stringify(keep(p, q))) changed.push(`${p}/${q}`);
         if (now.primary.adjusted || now.secondary.adjusted) changed.push(`${p}/${q} adjusted`);
       }
     }
     expect(changed).toEqual([]);
     // The demo office's colours, and AgencyBoost's own, by name.
-    expect(asBefore(derivePalette('#0a6e5c', '#1f3a5f').palette, '#0a6e5c', '#1f3a5f')).toEqual(paletteBefore('#0a6e5c', '#1f3a5f'));
-    expect(asBefore(derivePalette('#e8954a', '#1b2b4b').palette, '#e8954a', '#1b2b4b')).toEqual(paletteBefore('#e8954a', '#1b2b4b'));
+    expect(asBefore(derivePalette('#0a6e5c', '#1f3a5f').palette, '#0a6e5c', '#1f3a5f')).toEqual(keep('#0a6e5c', '#1f3a5f'));
+    expect(asBefore(derivePalette('#e8954a', '#1b2b4b').palette, '#e8954a', '#1b2b4b')).toEqual(keep('#e8954a', '#1b2b4b'));
   });
 
   it('P19.12-T3 AC-2 over the cube: every fill reads 4.5:1 with its words, within nine steps of the colour on its side', () => {

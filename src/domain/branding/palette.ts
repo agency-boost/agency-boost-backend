@@ -159,7 +159,10 @@ export interface BrandingPalette {
   primaryInk: string;
   /** The primary as a number on its own tint: its ink. */
   primaryDeep: string;
-  /** The primary as a word on the secondary: itself where it reads 4.5:1 there, else the secondary's words. */
+  /**
+   * The primary as a word on the secondary: itself where it reads 4.5:1 there, else the accent on the secondary — still
+   * a highlight, never the plain words (fix-brand-colors).
+   */
   primaryOnSecondary: string;
   primary50: string;
   primary100: string;
@@ -168,7 +171,7 @@ export interface BrandingPalette {
   secondaryHover: string;
   secondaryContrast: string;
   secondaryInk: string;
-  /** A quieter word on the secondary: its words, which are known to read. */
+  /** A quieter word on the secondary: the on-navy grey where it reads 4.5:1 there, else moved until it does (`onSurface`). */
   secondaryMuted: string;
   secondary50: string;
   secondary100: string;
@@ -229,7 +232,7 @@ export function derivePalette(primaryHex: string, secondaryHex: string): Palette
       primaryContrast: onPrimary.colour,
       primaryInk,
       primaryDeep: primaryInk,
-      primaryOnSecondary: contrastRatio(primary, secondary) >= BRANDING.CONTRAST_MIN ? primary : onSecondary.colour,
+      primaryOnSecondary: contrastRatio(primary, secondary) >= BRANDING.CONTRAST_MIN ? primary : on(from.accent),
       primary50: tintOf(primary, BRANDING.TINT_50),
       primary100,
       focusRing: contrastRatio(primary, BRANDING.TEXT_LIGHT) >= BRANDING.FOCUS_RING_MIN ? primary : primaryInk,
@@ -237,7 +240,7 @@ export function derivePalette(primaryHex: string, secondaryHex: string): Palette
       secondaryHover: hoverOf(secondary, onSecondary.contrast),
       secondaryContrast: onSecondary.colour,
       secondaryInk: inkOf(secondary),
-      secondaryMuted: onSecondary.colour,
+      secondaryMuted: on(from.muted),
       secondary50: tintOf(secondary, BRANDING.TINT_50),
       secondary100: tintOf(secondary, BRANDING.TINT_100),
       today: primary100,
