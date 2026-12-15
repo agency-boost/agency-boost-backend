@@ -617,6 +617,29 @@ describe('P19.14-T3 the proposal’s PDF (ADR-0256)', () => {
     });
   });
 
+  describe('an item stored without fieldValues (a first product saved by POST /proposals before minimize: false)', () => {
+    /** The item as Mongoose's `create` left it: `fieldValues: {}` dropped, and no sum assured. */
+    const bare = (source: PdfItemSource): PdfItemSource => {
+      const { fieldValues: _dropped, ...rest } = source;
+      return { ...rest, up: null } as PdfItemSource;
+    };
+
+    it('prints a product without a sum assured and without fields (a plan product such as MiUHC), never throwing', async () => {
+      const plain = bare(item({ snapshot: { name: 'MiUltimate HealthCare', category: 'health' } }));
+      expect(() => pdfModelOf(input(proposal([plain])))).not.toThrow();
+      expect((await built(input(proposal([plain])))).pages).toHaveLength(PROPOSAL.PDF_PAGES_ONE_PRODUCT);
+    });
+
+    it.each([
+      ['a plan, chips and derived fields', HEALTH],
+      ['a money field named up', CRITICAL],
+      ['a plan and a money target', EDUCATION],
+    ])('prints a product with %s and no values chosen, never throwing', async (_what, source) => {
+      expect(() => pdfModelOf(input(proposal([bare(source)])))).not.toThrow();
+      expect((await built(input(proposal([bare(source)])))).pages).toHaveLength(PROPOSAL.PDF_PAGES_ONE_PRODUCT);
+    });
+  });
+
   describe('ADR-0222 §3: at most two renders at once', () => {
     it(`P19.14-T3 AC-1 builds at most ${PROPOSAL.PDF_CONCURRENCY} files at once in one process; the others wait their turn`, async () => {
       const seen: number[] = [];

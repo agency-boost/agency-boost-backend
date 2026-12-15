@@ -72,7 +72,11 @@ export interface PdfItemSource {
     payTerms?: readonly PdfPayTermSource[];
   };
   insured: { relation: 'client' | 'spouse' | 'child' | 'other'; name: string | null; age: number | null };
-  fieldValues: Readonly<Record<string, string | number>>;
+  /**
+   * The answers to the product's own fields. Missing on an item saved as a proposal's first product before the schema's
+   * `minimize: false` (Mongoose dropped the empty `{}` on create): read through `valuesOf`, never directly.
+   */
+  fieldValues?: Readonly<Record<string, string | number>>;
   /** The item's own *Cara bayar* (ADR-0255 §2). */
   payFrequency?: string | null;
   /** The pay term chosen, by its `key` in `snapshot.payTerms` (ADR-0255 §2). */
@@ -450,10 +454,13 @@ function currencyOf(item: PdfItemSource): ProductCurrency {
   return item.premium?.currency ?? item.up?.currency ?? item.snapshot.currencies?.[0] ?? 'IDR';
 }
 
+/** The item's field answers, `{}` where it was stored without them. */
+const valuesOf = (item: PdfItemSource): Readonly<Record<string, string | number>> => item.fieldValues ?? {};
+
 /** A field's value as printed, or `null` where it has none worth printing. */
 function fieldValueOf(field: PdfFieldSource, item: PdfItemSource): string | null {
   if (field.type === 'fixed') return printable(field.options[0]?.label);
-  const value = item.fieldValues[field.key];
+  const value = valuesOf(item)[field.key];
   if (field.type === 'money') {
     const minor = typeof value === 'number' ? value : field.key === 'up' ? item.up?.amountMinor ?? null : null;
     return minor === null ? null : moneyInWords(minor, currencyOf(item));
@@ -483,7 +490,7 @@ export function payTermOfItem(item: PdfItemSource): { label: string; years: numb
   if (chosen) return chosen;
   const field = item.snapshot.fields.find((f) => f.paymentYears);
   if (!field) return null;
-  const option = field.type === 'fixed' ? field.options[0] : field.options.find((o) => o.label === item.fieldValues[field.key]);
+  const option = field.type === 'fixed' ? field.options[0] : field.options.find((o) => o.label === valuesOf(item)[field.key]);
   const label = printable(option?.label);
   return label ? { label, years: option?.years ?? null, toAge: null, single: false } : null;
 }
@@ -504,7 +511,7 @@ function moneyValuesOf(item: PdfItemSource): Record<string, number | null> {
   const values: Record<string, number | null> = {};
   for (const field of item.snapshot.fields) {
     if (field.type !== 'money') continue;
-    const value = item.fieldValues[field.key];
+    const value = valuesOf(item)[field.key];
     values[field.key] = typeof value === 'number' ? value : null;
   }
   if (item.up?.amountMinor != null) values.up = item.up.amountMinor;
@@ -535,7 +542,8 @@ function whoOf(item: PdfItemSource, clientShort: string): string {
 function keyFigureOf(item: PdfItemSource): string | null {
   const syariah = isSyariah(item);
   const upField = item.snapshot.fields.find((f) => f.key === 'up' && f.type === 'money');
-  const up = item.up?.amountMinor ?? (typeof item.fieldValues.up === 'number' ? item.fieldValues.up : null);
+  const values = valuesOf(item);
+  const up = item.up?.amountMinor ?? (typeof values.up === 'number' ? values.up : null);
   if (up !== null && up !== undefined && (upField || item.up)) return `${W.upShort(syariah)} ${moneyInWords(up, currencyOf(item))}`;
   for (const field of item.snapshot.fields) {
     if (!field.showOnSummary || field.type !== 'money' || field.plan) continue;
