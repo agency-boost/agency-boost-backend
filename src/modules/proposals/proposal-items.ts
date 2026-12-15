@@ -99,7 +99,10 @@ export interface StoredItem {
   insured: ItemInsured;
   /** *Merokok?*: `false` by default on a smoker-rated product, `null` on any other. */
   smoker: boolean | null;
-  /** A `chips` field's option label; a `money` field's minor units of the item's currency; a `derived` field's value. */
+  /**
+   * A `chips` field's option label; a `money` field's minor units of the item's currency; a `derived` field's value.
+   * Missing on an item saved as a proposal's first product before the schema's `minimize: false`: read it with `?.`.
+   */
   fieldValues: Record<string, string | number>;
   /** **The chosen pay term's `key`** in `snapshot.payTerms`, or `null` where the product has none (ADR-0255 §2). */
   payTerm: string | null;
@@ -250,11 +253,13 @@ export function newItem(itemId: string, product: ProductForItem, displayName: st
  * **The item's currency** (ADR-0225 §8): USD when the product sells only in USD; otherwise IDR, unless the product sells
  * both and has a `currency` field — then the chosen option's currency decides.
  */
-export function currencyOf(snapshot: Pick<ItemSnapshot, 'currencies' | 'fields'>, fieldValues: Record<string, string | number>): ProductCurrency {
+export function currencyOf(
+  snapshot: Pick<ItemSnapshot, 'currencies' | 'fields'>, fieldValues: Record<string, string | number> | undefined,
+): ProductCurrency {
   if (snapshot.currencies.length === 1 && snapshot.currencies[0] === 'USD') return 'USD';
   const field = snapshot.fields.find((f) => f.currency);
   if (!field || snapshot.currencies.length < 2) return 'IDR';
-  const chosen = field.options.find((o) => o.label === fieldValues[field.key]);
+  const chosen = field.options.find((o) => o.label === fieldValues?.[field.key]);
   return chosen?.currency ?? 'IDR';
 }
 
@@ -269,7 +274,7 @@ export function planOf(item: Pick<StoredItem, 'snapshot' | 'fieldValues'> & { qu
   if (item.quote) return packagePlanOf(item.quote);
   const field = item.snapshot.fields.find((f) => f.plan);
   if (!field) return null;
-  const value = field.type === 'fixed' ? field.options[0]?.label : item.fieldValues[field.key];
+  const value = field.type === 'fixed' ? field.options[0]?.label : item.fieldValues?.[field.key];
   return typeof value === 'string' ? value : null;
 }
 
@@ -319,7 +324,7 @@ export function paymentYearsOf(item: Pick<StoredItem, 'snapshot' | 'fieldValues'
   if (!field) return null;
   const option = field.type === 'fixed'
     ? field.options[0]
-    : field.options.find((o) => o.label === item.fieldValues[field.key]);
+    : field.options.find((o) => o.label === item.fieldValues?.[field.key]);
   return option?.years ?? null;
 }
 
@@ -425,7 +430,7 @@ export function missingOf(item: StoredItem): string[] {
     if (item.insured.age === null) missing.push('insured.age');
   }
   for (const field of item.snapshot.fields) {
-    if ((field.type === 'chips' || field.type === 'derived') && typeof item.fieldValues[field.key] !== 'string') missing.push(field.key);
+    if ((field.type === 'chips' || field.type === 'derived') && typeof item.fieldValues?.[field.key] !== 'string') missing.push(field.key);
   }
   if (item.snapshot.payTerms.length > 0 && payTermOf(item) === null) missing.push('payTerm');
   return missing;

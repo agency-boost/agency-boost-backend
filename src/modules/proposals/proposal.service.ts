@@ -1145,7 +1145,7 @@ export class ProposalService {
         snapshot: item.snapshot,
         insured: item.insured,
         smoker: item.smoker ?? null,
-        fieldValues: item.fieldValues,
+        fieldValues: item.fieldValues ?? {},
         payTerm: item.payTerm ?? null,
         payFrequency: item.payFrequency,
         up: item.up ?? null,
