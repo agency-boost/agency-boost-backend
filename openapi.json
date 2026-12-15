@@ -85070,6 +85070,37 @@
           },
           "sidebarText": {
             "type": "string"
+          },
+          "onSecondaryAccent": {
+            "type": "string",
+            "description": "The accent as words on the secondary: the on-navy orange where it reads 4.5:1, else moved toward the secondary’s words."
+          },
+          "onSecondarySuccess": {
+            "type": "string",
+            "description": "A rise on the secondary, as the accent."
+          },
+          "onSecondaryAlert": {
+            "type": "string",
+            "description": "A fall or an error on the secondary, as the accent."
+          },
+          "onSecondaryLavender": {
+            "type": "string",
+            "description": "The quiet lavender on the secondary, as the accent."
+          },
+          "onSecondaryLine": {
+            "type": "string",
+            "description": "A line on the secondary, at least 1.3:1."
+          },
+          "actionOnSecondary": {
+            "type": "string",
+            "description": "A primary button on the secondary: the primary where it stands ACTION_MIN (2:1) apart from it, else the secondary’s words."
+          },
+          "actionOnSecondaryContrast": {
+            "type": "string",
+            "description": "The words on that button, at least 4.5:1."
+          },
+          "actionOnSecondaryHover": {
+            "type": "string"
           }
         },
         "required": [
@@ -85091,7 +85122,15 @@
           "secondary100",
           "today",
           "todayInk",
-          "sidebarText"
+          "sidebarText",
+          "onSecondaryAccent",
+          "onSecondarySuccess",
+          "onSecondaryAlert",
+          "onSecondaryLavender",
+          "onSecondaryLine",
+          "actionOnSecondary",
+          "actionOnSecondaryContrast",
+          "actionOnSecondaryHover"
         ]
       },
       "LogoSizeDto": {

@@ -84,6 +84,23 @@ function stepUntilRead(hex: string, toward: string, text: string): { colour: str
   return { colour, steps };
 }
 
+/**
+ * **A colour written on a surface** (fix-brand-colors): `from` itself where it reads `min` on `surface`; else moved by
+ * `INK_STEP` toward the surface's own words — white on a dark surface, black on a light one — until it does. Where the
+ * steps stop changing the colour short of `min` (a mid red, where only white reads, and only just), the surface's own
+ * words, which `fillOf` made read.
+ */
+export function onSurface(from: string, surface: string, words: string, min: number): string {
+  const toward = words === BRANDING.TEXT_LIGHT ? '#ffffff' : '#000000';
+  let colour = from.toLowerCase();
+  for (let i = 0; i < 400 && contrastRatio(colour, surface) < min; i += 1) {
+    const next = mix(colour, toward, BRANDING.INK_STEP);
+    if (next === colour) break;
+    colour = next;
+  }
+  return contrastRatio(colour, surface) >= min ? colour : words;
+}
+
 /** The colour as words on white: moved toward black by `INK_STEP` until it reads `CONTRAST_MIN` there. */
 export function inkOf(hex: string): string {
   return stepUntilRead(hex.toLowerCase(), '#000000', BRANDING.TEXT_LIGHT).colour;
@@ -160,6 +177,22 @@ export interface BrandingPalette {
   todayInk: string;
   /** The sidebar's words, on the secondary. */
   sidebarText: string;
+  /**
+   * **Words, status and lines on the secondary** (fix-brand-colors): each the on-navy colour where it reads there
+   * (`CONTRAST_MIN`, a line `LINE_MIN`), else moved toward the secondary's words until it does (`onSurface`).
+   */
+  onSecondaryAccent: string;
+  onSecondarySuccess: string;
+  onSecondaryAlert: string;
+  onSecondaryLavender: string;
+  onSecondaryLine: string;
+  /**
+   * **A primary button on the secondary**: the primary where it stands `ACTION_MIN` apart from the secondary, else the
+   * secondary's words; the words on it, and its hover, which only gains contrast with them.
+   */
+  actionOnSecondary: string;
+  actionOnSecondaryContrast: string;
+  actionOnSecondaryHover: string;
 }
 
 /** What the preview and a save answer: the palette, and each colour's words and fill. */
@@ -181,6 +214,12 @@ export function derivePalette(primaryHex: string, secondaryHex: string): Palette
   const secondary = onSecondary.fill;
   const primaryInk = inkOf(primary);
   const primary100 = tintOf(primary, BRANDING.TINT_100);
+  const words = onSecondary.colour;
+  const on = (from: string, min: number = BRANDING.CONTRAST_MIN) => onSurface(from, secondary, words, min);
+  const from = BRANDING.ON_SECONDARY_FROM;
+  const primaryActs = contrastRatio(primary, secondary) >= BRANDING.ACTION_MIN;
+  const action = primaryActs ? primary : words;
+  const actionWords = primaryActs ? onPrimary.colour : secondary;
   return {
     primary: onPrimary,
     secondary: onSecondary,
@@ -204,6 +243,14 @@ export function derivePalette(primaryHex: string, secondaryHex: string): Palette
       today: primary100,
       todayInk: primaryInk,
       sidebarText: onSecondary.colour,
+      onSecondaryAccent: on(from.accent),
+      onSecondarySuccess: on(from.success),
+      onSecondaryAlert: on(from.alert),
+      onSecondaryLavender: on(from.lavender),
+      onSecondaryLine: on(from.line, BRANDING.LINE_MIN),
+      actionOnSecondary: action,
+      actionOnSecondaryContrast: actionWords,
+      actionOnSecondaryHover: hoverOf(action, luminance(actionWords) > luminance(action) ? 'light' : 'dark'),
     },
   };
 }

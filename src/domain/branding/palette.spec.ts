@@ -1,6 +1,6 @@
 import { BRANDING, BRANDING_ICON_FILES, BRANDING_MASCOT_FILE } from '@/domain/constants/branding';
 import {
-  contrastRatio, derivePalette, fillOf, hoverOf, inkOf, lessonColoursOf, mix, normaliseHex, textOn, tintOf,
+  contrastRatio, derivePalette, fillOf, hoverOf, inkOf, lessonColoursOf, mix, normaliseHex, onSurface, textOn, tintOf,
   type BrandingPalette,
 } from './palette';
 import { isSafeSvg } from './svg-check';
@@ -137,7 +137,11 @@ describe('P19.6-T1 AC-5 the palette of two colours (ADR-0218 §6)', () => {
  * **The palette as P19.6-T1 derived it**, frozen here (ADR-0218 §5, §6): what every stored colour was painted with
  * before P19.12-T3. A colour that rule accepted must derive exactly this palette still (ADR-0246 §2).
  */
-function paletteBefore(primary: string, secondary: string): BrandingPalette {
+type PaletteBefore = Omit<BrandingPalette,
+  | 'onSecondaryAccent' | 'onSecondarySuccess' | 'onSecondaryAlert' | 'onSecondaryLavender' | 'onSecondaryLine'
+  | 'actionOnSecondary' | 'actionOnSecondaryContrast' | 'actionOnSecondaryHover'>;
+
+function paletteBefore(primary: string, secondary: string): PaletteBefore {
   const words = (hex: string) => textOn(hex);
   const ink = (hex: string) => {
     let c = hex;
@@ -203,10 +207,19 @@ describe('P19.12-T3 every KPM colour is accepted, and a filled surface takes its
     const result = derivePalette('#A96800', '#808080');
     expect(result.primary).toMatchObject({ fill: '#a66600', adjusted: true });
     expect(result.secondary).toMatchObject({ fill: '#757575', adjusted: true });
-    expect(result.palette).toEqual(paletteBefore('#a66600', '#757575'));
+    expect(result.palette).toMatchObject(paletteBefore('#a66600', '#757575'));
     expect(contrastRatio(result.palette.primary, result.palette.primaryContrast)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(result.palette.secondary, result.palette.secondaryContrast)).toBeGreaterThanOrEqual(4.5);
   });
+
+  /**
+   * **The tokens P19.6-T1 derived, as it derived them** (ADR-0246 §2). fix-brand-colors adds tokens of its own (each
+   * pinned below); this holds every token that was there before them to its old value.
+   */
+  const asBefore = (palette: BrandingPalette, p: string, q: string): Partial<BrandingPalette> => {
+    const before = paletteBefore(p, q);
+    return Object.fromEntries(Object.keys(before).map((k) => [k, palette[k as keyof BrandingPalette]]));
+  };
 
   it('P19.12-T3 AC-2 a colour the old rule accepted derives exactly the palette it did — every stored colour unchanged', () => {
     const accepted = CUBE.filter((hex) => textOn(hex).readable);
@@ -215,14 +228,14 @@ describe('P19.12-T3 every KPM colour is accepted, and a filled surface takes its
     for (const hex of accepted) {
       for (const [p, q] of [[hex, '#1b2b4b'], ['#e8954a', hex]] as const) {
         const now = derivePalette(p, q);
-        if (JSON.stringify(now.palette) !== JSON.stringify(paletteBefore(p, q))) changed.push(`${p}/${q}`);
+        if (JSON.stringify(asBefore(now.palette, p, q)) !== JSON.stringify(paletteBefore(p, q))) changed.push(`${p}/${q}`);
         if (now.primary.adjusted || now.secondary.adjusted) changed.push(`${p}/${q} adjusted`);
       }
     }
     expect(changed).toEqual([]);
     // The demo office's colours, and AgencyBoost's own, by name.
-    expect(derivePalette('#0a6e5c', '#1f3a5f').palette).toEqual(paletteBefore('#0a6e5c', '#1f3a5f'));
-    expect(derivePalette('#e8954a', '#1b2b4b').palette).toEqual(paletteBefore('#e8954a', '#1b2b4b'));
+    expect(asBefore(derivePalette('#0a6e5c', '#1f3a5f').palette, '#0a6e5c', '#1f3a5f')).toEqual(paletteBefore('#0a6e5c', '#1f3a5f'));
+    expect(asBefore(derivePalette('#e8954a', '#1b2b4b').palette, '#e8954a', '#1b2b4b')).toEqual(paletteBefore('#e8954a', '#1b2b4b'));
   });
 
   it('P19.12-T3 AC-2 over the cube: every fill reads 4.5:1 with its words, within nine steps of the colour on its side', () => {
@@ -248,6 +261,80 @@ describe('P19.12-T3 every KPM colour is accepted, and a filled surface takes its
     // About a fifth of all colours were refused before, and are adjusted now.
     expect(adjusted / CUBE.length).toBeGreaterThan(0.15);
     expect(adjusted / CUBE.length).toBeLessThan(0.22);
+  });
+});
+
+describe('fix-brand-colors words, status, lines and a button on the secondary', () => {
+  const T = ['onSecondaryAccent', 'onSecondarySuccess', 'onSecondaryAlert', 'onSecondaryLavender'] as const;
+
+  it('keeps AgencyBoost’s navy exactly as the app drew it: the on-navy colours, the primary as its button', () => {
+    const { palette } = derivePalette('#e8954a', '#1b2b4b');
+    expect(palette).toMatchObject({
+      onSecondaryAccent: '#f5b67a',
+      onSecondarySuccess: '#97c459',
+      onSecondaryAlert: '#f27979',
+      onSecondaryLavender: '#9aa6e0',
+      onSecondaryLine: '#34406a',
+      actionOnSecondary: '#e8954a',
+      actionOnSecondaryContrast: '#1b2b4b',
+      actionOnSecondaryHover: palette.primaryHover,
+    });
+  });
+
+  // The six colour pairs of the visual check (plan-implementasi.md §1.1): [primary, secondary, accent, success, alert,
+  // lavender, line, button, its words].
+  it.each([
+    ['#0a6e5c', '#1f3a5f', '#f5b67a', '#97c459', '#f28282', '#9aa6e0', '#404c73', '#ffffff', '#1f3a5f'],
+    ['#f00000', '#f29c9c', '#57422e', '#3d4a23', '#693838', '#40445c', '#34406a', '#eb0000', '#ffffff'],
+    ['#1b2b4b', '#ffd400', '#75573d', '#4c6631', '#904848', '#545c7a', '#34406a', '#1b2b4b', '#ffffff'],
+    ['#ffd400', '#eb0000', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#34406a', '#ffd400', '#1b2b4b'],
+    ['#eb0000', '#f00000', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#34406a', '#ffffff', '#eb0000'],
+  ])('derives %s on %s as pinned', (p, q, accent, success, alert, lavender, line, button, buttonWords) => {
+    const { palette } = derivePalette(p, q);
+    expect(palette).toMatchObject({
+      onSecondaryAccent: accent,
+      onSecondarySuccess: success,
+      onSecondaryAlert: alert,
+      onSecondaryLavender: lavender,
+      onSecondaryLine: line,
+      actionOnSecondary: button,
+      actionOnSecondaryContrast: buttonWords,
+    });
+  });
+
+  it('falls back to the secondary’s words where the steps stop short: white on a mid red', () => {
+    // White reads 4.63:1 on #eb0000; moved toward white 2 % at a time, the orange stops changing at 3.85:1.
+    expect(onSurface('#f5b67a', '#eb0000', '#ffffff', 4.5)).toBe('#ffffff');
+    expect(onSurface('#f5b67a', '#1b2b4b', '#ffffff', 4.5)).toBe('#f5b67a');
+    expect(onSurface('#f5b67a', '#f29c9c', '#1b2b4b', 4.5)).toBe('#57422e');
+  });
+
+  it('keeps the primary as the button at 2:1 apart (BSD City’s red on pink, 2.13), else the secondary’s words', () => {
+    expect(BRANDING.ACTION_MIN).toBe(2);
+    expect(derivePalette('#f00000', '#f29c9c').palette.actionOnSecondary).toBe('#eb0000');
+    // The demo office: teal on deep blue, 1.86 apart — a white button with deep-blue words.
+    expect(derivePalette('#0a6e5c', '#1f3a5f').palette).toMatchObject({
+      actionOnSecondary: '#ffffff', actionOnSecondaryContrast: '#1f3a5f', actionOnSecondaryHover: '#ffffff',
+    });
+  });
+
+  it('over a coarse cube, on every secondary: words read 4.5:1, the line 1.3:1, the button’s words 4.5:1 and its hover no less', () => {
+    // Every 30 levels and 255 (1,000 colours, two primaries): the fine cube took a minute, this a few seconds.
+    const levels = [0, 30, 60, 90, 120, 150, 180, 210, 240, 255];
+    const cube = levels.flatMap((r) => levels.flatMap((g) => levels.map((b) => `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`)));
+    const wrong: string[] = [];
+    for (const q of cube) {
+      for (const p of ['#e8954a', '#eb0000']) {
+        const { palette: c } = derivePalette(p, q);
+        for (const k of T) if (contrastRatio(c[k], c.secondary) < 4.5) wrong.push(`${p}/${q} ${k}`);
+        if (contrastRatio(c.onSecondaryLine, c.secondary) < 1.3) wrong.push(`${p}/${q} line`);
+        if (contrastRatio(c.actionOnSecondary, c.actionOnSecondaryContrast) < 4.5) wrong.push(`${p}/${q} button`);
+        if (contrastRatio(c.actionOnSecondaryHover, c.actionOnSecondaryContrast)
+          < contrastRatio(c.actionOnSecondary, c.actionOnSecondaryContrast) - 0.01) wrong.push(`${p}/${q} hover`);
+        if (c.actionOnSecondary === c.primary && contrastRatio(c.primary, c.secondary) < BRANDING.ACTION_MIN) wrong.push(`${p}/${q} sinks`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 });
 
