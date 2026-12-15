@@ -25,6 +25,14 @@ export class BrandingPaletteDto implements BrandingPalette {
   @ApiProperty() today!: string;
   @ApiProperty() todayInk!: string;
   @ApiProperty() sidebarText!: string;
+  @ApiProperty({ description: 'The accent as words on the secondary: the on-navy orange where it reads 4.5:1, else moved toward the secondary’s words.' }) onSecondaryAccent!: string;
+  @ApiProperty({ description: 'A rise on the secondary, as the accent.' }) onSecondarySuccess!: string;
+  @ApiProperty({ description: 'A fall or an error on the secondary, as the accent.' }) onSecondaryAlert!: string;
+  @ApiProperty({ description: 'The quiet lavender on the secondary, as the accent.' }) onSecondaryLavender!: string;
+  @ApiProperty({ description: 'A line on the secondary, at least 1.3:1.' }) onSecondaryLine!: string;
+  @ApiProperty({ description: 'A primary button on the secondary: the primary where it stands ACTION_MIN (2:1) apart from it, else the secondary’s words.' }) actionOnSecondary!: string;
+  @ApiProperty({ description: 'The words on that button, at least 4.5:1.' }) actionOnSecondaryContrast!: string;
+  @ApiProperty() actionOnSecondaryHover!: string;
 }
 
 export class LogoSizeDto {
