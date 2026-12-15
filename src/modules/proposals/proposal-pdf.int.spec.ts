@@ -284,4 +284,41 @@ describe('P19.14-T3 the proposal’s PDF (HTTP)', () => {
       }
     });
   });
+
+  /*
+   * A product with no fields of its own and no sum assured (a plan product such as MiUHC or PRUWell Medical) saved as
+   * the first product by POST /proposals: the PDF was a permanent 500 (TypeError in keyFigureOf) while Mongoose's
+   * `minimize` dropped the item's empty `fieldValues` on create.
+   */
+  describe('a first product without a sum assured', () => {
+    const rawItems = async (id: string) =>
+      (await mongoose.connection.db!.collection('proposals').findOne({ _id: new mongoose.Types.ObjectId(id) }))!.items as Record<string, unknown>[];
+
+    it('POST /proposals keeps the item’s empty fieldValues, and its PDF is 200', async () => {
+      const created = await http().post('/proposals')
+        .send({ leadId: leads.budi, client: { age: 36, gender: 'male' }, items: [{ productId: P.LIFE }] }).expect(201);
+      expect(created.body.items[0].up).toBeNull();
+      expect((await rawItems(created.body.id))[0].fieldValues).toEqual({});
+      const res = await pdfOf(created.body.id).expect(200);
+      expect(readPdf(res.body as Buffer).pages).toHaveLength(PROPOSAL.PDF_PAGES_ONE_PRODUCT);
+    });
+
+    it('its duplicate keeps the empty fieldValues too, and its PDF is 200', async () => {
+      const created = await http().post('/proposals')
+        .send({ leadId: leads.budi, client: { age: 36, gender: 'male' }, items: [{ productId: P.LIFE }] }).expect(201);
+      const copy = await http().post(`/proposals/${created.body.id}/duplicate`).expect(201);
+      expect((await rawItems(copy.body.id))[0].fieldValues).toEqual({});
+      await pdfOf(copy.body.id).expect(200);
+    });
+
+    it('a proposal already stored without fieldValues still prints: 200, the data left as it is', async () => {
+      const created = await http().post('/proposals')
+        .send({ leadId: leads.budi, client: { age: 36, gender: 'male' }, items: [{ productId: P.HEALTH }] }).expect(201);
+      const _id = new mongoose.Types.ObjectId(created.body.id as string);
+      await mongoose.connection.db!.collection('proposals').updateOne({ _id }, { $unset: { 'items.0.fieldValues': '' } });
+      await pdfOf(created.body.id).expect(200);
+      await http().get(`/proposals/${created.body.id}`).expect(200);
+      expect((await rawItems(created.body.id))[0].fieldValues).toBeUndefined();
+    });
+  });
 });
