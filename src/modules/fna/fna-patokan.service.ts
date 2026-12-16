@@ -24,10 +24,9 @@ export interface FnaPatokanView {
 
 const KEY = 'platform' as const;
 
-/** Pairs whose upper end may not fall below the lower: menabung 10–20%, sakit kritis 3–5×. */
+/** Pairs whose upper end may not fall below the lower: menabung 10–20%. */
 const RANGES: readonly (readonly [keyof FnaPatokan, keyof FnaPatokan])[] = [
   ['savingMinPct', 'savingMaxPct'],
-  ['ciCoverYears', 'ciCoverYearsMax'],
 ];
 
 /**

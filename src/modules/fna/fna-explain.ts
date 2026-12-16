@@ -64,8 +64,8 @@ export const FNA_WHY = messages('modules/fna: cara hitung', {
     (f) => `Income ${rp(v.income, f)} − living ${rp(v.living, f)} − instalments ${rp(v.installment, f)} = ${rp(v.spare, f)} (${signed(v.sparePct)}%). Rule of thumb ${v.min}–${v.max}%.`,
   ),
   emergencyShort: (v: { months: number; basis: Words; cost: number; living: number; installment: number; target: number; saved: number }) => say(
-    (f) => `Target ${v.months} bulan (${v.basis(f)}) × biaya ${rp(v.cost, f)} (hidup ${fig(v.living, f)} + cicilan ${fig(v.installment, f)}) = ${rp(v.target, f)}. Ada ${rp(v.saved, f)}.`,
-    (f) => `Target ${v.months} months (${v.basis(f)}) × cost ${rp(v.cost, f)} (living ${fig(v.living, f)} + instalments ${fig(v.installment, f)}) = ${rp(v.target, f)}. Has ${rp(v.saved, f)}.`,
+    (f) => `Target ${v.months} bulan × biaya ${rp(v.cost, f)} (hidup ${fig(v.living, f)} + cicilan ${fig(v.installment, f)}) = ${rp(v.target, f)}. Ada ${rp(v.saved, f)}.`,
+    (f) => `Target ${v.months} months × cost ${rp(v.cost, f)} (living ${fig(v.living, f)} + instalments ${fig(v.installment, f)}) = ${rp(v.target, f)}. Has ${rp(v.saved, f)}.`,
   ),
   emergencyOver: (v: { months: number; cost: number; living: number; installment: number; target: number; saved: number }) => say(
     (f) => `Ada ${rp(v.saved, f)} − target ${v.months} bulan × ${rp(v.cost, f)} (hidup ${fig(v.living, f)} + cicilan ${fig(v.installment, f)}) = ${rp(v.target, f)}.`,

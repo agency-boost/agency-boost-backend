@@ -983,7 +983,7 @@ function pageThree(m: FnaPdfModel, d: FnaDensity): Content[] {
     box({
       text: [
         { text: 'Catatan: ', bold: true },
-        { text: `analisa memakai angka yang diisi bersama klien dan patokan umum: dana darurat ${p.emergencyMonthsSingle}× / ${p.emergencyMonthsFamily}× / ${p.emergencyMonthsSelfEmployed}× biaya bulanan (lajang / keluarga / wiraswasta); proteksi = premi lapisan yang belum ada, penghasilan ${p.ciCoverYears}× dan jiwa ${p.lifeCoverYears}× gaji setahun, jiwa bila ada tanggungan; pensiun = biaya hidup (maks ${p.pensionIncomePct}% gaji) × ${p.pensionYears} − dana & aset, hasil investasi ${num(p.investReturnPct)}%/th dan inflasi ${num(p.inflationPct)}%. Angka dalam nilai hari ini. Produk dan premi adalah perkiraan, bukan penawaran; angka pasti ada di proposal.` },
+        { text: `analisa memakai angka yang diisi bersama klien dan patokan umum: dana darurat ${p.emergencyMonths}× biaya bulanan (hidup + cicilan); proteksi = premi lapisan yang belum ada, penghasilan ${p.ciCoverYears}× dan jiwa ${p.lifeCoverYears}× gaji setahun, jiwa bila ada tanggungan; pensiun = biaya hidup (maks ${p.pensionIncomePct}% gaji) × ${p.pensionYears} − dana & aset, hasil investasi ${num(p.investReturnPct)}%/th dan inflasi ${num(p.inflationPct)}%. Angka dalam nilai hari ini. Produk dan premi adalah perkiraan, bukan penawaran; angka pasti ada di proposal.` },
       ],
       fontSize: d.small, color: C.ink,
     } as Content, C.soft, d, [0, d.gap, 0, 0]),

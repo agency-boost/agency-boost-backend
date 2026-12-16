@@ -248,14 +248,13 @@ describe('P19.44-T6 AC-3 STEFAN KURNIAWAN', () => {
 
 /** **The rules of P0, one at a time** (P19.44-T1–T4). */
 describe('P19.44 the rules of P0', () => {
-  it('P19.44-T1 AC-4, T3 AC-1 the dana darurat target by Pekerjaan, the Pekerjaan rows first: 9 · 6 · then 6 / 3 by the household', () => {
+  it('R5 (14 Dec) the dana darurat target is one value for every profile: 3 months, a Super Admin setting', () => {
     const months = (c: Partial<FnaClient>) => analyse(withClient(KARTIKA, c), DEFAULT_PLAN, NO_RATES, P).emergency.targetMonths;
-    expect(months({ job: 'self_employed' })).toBe(9);
-    expect(months({ job: 'retired' })).toBe(6);
-    expect(months({ married: true, dependants: false })).toBe(6);
-    expect(months({ married: false, children: 0, dependants: true })).toBe(6);
+    expect(months({ job: 'self_employed' })).toBe(3);
+    expect(months({ job: 'retired' })).toBe(3);
+    expect(months({ married: true, dependants: false })).toBe(3);
     expect(months({ married: false, children: 0, dependants: false })).toBe(3);
-    expect(analyse(withClient(KARTIKA, { job: 'self_employed' }), DEFAULT_PLAN, NO_RATES, { ...P, emergencyMonthsSelfEmployed: 12 }).emergency.targetMonths).toBe(12);
+    expect(analyse(withClient(KARTIKA, { job: 'self_employed' }), DEFAULT_PLAN, NO_RATES, { ...P, emergencyMonths: 4 }).emergency.targetMonths).toBe(4);
   });
 
   it('P19.44-T2 AC-1 Tangga 2 is done when every layer that is needed is Sudah; c not needed counts as done', () => {

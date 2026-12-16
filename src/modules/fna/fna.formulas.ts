@@ -171,7 +171,7 @@ export const EMPTY_ALLOCATION: FnaAllocationInput = {
 };
 
 export const DEFAULT_PLAN: FnaPlan = {
-  strategy: { target: FNA.STRATEGY_TARGET_DEFAULT as 2, livingMinor: null, retireAge: null },
+  strategy: { target: FNA.STRATEGY_TARGET_DEFAULT, livingMinor: null, retireAge: null },
   allocation: EMPTY_ALLOCATION,
   emergencyMove: null,
 };
@@ -279,8 +279,8 @@ export function lifeStageOf(client: FnaClient, retireAge: number): FnaLifeStage 
 }
 
 /**
- * **The emergency fund's target months** (P0-5): the *Pekerjaan* rows first — *Wiraswasta* 9, *Sudah pensiun* 6 — then
- * the household's: *keluarga / tanggungan* 6 (married, or someone depends on the income), *lajang, no tanggungan* 3.
+ * **Which profile the client is** (P0-5's rows, kept on the result for the copy). *Since the 14 Dec flow fixes (R5):* it no
+ * longer sets the months — every profile reads the one `emergencyMonths`.
  */
 export function emergencyBasisOf(client: FnaClient): 'self_employed' | 'retired' | 'family' | 'single' {
   if (client.job === 'self_employed') return 'self_employed';
@@ -288,11 +288,9 @@ export function emergencyBasisOf(client: FnaClient): 'self_employed' | 'retired'
   return client.married || client.dependants ? 'family' : 'single';
 }
 
-export function emergencyMonthsOf(client: FnaClient, p: FnaPatokan): number {
-  return {
-    self_employed: p.emergencyMonthsSelfEmployed, retired: p.emergencyMonthsRetired, family: p.emergencyMonthsFamily,
-    single: p.emergencyMonthsSingle,
-  }[emergencyBasisOf(client)];
+/** **The emergency fund's target months** (R5, 14 Dec): 3 for everyone, one Super Admin value. */
+export function emergencyMonthsOf(_client: FnaClient, p: FnaPatokan): number {
+  return p.emergencyMonths;
 }
 
 /**
@@ -691,7 +689,7 @@ function protectionOf(a: FnaAnswers, rates: FnaRates, p: FnaPatokan): FnaProtect
   };
   const layers: FnaLayer[] = [
     layerOf('health', a.protection.health, rates.health, null, null),
-    layerOf('income', a.protection.income, rates.income, r1(yearlyIncomeJt * p.ciCoverYears), r1(yearlyIncomeJt * p.ciCoverYearsMax)),
+    layerOf('income', a.protection.income, rates.income, r1(yearlyIncomeJt * p.ciCoverYears), null),
     layerOf('life', a.protection.life, rates.life, r1(yearlyIncomeJt * p.lifeCoverYears + mortgageJt), null),
   ];
   const missing = layers.filter((l) => l.state === 'missing');
