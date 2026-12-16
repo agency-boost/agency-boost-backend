@@ -3,7 +3,7 @@ import { memberAt, type CountedMembership } from './office-headcount';
 
 /**
  * **`MANPOWER_BY_DIMENSION` — Demographics** (P19.5-T3 AC-2; ADR-0215 §3; OWN UI-024, OWN R6, OWN Cases 6 and 9;
- * `metrics-and-definitions.md` §A.15).
+ * the metric registry §A.15).
  *
  * The KPM's manpower at the period's end (D3, `OFFICE_HEADCOUNT`), split one dimension at a time: role (the company's
  * ladder), work status, gender, age band and tenure band. **Each member counts once in each dimension, so every

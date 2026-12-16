@@ -4,7 +4,7 @@ import {
 } from '@/domain/constants';
 
 /**
- * **The calculator's arithmetic, on the server** (ADR-0279 §2; `functional/billing.md`, *The calculator*): what *Konfirmasi
+ * **The calculator's arithmetic, on the server** (ADR-0279 §2; the billing spec, *The calculator*): what *Konfirmasi
  * paket* stores and *Buat PDF* prints is priced here, from the price list and the calculator's inputs — never from a
  * figure the browser sent. The browser keeps its own copy, `priceOffer` in `frontend/src/lib/billing.ts`, for live
  * feedback; **both are pinned to one fixture**, `price-offer.fixture.json` beside this file, which the frontend's spec

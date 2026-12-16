@@ -5,7 +5,7 @@ import { daysFrom, powerUserWindow, usageOf, usageStatus, usedCount } from './us
 const TODAY = '2026-11-20';
 
 /**
- * **One person's use of AgencyBoost** (P19.17-T1 AC-4; ADR-0267 §4; `metrics-and-definitions.md` §A.20, §B.42):
+ * **One person's use of AgencyBoost** (P19.17-T1 AC-4; ADR-0267 §4; the metric registry §A.20, §B.42):
  * *Pakai*, *Pernah pakai*, *Pakai 14 hari terakhir*, *Power user ★* and the bucket a page draws — every number pinned.
  */
 describe('usage per person (P19.17-T1 AC-4, ADR-0267 §4)', () => {

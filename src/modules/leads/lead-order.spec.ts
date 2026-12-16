@@ -67,7 +67,7 @@ describe('leadOrder', () => {
     expect(byName(named('a', 'Adi'), named('b', null))).toBeGreaterThan(0);
   });
 
-  it('orders type blank, Sales, Recruitment (`Overall.html:5434-5436`)', () => {
+  it('orders type blank, Sales, Recruitment (the agent-app prototype at `:5434-5436`)', () => {
     expect([typeOrder(null), typeOrder('sales'), typeOrder('recruitment')]).toEqual([0, 1, 2]);
   });
 

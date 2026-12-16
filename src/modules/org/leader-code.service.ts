@@ -54,9 +54,9 @@ export interface InvitePreview {
  * The leader code: read it, show it, redeem it.
  *
  * **This was `InviteService`, and it could issue, list and revoke.** None of that had a
- * counterpart in any prototype — the only `Revoke` in `prototype/` is for KPM Admin
+ * counterpart in any prototype — the only `Revoke` in the prototypes is for KPM Admin
  * access, and the invite card is three *copyable* artefacts over a code that already
- * exists (`Overall.html:3578-3596`, `User_Management_Section.html:446-454`). We had built
+ * exists (the agent-app prototype at `:3578-3596`, the User Management prototype at `:446-454`). We had built
  * a lifecycle nobody asked for, and it was in no row of the parity register.
  *
  * So there is one code per membership, generated with it by `HierarchyService` and never

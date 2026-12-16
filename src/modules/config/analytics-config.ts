@@ -127,7 +127,7 @@ export interface QualConfig {
   blocks: QualBlock[];
 }
 
-/** ADR-0215 §8: each a template value, its default `metrics-and-definitions.md` §B.33's. */
+/** ADR-0215 §8: each a template value, its default the metric registry's §B.33. */
 export interface AnalyticsThresholds {
   ageBandUpper: [number, number];
   tenureBands: [number, number, number];
@@ -307,7 +307,7 @@ function defaultQualitative(): QualConfig {
   const item = (kode: string, id: string, en: string, exclusive?: true): QualItem => ({
     kode, label: { id, en }, ...(exclusive ? { exclusive } : {}),
   });
-  // The coaching mockup's items (`coaching-survey-results-2026-11-02.html`), each by a kode of its own.
+  // The coaching mockup's items (the 2 November coaching survey results mockup), each by a kode of its own.
   const unitItems = [
     item('ACTIVATION', 'Aktivasi agen baru secara sengaja', 'Deliberate activation of new agents'),
     item('GOALS', 'Pemantauan goal agen', 'Following agents\' goals'),

@@ -6,7 +6,7 @@ import { Lead, LeadSchema } from '@/modules/leads/lead.schema';
 import { seedObjectId } from './coaching-fixture';
 
 /**
- * **Home, as the 7 November review draws it** (P19.8-T2 AC-11; ADR-0228; `functional/home.md`, *Seed*). Most of what
+ * **Home, as the 7 November review draws it** (P19.8-T2 AC-11; ADR-0228; the Home spec, *Seed*). Most of what
  * Home shows is seeded already; this adds the one row it lacked and says where the rest comes from.
  *
  * | Account | Home shows |

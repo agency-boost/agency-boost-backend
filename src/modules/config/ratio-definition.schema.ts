@@ -14,7 +14,7 @@ export type RatioOrigin = (typeof RATIO_ORIGINS)[number];
 /**
  * One ratio the office measures its agents by (P4-T2).
  *
- * **The formula is a pair of code lists, not an expression.** `Overall.html` writes them
+ * **The formula is a pair of code lists, not an expression.** the agent-app prototype writes them
  * as `6 / (4+5)` — activity item *numbers* — and the same prototype lets an Owner reorder
  * those items, so an office that dragged a row would silently rebind every formula. Sums
  * of named codes over a division is the whole of what the five ratios need, and it cannot

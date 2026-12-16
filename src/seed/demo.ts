@@ -313,7 +313,7 @@ interface Placed {
 /**
  * The collections this seed owns: `--reset` empties them, and every run counts them before and after so
  * it can say what it wrote. **A new collection is added here with the writer that fills it** — the rule
- * `docs/03-engineering/local-development.md` states, so a reset does not orphan its rows and the count
+ * the local-development guide states, so a reset does not orphan its rows and the count
  * does not miss them.
  */
 const OWNED_COLLECTIONS = [
@@ -1461,7 +1461,7 @@ export async function seedDemo(options: SeedOptions = {}): Promise<SeedResult> {
 
   /**
    * Prudential's ladder (P3.1-T7 AC-5), junior first, exactly as the prototype writes it:
-   * *"Role ladder: Agent → AAB → AB"* (`Superadmin.html:311`).
+   * *"Role ladder: Agent → AAB → AB"* (the Super Admin prototype at `:311`).
    *
    * The codes are what `memberships.orgLevelId` will resolve to in T8, and they match the
    * `HierarchyRole` enum lower-cased — which is the whole reason v1's one-to-one mapping
@@ -2282,7 +2282,7 @@ export async function seedDemo(options: SeedOptions = {}): Promise<SeedResult> {
     // Everybody else's month: `production-figures.ts`, which the reporting fixture's history months read too.
     const figures = seedMonthFigures;
     /*
-     * **Yanti's first weeks back sold nothing** (P18.8-T5; ADR-0172, `functional/unit-dashboard.md`, *Seed*): last
+     * **Yanti's first weeks back sold nothing** (P18.8-T5; ADR-0172, the Unit Dashboard spec, *Seed*): last
      * month's file lists her live membership with no APE and no policy, and this month's leaves her out (below), so
      * she is a new hire with no first sale — the roster's *New hire*, in Agus's and Sari's team and in neither total's
      * production nor *On pace to be active*. Her year to date is the carrier's, from before she left.
@@ -2616,7 +2616,7 @@ export async function seedDemo(options: SeedOptions = {}): Promise<SeedResult> {
   /*
    * **An Agent who leads somebody** (P19.9-T6; ADR-0234, the owner's R13): Lina recruited Fajar a month and a half ago,
    * so she is an upline on the Agent rung, and every upline coaches — *Tim saya › Coaching* opens Fajar for her, and
-   * Hendra coaches him two levels down. The demo had no such member (`functional/unit-dashboard.md`, *Agent-rung
+   * Hendra coaches him two levels down. The demo had no such member (the Unit Dashboard spec, *Agent-rung
    * leaders*). Placed after Lina, before 0555's files, so its months carry a row for him; an existing agent (`place()`'s
    * default), so no activation and no New Hires row. A code of his own, given (`coaching-cast.ts` says why).
    */
@@ -3467,7 +3467,7 @@ export async function seedDemo(options: SeedOptions = {}): Promise<SeedResult> {
    * id is absent: a re-seed writes none, and a session somebody went on to edit, finalize or delete in a
    * walk is never written over (P11-T2 AC-6). Each row is cast and validated by the collection's own
    * schema first — strictly, so a field the schema does not have throws rather than vanishing — and a
-   * fixture that drifted from `erd.md` fails here rather than on a screen. It is then written as the
+   * fixture that drifted from the data model fails here rather than on a screen. It is then written as the
    * fixture dates it, `createdAt` and `updatedAt` included, which a model's save would stamp with the
    * run's instant. `snapshot` is inserted `null` and then taken by finalize's own builder, as of each
    * session's first finalize (`coaching-snapshots.ts`), so a seeded snapshot and a real one are one
@@ -4375,7 +4375,7 @@ Sign in at POST /api/v1/auth/login, then send the access token as
   // P19.30-T4 AC-1 (ADR-0288): one account on a temporary password, after the two *Diundang* above
   // (`temporary-password-fixture.ts`). It spares whoever a walk signs in as: the member page's spare — Hilmy and Zahra
   // among them, whose welcome tour is walked signed in (the walk of 19.32–19.41, finding 3: it took Hilmy) — and Raka,
-  // whose estimate is walked signed in as him (`agent/08-your-summary.md`). **Not Lukman**: the 3M fixture's late hire is
+  // whose estimate is walked signed in as him (the agent manual's *Your summary*). **Not Lukman**: the 3M fixture's late hire is
   // read on Agus's *New hires* and never signed in as, and a password touches none of what those screens read — on a
   // fresh seed he is the one (his proven address cleared with it, as the PDF leaves an account).
   const signInSpare0417 = new Set([...spare0417, 'raka@kpm0417.test']);
@@ -4486,7 +4486,7 @@ async function main(): Promise<void> {
   console.log(plan.banner);
   await mongoose.connect(plan.target.uri, { dbName: plan.target.dbName });
   // The storage the demonstration PDFs go through, where one is configured (D-seed); none, and they are skipped.
-  // P19.6-T3: the owner's lessons, from the superproject's folder beside this repository or SEED_LESSONS_DIR.
+  // P19.6-T3: the owner's lessons, from the delivered lesson folder `SEED_LESSONS_DIR` names.
   await seedDemo({
     reset, storage: storageFromEnvironment(process.env, new SystemClock()), lessons: lessonsFolderFrom(process.env),
   });

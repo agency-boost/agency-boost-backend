@@ -11,7 +11,7 @@ import { ComplianceService } from './compliance.service';
 const refusal = (status: number, description: string) => ({ status, description, type: ApiErrorEnvelope });
 
 /**
- * **The KPM Overview's *Compliance*** (P19.19-T3; ADR-0272 §6; `functional/kpm-overview.md`, the Data contract): the
+ * **The KPM Overview's *Compliance*** (P19.19-T3; ADR-0272 §6; the KPM Overview spec, the Data contract): the
  * seven cards and the card a reader opens. A literal path beside `GET /kpm/overview`, which it does not shadow. Until
  * P19.19 it was `GET /kpm/analytics/compliance`, KPM Analytics' third tab; that route is gone.
  */

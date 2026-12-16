@@ -195,7 +195,7 @@ export interface ActivityComplianceView {
 /**
  * What an agent did, day by day (P6-T1, P6-T3, P6-T4, P6-T5, P6-T6).
  *
- * **Only the person themselves writes their own log.** `roles-and-permissions.md` §3.5 grants
+ * **Only the person themselves writes their own log.** The permission matrix §3.5 grants
  * `activity_log:proxy_create` to nobody at all, with the reason: the daily log is the evidentiary
  * base for compliance, MAA status, coaching coverage and campaign qualification, and a proxy write
  * destroys its meaning. That is enforced structurally here rather than by validation — the write

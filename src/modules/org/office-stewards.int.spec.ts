@@ -45,7 +45,7 @@ type Who = 'OWNER' | 'AGUS' | 'SARI' | 'RINA' | 'MAYA' | 'DEDI' | 'EKO' | 'PEER'
 
 /**
  * **The KPM's stewards in People, over HTTP and through the services** (ADR-0268 §1, §3; P19.17 F2; the client's
- * `PERMISSIONS.md` of 19 November). A **core leader** sees the whole KPM in *All members* and the Org tree, opens and
+ * the client permissions table of 19 November). A **core leader** sees the whole KPM in *All members* and the Org tree, opens and
  * changes only their own downline — moving anybody below them at once, as the office would, and deciding the move requests
  * about them — and nobody else; the **Super Admin inside the KPM** is its Owner, audited as themselves.
  *

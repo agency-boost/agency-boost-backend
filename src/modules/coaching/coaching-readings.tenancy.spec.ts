@@ -21,7 +21,7 @@ const leader = (kpmId = KPM_A) => new RequestContext('u-ab', 'none', {
 } as never);
 
 /**
- * **The coaching metrics, over finalized sessions only** (P11-T5 AC-8; `metrics-and-definitions.md`
+ * **The coaching metrics, over finalized sessions only** (P11-T5 AC-8; the metric registry
  * §A.3, ADR-0079).
  *
  * `DAYS_SINCE_LAST_COACHING`, `COACHED_7D` and `COACHED_30D` read the newest `date` among a coachee's

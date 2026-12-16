@@ -17,7 +17,7 @@ import { seedObjectId } from './coaching-fixture';
 
 /**
  * **Recruitment tools, seeded** (Phase 17, *Seed*; P17-T7 AC-1, P17-T9 AC-4, D-seed;
- * `functional/recruitment.md`, *Seed*). Which account shows what — field accounts on `"demo password field"`:
+ * the recruitment spec, *Seed*). Which account shows what — field accounts on `"demo password field"`:
  *
  * | What | Its state | Who to sign in as, and what they see |
  * |---|---|---|

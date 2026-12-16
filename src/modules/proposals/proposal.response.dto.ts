@@ -10,7 +10,7 @@ import { PREMIUM_FREQUENCIES, PREMIUM_QUOTE_STATES, PREMIUM_TABLE_KINDS } from '
 import { PROPOSAL_RESUME_STEPS } from '@/domain/constants';
 
 /**
- * **The proposal's answers, as the API document describes them** (P19.7-T2; `functional/proposal.md`). The frontend's
+ * **The proposal's answers, as the API document describes them** (P19.7-T2; the proposal spec). The frontend's
  * `lib/proposals.ts` declares the same shapes, held to these by `contract.spec.ts`.
  */
 

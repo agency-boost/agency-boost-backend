@@ -15,7 +15,7 @@ export interface ProductLessDraftsResult {
 const NO_PRODUCT = { $or: [{ items: { $exists: false } }, { items: { $size: 0 } }] };
 
 /**
- * **Every live proposal draft with no product, soft-deleted** (P19.43-T3 AC-3; [ADR-0303](../../../docs/04-adr/0303-proposal-fills-in-like-the-financial-needs-analysis-a-lead-card-of-three-rows-one-sheet-for-both-tools-and-no-draft-without-a-product.md)
+ * **Every live proposal draft with no product, soft-deleted** (P19.43-T3 AC-3; ADR-0303
  * §4; OD-619 by its default; §4.4 and §6 (2 Dec): *"No empty drafts"*). Before 19.43, step ①'s *Lanjut* saved a draft
  * with the lead alone, and *Proposal saya*, the lead sheet and the card showed it with the client's name where a product
  * should be — MICHAEL's on staging (`/proposal/6b0f5c86c191fadef43647bc`) among them. Since 19.43 a proposal is saved

@@ -23,7 +23,7 @@ export type SubtreeDisposition =
 
 /**
  * The confirmation word. Trimmed and upper-cased before comparison, exactly as the
- * prototype does it (`Overall.html:9089`). The same word in both languages: it is compared as typed.
+ * prototype does it (the agent-app prototype at `:9089`). The same word in both languages: it is compared as typed.
  */
 export const REMOVAL_CONFIRMATION = 'REMOVE';
 

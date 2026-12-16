@@ -21,10 +21,10 @@ const member = (kpmId: string, membershipId = AB) => new RequestContext('u1', 'n
 } as never);
 
 /**
- * **The `coachingSessions` record** (P11-T5 AC-9, AC-1; `erd.md` *`coachingSessions`*).
+ * **The `coachingSessions` record** (P11-T5 AC-9, AC-1; the data model *`coachingSessions`*).
  *
  * What the record is, not what the lifecycle does with it — Start, the draft save, finalize and reopen
- * ship with the workspace that calls them. Here: the indexes `erd.md` declares and nothing else, the
+ * ship with the workspace that calls them. Here: the indexes the data model declares and nothing else, the
  * database holding one open draft per coach and coachee, the tenant boundary, soft delete, and ADR-0042's
  * correction shape.
  */
@@ -47,7 +47,7 @@ describe('the coaching session record (P11-T5)', () => {
     coachMembershipId: AB, coacheeMembershipId: AGENT, ...over,
   } as never);
 
-  describe('AC-9: the indexes are erd.md’s, and kpmId leads every one', () => {
+  describe('AC-9: the indexes are the data model’s, and kpmId leads every one', () => {
     it('P11-T5 AC-9 declares exactly the history index, the coach’s own (P11-T10) and the one-draft index', () => {
       expect(CoachingSessionSchema.indexes()).toEqual([
         [{ kpmId: 1, coacheeMembershipId: 1, date: -1, frozenAt: -1 }, expect.anything()],
@@ -135,7 +135,7 @@ describe('the coaching session record (P11-T5)', () => {
     });
   });
 
-  describe('ADR-0042’s correction shape, as erd.md writes it', () => {
+  describe('ADR-0042’s correction shape, as the data model writes it', () => {
     it('P11-T5 a new session is a draft at version 1: never finalized, nothing frozen, nothing corrected', async () => {
       const row = await draft(member(KPM_A));
       expect(row.toObject()).toMatchObject({

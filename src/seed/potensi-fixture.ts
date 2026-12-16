@@ -8,7 +8,7 @@ import { seedObjectId } from './coaching-fixture';
 
 /**
  * **The *Potensi* switch and tab, seeded** (P19.1-T2 AC-14, P19.1-T6 AC-13; UI-153, UI-155; ADR-0193,
- * `functional/unit-dashboard.md` and `functional/leads.md`, *November 2026*).
+ * the Unit Dashboard spec and the leads spec, *November 2026*).
  *
  * Most of what the tab reads is seeded already: the coaching cast's leads switched on for the month
  * (`coaching-cast.ts`'s `thisMonth`), Rina's (`demo.ts`) — *Ibu Rosa Damayanti* and *Pak Hendro Gunawan* switched on,

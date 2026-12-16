@@ -1,8 +1,8 @@
 import { COACHING_STATUS, type CoachingStatus } from '@/domain/constants/coaching-status';
 
 /**
- * **`COACHING_STATUS` — the coaching status tile, per person** (`metrics-and-definitions.md` §A.3; ADR-0267 §5;
- * `revisions/2026-11-19/DATA-DEFINITIONS.md`, *Coaching*): red ***Belum pernah coaching*** with no 1-on-1 ever, green
+ * **`COACHING_STATUS` — the coaching status tile, per person** (the metric registry §A.3; ADR-0267 §5;
+ * the 19 November data definitions, *Coaching*): red ***Belum pernah coaching*** with no 1-on-1 ever, green
  * ***Coaching n hari lalu*** while the latest is at most `COACHING_STATUS.RECENT_MAX_DAYS` (14) days old, yellow after.
  *
  * **One input, `DAYS_SINCE_LAST_COACHING`** (`coaching-recency.ts`): whole days from the latest 1-on-1 — a session

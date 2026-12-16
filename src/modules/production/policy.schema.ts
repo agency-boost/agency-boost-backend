@@ -8,7 +8,7 @@ export type PolicyDocument = HydratedDocument<Policy>;
  * Where a policy came from — which of the three writers put it here.
  *
  * `imported` is the carrier's file; `derived_from_lead` is a won lead posting the policy it became
- * (not yet wired — `metrics-and-definitions.md` registers it as a known gap); `manual` is a person
+ * (not yet wired — the metric registry registers it as a known gap); `manual` is a person
  * typing one in. The same three-way split `monthlyAgentData` carries per cell as `provenance`, at
  * the grain of one contract rather than one month.
  */

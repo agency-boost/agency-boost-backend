@@ -13,7 +13,7 @@ describe('orgTreeOrder (P13.1-T7)', () => {
   beforeEach(() => { seq = 0; });
 
   /**
-   * The prototype's own forest (`KPM_Owner.html:2095-2124`), joined in an order unrelated to it.
+   * The prototype's own forest (the KPM Owner prototype at `:2095-2124`), joined in an order unrelated to it.
    * Its walk (`:4662-4677`) gives Hendra's tree, Wilson's, Budi's and Fajar's, in the order the array
    * was typed; within a level ours is by name, so the ABs and the agents under one leader sort, and
    * the shape of the walk is the prototype's.

@@ -4,25 +4,25 @@
  * re-exports it, and `constants.spec.ts` pins every number.
  */
 /**
- * Ratio benchmarks. Overall.html:5208-5273, KPM_Owner.html:1451-1490 — **raised at the client's request**
+ * Ratio benchmarks. The agent-app prototype at :5208-5273, the KPM Owner prototype at :1451-1490 — **raised at the client's request**
  * (ADR-0160 §2, 2026-10-26) from the prototype's 0.15, 0.15, 0.30 and 1.50. The balance band is the
  * prototype's.
  */
 export const RATIO_BENCHMARKS = {
   /**
    * Submissions ÷ sales presentations — follow-ups not counted since ADR-0267 §6 (the owner's part D, 19 November 2026).
-   * Overall.html:5235 (15%). Tenant-configurable.
+   * The agent-app prototype at :5235 (15%). Tenant-configurable.
    */
   SELLING_SUCCESS_RATE: 0.3,
-  /** *Proses NPA* ÷ recruitment presentations — follow-ups not counted since ADR-0267 §6. Overall.html:5247 (15%). Tenant-configurable. */
+  /** *Proses NPA* ÷ recruitment presentations — follow-ups not counted since ADR-0267 §6. The agent-app prototype at :5247 (15%). Tenant-configurable. */
   RECRUITMENT_SUCCESS_RATE: 0.3,
-  /** New prospects ÷ lead-gen activities. Overall.html:5259 (0.30). Tenant-configurable. */
+  /** New prospects ÷ lead-gen activities. The agent-app prototype at :5259 (0.30). Tenant-configurable. */
   LEADS_PER_ACTIVITY: 1,
   /**
-   * *Set appointment to meeting*: (sales + recruitment presentations) ÷ appointments set. Overall.html:5271
+   * *Set appointment to meeting*: (sales + recruitment presentations) ÷ appointments set. The agent-app prototype at :5271
    * (1.50, as *Meeting per approach*). Shown as a percent since ADR-0160. Tenant-configurable.
    */
   MEETING_PER_APPROACH: 0.5,
-  /** Selling/recruitment lean tolerance, in percentage points either side. Overall.html:5225. */
+  /** Selling/recruitment lean tolerance, in percentage points either side. The agent-app prototype at :5225. */
   BALANCE_BAND_PP: 30,
 } as const;

@@ -194,7 +194,7 @@ export function leadPipelineProblems(statuses: readonly SeedLeadStatus[]): Field
 /**
  * Filling a brand-new office with a taxonomy to work against (P4-T1, ADR-0018).
  *
- * **Copied, not referenced.** `multi-tenancy-and-scoping.md` has said "copy-on-provision,
+ * **Copied, not referenced.** The tenancy rules have said "copy-on-provision,
  * not reference" since Phase 0: the office owns its copy from this moment and may rename,
  * reorder, add and archive freely, and publishing a new template later does not reach back
  * into it.

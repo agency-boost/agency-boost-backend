@@ -392,7 +392,7 @@ describe('training progress over HTTP (P18.2-T1 to T4)', () => {
       expect((await mark('DISCOVERY_QUESTIONS', 'done').expect(200)).body.status).toBe('done');
 
       h.clock.set(new Date('2026-09-16T03:00:00Z'));
-      // Done back to Not started is allowed (`Overall.html:7905-7911`): completedAt cleared, startedAt kept.
+      // Done back to Not started is allowed (the agent-app prototype at `:7905-7911`): completedAt cleared, startedAt kept.
       expect((await mark('DISCOVERY_QUESTIONS', 'not_started').expect(200)).body)
         .toMatchObject({ status: 'not_started', startedAt: '2026-09-14T03:00:00.000Z', completedAt: null });
       expect(await h.col('trainingProgress').countDocuments({ membershipId: id('RINA') })).toBe(1);

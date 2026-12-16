@@ -1,5 +1,5 @@
 /**
- * **The activation fixture** (Phase 13, *Seed*; `functional/activation.md`, *Seed*): every hire's 90-day
+ * **The activation fixture** (Phase 13, *Seed*; the activation spec, *Seed*): every hire's 90-day
  * activation in the demo offices, defined here and inserted by `demo.ts` — nothing here writes.
  *
  * ## Which account shows what
@@ -32,7 +32,7 @@
  *
  * ## How it is built
  *
- * - **Field names are `erd.md`'s** for `activationProgress`; every item of the pinned version has its row,
+ * - **Field names are the data model's** for `activationProgress`; every item of the pinned version has its row,
  *   keyed by code, as a placement writes it. `origin` is `backfill`: these hires joined before Phase 13.
  * - **Every `_id` is derived** from the office and the membership (`seedObjectId`), so a re-seed without
  *   `--reset` writes only what is missing, and an activation somebody ticked in a walk is never written over.
@@ -75,7 +75,7 @@ export interface ActivationFixtureInput {
   sitiRecords: { goal: string | null; lead: string | null; day: string | null };
 }
 
-/** One `activationProgress` row, by `erd.md`'s names. */
+/** One `activationProgress` row, by the data model's names. */
 export interface ActivationSeed {
   _id: string;
   kpmId: string;

@@ -1,6 +1,6 @@
 /**
  * **What Boost knows about using the app** (P19.40-T3 AC-2; R10 *"how to use the app (from the user guides)"*; ADR-0299
- * §5): a curated set of short answers in Bahasa Indonesia, written from the manual books (`docs/06-manuals/<role>/…`) and
+ * §5): a curated set of short answers in Bahasa Indonesia, written from the manual books and
  * the app's own routes. **Each answer names where to tap** — the phone's tab bar and *Lainnya*, which the laptop's sidebar
  * mirrors (ADR-0269) — and its source is the guide's page: *Panduan · Log aktivitas*.
  *

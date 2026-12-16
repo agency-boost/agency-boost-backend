@@ -1,7 +1,7 @@
 /**
  * **The platform console's *Platform* sections** (P19.23-T6; ADR-0279): *Pengumuman*'s bounds and who it can go to.
  *
- * Documented once in `docs/00-product/metrics-and-definitions.md` (*Platform console*) and pinned by
+ * Documented once in the metric registry (*Platform console*) and pinned by
  * `platform-console.spec.ts`. The frontend mirrors the message's bound for its counter beside a comment naming this file;
  * the server's refusal is the one that counts.
  */

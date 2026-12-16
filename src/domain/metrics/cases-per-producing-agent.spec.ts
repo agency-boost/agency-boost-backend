@@ -4,7 +4,7 @@ const month = (policies: number | null, activeAgents: number | null) => ({ polic
 
 /**
  * **`CASES_PER_PRODUCING_AGENT`, *Cases/producing agents*** (P18.9-T1 AC-5; ADR-0175 §2) — **per active agent per month
- * since P19.3-T1** (ADR-0203 §5; `metrics-and-definitions.md` §A.12): Σ policies ÷ Σ monthly active agents over the same
+ * since P19.3-T1** (ADR-0203 §5; the metric registry §A.12): Σ policies ÷ Σ monthly active agents over the same
  * months held, recomputed, never an average of ratios; *—* over nobody; *pending data* while no month holds both.
  */
 describe('P19.3-T1 AC-15 CASES_PER_PRODUCING_AGENT — the policies per active agent per month (ADR-0203 §5)', () => {

@@ -10,7 +10,7 @@ import { MembershipRepository } from '@/modules/org/membership.repository';
 export type CalendarChange = 'moved' | 'cancelled';
 
 /**
- * **The calendar's three notices** (ADR-0095; P12-T4 AC-7, P12-T5 AC-7; `functional/calendar.md`,
+ * **The calendar's three notices** (ADR-0095; P12-T4 AC-7, P12-T5 AC-7; the calendar spec,
  * *Notifications*).
  *
  * - **Who** is the caller's to decide — never the actor, never an invitee who declined, never an

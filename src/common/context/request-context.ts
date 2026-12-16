@@ -6,7 +6,7 @@ import { readerOf, type Reader } from '@/common/i18n/reader';
  *
  * Roles are NOT carried in the access token: they are resolved per request so that
  * revoking a KPM Admin grant takes effect immediately rather than at the next token
- * refresh. See docs/02-specs/api/auth-and-sessions.md.
+ * refresh.
  */
 
 export type HierarchyRole = 'ab' | 'aab' | 'agent';

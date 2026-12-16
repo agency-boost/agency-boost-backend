@@ -34,7 +34,7 @@ const PINNED_WRITE =
   + 'next *Simpan PDF*. A view-only session is refused every write (`403 IMPERSONATION_READ_ONLY`).';
 
 /**
- * **The simple proposal** (P19.7-T2; ADR-0221; `functional/proposal.md`): *Riwayat*, the draft created at step 1's
+ * **The simple proposal** (P19.7-T2; ADR-0221; the proposal spec): *Riwayat*, the draft created at step 1's
  * *Lanjut*, every change saved, the catalogue step 2 adds from, *Simpan PDF*'s first half, the duplicate and the soft
  * delete. **Every route is the caller's own**, under `proposal:*` (`own`): nobody else reads a proposal, and nothing is
  * public or sent.

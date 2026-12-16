@@ -19,7 +19,7 @@ export type TransferRequestKind = (typeof TRANSFER_REQUEST_KINDS)[number];
 export const TRANSFER_NOTE_MAX = 300;
 
 /**
- * **A request to move a member to another leader** (ADR-0170 §4, P18.8-T3 AC-3; `functional/org-hierarchy.md`,
+ * **A request to move a member to another leader** (ADR-0170 §4, P18.8-T3 AC-3; the org-hierarchy spec,
  * *Adding an agent*): what *+ Add agent* makes for an agent code whose holder already reports to somebody else in the
  * office, and — since P19.12-T4 (ADR-0247 §3, amending ADR-0170 §4's *no leader moves a member directly*) — what a
  * leader makes to move one of their direct reports to a leader outside their own tree (`kind: 'move'`); inside it they

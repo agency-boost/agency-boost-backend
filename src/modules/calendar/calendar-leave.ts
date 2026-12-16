@@ -11,7 +11,7 @@ import { officeDateOf } from './calendar-time';
 
 /**
  * **What leaving does to a member's calendar** (D-leave, confirmed 2026-10-03; P12-T4 AC-8;
- * `functional/calendar.md`, *The entry's life*).
+ * the calendar spec, *The entry's life*).
  *
  * - **Past entries are untouched**, theirs and those they were on, and keep their name: history stays
  *   with the office (invariant §2).

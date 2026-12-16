@@ -7,7 +7,7 @@
 #
 # deploy.sh installs it and reloads systemd, and enables nothing: the operator enables it once on a VM
 # that predates it — `sudo systemctl enable --now agencyboost-daily.timer` — and bootstrap.sh enables it
-# on a new one (docs/03-engineering/deployment-gcp.md, The daily run).
+# on a new one (the runbook, The daily run).
 
 [Unit]
 Description=Daily AgencyBoost run (premium table notices, subscription lapses)

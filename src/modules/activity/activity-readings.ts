@@ -162,7 +162,7 @@ export class ActivityReadings {
   }
 
   /**
-   * **Each person's use of AgencyBoost** (P19.17-T1 AC-4; ADR-0267 §4; `metrics-and-definitions.md` §A.20): *Pakai* in
+   * **Each person's use of AgencyBoost** (P19.17-T1 AC-4; ADR-0267 §4; the metric registry §A.20): *Pakai* in
    * `period` when one is given, *Pernah pakai*, *Pakai 14 hari terakhir*, the days saved in the last 30 and *Power user
    * ★*, and the bucket a page draws (`never` · `lapsed` · `recent`) — `usageOf` over three facts, the family's own: **a
    * saved day, an all-zero one included** (ADR-0042), as *Pengguna aktif* and `POWER_USER_COUNT` read it.

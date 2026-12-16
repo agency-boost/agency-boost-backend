@@ -1,7 +1,7 @@
 import type { RequestContext } from '@/common/context/request-context';
 
 /**
- * **What can name a rung** (ADR-0213 §2; P19.4-T5 AC-2; `functional/org-levels.md`, *What "unused" means*): each kind of
+ * **What can name a rung** (ADR-0213 §2; P19.4-T5 AC-2; the org-levels spec, *What "unused" means*): each kind of
  * record, in the order a refusal lists them. A rung any of these names, in its company, is in use and is never deleted.
  */
 export const ORG_LEVEL_REFERENCE_KINDS = [

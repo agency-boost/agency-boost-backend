@@ -65,8 +65,8 @@ export interface KpmOwnerList {
 }
 
 /**
- * **A KPM's owners, added and removed** (P19.27-T1 AC-1, AC-4; [ADR-0285](../../../../docs/04-adr/0285-a-kpm-has-one-or-more-owners.md);
- * F-2 (21 Nov)). The one writer of `kpms.owners`.
+ * **A KPM's owners, added and removed** (P19.27-T1 AC-1, AC-4; ADR-0285; F-2 (21 Nov)).
+ * The one writer of `kpms.owners`.
  *
  * - **`add`** makes a member of the KPM one of its owners: idempotent (an owner already is answered as one, nothing
  *   written), refusing somebody who is not a member — active or invited (`pending`) — with `404`, as a person of

@@ -40,7 +40,7 @@ const rp = (rupiah: number) => rupiah * 100;
 const JT = 1_000_000;
 
 const HEADER = 'product,variant,currency,gender,smoker,age_next_birthday,up,plan,premium_term_years,frequency,premium_idr,source_file,page';
-/** PRUCinta's real rows for a man of 36 (`revisions/2026-11-26-Proposal/rate-tables/prucinta.csv`, agency-made). */
+/** PRUCinta's real rows for a man of 36 (its rate table of 26 November, agency-made). */
 const CINTA_CSV = [HEADER,
   'PRUCinta,,IDR,L,N,36,250000000,,,bulanan,310000,x,4', 'PRUCinta,,IDR,L,N,36,500000000,,,bulanan,558000,x,4',
   'PRUCinta,,IDR,L,N,36,250000000,,,tahunan,3410000,x,4', 'PRUCinta,,IDR,L,N,36,500000000,,,tahunan,6138000,x,4',

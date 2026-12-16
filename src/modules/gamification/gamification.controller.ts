@@ -13,7 +13,7 @@ const refusal = (status: number, description: string) => ({ status, description,
 
 /**
  * **Points, the streak, tiers, the leaderboard and *Bintang KPM*** (P19.35; ADR-0294; the 24 Nov brief R4–R8;
- * `functional/gamification.md`): *Pencapaian*, *Leaderboard*, the Streak sheet and the tier celebration — and the
+ * the gamification spec): *Pencapaian*, *Leaderboard*, the Streak sheet and the tier celebration — and the
  * pieces Home draws (19.36). Every member of the office reads them; the lists count members only (no test account, no
  * staff admin).
  */

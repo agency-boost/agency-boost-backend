@@ -3,7 +3,7 @@ import { NoMembershipException, NotFoundException } from '@/common/errors/domain
 import type { ResourceName } from '@/common/errors/resources';
 
 /**
- * **Who looks after a KPM** (ADR-0268 §1; P19.17 F2; `revisions/2026-11-19/PERMISSIONS.md`).
+ * **Who looks after a KPM** (ADR-0268 §1; P19.17 F2; the 19 November permissions table).
  *
  * Four kinds of person hold the KPM Owner's rights in **KPM** (Overview with its targets and groups, Advanced analytics,
  * the Strategic Leader Forum, Data upload) and **Pengaturan**, and see the whole KPM in **People**:

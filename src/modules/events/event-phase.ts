@@ -5,7 +5,7 @@ import type { EventPhase } from '@/domain/constants';
  *
  * One boundary for everything that turns on it: **an event has ended from `endsAt`** (`now >= endsAt`). Until then it
  * takes an RSVP and a cancellation, and a running event sits with the upcoming ones (*"share feedback once they
- * wrap up"*, `Overall.html:10413`); from then the claim, the feedback and the roll call open. The phase badge and the
+ * wrap up"*, the agent-app prototype at `:10413`); from then the claim, the feedback and the roll call open. The phase badge and the
  * write rules read this one function, so the screen cannot say *Past* while the API still takes an RSVP.
  */
 export function hasEnded(event: { endsAt: Date }, now: Date): boolean {

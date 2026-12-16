@@ -16,7 +16,7 @@ const NO_ACTIVATION =
   + 'Answered exactly as a record in another office is.';
 
 /**
- * **The hire's own 90-day activation** (`functional/activation.md`, the Data contract; roles §3.8): read it,
+ * **The hire's own 90-day activation** (the activation spec, the Data contract; roles §3.8): read it,
  * tick a manual item with a note and a date, and mark it complete. Every route is the reader's own; there
  * is no subject to name. A leader's side is `/new-hires`.
  */

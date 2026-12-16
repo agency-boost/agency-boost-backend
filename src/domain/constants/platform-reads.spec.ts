@@ -3,7 +3,7 @@ import {
   PLATFORM_MEMBER_TEST_FILTERS, PLATFORM_READ,
 } from './index';
 
-/** `metrics-and-definitions.md` §B.35 (P19.4-T3; ADR-0207): each value pinned, so a drift fails here first. */
+/** The metric registry's §B.35 (P19.4-T3; ADR-0207): each value pinned, so a drift fails here first. */
 describe('P19.4-T3 the platform reads’ constants (§B.35)', () => {
   it('P19.4-T3 AC-1 a page is fifty rows; a search two characters; Data bulanan twelve months', () => {
     expect(PLATFORM_READ.PAGE_SIZE).toBe(50);

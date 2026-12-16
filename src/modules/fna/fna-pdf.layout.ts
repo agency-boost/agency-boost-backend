@@ -9,7 +9,7 @@ import {
 
 /**
  * **The Financial Needs Analysis' PDF: always exactly three A4 pages** (P19.39-T3 AC-2; ADR-0298 §7; R8 *PDF (owner 27
- * Nov, redone)*; *since P19.44 (ADR-0304):* the P0 spec of 2 Dec and its mockup `pdf-fna-hasil-2026-12-02.html`, P19.44-T6
+ * Nov, redone)*; *since P19.44 (ADR-0304):* the P0 spec of 2 Dec and its mockup the 2 December pdf fna hasil mockup, P19.44-T6
  * AC-6).
  *
  * - **Page 1 *Ringkasan***: the header, the client strip (*Umur*, the age at the next birthday), the ladder with *FOKUS

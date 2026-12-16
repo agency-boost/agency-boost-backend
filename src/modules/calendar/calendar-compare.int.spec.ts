@@ -8,11 +8,11 @@ import { startCalendar, stopCalendar, timed, WEEK, type CalendarHarness } from '
 
 type Doc = Record<string, unknown>;
 
-/** A busy block's keys, and nothing else (`functional/calendar.md`, *A busy block*). */
+/** A busy block's keys, and nothing else (the calendar spec, *A busy block*). */
 const BUSY_KEYS = ['allDay', 'busy', 'date', 'end', 'endsAt', 'endsOn', 'start', 'startsAt', 'startsOn'];
 
 /**
- * **Compare and *Block time*** (P12-T5; ADR-0093, ADR-0098, D-reach, D-audit; `functional/calendar.md`,
+ * **Compare and *Block time*** (P12-T5; ADR-0093, ADR-0098, D-reach, D-audit; the calendar spec,
  * *Who reads what*), over HTTP with the real `NotificationService`: the compare list, what a compared pane
  * answers and the record each read leaves, and a block — placed, told once, refused outside `COACH`.
  */

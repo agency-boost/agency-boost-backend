@@ -23,7 +23,7 @@ import { User, UserSchema } from '@/modules/users/user.schema';
 import { seedObjectId } from './coaching-fixture';
 
 /**
- * **The Unit Dashboard, seeded** (Phase 15, *Seed*; P15-T1 AC-12, P15-T3 AC-5; `functional/unit-dashboard.md`,
+ * **The Unit Dashboard, seeded** (Phase 15, *Seed*; P15-T1 AC-12, P15-T3 AC-5; the Unit Dashboard spec,
  * *Seed*).
  *
  * Almost everything the dashboard reads is seeded already: the coaching cast's weeks of activity, leads with

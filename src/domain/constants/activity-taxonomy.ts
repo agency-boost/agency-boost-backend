@@ -12,7 +12,7 @@ import type { RatioDisplayUnit } from './ratio-display';
  * in English (`Recruitment presentation to prospective agent`), the Owner app has them in
  * Indonesian NBO/NPA terms. The Owner app is the configuration screen — it is the one
  * depicting what an Owner edits — so it is authoritative, and
- * `activity-management.md:170-173` already recorded that.
+ * the activity flow already recorded that.
  *
  * **Codes, never numbers.** The prototype keys everything off the integers 1–12: the
  * `data-item` attribute, the ratio formulas, the goal cascade chips. Those integers are
@@ -53,17 +53,17 @@ export interface SeedActivityType {
  * **An activity type's *Nama singkat*** (P19.8-T4, ADR-0229 §5; MOB UI-180): one line at 13px in the activity table's
  * 132px name column — at most `SHORT_LABEL_MAX` characters of plain text, `null` for none. The office's and the template's
  * writes refuse a longer one (`400 VALIDATION_FAILED`). Pinned in `activity-taxonomy.spec.ts`; documented in
- * `metrics-and-definitions.md`.
+ * the metric registry.
  */
 export const ACTIVITY_TEXT = {
   SHORT_LABEL_MAX: 20,
 } as const;
 
 /**
- * `KPM_Owner.html:1340-1440`. Five sections, and four summary tiles.
+ * The KPM Owner prototype at `:1340-1440`. Five sections, and four summary tiles.
  *
  * **The last two share the tile *Development*** (ADR-0064), which is the prototype's strip:
- * *Leads Generation*, *Selling*, *Recruitment*, *Development* (`Overall.html:2720-2726`). The
+ * *Leads Generation*, *Selling*, *Recruitment*, *Development* (the agent-app prototype at `:2720-2726`). The
  * prototype did it with item ranges — *Development* summed items 10–12 — and OD-63 took the
  * ranges out; the grouping now lives here, as data the office owns, so a section an office adds
  * is counted somewhere rather than nowhere.
@@ -103,8 +103,8 @@ export const SEED_ACTIVITY_CATEGORIES: readonly SeedActivityCategory[] = [
 ];
 
 /**
- * The twelve. Labels verbatim from `KPM_Owner.html`, descriptions included where it has them — but
- * for items 3, 7 and 8, renamed at the client's request (below; `prototype-parity.md`), and item 7's
+ * The twelve. Labels verbatim from the KPM Owner prototype, descriptions included where it has them — but
+ * for items 3, 7 and 8, renamed at the client's request (below; the parity register), and item 7's
  * description, dropped with its rename (ADR-0160 §1). **Each with its *Nama singkat*** (P19.8-T4, ADR-0229 §5): the
  * owner's approved words of 7 November 2026 (MOB UI-180), by code — what a new office is given, and what migration
  * `0060` writes into an office still holding none.
@@ -130,7 +130,7 @@ export const SEED_ACTIVITY_TYPES: readonly SeedActivityType[] = [
     code: 'LEADS_CONTACTED',
     categoryCode: 'LEADS_GENERATION',
     /*
-     * **The client's words, not the prototype's** (ADR-0160 §1, 2026-10-26): `KPM_Owner.html` reads
+     * **The client's words, not the prototype's** (ADR-0160 §1, 2026-10-26): the KPM Owner prototype reads
      * *"Menghubungi prospek yang sudah ada"*. The cascade's first stage on `/goals` is *Set appointment*,
      * and the item it counts now says so. The description stays the prototype's.
      */
@@ -167,7 +167,7 @@ export const SEED_ACTIVITY_TYPES: readonly SeedActivityType[] = [
     code: 'RECRUIT_PRESENTATION',
     categoryCode: 'RECRUITMENT',
     /*
-     * **Renamed twice at the client's request.** `KPM_Owner.html:1396` reads *"Presentasi NBO ke calon
+     * **Renamed twice at the client's request.** the KPM Owner prototype at `:1396` reads *"Presentasi NBO ke calon
      * agen"*; P13.1-T3 (2026-10-07) made it *"Proses pendaftaran kode agen"* (K3: item 7, not item 9),
      * and ADR-0160 §1 (2026-10-26) makes it the presentation it counts. The prototype's note, *"secara
      * mandiri atau melalui BOP"*, went with the second rename: it described registering an agent code.
@@ -183,7 +183,7 @@ export const SEED_ACTIVITY_TYPES: readonly SeedActivityType[] = [
   {
     code: 'RECRUIT_FOLLOWUP',
     categoryCode: 'RECRUITMENT',
-    // `KPM_Owner.html` reads *"… dari presentasi NBO sebelumnya"*; the client's word since ADR-0160 §1.
+    // The KPM Owner prototype reads *"… dari presentasi NBO sebelumnya"*; the client's word since ADR-0160 §1.
     label: 'Melakukan diskusi follow up dari presentasi recruitment sebelumnya',
     shortLabel: 'Follow up rekrut',
     description: null,
@@ -201,7 +201,7 @@ export const SEED_ACTIVITY_TYPES: readonly SeedActivityType[] = [
     code: 'DEV_TRAINING_ATTEND',
     categoryCode: 'PERSONAL_DEVELOPMENT',
     /*
-     * **Our own words name no company** (the approved glossary's §C1, OD-237; P18.10-T7): `KPM_Owner.html:1422`
+     * **Our own words name no company** (the approved glossary's §C1, OD-237; P18.10-T7): the KPM Owner prototype at `:1422`
      * reads *"… dari KPM atau Prudential"*, and the platform's default is every company's starting point. The
      * company's name stays where it is data — `companies.name`, and the demo company.
      */
@@ -222,7 +222,7 @@ export const SEED_ACTIVITY_TYPES: readonly SeedActivityType[] = [
     code: 'DEV_TEAM_ACTIVITY',
     categoryCode: 'TEAM_DEVELOPMENT',
     label: 'Aktivitas team development',
-    // `KPM_Owner.html:1440`. Dropped when this was first transcribed, and it is the one
+    // The KPM Owner prototype at `:1440`. Dropped when this was first transcribed, and it is the one
     // description an agent most needs: without it the item reads as a category heading
     // rather than as something to log.
     shortLabel: 'Team development',
@@ -255,8 +255,8 @@ export const SEEDED_ACTIVITY_WORDINGS_BEFORE_ADR_0160: Readonly<Record<
  * so migration `0046` and the prototype spec can recognise the Template company's Default template where it still
  * holds them. No office and no template is given them any more.
  *
- * The five sections' English names and the *Development* tile, which are the prototype's (`KPM_Owner.html:1340-1440`,
- * `Overall.html:2720-2726`), and item 10, which named the company. *Recruitment* is kept English, so it is not here.
+ * The five sections' English names and the *Development* tile, which are the prototype's (the KPM Owner prototype at `:1340-1440`,
+ * the agent-app prototype at `:2720-2726`), and item 10, which named the company. *Recruitment* is kept English, so it is not here.
  */
 export const SEEDED_ACTIVITY_WORDINGS_BEFORE_OD_238: {
   readonly categories: Readonly<Record<string, { readonly label: string; readonly summaryGroupLabel?: string }>>;
@@ -277,7 +277,7 @@ export const SEEDED_ACTIVITY_WORDINGS_BEFORE_OD_238: {
  * The two lead pipelines a new office starts with (P4-T3).
  *
  * **Referenced by code, and that is the fix.** The prototype stores the status *label* on
- * the lead (`leads-management.md:214`), so renaming a status in settings would orphan
+ * the lead, so renaming a status in settings would orphan
  * every lead holding the old text. Here a lead holds `code` and the label is free to
  * change.
  *
@@ -303,13 +303,13 @@ export interface SeedLeadStatus {
 }
 
 /**
- * `Overall.html:5366-5367`, five and seven.
+ * The agent-app prototype at `:5366-5367`, five and seven.
  *
  * **`isLateStage` marks the stages after which the work is the counterparty's** (ADR-0043):
  * underwriting has the sales case, and a recruit with an agent code is waiting on AAJI and
  * on a field-work date. That is what *"expected to convert this month"* means, and it is
  * what the prototype's *Offer / Onboarding* stub was reaching for with stage names that
- * exist in neither ladder (`metrics-and-definitions.md:302`).
+ * exist in neither ladder (the metric registry).
  *
  * The office owns these flags from provisioning onward, like every other field here.
  *
@@ -354,7 +354,7 @@ export const SEEDED_LEAD_STATUS_LABELS_BEFORE_ADR_0167: Readonly<Record<
 
 /**
  * **The words the seed gave before P18.10-T7** (OD-238, option 1), per pipeline and code — the prototype's English
- * (`Overall.html:5366-5367`), but for the recruitment pipeline's first status, which said the sales pipeline's words
+ * (the agent-app prototype at `:5366-5367`), but for the recruitment pipeline's first status, which said the sales pipeline's words
  * since ADR-0167 §10. Kept only so migration `0046` can recognise the Template company's Default template where it
  * still holds them, so `0038` still writes the words it was written for, and for the prototype spec. *Follow-up* is
  * kept English, so it is not here.
@@ -382,7 +382,7 @@ export const SEEDED_LEAD_STATUS_LABELS_BEFORE_OD_238: Readonly<Record<
 /**
  * The five ratios a new office starts with (P4-T2).
  *
- * **Formulas reference activity `code`s, never the prototype's numbers.** `Overall.html`
+ * **Formulas reference activity `code`s, never the prototype's numbers.** the agent-app prototype
  * writes them as `6 / (4+5)` — item ids — and the same prototype lets an Owner reorder
  * those items. An office that dragged a row would silently rebind every formula in it.
  *
@@ -404,7 +404,7 @@ export interface SeedRatioDefinition {
   readonly benchmark: number;
   readonly comparison: 'gte' | 'band';
   /**
-   * How the benchmark is written (P4-T25) — the unit `metrics-and-definitions.md` states for
+   * How the benchmark is written (P4-T25) — the unit the metric registry states for
    * each of the five. The stored `benchmark` is a proportion either way; this is what turns
    * `0.30` into `30.0%` on screen and leaves `1.00` as `1.00`.
    */
@@ -419,7 +419,7 @@ export interface SeedRatioDefinition {
   readonly appliesToOrgLevelCodes?: readonly string[];
 }
 
-/** `activity-management.md:211-215`, bound to codes. */
+/** The activity flow's ratio definitions, bound to codes. */
 export const SEED_RATIO_DEFINITIONS: readonly SeedRatioDefinition[] = [
   {
     code: 'SELLING_VS_RECRUITMENT',
@@ -479,7 +479,7 @@ export const SEED_RATIO_DEFINITIONS: readonly SeedRatioDefinition[] = [
   {
     code: 'MEETING_PER_APPROACH',
     /*
-     * **The client's name, and a percent** (ADR-0160 §2, 2026-10-26). `KPM_Owner.html:1479` reads
+     * **The client's name, and a percent** (ADR-0160 §2, 2026-10-26). The KPM Owner prototype at `:1479` reads
      * *"Meeting per approach"*, written as the number `1.50`; item 3 is *Set Appointment* now, and the
      * share of appointments that become a meeting is a percentage. The formula is unchanged.
      */
@@ -522,7 +522,7 @@ export const SEEDED_RATIO_FORMULAS_BEFORE_ADR_0267: Readonly<Record<
 };
 
 /**
- * What each platform ratio measures, in the prototype's own words (`Overall.html:5215-5268`) — but for
+ * What each platform ratio measures, in the prototype's own words (the agent-app prototype at `:5215-5268`) — but for
  * *Set appointment to meeting*'s, which says *set appointment* where the prototype says *pendekatan
  * prospek*, with its name (ADR-0160 §2).
  *

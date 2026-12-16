@@ -786,7 +786,7 @@ describe('production over HTTP (P9-T1)', () => {
     );
   });
   /**
-   * **P19.21-T1 — who may upload, correct and put back** (PERMISSIONS.md *Upload data, correct a number*; ADR-0268): the
+   * **P19.21-T1 — who may upload, correct and put back** (the client permissions table *Upload data, correct a number*; ADR-0268): the
    * Owner, an Admin, a core leader and a Super Admin working inside the KPM — never an AB, an AAB or an agent — and the
    * office is the request's own, so another KPM's member is `404`.
    */

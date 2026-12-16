@@ -1,6 +1,6 @@
 /**
  * **The template's *Advanced analytics* section: its bounds and its defaults** (P19.5-T1; ADR-0214 §2, ADR-0215 §8,
- * ADR-0216 §1; `metrics-and-definitions.md` §B.33).
+ * ADR-0216 §1; the metric registry §B.33).
  *
  * Two kinds of value live here:
  *
@@ -151,7 +151,7 @@ export const PROGRESS_TONE = {
 } as const;
 
 /**
- * ***Informal group*'s drivers** (P19.22-T5; ADR-0275 §5; `DATA-DEFINITIONS.md`, *Coaching*): *1-on-1 per minggu* is the
+ * ***Informal group*'s drivers** (P19.22-T5; ADR-0275 §5; the 19 November data definitions, *Coaching*): *1-on-1 per minggu* is the
  * 1-on-1 sessions of the last `WINDOW_DAYS` days ÷ `WEEKS_IN_WINDOW`, against `ONE_ON_ONE_PER_ACTIVE_AGENT` × the Active
  * Agent target. **4,35 is the client's divisor for this one figure**; `TIME.WEEKS_PER_MONTH` (4.33) stays every other
  * page's (invariant §7: a second named constant, not a second value of one). *Pemakaian* and *1-on-1* read the same
@@ -252,7 +252,7 @@ export const SUBGROUP = {
 
 /**
  * The surveys (ADR-0216 §1 the template's half; §2 to §6 the runs, the form and the reminder — P19.5-T4). Each fixed
- * value is `metrics-and-definitions.md` §B.33's.
+ * value is the metric registry's, §B.33.
  */
 export const SURVEY = {
   /** How often an NPS run may be held. */

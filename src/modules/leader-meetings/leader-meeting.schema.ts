@@ -103,7 +103,7 @@ export const LeaderMeetingActionItemSchema = SchemaFactory.createForClass(Leader
 
 /**
  * **A forum of the office's core leaders** — *Forum #n*, every two weeks (P19.22-T8; ADR-0276, amending ADR-0129 to
- * ADR-0132; `functional/leader-forum.md`, *The record*).
+ * ADR-0132; the leader-forum spec, *The record*).
  *
  * The office's, `kpmId` leading every index, read and written only through `LeaderMeetingRepository`, and
  * soft-deleted. **Saved field by field**: each agenda line and action item carries its own `version`, and the head's

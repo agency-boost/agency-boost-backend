@@ -5,7 +5,7 @@ import { oneOnOneOverdue } from './coaching-recency';
 
 /**
  * **`COACHING_STATUS`: red never, green up to 14 days, yellow after** (P19.17-T1 AC-5; ADR-0267 §5;
- * `metrics-and-definitions.md` §A.3). A new named metric beside the roster's *overdue*, which keeps its 7.
+ * the metric registry §A.3). A new named metric beside the roster's *overdue*, which keeps its 7.
  */
 describe('the coaching status tile (P19.17-T1 AC-5, ADR-0267 §5)', () => {
   it('pins 14 days and the three states', () => {

@@ -1,14 +1,13 @@
 import { ASSET_LIMITS, PITCH_MATERIAL_MIME_TYPES } from './assets';
 
 /**
- * **Recruitment tools** (Phase 17; `functional/recruitment.md`): the candidate brief's vocabulary, the
+ * **Recruitment tools** (Phase 17; the recruitment spec): the candidate brief's vocabulary, the
  * office's six pitch slots — the four the readiness counts, and two optional — with the rule that says when one
  * is done and what the banner counts, and the playbook a company started from the defaults is given — each
  * once, here, and served to the browser rather than re-declared there (invariant §7).
  *
- * `:NNN` is a line of `prototype/AgencyBoost_Recruitment_Section.html`. Every string below is the
- * prototype's, verbatim, and `recruitment.spec.ts` reads each one back out of that file — except seven chip
- * labels, the client's shorter words of 2026-10-26 (UI-015, below), which the spec pins as the client gave them.
+ * `:NNN` is a line of the Recruitment prototype. Every string below is the
+ * prototype's, verbatim — except seven chip labels, the client's shorter words of 2026-10-26 (UI-015, below).
  *
  * **The English source of words the API serves in the reader's language** (P18.10-T7; ADR-0179 §7): the chips' labels,
  * the pitch slots' titles and lines and the checklist's labels are the platform's own words, not the company's, and

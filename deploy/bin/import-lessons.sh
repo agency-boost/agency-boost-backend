@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Attach the owner's 23 lessons to one company's template modules (P19.6-T3; the 11-03 handover's §B6 "Then upload
-# the HTML"; ADR-0208, ADR-0217). Run it by hand, over IAP SSH, once per company, after copying the delivered folder
-# (revisions/2026-11-03/files/training-modules in the superproject) to the VM:
+# the HTML"; ADR-0208, ADR-0217). Run it by hand, over IAP SSH, once per company, after copying the delivered lesson folder
+# to the VM:
 #
 #   sudo /opt/agencyboost/bin/import-lessons.sh prod <company id or slug> <folder> --from-kpm <KPM id> --dry-run
 #   sudo /opt/agencyboost/bin/import-lessons.sh prod <company id or slug> <folder> --from-kpm <KPM id>
@@ -30,7 +30,7 @@ shift 3
 require_env "$env"
 require_root
 [[ -f $folder/index.html ]] \
-  || die "$folder holds no index.html: give the lessons' folder (revisions/2026-11-03/files/training-modules, copied to this VM)"
+  || die "$folder holds no index.html: give the delivered lesson folder, copied to this VM"
 service=api-$env
 id=$(container_of "$service")
 [[ -n $id && $(docker inspect --format '{{.State.Status}}' "$id") == running ]] \

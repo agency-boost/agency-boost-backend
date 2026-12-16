@@ -66,7 +66,7 @@ export function catalogueRulesOf(product: Record<string, unknown>): RateRules {
 /** One person who did something, by name. */
 export interface Actor { id: string; name: string | null }
 
-/** **A version, as the Proposal tab reads it** (`functional/proposal.md`, *Proposal data per insurer*). */
+/** **A version, as the Proposal tab reads it** (the proposal spec, *Proposal data per insurer*). */
 export interface RateTableView {
   id: string;
   productId: string;

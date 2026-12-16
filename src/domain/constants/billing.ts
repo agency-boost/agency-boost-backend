@@ -1,8 +1,8 @@
 /**
  * **Langganan & akses: the price list and every number the calculator works with** (ADR-0279 §1–§4, amending ADR-0111
- * §3 and ADR-0211 §5; `functional/billing.md`; `metrics-and-definitions.md`, *Langganan*).
+ * §3 and ADR-0211 §5; the billing spec; the metric registry, *Langganan*).
  *
- * The client's table of 20 November 2026 (`SPEC-SUPERADMIN-2026-11-20.md` §9, *Paket & harga*), in **integer IDR minor
+ * The client's table of 20 November 2026 (the Super Admin spec §9, *Paket & harga*), in **integer IDR minor
  * units** (sen, invariant §9): per tier a stable code, the leader-count bounds (the last open), the standard price struck
  * through and the offer price, per leader per month. **The 101+ tier has neither**: it is *Harga khusus*, priced per KPM
  * by the Super Admin, so no hidden rate is held for it any more (ADR-0279 §1, retiring ADR-0111 option 3's secret rates).

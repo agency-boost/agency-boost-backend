@@ -13,7 +13,7 @@ import { AuditService } from './audit.service';
  * `ratios`: `GET /activity/ratios?for=`, the session's Ratios card (P11-T4 AC-5); `coaching_session`:
  * `GET /coaching/sessions/:sessionId` and the answers of *Start*, finalize and reopen (P11-T5);
  * `coaching_session_print`: `GET /coaching/sessions/:sessionId/print`, the version printed (P11-T10,
- * ADR-0077; `functional/coaching.md`, *Audit and privacy*); `calendar`: `GET /calendar/entries?for=`, a
+ * ADR-0077; the coaching spec, *Audit and privacy*); `calendar`: `GET /calendar/entries?for=`, a
  * leader's compared pane of a downline's week, one per read (P12-T5 AC-5, D-audit, ADR-0093); `activation`:
  * `GET /new-hires/:membershipId`, a leader's or a coach's read of a hire's 90-day activation, once per read,
  * and `GET /new-hires`, once per hire the roster shows (P13-T5 AC-7, P13-T9 AC-5, D-audit);
@@ -54,7 +54,7 @@ export interface SubjectReadRange {
 export const SUBJECT_READ_ACTION = 'activity_log.read_raw';
 
 /**
- * **Every read of another member's data leaves a record** — `roles-and-permissions.md` §3.5,
+ * **Every read of another member's data leaves a record** — the permission matrix §3.5,
  * obligation 1 — written here and nowhere else (P11-T3 AC-8).
  *
  * P10.1-T7 wrote it as `ActivityService`'s private `auditRawRead`. Coaching reads the same member's

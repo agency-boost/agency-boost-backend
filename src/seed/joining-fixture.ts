@@ -9,7 +9,7 @@ import { NotificationTemplate } from '@/modules/notifications/notification.types
 import { seedObjectId } from './coaching-fixture';
 
 /**
- * **Adding an agent, seeded** (P18.8-T3; ADR-0170; `functional/org-hierarchy.md`, *Adding an agent*): what *+ Add
+ * **Adding an agent, seeded** (P18.8-T3; ADR-0170; the org-hierarchy spec, *Adding an agent*): what *+ Add
  * agent* leaves behind that no other fixture does, in office 0417.
  *
  * | Signed in as | Sees |

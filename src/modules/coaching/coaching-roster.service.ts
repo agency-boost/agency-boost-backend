@@ -111,7 +111,7 @@ export interface CoachingRosterView {
 }
 
 /**
- * **`GET /coaching/coachees` — the coaching roster** (P11-T6; `functional/coaching.md`, the roster and the Data contract;
+ * **`GET /coaching/coachees` — the coaching roster** (P11-T6; the coaching spec, the roster and the Data contract;
  * P19.18-T5, ADR-0271 §9).
  *
  * **The view**, as the Unit Dashboard reads it (`UnitDashboardService.people`, the same reach and the same 404s): **every
@@ -127,7 +127,7 @@ export interface CoachingRosterView {
  *
  * **Verdicts and dates, never a figure** (P11-T6 AC-6): *Last 1:1* is `DAYS_SINCE_LAST_COACHING` and its session's coach;
  * the tile is `COACHING_STATUS` (14 days, ADR-0267 §5); *Status* is `GOAL_PACE_STATUS`. The counts the status reads stay on
- * the server, so the read discloses no row and no count and writes no §3.5 entry (`functional/coaching.md`, *Audit*).
+ * the server, so the read discloses no row and no count and writes no §3.5 entry (the coaching spec, *Audit*).
  *
  * **A fixed number of queries whatever the roster's size** — the office, the view, the sessions, the goals, the
  * production, the month's activity, the ladder and the names — none of them per person (P11-T6 AC-9).

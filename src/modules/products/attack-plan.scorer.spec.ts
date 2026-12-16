@@ -15,7 +15,7 @@ const product = (over: Partial<ScoredProduct> & { code: string }): ScoredProduct
 });
 
 /**
- * **0417 BSD City's shelf**, as the seed leaves it (`functional/sales-tools.md`, *Seed*): the company's 31
+ * **0417 BSD City's shelf**, as the seed leaves it (the sales-tools spec, *Seed*): the company's 31
  * in `sortOrder`, less what the office does not keep on — *PRUSmart Plan* turned off, *PSGB* never on
  * (run-off, not `activeByDefault`) — and with *PGB* kept on although it is in run-off. The prototype's
  * array over the same shelf is `shelf0417()`, which the port of `findMatches` reads.

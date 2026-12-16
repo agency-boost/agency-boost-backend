@@ -36,7 +36,7 @@ export class SaveProductOverridesDto {
     nullable: true,
     maxLength: PRODUCT_TAGLINE_MAX_LENGTH,
     description:
-      '*Short description (shown to agents)* (`KPM_Owner.html:1781`, OD-136): the office’s sentence '
+      '*Short description (shown to agents)* (the KPM Owner prototype at `:1781`, OD-136): the office’s sentence '
       + 'in place of the company’s tagline. Trimmed. **Held for approval with the script** '
       + '(ADR-0037, ADR-0120): agents read the company’s tagline until the office approves it. '
       + '`null`, or a blank, gives it back to the company — the same as `DELETE '

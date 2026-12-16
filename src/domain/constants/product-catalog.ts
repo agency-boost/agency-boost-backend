@@ -7,16 +7,16 @@
  *
  * **Generated from the frozen prototypes, merged** (parity F-14). The shelf is declared four times
  * and the copies have diverged, so this takes each field from the file that owns it, by the rule in
- * `prototype-sources.md`: `Sales_Catalog.html` for the catalog's own content and order — it carries
- * the fuller benefits and prose — and the age and budget bands from the copy in `Overall.html`,
+ * the prototype manifest: the Sales Catalog prototype for the catalog's own content and order — it carries
+ * the fuller benefits and prose — and the age and budget bands from the copy in the agent-app prototype,
  * which Phase 14's fit check reads. The bands are the one place the copies disagree in **meaning**:
- * `Overall.html` scores budget on seven bands and `Sales_Attack_Plan.html` on five, where its
+ * The agent-app prototype scores budget on seven bands and the Sales Attack Plan prototype on five, where its
  * fourth band swallows three of the other's. The seven-band scale is the one the ERD and the flow
  * doc record, and it keeps a distinction the coarser one throws away — an affluent product and a
  * mid-income one land in different bands. The age bands are identical in both copies.
  *
  * **The attack plan is seven named fields**, the ones the Owner's override modal already names
- * (`KPM_Owner.html:1786-1793`), rather than one paragraph whose structure is parsed out of its `<b>`
+ * (the KPM Owner prototype at `:1786-1793`), rather than one paragraph whose structure is parsed out of its `<b>`
  * tags. `opening` and `nextAction` are derived once here by the prototype's own two rules
  * (`extractOpening`, `extractClosing`); the two run-off products have no authored script, so those
  * two fields are blank rather than invented.
@@ -42,7 +42,7 @@ export type ProductNeed = (typeof PRODUCT_NEEDS)[number];
 
 /**
  * The three document slots a product carries, in the prototype's own order and wording
- * (`KPM_Owner.html:2389-2391`).
+ * (the KPM Owner prototype at `:2389-2391`).
  *
  * Named slots rather than a list: an agent looking for the illustration is looking for **the**
  * illustration, and a list would make "which one is the brochure" a question about ordering.
@@ -81,7 +81,7 @@ export type ScriptReviewState = (typeof SCRIPT_REVIEW_STATES)[number];
  *
  * **`objections` is one field, a list of cards** (P19.4-T4 AC-1, B1-1; ADR-0209 §9): it replaced the one pair,
  * `objectionTheySay` and `objectionYouSay`, so an office overrides the whole list or none of it. Six fields where the
- * prototype's modal had seven (`KPM_Owner.html:1786-1793`); the cards are the *4 · If they push back* block's.
+ * prototype's modal had seven (the KPM Owner prototype at `:1786-1793`); the cards are the *4 · If they push back* block's.
  */
 export const SCRIPT_OVERRIDE_FIELDS = [
   'goodFit', 'opening', 'benefits', 'fullScript', 'objections', 'nextAction',
@@ -109,7 +109,7 @@ export const PRODUCT_DEFAULT_CURRENCIES: readonly ProductCurrency[] = ['IDR'];
 /**
  * **The most objection cards a product carries** (P19.4-T4 AC-1, B1-1; ADR-0209 §9). The owner's session wrote three
  * to five per product; ten leaves room without letting the *push back* block outgrow the plan it sits in. The same
- * bound holds an office's own list in its override. `metrics-and-definitions.md`, Part B.
+ * bound holds an office's own list in its override. The metric registry, Part B.
  */
 export const PRODUCT_OBJECTIONS_MAX = 10;
 
@@ -120,7 +120,7 @@ export const PRODUCT_OBJECTION_TEXT_MAX_LENGTH = 1000;
  * What an office may replace on a product it sells (P5-T5 AC-6; ADR-0120).
  *
  * The display name, the *Short description (shown to agents)* and the seven attack-plan fields —
- * exactly what the prototype's product modal offers (`KPM_Owner.html:1781-1793`). Everything else
+ * exactly what the prototype's product modal offers (the KPM Owner prototype at `:1781-1793`). Everything else
  * is the company's: a code, a channel, a category, the bands and the commission are facts about the
  * product rather than words about it, and an office rewriting one would be describing a different
  * product under the same code.
@@ -167,7 +167,7 @@ export const PRODUCT_AGE_BANDS = [1, 2, 3, 4, 5] as const;
 export const PRODUCT_BUDGET_BANDS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 /**
- * What each band means, from `Overall.html:9527-9533`. The screens read these; nothing keys on them.
+ * What each band means, from the agent-app prototype at `:9527-9533`. The screens read these; nothing keys on them.
  *
  * The budget bands' sums are written compact, as ADR-0167 §1 writes a chip — *Rp 500 rb*, *Rp 2 Jt* — where the
  * prototype wrote *Rp500K* and *Rp2M*, its `M` a million (*juta*, `jt`; `M` is *miliar*). Literal strings, so the
@@ -185,7 +185,7 @@ export const PRODUCT_BUDGET_BAND_LABELS: Readonly<Record<number, string>> = {
  * **The one budget band that is not a monthly premium**: *Lump-sum*, a single payment (ADR-0167; the client's
  * UI review of 2026-10-26, UI-030; P18.7-T6 AC-3, parity I-422).
  *
- * The prototype drew it as the seventh chip under *Monthly premium budget* (`Overall.html:3826-3834`), which
+ * The prototype drew it as the seventh chip under *Monthly premium budget* (the agent-app prototype at `:3826-3834`), which
  * reads a single premium as a monthly one. The brief now asks it as an option of its own, beside that
  * question. **The band keeps its number**: a product's `eligibleBudgetBands`, the scorer and every address
  * (`?budget=7`) mean the same thing as before, so nothing stored or linked has to move. Bands 1 to 6 are
@@ -258,14 +258,14 @@ export function seedObjectionsOf(plan: Pick<SeedAttackPlan, 'objectionTheySay' |
 }
 
 /**
- * *4b · If they push back — you say*, per primary need: the reply `Overall.html` renders
+ * *4b · If they push back — you say*, per primary need: the reply the agent-app prototype renders
  * (`REPLY_BY_NEED`, `:9497-9506`, and its twin at `:10086-10095`), paired with the need's
  * objection, which is `objectionTheySay`.
  *
  * **Not the differentiator** (D-reply, Phase 14). P5-T4 took the differentiator from the stale
  * comment above the table (`:9482-9484`) and the retired section file; the governing file renders
  * this, and the differentiator already prints under *How it stands out* in the same drawer. The
- * Owner's own modal ships the same words for PRUmapan (`KPM_Owner.html:2326`). Migration
+ * Owner's own modal ships the same words for PRUmapan (the KPM Owner prototype at `:2326`). Migration
  * `0024-attack-plan-reply` rewrites the seeded differentiator a company still holds.
  */
 export const SEED_REPLY_BY_NEED: Readonly<Record<ProductNeed, string>> = {

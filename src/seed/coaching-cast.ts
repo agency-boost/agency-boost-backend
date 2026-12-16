@@ -21,7 +21,7 @@ export type CastKey = 'indah' | 'dimas' | 'siti' | 'arief' | 'novi' | 'wahyu';
 /** Everybody below the demo AB: the six above and the five the seed already had. */
 export type CoacheeKey = CastKey | 'sari' | 'dewi' | 'rina' | 'budi' | 'yanti';
 
-/** `GOAL_PACE_STATUS`'s four values (`metrics-and-definitions.md` §A.4, ADR-0080). */
+/** `GOAL_PACE_STATUS`'s four values (the metric registry §A.4, ADR-0080). */
 export type RosterStatus = 'on_track' | 'watch_closely' | 'needs_attention' | 'no_goal_set';
 
 export interface CastPerson {
@@ -284,7 +284,7 @@ const PACING_MARGIN = 1.25;
  * **The month's cascade total that makes a member `PACING_TO_MAA` at any APE target.**
  *
  * `projectedSubmissions = closings × logged ÷ (leads + appointments + closings)`, with the targets the
- * cascade gives this month's APE target (§A.2, as `functional/coaching.md` corrects it). The ratio
+ * cascade gives this month's APE target (§A.2, as the coaching spec corrects it). The ratio
  * `(leads + appointments + closings) ÷ closings` is largest when the month asks for one closing, where
  * every ceiling in the cascade rounds up the most, so a total above it keeps the projection at one
  * policy or more whatever the target turns out to be. It depends on the goal's rates alone, and so on

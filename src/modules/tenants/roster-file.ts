@@ -14,7 +14,7 @@ import { ROSTER_TEMPLATE_WORDS } from './roster-template.messages';
 const at = (field: RosterField) => ROSTER_FIELDS.indexOf(field);
 
 /**
- * How many rows under the header the Excel template's dropdowns reach: the 500-member office `performance-and-scale.md`
+ * How many rows under the header the Excel template's dropdowns reach: the 500-member office the performance budget
  * plans for. A row past it can still be typed and imported; it offers no list.
  */
 export const ROSTER_FILL_ROWS = 500;

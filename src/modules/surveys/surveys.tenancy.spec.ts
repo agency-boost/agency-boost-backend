@@ -8,7 +8,7 @@ import { configModule } from '../../../test/config-module';
 import { buildCoachingOffice, COMPANY, KPM_A, KPM_B, type CoachingOffice, type Who } from '../../../test/coaching-office';
 
 /**
- * **The surveys on real rows** (P19.5-T4; ADR-0216; `functional/surveys.md`): office 0417 (KPM A) beside 0555 (KPM B),
+ * **The surveys on real rows** (P19.5-T4; ADR-0216; the surveys spec): office 0417 (KPM A) beside 0555 (KPM B),
  * the coaching roster's office (`test/coaching-office.ts`). Every rule a respondent was promised is held against the
  * database itself: an anonymous answer carries no person anywhere, Q12 never leaves for a leader, a view-as session
  * sees no answer, and another KPM's runs, forms and people never answer.

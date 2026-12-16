@@ -13,7 +13,7 @@ import type { ProfilePerson } from './coaching-profile.service';
 import { LeaderNoteRepository } from './leader-note.repository';
 import type { LeaderNoteDocument } from './leader-note.schema';
 
-/** The audit actions a note writes (`functional/coaching.md`, *A note read writes its own entry*). */
+/** The audit actions a note writes (the coaching spec, *A note read writes its own entry*). */
 export const LEADER_NOTE_READ_ACTION = 'leader_note.read';
 export const LEADER_NOTE_SAVED_ACTION = 'leader_note.saved';
 /** Where a note was disclosed: the person shell's Leader Notes tab, the one read that answers notes. */
@@ -36,7 +36,7 @@ export interface LeaderNoteOther {
   updatedAt: string;
 }
 
-/** `GET /coaching/coachees/:membershipId/leader-notes` (`functional/coaching.md`, the Data contract). */
+/** `GET /coaching/coachees/:membershipId/leader-notes` (the coaching spec, the Data contract). */
 export interface LeaderNotesView {
   mine: LeaderNoteMine | null;
   others: LeaderNoteOther[];
@@ -49,7 +49,7 @@ export interface LeaderNoteSaved {
 }
 
 /**
- * **Leader notes** (P11-T9 AC-4, AC-5, AC-6, AC-7, AC-9; ADR-0073, ADR-0090; `functional/coaching.md`,
+ * **Leader notes** (P11-T9 AC-4, AC-5, AC-6, AC-7, AC-9; ADR-0073, ADR-0090; the coaching spec,
  * *Who reads a leader note*).
  *
  * **Who reads a note**: its author, and the author's ancestors in the same office on the current leader

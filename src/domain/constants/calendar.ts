@@ -1,5 +1,5 @@
 /**
- * **The calendar's limits** (`functional/calendar.md`, *Its fields* and the Data contract), held once
+ * **The calendar's limits** (the calendar spec, *Its fields* and the Data contract), held once
  * here and read by the DTOs, the service and the OpenAPI document (ADR-0030, invariant §7).
  *
  * None of them is an office setting: they bound what one entry can hold and what one read can answer,
@@ -34,7 +34,7 @@ export const CALENDAR = {
 } as const;
 
 /**
- * **The five entry types, by code, in the legend's order** (`Calendar_Section.html:310-314`). The code
+ * **The five entry types, by code, in the legend's order** (the Calendar prototype at `:310-314`). The code
  * is the identity and the order is display (invariant §4).
  */
 export const CALENDAR_ENTRY_TYPES = ['meeting', 'coaching', 'client', 'task', 'travel'] as const;

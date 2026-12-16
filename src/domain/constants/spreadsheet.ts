@@ -1,7 +1,7 @@
 /**
  * **A workbook somebody uploads** (ADR-0184): the bounds an `.xlsx` is held to before, and while, it is read.
  *
- * Documented once in `docs/00-product/metrics-and-definitions.md` §B.31 and pinned by `spreadsheet.spec.ts`. Read by
+ * Documented once in the metric registry §B.31 and pinned by `spreadsheet.spec.ts`. Read by
  * `common/spreadsheet/zip-guard.ts` and `read-xlsx.ts`, which the roster import and the Data upload both go through.
  *
  * **Why bounds on what is inside, not only on the file.** An `.xlsx` is a ZIP, and a ZIP of a megabyte can unpack to a
@@ -20,7 +20,7 @@ export const SPREADSHEET = {
   MAX_ENTRIES: 1_000,
   /**
    * The most rows a data sheet may hold, its header included. The same ten thousand a megabyte of CSV holds
-   * (`PRODUCTION_UPLOAD`), and twenty times the largest office `performance-and-scale.md` plans for.
+   * (`PRODUCTION_UPLOAD`), and twenty times the largest office planned for.
    */
   MAX_ROWS: 10_000,
   /**
@@ -53,7 +53,7 @@ export const ROSTER_UPLOAD = {
   MAX_BYTES: 1024 * 1024,
   /**
    * The most characters the pasted rows (`RosterRowsDto.rows`) may hold: 500,000, a roster of tens of thousands and
-   * far past the 500-member office `performance-and-scale.md` sets. The literal `512_000` in the DTO until 2026-11-01.
+   * far past the 500-member office planned for. The literal `512_000` in the DTO until 2026-11-01.
    */
   MAX_TEXT_LENGTH: 512_000,
 } as const;

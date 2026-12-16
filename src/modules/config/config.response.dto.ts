@@ -48,7 +48,7 @@ export class ActivityTypeDto implements ActivityTypeView {
     example: 'SELL_SUBMISSION',
     description:
       'The identity. Every activity log, ratio formula and goal target holds this, and '
-      + 'nothing can change it — see `tenant-config.md`.',
+      + 'nothing can change it.',
   })
   code!: string;
 

@@ -23,7 +23,7 @@ export interface PrintPeriod {
 }
 
 /**
- * **A finalized session, as printed** (`Overall.html:11145-11187`; ADR-0077; the Data contract's
+ * **A finalized session, as printed** (the agent-app prototype at `:11145-11187`; ADR-0077; the Data contract's
  * `GET /coaching/sessions/:sessionId/print`). What the prototype's export holds — last week's items with
  * their ticks, the goal, the tips and the next actions with their lead names — read from the latest
  * finalized version and the snapshot frozen at the first finalize. **No ratios, no activity, no leads
@@ -72,7 +72,7 @@ function printed(period: SnapshotPeriodFigures): PrintPeriod {
 const never = () => false;
 
 /**
- * **The record after the meeting** (P11-T10; `functional/coaching.md`, *Archive*, *`/coaching/me`*,
+ * **The record after the meeting** (P11-T10; the coaching spec, *Archive*, *`/coaching/me`*,
  * *Exports*): the print of a finalized session, and the reader's own sessions.
  *
  * **The print is its own read** (ADR-0077), not the archive's: it checks `coaching_session:export_pdf`,

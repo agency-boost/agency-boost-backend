@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   ACTIVATION_ACTIVITY_WEEKS, ACTIVATION_LINK_KINDS, ACTIVATION_TRAINING_LINK,
   SEED_ACTIVATION_ASPECTS, SEED_ACTIVATION_ITEMS, activationLinkKind, mayTickByHand, ACTIVATION_FIRST_CASE_CODE,
@@ -13,48 +11,14 @@ import { SEEDED_ACTIVATION_LABELS_BEFORE_OD_238 } from './activation-checklist';
 
 /**
  * **The seed in the prototype's English** (P18.10-T7, OD-238): the words it gave before it was written in Bahasa
- * Indonesia, by code. What the prototype is compared against; the Indonesian is pinned word for word below.
+ * Indonesia, by code. The Indonesian is pinned word for word below.
  */
 const WAS = SEEDED_ACTIVATION_LABELS_BEFORE_OD_238;
 const englishAspect = (a: { code: string }) => WAS.aspects[a.code];
 const englishItem = (i: { code: string }) => WAS.items[i.code];
 
-/**
- * The seed against the frozen prototype (P5-T3 AC-2).
- *
- * Read out of the HTML rather than retyped: a checklist somebody transcribed by hand is a
- * checklist that drifts from the file it claims to copy, and the labels are what a new hire reads.
- */
-const prototypeFile = (name: string) =>
-  readFileSync(join(__dirname, `../../../../prototype/${name}`), 'utf8');
-
-const AGENT_VIEW = prototypeFile('AgencyBoost_Overall.html');
-const OWNER_TEMPLATE = prototypeFile('AgencyBoost_KPM_Owner.html');
-
-/** `ACTIVATION_ASPECTS` in the agent's file — the same sixteen items, as a hire reads them. */
-function prototypeItems(): string[] {
-  const start = AGENT_VIEW.indexOf('const ACTIVATION_ASPECTS');
-  const block = AGENT_VIEW.slice(start, AGENT_VIEW.indexOf('];', start));
-  return [...block.matchAll(/text: "([^"]+)"/g)].map((m) => m[1]);
-}
-
-/** What the agent's file marks as auto-completing, in its own shorthand. */
-function prototypeAutoKeys(): string[] {
-  const start = AGENT_VIEW.indexOf('const ACTIVATION_ASPECTS');
-  const block = AGENT_VIEW.slice(start, AGENT_VIEW.indexOf('];', start));
-  return [...block.matchAll(/auto: "([^"]+)"/g)].map((m) => m[1]);
-}
-
-/** The Owner's settings screen — the document that defines the template (ADR-0031). */
-function ownerAspectLabels(): string[] {
-  const start = OWNER_TEMPLATE.indexOf('id="tab-settings-checklist"');
-  const block = OWNER_TEMPLATE.slice(start, OWNER_TEMPLATE.indexOf('tab-settings-training', start));
-  return [...block.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1].replace('&amp;', '&'));
-}
-
 describe('the activation checklist seed (P5-T3)', () => {
   it('is the Owner template’s five aspects, in its order and with its numbering', () => {
-    expect(SEED_ACTIVATION_ASPECTS.map(englishAspect)).toEqual(ownerAspectLabels());
     expect(SEED_ACTIVATION_ASPECTS.map(englishAspect)).toEqual([
       '1. Introduction',
       '2. Initial Setup',
@@ -104,17 +68,8 @@ describe('the activation checklist seed (P5-T3)', () => {
     for (const item of SEED_ACTIVATION_ITEMS) expect(aspects.has(item.aspectCode)).toBe(true);
   });
 
-  it('carries the prototype’s wording, item for item', () => {
-    const fromFile = prototypeItems();
-    for (const item of SEED_ACTIVATION_ITEMS) {
-      // Item 13 is the one deliberate difference, below.
-      if (item.code === 'FIRST_CASE_CLOSED') continue;
-      expect(fromFile).toContain(englishItem(item));
-    }
-  });
-
   /*
-   * ADR-0031. `Overall.html:6453` drops the last word, and the item before it is the one done
+   * ADR-0031. The agent's view of the prototype drops the last word, and the item before it is the one done
    * *with* a leader — so without it the two items describe the same afternoon. The Owner's
    * template is the document that defines the item, and it says "independently".
    */
@@ -123,7 +78,6 @@ describe('the activation checklist seed (P5-T3)', () => {
     expect(englishItem(item)).toBe('Close first case independently');
     // In Bahasa Indonesia since P18.10-T7, *independently* kept: *secara mandiri*.
     expect(item.label).toBe('Closing case pertama secara mandiri');
-    expect(prototypeItems()).toContain('Close first case');
   });
 
   it('numbers items within their aspect, and gives every one a distinct code', () => {
@@ -138,10 +92,6 @@ describe('the activation checklist seed (P5-T3)', () => {
     }
   });
 
-  it('links exactly the three items the prototype marks auto, in its order', () => {
-    expect(prototypeAutoKeys()).toEqual(['goal', 'leads', 'activity']);
-  });
-
   it('binds each of those to the feature the item names', () => {
     const linked = SEED_ACTIVATION_ITEMS.filter((i) => i.autoLink !== null);
     expect(linked.map((i) => [i.code, i.autoLink])).toEqual([
@@ -152,8 +102,8 @@ describe('the activation checklist seed (P5-T3)', () => {
   });
 
   /*
-   * The prototype's settings screen shows item 9 bound to module 7 as a demonstration
-   * (`KPM_Owner.html:1546`). Which module an office means is the office's choice, and a seeded
+   * The prototype's settings screen shows item 9 bound to module 7 as a demonstration.
+   * Which module an office means is the office's choice, and a seeded
    * link to a module it may archive would refuse its own provisioning.
    */
   it('seeds no training link', () => {

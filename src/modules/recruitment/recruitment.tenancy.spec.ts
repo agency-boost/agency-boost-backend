@@ -7,7 +7,7 @@ import { RECRUITMENT_PITCH_SLOTS, SEED_RECRUITMENT_PLAYBOOK } from '@/domain/con
 import { Kpm, KpmSchema } from '@/modules/tenants/kpm.schema';
 import { clearCollections, startMongo, stopMongo, syncIndexes } from '../../../test/mongo';
 import { configModule } from '../../../test/config-module';
-import { nonEmptySubsets } from '../../../test/recruitment-prototype';
+import { nonEmptySubsets } from '../../../test/recruitment-plan-port';
 import { defaultPlaybookBody } from './recruitment-playbook-defaults';
 import type { RecruitmentPitchRepository } from './recruitment-pitch.repository';
 

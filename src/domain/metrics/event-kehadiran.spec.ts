@@ -6,7 +6,7 @@ import {
 
 const marks = (s: string) => s.split('') as KehadiranMark[];
 
-describe('P19.25 EVENT_KEHADIRAN — the constants are pinned (ADR-0281; metrics-and-definitions.md)', () => {
+describe('P19.25 EVENT_KEHADIRAN — the constants are pinned (ADR-0281)', () => {
   it('P19.25-T1 AC-2 the bands, the window, the staleness and the WhatsApp line do not drift', () => {
     expect(EVENT_KEHADIRAN).toEqual({
       GREEN_FROM_PCT: 80, YELLOW_FROM_PCT: 50, RECENT_EVENTS: 15, STALE_AFTER_EVENTS: 3, WHATSAPP_UNDER_PCT: 50,

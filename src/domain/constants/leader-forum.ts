@@ -1,10 +1,10 @@
 /**
- * **The Strategic Leader Forum** (Phase 18.1; `functional/leader-forum.md`): how long a meeting's shared link
- * opens, and the bounds of every field the leaders type. Each is **Fixed** (`metrics-and-definitions.md` §B),
+ * **The Strategic Leader Forum** (Phase 18.1; the forum spec): how long a meeting's shared link
+ * opens, and the bounds of every field the leaders type. Each is **Fixed** (the metric registry §B),
  * pinned by `leader-forum.spec.ts`, and served to the screen as a meeting's `limits` so the browser keeps no
  * copy of them (invariant §7).
  *
- * `:NNN` is a line of `prototype/AgencyBoost_KPM_Owner.html`.
+ * `:NNN` is a line of the KPM Owner prototype.
  */
 
 /**

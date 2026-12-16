@@ -23,7 +23,7 @@ import {
 } from './proposal-pdf.model';
 
 /**
- * **P19.14-T3 — the proposal's PDF, redrawn** (ADR-0256; `functional/proposal.md`, *The PDF*; the 11 Nov spec's *The PDF
+ * **P19.14-T3 — the proposal's PDF, redrawn** (ADR-0256; the proposal spec, *The PDF*; the 11 Nov spec's *The PDF
  * design*). Each test builds the real file with the real fonts and reads it back as a viewer would (`test/pdf-text.ts`)
  * — or reads the layout the file is drawn from: every line's place, size, colour and role.
  */
@@ -614,6 +614,29 @@ describe('P19.14-T3 the proposal’s PDF (ADR-0256)', () => {
       expect(phoned.agent).toEqual({ name: null, initials: '', line: 'Agen · BSD City · 0812 3456 7890', cta: ['Hubungi saya', 'untuk diskusi'] });
       expect(pdfModelOf(input(proposal([HEALTH, CRITICAL]), { agent: { name: null, code: '80008', phone: null } })).agent).toBeNull();
       expect((await built(input(proposal([HEALTH, CRITICAL]), { agent: { name: null, code: '80008', phone: '0812 3456 7890' } }))).pages).toHaveLength(2);
+    });
+  });
+
+  describe('an item stored without fieldValues (a first product saved by POST /proposals before minimize: false)', () => {
+    /** The item as Mongoose's `create` left it: `fieldValues: {}` dropped, and no sum assured. */
+    const bare = (source: PdfItemSource): PdfItemSource => {
+      const { fieldValues: _dropped, ...rest } = source;
+      return { ...rest, up: null } as PdfItemSource;
+    };
+
+    it('prints a product without a sum assured and without fields (a plan product such as MiUHC), never throwing', async () => {
+      const plain = bare(item({ snapshot: { name: 'MiUltimate HealthCare', category: 'health' } }));
+      expect(() => pdfModelOf(input(proposal([plain])))).not.toThrow();
+      expect((await built(input(proposal([plain])))).pages).toHaveLength(PROPOSAL.PDF_PAGES_ONE_PRODUCT);
+    });
+
+    it.each([
+      ['a plan, chips and derived fields', HEALTH],
+      ['a money field named up', CRITICAL],
+      ['a plan and a money target', EDUCATION],
+    ])('prints a product with %s and no values chosen, never throwing', async (_what, source) => {
+      expect(() => pdfModelOf(input(proposal([bare(source)])))).not.toThrow();
+      expect((await built(input(proposal([bare(source)])))).pages).toHaveLength(PROPOSAL.PDF_PAGES_ONE_PRODUCT);
     });
   });
 

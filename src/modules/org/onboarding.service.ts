@@ -97,7 +97,7 @@ export interface JoinState {
  * Joining an office: registering to one, then asking a leader to take you.
  *
  * The prototype gates these as a chain — the leader panel is *"locked entirely until a
- * KPM exists"* (`Overall.html:8824-8827`) — and so does this, but by state rather than
+ * KPM exists"* (the agent-app prototype at `:8824-8827`) — and so does this, but by state rather than
  * by hiding a card. Registering creates a **pending membership**, which is what gives
  * the request a tenant to be scoped to; without one there is no office to search.
  */

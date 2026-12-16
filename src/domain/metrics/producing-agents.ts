@@ -1,7 +1,7 @@
 import { countedFrom, type CountedMembership } from './office-headcount';
 
 /**
- * `PRODUCING_AGENTS` (Phase 18.1, P18.1-T1 AC-4; OD-144) — the forum's *Producing agents* (`KPM_Owner.html:2465`),
+ * `PRODUCING_AGENTS` (Phase 18.1, P18.1-T1 AC-4; OD-144) — the forum's *Producing agents* (the KPM Owner prototype at `:2465`),
  * over *FY* and *YTD*.
  *
  * **The members who were a Monthly Active Agent in at least one month of the period held, in a month they belonged

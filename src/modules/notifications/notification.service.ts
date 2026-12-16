@@ -317,7 +317,7 @@ export class NotificationService {
   }
 
   /**
-   * **One notice for several writes, emailed once** (P11-T8; `functional/coaching.md`, *One notice per
+   * **One notice for several writes, emailed once** (P11-T8; the coaching spec, *One notice per
    * session*).
    *
    * - **The first write for a key** creates the notification, delivers it in-app at once, and **holds**
@@ -668,7 +668,7 @@ export class NotificationService {
   }
 
   /**
-   * **A mark made in a support session, recorded** (Phase 12.1 exit review, B1; `roles-and-permissions.md`
+   * **A mark made in a support session, recorded** (Phase 12.1 exit review, B1; the permission matrix
    * §7.4): the Super Admin as the actor and the member as the effective user, which `AuditService.record`
    * adds, and the notification's id — never its words. A member marking their own inbox is not recorded:
    * it is their own reading, and a row per click would bury the audit log. A support session is the one

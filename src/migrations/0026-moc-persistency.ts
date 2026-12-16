@@ -11,7 +11,7 @@ export interface MocPersistencyResult {
   cleared: number;
 }
 
-/** The criterion the seeded rules lacked (`KPM_Owner.html:1248`, `:3305`, `:3313`; §B.6). */
+/** The criterion the seeded rules lacked (the KPM Owner prototype at `:1248`, `:3305`, `:3313`; §B.6). */
 const CRITERION = {
   metricKey: 'MOC_PERSISTENCY', comparator: 'gte', value: MOC_PERSISTENCY_MIN_PCT, unit: 'percentage',
 } as const;
@@ -28,7 +28,7 @@ const REGISTERED_BY_THIS_PHASE = ['NET_APE', 'MONTHLY2_AA', 'MONTHLY2_AA_DU', 'M
  * D-moc).
  *
  * The prototype states MOC with rolling persistency at 75% for both rungs — *"Rolling Persistency DU ≥ 75%"* for
- * an AAB, *"DU/DG ≥ 75%"* on the AB's standard path (`KPM_Owner.html:1248`, the dialog `:3305`, `:3313`) — and
+ * an AAB, *"DU/DG ≥ 75%"* on the AB's standard path (the KPM Owner prototype at `:1248`, the dialog `:3305`, `:3313`) — and
  * the rules P5-T7 seeded left it out. `SEED_MOC_RULES` carries it now, for a company created from here on; this
  * gives it to every company's existing rules: **the first group** of each live rule of kind `moc` — the AB's
  * three-criteria path, and the AAB's only group — gains `MOC_PERSISTENCY ≥ MOC_PERSISTENCY_MIN_PCT`, and the

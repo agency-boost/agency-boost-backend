@@ -1,8 +1,7 @@
 import type { TenantConfigView } from './tenant-config.service';
 
 /**
- * **The settings published each on its own** (P19.21-T2 AC-3; ADR-0274 §5; `revisions/2026-11-19/BRIEF-ADJUSTMENTS-
- * 2026-11-19.md`, *Pengaturan*).
+ * **The settings published each on its own** (P19.21-T2 AC-3; ADR-0274 §5; the brief of 19 November, *Pengaturan*).
  *
  * Six of the eleven settings have a draft agents do not see until it is published: these. Each has its own published
  * version and its own unpublished state; *Terbitkan* publishes one, *Terbitkan semua* every one with changes. The other

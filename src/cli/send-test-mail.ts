@@ -89,7 +89,7 @@ export function testMailSubject(sentAt: Date): string {
  *
  * Its first version did not (staging, 2026-11-02: Gmail put it in spam, *"similar to messages that were identified
  * as spam in the past"*): it said *test email* in the subject and *spam* twice in the body, and named the SMTP server,
- * which Gmail made a link to another domain (`email-delivery.md` §7: every link is the app's own). So no word a
+ * which Gmail made a link to another domain (every link a message carries is the app's own). So no word a
  * filter reads as a test or as spam, and no server: the provider, the host and the port are printed on the terminal.
  */
 export function testMailText(settings: MailSettings, sentAt: Date, appOrigin: string | undefined): string {

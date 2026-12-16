@@ -51,14 +51,14 @@ interface Route {
   route: string;
   call: (http: () => ReturnType<typeof request>, given: Given) => request.Test;
   setup?: (given: Given) => Promise<Given>;
-  /** The §3.5 entry a coach's call writes, or `null` for none, as `functional/coaching.md`'s inventory says. */
+  /** The §3.5 entry a coach's call writes, or `null` for none, as the coaching spec's inventory says. */
   surface: SubjectReadSurface | null;
 }
 
 /**
  * **Exit criterion 2: every route that answers a coachee's data to a coach writes the §3.5 entry, and a
  * self-read writes none — asserted per route, not per module** (the phase file's *Exit criteria*;
- * `functional/coaching.md`, *Every coach read of a coachee's data writes the §3.5 entry*, the inventory).
+ * the coaching spec, *Every coach read of a coachee's data writes the §3.5 entry*, the inventory).
  *
  * One table of routes, through the real `PermissionsGuard`, the production pipe and the real services over
  * `test/coaching-office.ts`'s office, run for two coaches — an AB reading a direct agent, and an AAB reading

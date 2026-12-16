@@ -107,7 +107,7 @@ export function calculateItem(item: StoredItem, who: ItemPerson, table: TableFor
 
   const currency = currencyOf(item.snapshot, item.fieldValues);
   const goalKey = goalKeyOf(item.snapshot);
-  const goalValue = goalKey !== null ? item.fieldValues[goalKey] : undefined;
+  const goalValue = goalKey !== null ? item.fieldValues?.[goalKey] : undefined;
   const term = payTermOf(item);
   const gender = item.insured.relation === 'client' ? who.clientGender : item.insured.gender;
   const result = calculate(table, {

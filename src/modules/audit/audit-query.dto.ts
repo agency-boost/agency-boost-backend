@@ -16,7 +16,7 @@ const ACTION = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
 const CURSOR = /^[A-Za-z0-9_-]+$/;
 
 /**
- * **The audit page's query** (P19.2-T2 AC-6; UI-132, its Appendix D row; `metrics-and-definitions.md` §B.32): the reach,
+ * **The audit page's query** (P19.2-T2 AC-6; UI-132, its Appendix D row; the metric registry §B.32): the reach,
  * the filters and the cursor, and nothing else — a parameter of any other name is refused by name, and every field is a
  * string, so an operator smuggled into one (`?kpmId[$ne]=…`) is `400` before a query is built.
  *

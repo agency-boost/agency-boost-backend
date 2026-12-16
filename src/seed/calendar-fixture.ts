@@ -1,12 +1,12 @@
 /**
- * **The calendar fixture** (Phase 12, *Seed*; `functional/calendar.md`, *Seed*): the demo office's week and
+ * **The calendar fixture** (Phase 12, *Seed*; the calendar spec, *Seed*): the demo office's week and
  * month of calendar entries, defined here and inserted by `demo.ts` — nothing here writes.
  *
  * ## Which account shows what
  *
  * | Account | What it shows |
  * |---|---|
- * | `agus@kpm0417.test` (AB) | **This week, in the prototype's rhythm**: *Standup unit mingguan* on Monday and Thursday, 9:00 to 9:30 — two entries, since nothing recurs; *Sinkronisasi AAB — Sari Puspita* and *Cek pipeline* on Monday, which with the standup and his client review make **four lines on one day**, so Month draws *"+1 more…"* — or *"+2 more…"* when seeded on a Monday, his 1:1 with Indah today being a fifth; *Review goal — rencana Q4* with Sari and Arief; *Blok waktu telepon prospek* (Task); a two-day *Kunjungan klien — Surabaya* (Travel); his own *Review klien — keluarga Hartono* with an address in its notes (`Calendar_Section.html:490-491`). **Compare** with Sari: her client visit in full (ADR-0093), and the Owner's entry she attends as *Busy*. **His block on Indah** (*Block time*), with its notice. **His 1:1 with Indah today**, the day his draft with her is open. ***Kickoff tim 2026*** **four days after the run, 09:00 to 13:00** — the long event the 7 November Calendar mockup opens from the Agenda and draws in 3 Hari and Week (P19.8-T3 AC-9) |
+ * | `agus@kpm0417.test` (AB) | **This week, in the prototype's rhythm**: *Standup unit mingguan* on Monday and Thursday, 9:00 to 9:30 — two entries, since nothing recurs; *Sinkronisasi AAB — Sari Puspita* and *Cek pipeline* on Monday, which with the standup and his client review make **four lines on one day**, so Month draws *"+1 more…"* — or *"+2 more…"* when seeded on a Monday, his 1:1 with Indah today being a fifth; *Review goal — rencana Q4* with Sari and Arief; *Blok waktu telepon prospek* (Task); a two-day *Kunjungan klien — Surabaya* (Travel); his own *Review klien — keluarga Hartono* with an address in its notes (the Calendar prototype at `:490-491`). **Compare** with Sari: her client visit in full (ADR-0093), and the Owner's entry she attends as *Busy*. **His block on Indah** (*Block time*), with its notice. **His 1:1 with Indah today**, the day his draft with her is open. ***Kickoff tim 2026*** **four days after the run, 09:00 to 13:00** — the long event the 7 November Calendar mockup opens from the Agenda and draws in 3 Hari and Week (P19.8-T3 AC-9) |
  * | `sari@kpm0417.test` (AAB) | *Kunjungan klien — keluarga Tanjung*, a *Client meeting* with an address in its notes — **the OD-87 state** a leader walks in compare; a *Blok waktu follow up leads*; a **pending** invitation to Agus's goal review, with its inbox notice; an **accepted** one to his standups; her weekly *Coaching 1:1* with Rina on the days of her seeded sessions; *Rapat singkat unit*, which Rina **declined** |
  * | `rina@kpm0417.test` (Agent, under Sari) | Her own *Pertemuan klien — Pak Gunadi* and a task; Sari's 1:1s, whose detail links nowhere for her; the declined huddle, gone from her grid and readable from its invitation notice, read when she answered |
  * | `indah@kpm0417.test` (Agent, under Agus) | A task; the standups, **accepted**; Agus's block, read with *Close* alone, with its *Time was blocked on your calendar* notice; his 1:1 with her today |
@@ -96,7 +96,7 @@ export interface CalendarAttendeeSeed {
   addedAt: Date;
 }
 
-/** One `calendarEvents` row, by `erd.md`'s names. */
+/** One `calendarEvents` row, by the data model's names. */
 export interface CalendarEntrySeed {
   _id: string;
   kpmId: string;

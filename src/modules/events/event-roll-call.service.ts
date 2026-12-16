@@ -100,8 +100,8 @@ export const ROLL_CALL_MAX_ENTRIES = 500;
 
 /**
  * **The office's side of an event** (P18.2-T5 AC-7, AC-10; P18.2-T6 AC-5; OD-31, OD-151, D-rollcall, D-picker): the
- * roll call in the *View feedback* dialog (`KPM_Owner.html:1655`), the *Feedback Summary* below it
- * (`KPM_Owner.html:3751-3795`), and the audience picker's people.
+ * roll call in the *View feedback* dialog (the KPM Owner prototype at `:1655`), the *Feedback Summary* below it
+ * (the KPM Owner prototype at `:3751-3795`), and the audience picker's people.
  *
  * **Only the Owner and the Admins confirm, and nobody their own** (OD-31): an Admin confirms the Owner's attendance,
  * the Owner an Admin's. A confirmation is the one thing that makes `attended`; a claim never does. **Names are shown**
@@ -250,7 +250,7 @@ export class EventRollCallService {
   }
 
   /**
-   * `GET /kpm/settings/events/:eventId/feedback` — the *Feedback Summary* (`KPM_Owner.html:3751-3795`), with each
+   * `GET /kpm/settings/events/:eventId/feedback` — the *Feedback Summary* (the KPM Owner prototype at `:3751-3795`), with each
    * answer's author named (OD-151). **The office's administration's alone**: a member's own grant (`own`) reads their
    * own answer on `GET /events`, never this, and is refused `403`.
    */

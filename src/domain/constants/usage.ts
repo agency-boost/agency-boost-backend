@@ -1,6 +1,6 @@
 /**
- * **Pemakaian AgencyBoost — the usage of the app, per person** (`revisions/2026-11-19/DATA-DEFINITIONS.md`, *Activity
- * and ratios*; ADR-0267 §4; `metrics-and-definitions.md` §A.20 and §B.42). Every value is pinned by `usage.spec.ts`.
+ * **Pemakaian AgencyBoost — the usage of the app, per person** (the 19 November data definitions, *Activity
+ * and ratios*; ADR-0267 §4; the metric registry §A.20 and §B.42). Every value is pinned by `usage.spec.ts`.
  *
  * **Fixed**, not an office setting: *Pakai 14 hari terakhir* and *Power user ★* are read the same way on every page and
  * in every KPM. Advanced analytics' sub-group template keeps its own `powerUserDays` and `powerUserWindow`, which start

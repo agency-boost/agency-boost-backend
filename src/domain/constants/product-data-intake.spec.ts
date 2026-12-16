@@ -4,7 +4,7 @@ import {
 } from '@/domain/constants';
 
 /**
- * **P19.15-T2, T3 — *Unggah file*'s and the illustration's constants, pinned** (`metrics-and-definitions.md` §B.40;
+ * **P19.15-T2, T3 — *Unggah file*'s and the illustration's constants, pinned** (the metric registry §B.40;
  * ADR-0259). A drift fails here by name.
  */
 describe('P19.15-T3 the intake’s bounds (§B.40)', () => {

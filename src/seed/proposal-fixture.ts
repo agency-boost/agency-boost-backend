@@ -17,7 +17,7 @@ import { seedObjectId } from './coaching-fixture';
 
 /**
  * **The proposal's lead and catalogue fields, seeded** (P19.7-T1 AC-1, AC-4; ADR-0224, ADR-0225 §10;
- * `functional/proposal.md`, `leads.md` and `sales-tools.md`).
+ * the proposal, leads and sales-tools specs).
  *
  * | What | Who to sign in as, and what they see |
  * |---|---|

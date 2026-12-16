@@ -21,7 +21,7 @@ const M = 1_000_000 * 100;
 
 /**
  * **`GET /summary?for=` — a leader's copy of the coachee's Personal Summary** (P11-T4 AC-1, AC-5;
- * `functional/coaching.md`, the Data contract).
+ * the coaching spec, the Data contract).
  *
  * Over HTTP, through the real `PermissionsGuard`, the production pipe and the real services, on
  * `test/coaching-office.ts`'s office: the subject is resolved by `CoachResolver.subject` on

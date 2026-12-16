@@ -69,7 +69,7 @@ async function within<T>(promise: Promise<T>, ms: number): Promise<T | 'waited'>
 
 /**
  * **The Goal card's save, through a coaching session** — `PUT /goals/:period?for=&session=` (P11-T8 AC-4,
- * ADR-0075; `functional/coaching.md`, *The Goal card, and one notice per session*).
+ * ADR-0075; the coaching spec, *The Goal card, and one notice per session*).
  *
  * Over HTTP, with the real `NotificationService` on the real collection and a recording adapter on each
  * channel, so what is counted is what reached the coachee's inbox and email — not whether a write

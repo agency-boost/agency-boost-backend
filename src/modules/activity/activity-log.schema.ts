@@ -60,7 +60,7 @@ export const ActivityLogCorrectionSchema = SchemaFactory.createForClass(Activity
  * **`localDate` is a calendar day in the office's timezone, stored as a string.** Not a `Date`:
  * an instant would have to be re-resolved on every read, and that is exactly the defect being
  * closed — the prototype generates every key with `toISOString()`, so for a Jakarta agent any
- * local time before 07:00 files against yesterday (`activity-management.md` §4, invariant §9).
+ * local time before 07:00 files against yesterday (invariant §9).
  *
  * **An all-zero row is a real row.** It says *nothing happened*; no row says *nothing was said*.
  * Compliance reads existence, not `totalCount` (ADR-0042, resolving OD-30).
@@ -87,7 +87,7 @@ export class ActivityLog {
 
   /**
    * Always `self` today: no role may log on another person's behalf
-   * (`roles-and-permissions.md` §3.5). The field exists because that section requires visible
+   * (the permission matrix §3.5). The field exists because that section requires visible
    * attribution *if* proxy logging is ever added, and adding it later is a migration over every
    * row ever written.
    */

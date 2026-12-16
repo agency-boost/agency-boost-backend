@@ -27,8 +27,8 @@ const AUDITED = (action: string) =>
   + 'is sent. Read-only: nothing in any KPM is written.';
 
 /**
- * **The Super Admin's reads across KPMs** (ADR-0207; P19.4-T3; `functional/kpm-analytics.md` and
- * `functional/tenant-provisioning.md`, the Data contracts): named reads, each reached from one screen. Every figure is
+ * **The Super Admin's reads across KPMs** (ADR-0207; P19.4-T3; the KPM analytics spec and
+ * the tenant-provisioning spec, the Data contracts): named reads, each reached from one screen. Every figure is
  * the KPM's own, through the function its Owner's page uses; every route is a `GET`.
  */
 @ApiTags('admin (Super Admin)')

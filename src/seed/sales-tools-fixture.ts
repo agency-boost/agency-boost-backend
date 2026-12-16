@@ -10,7 +10,7 @@ import { up as productObjectionCards } from '@/migrations/0054-product-objection
 import { seedObjectId } from './coaching-fixture';
 
 /**
- * **Sales tools, seeded** (Phase 14, *Seed*; P14-T7 AC-13; `functional/sales-tools.md`, *Seed*).
+ * **Sales tools, seeded** (Phase 14, *Seed*; P14-T7 AC-13; the sales-tools spec, *Seed*).
  *
  * The catalog is seeded already — the 31 products of Prudential and Allianz Life — and so are the five
  * office decisions P5-T5 and P5-T10 need (`configure` in `demo.ts`, on 0417 and 0555 alike). This adds

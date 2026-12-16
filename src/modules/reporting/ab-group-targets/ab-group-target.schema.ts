@@ -8,9 +8,8 @@ export type AbGroupTargetDocument = HydratedDocument<AbGroupTarget>;
 export type AbGroupTargetSource = 'set' | 'migration-0069';
 
 /**
- * **`abGroupTargets` — the monthly targets of one AB group** (P19.17-T4;
- * [ADR-0270](../../../../../docs/04-adr/0270-informal-groups-belong-to-abs-and-targets-are-set-per-ab-group-per-month.md)
- * §4; `DATA-DEFINITIONS.md`, *Targets*): *Target Active Agent per bulan* and *Target Rekrut per bulan*, one pair per
+ * **`abGroupTargets` — the monthly targets of one AB group** (P19.17-T4; ADR-0270 §4;
+ * the 19 November data definitions, *Targets*): *Target Active Agent per bulan* and *Target Rekrut per bulan*, one pair per
  * `(kpmId, abMembershipId, month)` — the AB's membership `_id` (invariant §2), the AB group being the AB with their AABs
  * and agents. Written from the target dialog (KPM Overview › *Performa vs target*, Advanced analytics › *Informal
  * group*) by the KPM's stewards, each write audited with its before and after.

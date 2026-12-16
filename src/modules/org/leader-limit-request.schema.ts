@@ -24,7 +24,7 @@ export const LEADER_LIMIT_REQUEST_STATUSES: readonly LeaderLimitRequestStatus[] 
  * **Tenant-scoped**, unlike `kpmRequests`: the office exists and the subject is one of its members, so the row
  * carries `kpmId`, leading every index, and is read through `LeaderLimitRequestRepository`. The Super Admin, in
  * no office, reads the queue and one request through that repository's two named unscoped methods
- * (`multi-tenancy-and-scoping.md`).
+ * (the tenancy rules).
  *
  * People are memberships, never names (invariant §2): the subject, who asked, and — for an activation —
  * whose unit they join.

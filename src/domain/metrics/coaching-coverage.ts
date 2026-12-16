@@ -3,7 +3,7 @@ import { coachedWithin, daysSinceLastCoaching } from './coaching-recency';
 import { rateOver } from './rate';
 
 /**
- * `COACHING_COVERAGE` (`metrics-and-definitions.md` §A.3, P11-T10 AC-5): the share of the members in a
+ * `COACHING_COVERAGE` (the metric registry §A.3, P11-T10 AC-5): the share of the members in a
  * scope who were coached inside the window.
  *
  * **The formula is the definition**: `count(members where COACHED_nD) / count(members in scope)`, rounded
@@ -21,9 +21,9 @@ import { rateOver } from './rate';
  * - **in the office's calendar**: `daysBetween` is `Clock.daysBetween` in the office's zone (invariant §9).
  *
  * **The denominator is the scope less its leader** — a leader never coaches themselves (§A.3's notes,
- * `KPM_Owner.html:3341`'s `coached / team`). `leaderMembershipId` is `null` for a scope with no leader in
+ * the KPM Owner prototype at `:3341`'s `coached / team`). `leaderMembershipId` is `null` for a scope with no leader in
  * it, the Owner's office-wide figure. **A scope of nobody is `null`, never 0% and never a division by
- * zero** (`KPM_Owner.html:3341` divides by `team` unguarded): there is no share of nobody.
+ * zero** (the KPM Owner prototype at `:3341` divides by `team` unguarded): there is no share of nobody.
  *
  * Pure: records in, figures out. No route serves it in this phase (P18-T1 does, and P18-T6 reconciles it
  * with the Owner's number); `coaching-coverage.spec.ts` pins it to the definition.

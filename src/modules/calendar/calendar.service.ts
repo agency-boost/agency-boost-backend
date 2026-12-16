@@ -111,7 +111,7 @@ const ENTRY: ResourceName = 'Calendar entry';
 const TIMING_FIELDS = ['date', 'start', 'end', 'startsOn', 'endsOn'] as const;
 
 /**
- * **A member's calendar** (Phase 12; `functional/calendar.md`, the Data contract).
+ * **A member's calendar** (Phase 12; the calendar spec, the Data contract).
  *
  * One record per entry, read four ways: by its organiser, by the members on it, by the organiser's
  * leaders through compare, and — names only — through the people picker (`CalendarPeopleService`).

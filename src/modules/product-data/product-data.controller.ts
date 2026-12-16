@@ -28,7 +28,7 @@ const RateTableUpload = FileUploadInterceptor({
 });
 
 /**
- * **An insurer's proposal data: the Proposal tab** (P19.15-T1, T4 AC-1; ADR-0258; `functional/proposal.md`, *Proposal
+ * **An insurer's proposal data: the Proposal tab** (P19.15-T1, T4 AC-1; ADR-0258; the proposal spec, *Proposal
  * data per insurer*). Under `/product-data/companies/:companyId`, not `/admin`, so the holders of *Kelola data produk*
  * (ADR-0260) reach it as the Super Admin does. **Every route asks `ProductDataAccess` for the company** after the
  * guard's permission: a company the reader may not read is `404`; a write by a reader who may only read it, `403

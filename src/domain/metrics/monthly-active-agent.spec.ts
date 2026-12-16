@@ -2,7 +2,7 @@ import { monthlyActiveAgent } from './monthly-active-agent';
 import { metric } from './registry';
 
 /**
- * `MONTHLY_ACTIVE_AGENT` (ADR-0054). `metrics-and-definitions.md` asks for all three of `true`,
+ * `MONTHLY_ACTIVE_AGENT` (ADR-0054). The metric registry asks for all three of `true`,
  * `false` and `null`; the partial-file cases are what ADR-0054 added to the prototype's rule.
  */
 describe('MONTHLY_ACTIVE_AGENT (ADR-0054)', () => {

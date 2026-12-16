@@ -20,7 +20,7 @@ const READ_404 = refusal(
 );
 
 /**
- * **Advanced analytics › *Event*** (ADR-0281; `functional/advanced-analytics.md`, *Event*): *Kehadiran* and *Feedback*,
+ * **Advanced analytics › *Event*** (ADR-0281; the advanced-analytics spec, *Event*): *Kehadiran* and *Feedback*,
  * the KPM's stewards' (the Super Admin inside the KPM, the Owner, an Admin, a core leader). On the page's prefix beside
  * `AdvancedAnalyticsController`, as `SurveyRunsController` is; the events module's own reading.
  */

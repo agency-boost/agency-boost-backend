@@ -12,7 +12,7 @@ const blankIsUnset = (value: unknown) => (typeof value === 'string' && value.tri
 /**
  * Configuration is validated at boot. A missing or malformed key stops the process
  * with a named error rather than letting the app start and connect somewhere
- * unexpected — see docs/03-engineering/environments-and-configuration.md.
+ * unexpected.
  */
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
@@ -92,7 +92,7 @@ export const envSchema = z.object({
    * off — nothing is asked, nothing is sent — and everything else runs as before. Written, all three or none (below):
    * `VAPID_PUBLIC_KEY` the uncompressed P-256 point and `VAPID_PRIVATE_KEY` its scalar, both base64url, the one the public
    * half of the other; `VAPID_SUBJECT` a `mailto:` or `https:` address the push services may contact (RFC 8292 §2.1).
-   * Never logged and never printed; read only by `push/web-push/web-push.sender.ts`. `deployment-gcp.md` says how to make
+   * Never logged and never printed; read only by `push/web-push/web-push.sender.ts`. The runbook says how to make
    * a pair.
    */
   VAPID_PUBLIC_KEY: z.preprocess(blankIsUnset, z.string().trim().optional()),
@@ -296,8 +296,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
       .join('\n');
     throw new Error(
       `Invalid configuration — the process will not start.\n${problems}\n\n` +
-        `Every key is documented in .env.example and in ` +
-        `docs/03-engineering/environments-and-configuration.md.`,
+        `Every key is documented in .env.example.`,
     );
   }
   return result.data;

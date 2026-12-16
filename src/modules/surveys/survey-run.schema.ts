@@ -53,7 +53,7 @@ export interface SurveySnapshot {
 }
 
 /**
- * **A survey run: one NPS or qualitative survey of one KPM, with its dates** (P19.5-T4; ADR-0216 §2, `erd.md`
+ * **A survey run: one NPS or qualitative survey of one KPM, with its dates** (P19.5-T4; ADR-0216 §2, the data model
  * *surveyRuns*).
  *
  * The Owner or an Admin starts it within the template's cadence; **until it opens** its settings can change or it can

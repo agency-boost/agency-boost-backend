@@ -25,7 +25,7 @@ const NOT_FOUND_ANOTHER_OFFICE =
   'deliberately indistinguishable from one in another office: a `403` would confirm that somebody exists.';
 
 /**
- * **The calendar** (`functional/calendar.md`, the Data contract; roles §3.15).
+ * **The calendar** (the calendar spec, the Data contract; roles §3.15).
  *
  * **Literal paths beside `entries`**: `people`, `downline`, `blocks` and `settings` are siblings of
  * `entries`, and `entries/:entryId` is declared after `entries`, so no parameter route can shadow a

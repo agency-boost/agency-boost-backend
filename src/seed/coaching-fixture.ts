@@ -7,10 +7,10 @@
  * ## Which member shows which roster state, and why (AC-4)
  *
  * The roster is the demo AB's: **Agus** (`agus@kpm0417.test`) reaches everybody below him (ADR-0074).
- * *Status* is `GOAL_PACE_STATUS` on the calendar month (`metrics-and-definitions.md` §A.4, ADR-0080):
+ * *Status* is `GOAL_PACE_STATUS` on the calendar month (the metric registry §A.4, ADR-0080):
  * no goal for the office's year is *No goal set*; then not `PACING_TO_MAA` is *Needs attention*; then
  * this month's APE over `MONTHLY_APE_TARGET` at `PACE_ON_TRACK_RATIO` (0.90) or more is *On track*, and
- * anything less *Watch closely*. `PACING_TO_MAA` (§A.2, as `functional/coaching.md` corrects it) is
+ * anything less *Watch closely*. `PACING_TO_MAA` (§A.2, as the coaching spec corrects it) is
  * `closings × logged ÷ (leads + appointments + closings) ≥ 1`, the targets being the cascade on this
  * month's APE target and `logged` the month's count on the goal's three cascade codes. *Last 1:1* is
  * `DAYS_SINCE_LAST_COACHING` over the sessions below once P11-T5 inserts them; overdue is more than the
@@ -54,7 +54,7 @@
  *
  * ## How the inserting task uses it
  *
- * - **Field names are `erd.md`'s** for `coachingSessions`, `coachingProfiles` and `leaderNotes`.
+ * - **Field names are the data model's** for `coachingSessions`, `coachingProfiles` and `leaderNotes`.
  * - **Every `_id` is derived** from the office, the pair and the row's slot (`seedObjectId`), so it is
  *   the row's natural key: insert a row when its `_id` is absent and leave it when present. A re-seed
  *   without `--reset` then duplicates nothing, and a session somebody went on to finalize in a walk is
@@ -107,7 +107,7 @@ export const ROSTER_PLAN: Readonly<Record<CoacheeKey, RosterPlanRow>> = {
   sari: { status: 'no_goal_set', lastOneToOne: 'overdue' },
 };
 
-// ------------------------------------------------------------------ the rows, by erd.md's names
+// ------------------------------------------------------------------ the rows, by the data model's names
 
 export interface LastWeekItemSeed {
   itemId: string;
@@ -400,7 +400,7 @@ export function buildCoachingFixture(input: CoachingFixtureInput): CoachingFixtu
         { text: 'Catat aktivitas setiap hari minggu ini, hari yang sepi juga', dueIn: 6 },
       ],
       newTips: [
-        // The prototype's own example tip (`Overall.html:10692-10699`), in Bahasa Indonesia since P18.10-T7.
+        // The prototype's own example tip (the agent-app prototype at `:10692-10699`), in Bahasa Indonesia since P18.10-T7.
         'Pelan-pelan di kalimat pembuka — biarkan klien selesai bicara sebelum mulai pitch.',
         'Minta referral sebelum pamit, jangan tunggu saat telepon follow up.',
       ],

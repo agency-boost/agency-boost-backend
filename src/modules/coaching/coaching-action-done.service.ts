@@ -18,7 +18,7 @@ export const COACHING_ITEM_DONE_AUDIT_ACTION = 'coaching_session.action_item_don
 
 /**
  * **A coachee ticks one of their action items done, from Calendar** (UI V1, 2026-10-30, UI-104 point 4; ADR-0180 §11;
- * `functional/coaching.md`, *UI V1*): *Selesai*, and *Urungkan* to take it back.
+ * the coaching spec, *UI V1*): *Selesai*, and *Urungkan* to take it back.
  *
  * - **Who**: the session's coachee, and nobody else — not its coach, not a leader above (*no checkboxes on other
  *   people's tasks*). Anybody else, a draft, another office's session, an item the session's finalized version does

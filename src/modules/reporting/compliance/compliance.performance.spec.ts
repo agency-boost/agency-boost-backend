@@ -37,7 +37,7 @@ const TENANT_COLLECTIONS = new Set([
 interface Query { collection: string; method: string; args: unknown[] }
 
 /**
- * **P18.3-T1 AC-11, P18.3-T2 AC-9 — the compliance tree, measured at the office's ceiling** (`performance-and-scale.md`):
+ * **P18.3-T1 AC-11, P18.3-T2 AC-9 — the compliance tree, measured at the office's ceiling** (the performance budget):
  * an office of **500 members** — the Owner at the root, nine AB agencies, each with two AAB units — beside one of
  * **50**, each holding every kind of record every category reads: training done, half-done and untouched; goals;
  * a fortnight of logging; activations open, overdue, graduated and expired; this year's events with RSVPs, claims,
@@ -48,7 +48,7 @@ interface Query { collection: string; method: string; args: unknown[] }
  *   one audit insert;
  * - **no `COLLSCAN` on a tenant collection**: every query a read sends is explained;
  * - **the budget**: *Open KPM analytics* under 3 s, server time — p95 of twenty reads per category, printed for
- *   `performance-and-scale.md`.
+ *   the performance budget.
  *
  * Each office is read once per category before anything is measured: a read heals an activation's newly met links and
  * may freeze a campaign window that just became final — writes once, never on the reads that follow.

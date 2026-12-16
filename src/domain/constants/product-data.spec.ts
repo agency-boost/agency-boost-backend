@@ -4,7 +4,7 @@ import {
 } from '@/domain/constants';
 
 /**
- * **P19.15-T1 — the premium tables' constants, pinned** (`metrics-and-definitions.md` §B.39; ADR-0258): each fails here
+ * **P19.15-T1 — the premium tables' constants, pinned** (the metric registry §B.39; ADR-0258): each fails here
  * if it drifts from the document.
  */
 describe('P19.15-T1 the premium tables’ constants (§B.39)', () => {

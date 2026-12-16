@@ -11,7 +11,7 @@ export interface SurveyAnswer {
 }
 
 /**
- * **One sent form** (P19.5-T4; ADR-0216 §3, `erd.md` *surveyResponses*).
+ * **One sent form** (P19.5-T4; ADR-0216 §3, the data model *surveyResponses*).
  *
  * **An anonymous run's row holds no person** — no `membershipId`, no `submittedAt`, no `createdBy` — and **nothing that
  * dates it**: the schema keeps no timestamps, and its `_id` is twelve random bytes rather than an ObjectId, whose first

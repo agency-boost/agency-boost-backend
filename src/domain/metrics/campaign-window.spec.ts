@@ -79,7 +79,7 @@ describe('campaign windows (P18.2-T8 AC-2, D-windows)', () => {
     });
 
     it('P18.2-T8 AC-2 refuses mid-month, a start after midnight, an end before 23:59, and no end', () => {
-      // *KPM New Hire Blitz*, Aug 15 – Sep 15 (`Overall.html:7941`).
+      // *KPM New Hire Blitz*, Aug 15 – Sep 15 (the agent-app prototype at `:7941`).
       expect(isWholeMonths(wib('2026-08-15T00:00:00'), wib('2026-09-15T23:59:00'), JKT)).toBe(false);
       expect(isWholeMonths(wib('2026-07-01T00:01:00'), wib('2026-09-30T23:59:00'), JKT)).toBe(false);
       expect(isWholeMonths(wib('2026-07-01T00:00:00'), wib('2026-09-30T23:58:00'), JKT)).toBe(false);

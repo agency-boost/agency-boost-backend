@@ -49,7 +49,7 @@ interface ErrorEnvelope {
 }
 
 /**
- * One error shape for the entire API. Documented in docs/02-specs/api/conventions.md.
+ * One error shape for the entire API.
  *
  * An unexpected error never leaks internals: the client gets a requestId, and the
  * detail goes to the log where it belongs.

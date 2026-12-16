@@ -5,9 +5,9 @@ import { configSchemaOptions } from '@/common/schema/base.schema';
 export type CoachingProfileDocument = HydratedDocument<CoachingProfile>;
 
 /**
- * **A tick set a save replaced**, kept whole (`erd.md`, *`coachingProfiles`*): the version it was, the
+ * **A tick set a save replaced**, kept whole (the data model, *`coachingProfiles`*): the version it was, the
  * codes it held, and when and by whom it was written. No screen lists it; it is the attribution a
- * profile save writes instead of an audit entry (`functional/coaching.md`, *Writes*).
+ * profile save writes instead of an audit entry (the coaching spec, *Writes*).
  */
 @Schema({ _id: false })
 export class CoachingProfileRevision {
@@ -32,10 +32,10 @@ export class CoachingProfileRevision {
 export const CoachingProfileRevisionSchema = SchemaFactory.createForClass(CoachingProfileRevision);
 
 /**
- * **One coachee's capability ladder and skill tracker** (P11-T9; `erd.md`, *`coachingProfiles`*).
+ * **One coachee's capability ladder and skill tracker** (P11-T9; the data model, *`coachingProfiles`*).
  *
  * One per coachee, shared by every current coach of the person, as the prototype keeps one ladder and
- * one tracker per person (`Overall.html:11189-11282`). **Each tick is a code of the office's capability
+ * one tracker per person (the agent-app prototype at `:11189-11282`). **Each tick is a code of the office's capability
  * catalog**, never a label or a position (invariant §4, ADR-0025, ADR-0036).
  *
  * **The stage is not stored.** It is derived on every read from `milestoneCodes`

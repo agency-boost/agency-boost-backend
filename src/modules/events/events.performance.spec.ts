@@ -20,7 +20,7 @@ interface Office {
 }
 
 /**
- * **Events at the 500-member ceiling** (P18.2-T11 AC-3; `performance-and-scale.md`): a member's `GET /events` and the
+ * **Events at the 500-member ceiling** (P18.2-T11 AC-3; the performance budget): a member's `GET /events` and the
  * Owner's *View feedback* reads — the roll call and the *Feedback Summary* — over an office of 501 (one AB, ten AABs,
  * forty-nine agents each) and an office of 51 beside it, each with a dozen events of every audience kind — office-wide,
  * leaders only, chosen people and chosen leaders; upcoming, running and past — and, on the past ones, RSVPs, claims,

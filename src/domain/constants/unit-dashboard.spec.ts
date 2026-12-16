@@ -8,7 +8,7 @@ describe('the Unit Dashboard constants', () => {
     expect(UNIT_DASHBOARD_CORRECTION_REASON.length).toBeLessThanOrEqual(500);
   });
 
-  it('P15-T1 AC-10 pins the three periods in the order drawn (Overall.html:3895-3897); P19.18-T1 AC-1 Tahun ini first selected', () => {
+  it('P15-T1 AC-10 pins the three periods in the order drawn (the agent-app prototype at :3895-3897); P19.18-T1 AC-1 Tahun ini first selected', () => {
     expect(UNIT_DASHBOARD.PERIODS).toEqual(['7d', 'month', 'year']);
     // ADR-0271 §1 (the brief of 19 November 2026, part A): *Tahun ini*, where the prototype selected *This month* (`:3896`).
     expect(UNIT_DASHBOARD.DEFAULT_PERIOD).toBe('year');

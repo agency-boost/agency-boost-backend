@@ -18,7 +18,7 @@ const SAMPLES: Record<string, Buffer> = {
   'video/mp4': Buffer.concat([bytes(0x00, 0x00, 0x00, 0x20), text('ftypisom'), bytes(0x00, 0x00, 0x02, 0x00)]),
   'text/csv': text('nama,kode_agen,ape\nRina,AG-0417-01,18000000\n'),
   [XLSX]: Buffer.concat([bytes(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00), text('[Content_Types].xml')]),
-  // One of the owner's lessons opens so (`revisions/2026-11-03/files/training-modules/`, P19.6-T2).
+  // One of the owner's lessons opens so (the training modules delivered on 3 November, P19.6-T2).
   'text/html': text('<!DOCTYPE html>\n<html lang="id">\n<head><meta charset="utf-8">'),
   // P19.21-T3 AC-6 (ADR-0274): a pitch material's office formats and its other videos.
   [PPTX]: Buffer.concat([bytes(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00), text('[Content_Types].xml')]),

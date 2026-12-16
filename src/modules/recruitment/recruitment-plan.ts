@@ -32,7 +32,7 @@ export interface RecruitmentBrief {
   hesitations: RecruitmentHesitationCode[];
 }
 
-/** A recruitment plan, as the contract shapes it (`functional/recruitment.md`, the Data contract). */
+/** A recruitment plan, as the contract shapes it (the recruitment spec, the Data contract). */
 export interface RecruitmentPlan {
   brief: { type: Choice; motivations: Choice[]; hesitations: Choice[] };
   profile: { code: string; label: string; tagline: string; goodFitFor: string; benefits: string[] };

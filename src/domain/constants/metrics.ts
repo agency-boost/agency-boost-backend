@@ -1,7 +1,7 @@
 /**
  * The metric registry, as code (invariant §7, ADR-0035).
  *
- * `docs/00-product/metrics-and-definitions.md` Part A is the definition of each of these; this is
+ * The metric registry's Part A is the definition of each of these; this is
  * the **set of names a requirement may use**, and the phase that first computes each one for real.
  *
  * **One list, not two** (P10-T8). `domain/metrics/registry.ts` carried its own copy — its own names,
@@ -12,7 +12,7 @@
  *
  * **The phases are the current plan's** (P10.1-T2 AC-6, 2026-10-01). The 2026-09-29 re-plan moved
  * the old Phases 11–15 to 13, 14, 15, 18 and 20 and brought coaching forward to 11
- * (`roadmap-and-phases.md`, *The 2026-09-29 re-plan*), and every `phase` below moved by that
+ * (the roadmap, *The 2026-09-29 re-plan*), and every `phase` below moved by that
  * crosswalk in one change with the document's index. Old 13 split by the task that first computes
  * each metric: what coaching computes — the session metrics, coverage, and the roster's pace status
  * and pacing (P11-T5 to P11-T10) — is 11; the unit rollups (P15-T1) are 15. `registry.spec.ts`
@@ -25,7 +25,7 @@
  *
  * *Amended 2026-10-08 again (P15-T0, D-metrics):* the Unit Dashboard draws neither unit rollup the old
  * plan gave it, so `MAA_COUNT_IN_UNIT` and `ACTIVITY_COMPLIANCE_RATE` moved from 15 to 18, the Owner's
- * reporting, whose screens draw them (`KPM_Owner.html:1248`, `:982-985`) — still before campaigns are
+ * reporting, whose screens draw them (the KPM Owner prototype at `:1248`, `:982-985`) — still before campaigns are
  * evaluated (18.2), so a requirement may still name them. Phase 15 registers the five figures its roster
  * does draw instead, each computed once under `domain/metrics/`: the three lead counts, the potential
  * active count and the touches.
@@ -192,7 +192,7 @@ export const METRIC_REGISTRY: readonly MetricDefinition[] = [
   { key: 'ROLLING_PERSISTENCY', name: 'Rolling persistency', unit: 'percentage', phase: '9', campaign: { source: 'file', aggregate: 'latest', subject: 'self' } },
   /*
    * Phase 18.2 (OD-152 → option 3): **the file's `recruitment` column, as a campaign reads it**
-   * — the prototype's *New Hire* requirement (`Overall.html:7930`, `:7941`, `:7984`). The carrier's count, monthly
+   * — the prototype's *New Hire* requirement (the agent-app prototype at `:7930`, `:7941`, `:7984`). The carrier's count, monthly
    * and year to date, as `NEW_ACTIVE_AGENTS` is; **not** the glossary's *New hire*, a person in their activation.
    */
   { key: 'NEW_HIRES', name: 'New Hire', unit: 'count', phase: '18.2', campaign: { source: 'file', aggregate: 'sum', subject: 'self' } },
@@ -236,7 +236,7 @@ export const METRIC_REGISTRY: readonly MetricDefinition[] = [
    * (`activation-cohort.ts`, `producing-agents.ts`, `held-months.ts`) and pinned there.
    *
    * **All of them are `requirable: false`**, as the office's headcount is: each is computed over an office — the
-   * scorecard is the office's, `functional/leader-forum.md` — and nothing computes one for a member, so a requirement
+   * scorecard is the office's, as the forum spec has it — and nothing computes one for a member, so a requirement
    * naming one could never be evaluated for anybody.
    */
   { key: 'ACTIVATION_COHORT', name: 'Activation cohort', unit: 'count', phase: '18.1', requirable: false },
@@ -376,7 +376,7 @@ export const METRIC_REGISTRY: readonly MetricDefinition[] = [
    */
   { key: 'ABS_NOT_IN_INFORMAL_GROUP', name: 'ABs not in your group', unit: 'count', phase: '19.12', requirable: false },
   /*
-   * Phase 19.17 (P19.17-T1; ADR-0267 §3 to §5; `revisions/2026-11-19/DATA-DEFINITIONS.md`): **one definition per number
+   * Phase 19.17 (P19.17-T1; ADR-0267 §3 to §5; the 19 November data definitions): **one definition per number
    * the 19 November pages show** — *Recruitment* / *Rekrut* (new hires who joined in the period, credited to whoever
    * registered them, `modules/org/recruits.ts`), the usage of the app per person (`domain/metrics/usage.ts`) and the
    * coaching status tile (`domain/metrics/coaching-status.ts`). None is requirable: figures and states about people on the
@@ -411,7 +411,7 @@ export const METRIC_REGISTRY: readonly MetricDefinition[] = [
   { key: 'NEW_HIRES_ACTIVATED', name: 'New hires activated (Teraktivasi)', unit: 'count', phase: '19.33', requirable: false },
   /*
    * Phase 19.35 (P19.35-T1; R4–R8 of 24 November; ADR-0294): points, the streak, tiers, the leaderboard and *Bintang KPM*
-   * (`gamification.ts`, `streak.ts`, `tiers.ts`; `metrics-and-definitions.md` §A.23). Not requirable: a campaign reads
+   * (`gamification.ts`, `streak.ts`, `tiers.ts`; the metric registry §A.23). Not requirable: a campaign reads
    * the office's own figures, never a game's.
    */
   { key: 'POINTS_YEAR', name: 'Points this year (Poin)', unit: 'count', phase: '19.35', requirable: false },
@@ -525,7 +525,7 @@ export const SEED_PRODUCTION_CLUB_TIERS = [
 
 /**
  * `MOC_PERSISTENCY_MIN_PCT` (§B.6): the rolling persistency a leader's MOC asks for, AB and AAB alike — the
- * prototype's *"Rolling Persistency DU/DG ≥ 75%"* (`KPM_Owner.html:1248`, `:3305`, `:3313`). The seeded rules
+ * prototype's *"Rolling Persistency DU/DG ≥ 75%"* (the KPM Owner prototype at `:1248`, `:3305`, `:3313`). The seeded rules
  * lacked it until migration `0026-moc-persistency` added it (P18-T2, D-moc).
  */
 export const MOC_PERSISTENCY_MIN_PCT = 75;

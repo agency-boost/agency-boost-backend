@@ -17,7 +17,7 @@ const LINKS = 'leaderMeetingShareLinks';
 export const tokenHashOf = (token: string): string => createHash('sha256').update(token).digest('hex');
 
 /**
- * **A forum's shared links** (OD-146, ADR-0131, D-share; P19.22-T8 AC-2, ADR-0276; `functional/leader-forum.md`,
+ * **A forum's shared links** (OD-146, ADR-0131, D-share; P19.22-T8 AC-2, ADR-0276; the leader-forum spec,
  * *Sharing*).
  *
  * - ***Bagikan* makes a fresh link each time** — a random token of `LEADER_MEETING_SHARE_TOKEN_BYTES`, base64url — which

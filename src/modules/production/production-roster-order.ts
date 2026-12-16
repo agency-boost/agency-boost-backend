@@ -29,7 +29,7 @@ const siblings = (a: TreeMember, b: TreeMember) => rung(a) - rung(b) || byName(a
 /**
  * **The office in the order its org tree reads** (P13.1-T7) — the month table's rows and the template's.
  *
- * The prototype lists its rows from `AGENT_CODE_ORDER` (`KPM_Owner.html:4662-4677`), a walk of
+ * The prototype lists its rows from `AGENT_CODE_ORDER` (the KPM Owner prototype at `:4662-4677`), a walk of
  * `ORG_FOREST` (`:2095-2124`): each AB, then each of its AABs followed by that AAB's agents, then the
  * AB's own agents. Its order *within* a level is the order the array was typed in, which is no rule
  * at all, so ours is by name. The walk itself is the prototype's, applied at every depth:

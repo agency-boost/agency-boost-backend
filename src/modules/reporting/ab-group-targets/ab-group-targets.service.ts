@@ -97,9 +97,8 @@ export interface AbGroupTargetsView {
 }
 
 /**
- * **Monthly targets per AB group** (P19.17-T4;
- * [ADR-0270](../../../../../docs/04-adr/0270-informal-groups-belong-to-abs-and-targets-are-set-per-ab-group-per-month.md)
- * §4–§6; `DATA-DEFINITIONS.md`, *Targets*): the owner sets *Target Active Agent per bulan* and *Target Rekrut per bulan*
+ * **Monthly targets per AB group** (P19.17-T4; ADR-0270 §4–§6;
+ * the 19 November data definitions, *Targets*): the owner sets *Target Active Agent per bulan* and *Target Rekrut per bulan*
  * for each AB group; an informal group's and the KPM's are sums; the APE target is the members' Goal Setting ÷ 12.
  *
  * - **Who** (§5): the KPM's stewards — the route's `ab_group_target:read` / `:write`, and `requireOfficeSteward` behind it.

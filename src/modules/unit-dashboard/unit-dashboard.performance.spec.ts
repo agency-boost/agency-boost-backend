@@ -11,7 +11,7 @@ const KPM_A = '66f0000000000000000000a1';
 const COMPANY = '66f0000000000000000000c1';
 const M = 1_000_000 * 100;
 
-/** The 500-member ceiling (`performance-and-scale.md`): one AB, ten AABs, forty-nine agents under each. */
+/** The 500-member ceiling (the performance budget): one AB, ten AABs, forty-nine agents under each. */
 const UNITS = 10;
 const PER_UNIT = 49;
 const DAYS = 14;
@@ -25,7 +25,7 @@ const ctxFor = (membershipId: string, rung: 'AB' | 'AAB') => new RequestContext(
 /**
  * **The Unit Dashboard read, measured** (P15-T1 AC-8, D-api): computed on each read and not paginated, so
  * its cost is **a fixed number of queries whatever the roster's size** — none per person — and *Open Unit
- * Dashboard (50 people) < 2 s* (`performance-and-scale.md`). The read at the 500-member ceiling is recorded
+ * Dashboard (50 people) < 2 s* (the performance budget). The read at the 500-member ceiling is recorded
  * for P18-T7, which hardens it.
  */
 describe('the Unit Dashboard, measured (P15-T1 AC-8)', () => {
@@ -141,7 +141,7 @@ describe('the Unit Dashboard, measured (P15-T1 AC-8)', () => {
     }
   };
 
-  /** Nearest-rank p95 of twenty reads, as `performance-and-scale.md` states the budget. */
+  /** Nearest-rank p95 of twenty reads, as the performance budget states it. */
   const p95 = async (ctx: RequestContext): Promise<number> => {
     await wired.unitDashboard.read(ctx);
     const times: number[] = [];

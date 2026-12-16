@@ -64,7 +64,7 @@ function rowsOf(pdf: ReadPdf): Map<string, { no: number; name: string; role: str
 
 /**
  * ***Unduh akun & password (PDF)*** **over HTTP** (P19.30-T1 AC-1 to AC-4, AC-6's count; T2 AC-2's narrowing;
- * [ADR-0288](../../../../docs/04-adr/0288-a-kpm-may-hand-out-temporary-passwords-in-one-pdf-and-each-person-chooses-their-own-at-first-sign-in.md)).
+ * ADR-0288).
  *
  * KPM A: its Owner and its Admin (both signed in), Budi (imported, never signed in), Ani (on a temporary password, signed
  * in once with it), Citra (never signed in, her address proven: her own), a test account, a Super Admin's account, a

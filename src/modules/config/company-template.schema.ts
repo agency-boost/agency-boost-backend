@@ -87,7 +87,7 @@ export interface SeedRecord {
  * **`companyId` is required, and that is the decision.** The ERD carried
  * `companyId | null` since Phase 0 with no document explaining what a template belonging
  * to nobody would mean. It means nothing: Prudential's activation checklist is not
- * Allianz's, the prototype says so twice (`Superadmin.html:304`, and its *KPM template*
+ * Allianz's, the prototype says so twice (the Super Admin prototype at `:304`, and its *KPM template*
  * item sitting in the Companies nav group at `:179`), and ADR-0012 already decided the
  * same thing for the company's role ladder.
  *

@@ -12,8 +12,7 @@ const WHO = '`account:retire`: the Super Admin alone, as themselves — every te
   + 'session `403`.';
 
 /**
- * ***Hapus akun*** (P19.31-T1, T2;
- * [ADR-0289](../../../../docs/04-adr/0289-the-super-admin-may-retire-an-account-so-its-address-and-code-can-be-used-again-and-its-history-stays.md)):
+ * ***Hapus akun*** (P19.31-T1, T2; ADR-0289):
  * Anggota's member sheet ⋯, and the ⋯ beside *Masukkan* on *Menunggu*'s *Belum ada KPM*.
  */
 @ApiTags('admin (Super Admin)')

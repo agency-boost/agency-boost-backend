@@ -5,7 +5,7 @@ import { User, UserSchema } from '@/modules/users/user.schema';
 
 /**
  * **The Unit Dashboard's three views, on the demo** (P19.12-T6; the client's message of 11 November 2026, items 5 and 7;
- * ADR-0249; `functional/unit-dashboard.md`, *Views*, *Seed*).
+ * ADR-0249; the Unit Dashboard spec, *Views*, *Seed*).
  *
  * Wilson Tanoto, 0417's Owner and root AB, already holds what the views need: **every report of his is an AB** — Maya
  * (the Admin), Agus, Yosef and Satria (`demo.ts`, `reporting-fixture.ts`) — and he carries ***Top Producers 2026***, a

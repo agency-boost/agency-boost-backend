@@ -14,7 +14,7 @@ import {
 
 /**
  * Who a join date makes somebody (ADR-0169, P18.8-T2), pinned so a change fails here before it reaches an approval,
- * a tag, a leader's code or the migration. Documented once in `docs/00-product/metrics-and-definitions.md`.
+ * a tag, a leader's code or the migration. Documented once in the metric registry.
  */
 describe('the join date and its classification (ADR-0169)', () => {
   it('P18.8-T2 AC-1 pins a new hire at 90 days back at most, and the earliest join date at 1980', () => {

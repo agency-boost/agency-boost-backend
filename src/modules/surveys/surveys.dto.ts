@@ -119,7 +119,7 @@ export class SurveyPeopleQueryDto {
   runId?: string;
 }
 
-/** One answer, autosaved (C-R6). Its shape is the question type’s (`functional/surveys.md`, *Data contract*). */
+/** One answer, autosaved (C-R6). Its shape is the question type’s (the surveys spec, *Data contract*). */
 export class SurveyAnswerDto {
   @ApiProperty({
     type: Object,

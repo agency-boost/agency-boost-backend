@@ -25,7 +25,7 @@ const member = (kpmId: string, over: Record<string, unknown> = {}) => new Reques
  * Two things carry this module and are proved here. **The day is the office's day** — the
  * prototype keys every entry by `toISOString()`, so a Jakarta agent logging before 07:00 files
  * against yesterday. And **nobody writes anybody else's log**: the write path has no subject to
- * pass, which is the enforcement `roles-and-permissions.md` §3.5 asks for.
+ * pass, which is the enforcement the permission matrix §3.5 asks for.
  */
 describe('an agent’s activity log (P6)', () => {
   let wired: ReturnType<typeof configModule>;
@@ -210,7 +210,7 @@ describe('an agent’s activity log (P6)', () => {
      */
     /*
      * **Team Development, because that is the section an office would actually narrow.**
-     * `activity-management.md` §5 names it: items 11 and 12 *"encode a leader/subordinate
+     * The prototype's activity flow names it: items 11 and 12 *"encode a leader/subordinate
      * asymmetry, but both are shown to everyone"*.
      *
      * The first draft of this test narrowed Recruitment and the product refused it —
@@ -381,7 +381,7 @@ describe('an agent’s activity log (P6)', () => {
       /*
        * **Rewritten 2026-10-02 (P11-T3).** This asserted 403 `PERM_OUT_OF_SCOPE`, which confirms
        * that the person named exists. Every subject read answers 404 outside its scope, as goals
-       * and leads always did (`conventions.md`, *Errors*; P11-T3 AC-3).
+       * and leads always did (the API conventions, *Errors*; P11-T3 AC-3).
        */
       const other = await downline(null);
 

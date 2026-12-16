@@ -7,7 +7,7 @@ import { NEW_HIRE_YEARS, type NewHireYear } from '@/domain/metrics/activation-3m
 import { ACTIVATION_REFUSALS } from './activation.messages';
 
 /**
- * **The activation's requests** (`functional/activation.md`, the Data contract). Each limit is read from
+ * **The activation's requests** (the activation spec, the Data contract). Each limit is read from
  * `ACTIVATION`, so the OpenAPI document states the numbers the server enforces; whether a date is a day
  * at all — `2026-02-31` — and the start date's bounds against the office's today are the service's.
  *
@@ -27,7 +27,7 @@ const DATE_MESSAGE = field(ACTIVATION_REFUSALS.VALIDATION_FAILED.dayShape({ fiel
 const RECORD_TEXT_MAX = 500;
 
 /**
- * **The record a hand tick of a data-backed item is saved with** (P18.8-T4 AC-3; `functional/activation.md`,
+ * **The record a hand tick of a data-backed item is saved with** (P18.8-T4 AC-3; the activation spec,
  * *Data-backed items*). One of:
  *
  * - `closing` with `leadId` — *Which case?*, one of the member's existing closings (`GET …/closings`);

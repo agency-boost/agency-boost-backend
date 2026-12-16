@@ -13,7 +13,7 @@ import { FnaService } from './fna.service';
 const refusal = (status: number, description: string) => ({ status, description, type: ApiErrorEnvelope });
 
 /**
- * **The Financial Needs Analysis** (P19.39; ADR-0298; `functional/financial-needs-analysis.md`): `/fna`. Every member
+ * **The Financial Needs Analysis** (P19.39; ADR-0298; the Financial Needs Analysis spec): `/fna`. Every member
  * who sells, their own leads alone (`fna:*`, `own`); the Owner and an Admin through their own rung.
  */
 @ApiTags('fna')

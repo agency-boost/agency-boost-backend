@@ -41,7 +41,7 @@ type Name = 'ROOT' | 'AB' | 'AB2' | 'AAB' | 'AGENT' | 'AGENT2';
 
 /**
  * **What leaving does to a calendar, and what a closed edge does to compare** (D-leave, confirmed
- * 2026-10-03; P12-T4 AC-8, P12-T5 AC-5; `functional/calendar.md`, *The entry's life*).
+ * 2026-10-03; P12-T4 AC-8, P12-T5 AC-5; the calendar spec, *The entry's life*).
  *
  * The office is built through `HierarchyService.create`, and the member leaves through
  * `RemovalService.remove` — with the calendar's `MemberDeparture` handed to it as the application wires

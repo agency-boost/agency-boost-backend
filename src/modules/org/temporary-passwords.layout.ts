@@ -5,9 +5,8 @@ import { monthLong } from '@/modules/kpm-report/kpm-report.words';
 import { PDF_FONTS } from '@/modules/proposals/proposal-pdf.layout';
 
 /**
- * ***Akun & password*** **— the PDF's pages** (P19.30-T1 AC-2;
- * [ADR-0288](../../../../docs/04-adr/0288-a-kpm-may-hand-out-temporary-passwords-in-one-pdf-and-each-person-chooses-their-own-at-first-sign-in.md)
- * §2). Pure: a {@link TemporaryPasswordSheet} in, the file's `pdfmake` definition out — flowed, so the table runs onto as
+ * ***Akun & password*** **— the PDF's pages** (P19.30-T1 AC-2; ADR-0288 §2).
+ * Pure: a {@link TemporaryPasswordSheet} in, the file's `pdfmake` definition out — flowed, so the table runs onto as
  * many pages as it needs with **its header row repeated** (`headerRows`) and a row never split (`dontBreakRows`).
  *
  * - **The head**: *Akun & password*, the KPM's name and company and the day it was made, the confidential line, and

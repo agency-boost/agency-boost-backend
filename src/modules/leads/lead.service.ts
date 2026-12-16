@@ -158,7 +158,7 @@ export interface LeadView {
    * How late, in the office's own days. `null` unless `flags` carries `overdue`.
    *
    * *Overdue 14 days* and *Overdue 1 day* are different conversations, and the prototype says
-   * which (`leads-management.md` §4). Kept **beside** `flags` rather than folded into it: `flags`
+   * which. Kept **beside** `flags` rather than folded into it: `flags`
    * is what the screen filters on, and a filter key carrying a number is a filter key nobody can
    * match against.
    */
@@ -312,7 +312,7 @@ export class LeadService {
       throw new NotFoundException('Lead');
     }
     /*
-     * **A writer who is not the lead's owner must pin** (P11-T4 AC-3; `functional/coaching.md`, *The
+     * **A writer who is not the lead's owner must pin** (P11-T4 AC-3; the coaching spec, *The
      * Leads card*). There is a second writer now — the leader in the coaching session, editing the
      * coachee's lead while the coachee may be editing it on their phone — and a write that forgets the
      * pin is a write that can silently discard the other's. The owner's own writes keep it optional, as
@@ -374,7 +374,7 @@ export class LeadService {
   }
 
   /**
-   * **Whose pipeline a leader's *+ Add lead* writes to** (P11-T4; `functional/coaching.md`, *The Leads
+   * **Whose pipeline a leader's *+ Add lead* writes to** (P11-T4; the coaching spec, *The Leads
    * card*): somebody the caller coaches, resolved on `lead:create` as every subject is — `own` reaches
    * nobody else, a hierarchy token reaches `COACH`. **Naming yourself, or nobody, is a 404** like anybody
    * outside it: your own lead is `POST /leads` without `owner`, and a leader never coaches themselves
@@ -571,7 +571,7 @@ export class LeadService {
      * `setStatus` would refuse to move it there, and `setOutcome('won')` would look up its
      * `isTerminal` on the wrong pipeline's stage and let it close from nowhere.
      *
-     * The prototype does the same (`leads-management.md` §4), including the commitment: *close
+     * The prototype does the same, including the commitment: *close
      * this month* and *recruit this month* are different promises, and one does not survive
      * becoming the other. **No transition is appended** — the lead has not moved to a stage, it
      * has left one, and a history row that named a destination would invent one. The
@@ -799,7 +799,7 @@ export class LeadService {
 
   /**
    * **`PUT /leads/:id/next-action/done` — *Selesai*, or *Urungkan*, from the owner's Calendar** (UI V1, 2026-10-30,
-   * UI-104 point 4; ADR-0180 §11; `functional/leads.md`, *UI V1*).
+   * UI-104 point 4; ADR-0180 §11; the leads spec, *UI V1*).
    *
    * - **Ticked** (`done: true`): the next action's date and note move into `nextActionDone`, with when and by whom, and
    *   the lead's own are cleared — so the lead asks for a new one everywhere (*Isi tindakan*, UI-062), and it leaves
@@ -1019,7 +1019,7 @@ export class LeadService {
    * The caller's own live leads (P7-T2).
    *
    * **`search`, `type` and `statusCode` narrow, and never widen.** Coaching's *Leads* card has sent the
-   * first two since P11-T8 (the prototype's own search box and type filter, `Overall.html:4258-4266`), and
+   * first two since P11-T8 (the prototype's own search box and type filter, the agent-app prototype at `:4258-4266`), and
    * `/leads` sends all three since P18.7-T4 (ADR-0167 §4, the client's UI review of 2026-10-26: UI-016). They
    * sit beside the owner filter below, never in place of it, so a search reaches only what the caller's
    * grant already reaches, in their own office (`lead-filters.int.spec.ts`).
@@ -1175,7 +1175,7 @@ export class LeadService {
    *
    * **One aggregation with `$facet`, not six round trips.** The `$match` is the same
    * `{kpmId, ownerMembershipId, deletedAt}` prefix the list uses, so it is served by the index
-   * that already exists; `performance-and-scale.md` asks for no `COLLSCAN` on a tenant-scoped
+   * that already exists; the performance budget asks for no `COLLSCAN` on a tenant-scoped
    * collection and `lead.performance.spec.ts` asserts it.
    *
    * **The attention counts are evaluated in the database and defined in `flagsFor`.** Two

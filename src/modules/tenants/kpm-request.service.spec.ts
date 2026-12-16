@@ -174,7 +174,7 @@ describe('KpmRequestService (P3.1-T2)', () => {
         branchName: 'Surabaya Branch',
         companyName: 'Prudential',
         // The prototype writes requester and proposed Owner as one person with one
-        // intent — "Rangga Wibisono (proposed KPM Owner)" (`Superadmin.html:329`).
+        // intent — "Rangga Wibisono (proposed KPM Owner)" (the Super Admin prototype at `:329`).
         requestedByName: 'Rangga Wibisono',
         status: 'pending',
       });

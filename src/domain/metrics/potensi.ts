@@ -1,5 +1,5 @@
 /**
- * **The *Potensi* tab's lead figures** (P19.1-T6; ADR-0193; UI-155; `metrics-and-definitions.md`, §A.10): each defined
+ * **The *Potensi* tab's lead figures** (P19.1-T6; ADR-0193; UI-155; the metric registry, §A.10): each defined
  * once, here, over what the leads and the office's production row for the month say. Pure, so each rule is a unit test.
  *
  * - **`LEAD_POTENSI_THIS_MONTH`** — a lead is *potensi* for month M when it holds a `commitments[]` entry for M: the

@@ -8,8 +8,7 @@ import type { RateTableService } from './rate-table.service';
 
 /**
  * **The seven Prudential premium tables of 2 December 2026, and the upload dialog's answers to each** (P19.42-T2 AC-2,
- * AC-3; [ADR-0302](../../../../docs/04-adr/0302-one-premium-calculation-the-seven-tables-by-migration-and-the-flow-shell.md);
- * `revisions/2026-12-02/README-ENGINEER-tabel-premi.md`, *What to do on production* and its table; OD-613, OD-614,
+ * AC-3; ADR-0302; the engineer's note of 2 December, *What to do on production* and its table; OD-613, OD-614,
  * OD-615). What the demo seed loads (`seed/premium-tables-fixture.ts`), what migration 0085 loads wherever Prudential's
  * product has no table (production), and what the operator's loader sends (`tools/load-premium-tables.ts`) — the same
  * files, through the same importer (`PremiumImportService.preview` then `.apply`), with **exactly the table's answers**:

@@ -11,7 +11,7 @@ import { ProfileService } from './profile.service';
  * ***Profil saya*** (UI V1, 2026-10-30; UI-111): the photo, and the read-only facts the page shows beside what
  * `GET /auth/me` carries. Its own controller under `/auth/me`, so the specs that build `AuthController` stay as they are.
  *
- * **Enforced by the session, as `GET` and `PATCH /auth/me` are** (`roles-and-permissions.md`, `profile:read_self` and
+ * **Enforced by the session, as `GET` and `PATCH /auth/me` are** (the permission matrix, `profile:read_self` and
  * `profile:update_self`, noted 2026-10-29): every route reaches the caller's own account, the id the session's and never
  * the request's, and every role holds both at `own`. **The photo is the person's own**: its three writes are refused in
  * any support session (`@RefuseInSupportSession`, ADR-0162 §4).

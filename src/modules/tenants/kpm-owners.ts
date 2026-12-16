@@ -1,8 +1,8 @@
 import type { KpmOwner } from './kpm.schema';
 
 /**
- * **A KPM's owners, read** (P19.27-T1 AC-1; [ADR-0285](../../../../docs/04-adr/0285-a-kpm-has-one-or-more-owners.md) §1;
- * F-2 (21 Nov)). The one place that answers *"is this person an owner"* and *"who are they, in order"* from a KPM row —
+ * **A KPM's owners, read** (P19.27-T1 AC-1; ADR-0285 §1; F-2 (21 Nov)).
+ * The one place that answers *"is this person an owner"* and *"who are they, in order"* from a KPM row —
  * every check that read `kpms.ownerUserId`, the one owner, reads one of these now: **any owner** wherever it asked about
  * *the* owner.
  *

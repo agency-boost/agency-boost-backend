@@ -56,7 +56,7 @@ on:
         type: boolean
         default: false
       allow_push_off:
-        description: "Let this deploy switch push notifications off where they were on: api-vapid-<env>'s version disabled on purpose (deployment-gcp.md §9.4). Without it, push going off stops the deploy before the switch."
+        description: "Let this deploy switch push notifications off where they were on: api-vapid-<env>'s version disabled on purpose (RUNBOOK.md, Push notifications). Without it, push going off stops the deploy before the switch."
         type: boolean
         default: false
 
@@ -100,9 +100,6 @@ jobs:
     # A push never skips it.
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_ci) }}
     uses: ./.github/workflows/ci.yml
-    # The one secret CI reads: the superproject's docs and prototype, for the parity specs.
-    secrets:
-      SUPERPROJECT_DEPLOY_KEY: ${{ secrets.SUPERPROJECT_DEPLOY_KEY }}
 
   build:
     needs: [target, ci]

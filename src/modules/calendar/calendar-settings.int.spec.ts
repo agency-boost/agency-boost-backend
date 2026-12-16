@@ -8,12 +8,12 @@ import { CALENDAR_SETTINGS_AUDIT_ACTION } from './calendar.service';
 
 type Doc = Record<string, unknown>;
 
-/** A busy block's keys, and nothing else (`functional/calendar.md`, *A busy block*). */
+/** A busy block's keys, and nothing else (the calendar spec, *A busy block*). */
 const BUSY_KEYS = ['allDay', 'busy', 'date', 'end', 'endsAt', 'endsOn', 'start', 'startsAt', 'startsOn'];
 
 /**
  * ***Hide my personal activities*** over HTTP (P13.1-T8; ADR-0110, amending ADR-0093;
- * `functional/calendar.md`, *Who reads what* and the Data contract): the member's own setting, off by
+ * the calendar spec, *Who reads what* and the Data contract): the member's own setting, off by
  * default and kept on their membership, and what a leader comparing their week is answered once it is on —
  * busy blocks for everything they organised, unless the leader is on the entry.
  */

@@ -169,7 +169,7 @@ describe('goals over HTTP (P8-T3)', () => {
   });
 
   /*
-   * **`for` is validated as every query field is** (P11-T7; `functional/coaching.md`, the Data contract):
+   * **`for` is validated as every query field is** (P11-T7; the coaching spec, the Data contract):
    * it was a raw `@Query('for')`, the one subject parameter the pipe never saw. And a plan read for
    * somebody else carries no measured rates (AC-10, D-rates).
    */

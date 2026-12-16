@@ -5,7 +5,7 @@ import { firstOwnerOf, isOwnerOf, ownerEntry } from '@/modules/tenants/kpm-owner
 import { SUBSCRIPTION_FIXTURE_PEOPLE, SUBSCRIPTION_OFFICES } from './subscription-fixture';
 
 /**
- * **A KPM with two owners, one of them invited** (P19.27-T6 AC-1; [ADR-0285](../../../docs/04-adr/0285-a-kpm-has-one-or-more-owners.md);
+ * **A KPM with two owners, one of them invited** (P19.27-T6 AC-1; ADR-0285;
  * F-2 (21 Nov), the stop motion's section C — whose example data this KPM is), so *KPM Owner · n*, *Tambah owner* and
  * *Hapus sebagai owner* can be walked from the Super Admin's KPM page and from an owner's People › KPM admins.
  *

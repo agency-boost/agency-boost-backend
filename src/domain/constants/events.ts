@@ -74,8 +74,8 @@ export const EVENT_ATTENDANCE_STATUSES = [
 export type EventAttendanceStatus = (typeof EVENT_ATTENDANCE_STATUSES)[number];
 
 /**
- * **The NPS scale and its buckets** (`metrics-and-definitions.md` §B, `NPS_*`; `KPM_Owner.html:3754-3761`,
- * `Overall.html:8658-8664`). A score is a whole number from `SCALE_MIN` to `SCALE_MAX`; a promoter scores at least
+ * **The NPS scale and its buckets** (the metric registry §B, `NPS_*`; the KPM Owner prototype at `:3754-3761`,
+ * the agent-app prototype at `:8658-8664`). A score is a whole number from `SCALE_MIN` to `SCALE_MAX`; a promoter scores at least
  * `PROMOTER_MIN`, a detractor at most `DETRACTOR_MAX`, a passive between. Fixed: the platform's, not an office's.
  * Served to the screens (`limits.nps`, `constants`), never re-declared there (invariant §7).
  */
@@ -93,8 +93,8 @@ export const NPS = {
 export const EVENT_FEEDBACK_TEXT_MAX = 1000;
 
 /**
- * ***Kehadiran*** **— the office's attendance, hadir or tidak hadir** (P19.25-T1; ADR-0281 §1, §3; `metrics-and-definitions.md`,
- * `EVENT_KEHADIRAN`; `revisions/2026-11-19/DATA-DEFINITIONS.md`, *Events*). Fixed: the platform's, not an office's. Served
+ * ***Kehadiran*** **— the office's attendance, hadir or tidak hadir** (P19.25-T1; ADR-0281 §1, §3; the metric registry,
+ * `EVENT_KEHADIRAN`; the 19 November data definitions, *Events*). Fixed: the platform's, not an office's. Served
  * with every reading as its tone, never re-declared on a screen (invariant §7).
  *
  * - `GREEN_FROM_PCT` / `YELLOW_FROM_PCT` — a share hadir is green from 80%, yellow from 50% to 79%, red below 50%

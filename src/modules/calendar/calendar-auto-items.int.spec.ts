@@ -14,7 +14,7 @@ type Task = {
 };
 
 /**
- * **What other features put on a calendar** (UI V1, 2026-10-30, UI-104; ADR-0180 §11; `functional/calendar.md`,
+ * **What other features put on a calendar** (UI V1, 2026-10-30, UI-104; ADR-0180 §11; the calendar spec,
  * *UI V1*): a lead's next action, an open coaching action item and a joined event, merged at query time for the right
  * person, read-only, following their source; ticking a task at its source with *Urungkan*; the Agenda's and 3 Hari's
  * periods; a trip with times; the privacy rule on a compared member's tasks; and today's counts Home reads.

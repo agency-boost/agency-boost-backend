@@ -8,8 +8,8 @@ import { RESPONSE_MODELS, RESPONSE_SHAPES } from './common/api/response-map';
 /**
  * The API description, built once and used twice.
  *
- * `docs-and-tests-required.md` has always said an endpoint change updates "the OpenAPI
- * document", and until 2026-09-06 there was no document — only a Swagger UI served at
+ * An endpoint change has always been meant to update "the OpenAPI document", and until
+ * 2026-09-06 there was no document — only a Swagger UI served at
  * `/api/docs` in non-production, which exists while a process is running and cannot be
  * read in a diff. `pnpm openapi` writes `openapi.json` from this same builder, so the
  * file a reviewer reads is the surface the server serves.
@@ -25,13 +25,13 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
       .setDescription(
         'Multi-tenant SaaS for insurance agency offices (KPM).\n\n' +
           'Every failure uses one envelope — `{ error: { code, message, details?, requestId } }` ' +
-          '— and every `code` has a row in `docs/02-specs/api/error-catalog.md`. **Branch on the ' +
+          '— and every `code` is stable, one of `ErrorCode` (`src/common/errors/error-codes.ts`). **Branch on the ' +
           'code, never on the message.**\n\n' +
           'A resource in another tenant answers `404`, not `403`: a `403` would confirm the id ' +
           'exists.\n\n' +
           '**Every sentence is in the request\'s language** — a refusal\'s `message`, its `details.violations`, a ' +
           'notice: `Accept-Language` (`id` or `en`, exactly), else the signed-in person\'s saved language, else ' +
-          'Bahasa Indonesia, the default since 2026-10-29 (`docs/02-specs/api/conventions.md`). `code` and every other ' +
+          'Bahasa Indonesia, the default since 2026-10-29. `code` and every other ' +
           'detail are the same in both.',
       )
       .setVersion('1.0')
@@ -127,7 +127,7 @@ function describeFailuresAndPermissions(
         op['x-required-permission'] = found.permission;
         op.description = [
           op.description,
-          `**Requires \`${found.permission}\`.** See \`docs/00-product/roles-and-permissions.md\`.`,
+          `**Requires \`${found.permission}\`.** Who holds it: \`src/modules/rbac/permissions.ts\`.`,
         ]
           .filter(Boolean)
           .join('\n\n');

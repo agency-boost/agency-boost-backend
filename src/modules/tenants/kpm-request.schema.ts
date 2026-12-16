@@ -7,7 +7,7 @@ export type KpmRequestStatus = 'pending' | 'approved' | 'declined';
 /**
  * Somebody asking for an office that does not exist yet.
  *
- * `Superadmin.html:322-333` shows the queue — `KPM name` · `Company` · `Requested by` ·
+ * The Super Admin prototype at `:322-333` shows the queue — `KPM name` · `Company` · `Requested by` ·
  * `Status`, each row naming a person **and their intent**: *"Rangga Wibisono (proposed
  * KPM Owner)"*. ADR-0011 records it as the one genuinely new flow the prototype defines:
  * in our model an office is created *by* a Super Admin, and nobody could ask for one.

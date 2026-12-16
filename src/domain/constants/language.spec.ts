@@ -7,7 +7,7 @@ import {
 
 /**
  * **Two languages, Indonesian by default** (ADR-0179 §1, P18.10-T1 AC-1): pinned so a change to either fails here
- * before it changes what anybody reads. Documented once in `docs/00-product/metrics-and-definitions.md` §B.27; the
+ * before it changes what anybody reads. Documented once in the metric registry, §B.27; the
  * frontend's copy is read against this module by its `contract.spec.ts`.
  */
 describe('P18.10-T1 the languages (ADR-0179 §1)', () => {
@@ -72,10 +72,10 @@ describe('P18.10-T5 the Indonesian default, live with the screens', () => {
   });
 
   /*
-   * **Read from the frontend's own module**, at `../frontend` where the superproject has it, as the frontend's
-   * `contract.spec.ts` reads `../backend`: the two constants cannot drift, so the switch flips for both or neither.
-   * The backend's own CI puts only the superproject's `docs/` and `prototype/` beside this checkout
-   * (`.github/ci/superproject-beside.sh`), so there — and only there — the frontend's half is not read here.
+   * **Read from the frontend's own module**, at `../frontend` where the frontend repository is cloned beside this one,
+   * as the frontend's `contract.spec.ts` reads `../backend`: the two constants cannot drift, so the switch flips for
+   * both or neither. The backend's CI checks out this repository alone, so there — and only there — the frontend's
+   * half is not read here.
    */
   const FRONTEND = join(__dirname, '..', '..', '..', '..', 'frontend', 'src', 'i18n', 'language.ts');
   const besideFrontend = existsSync(FRONTEND) || process.env.GITHUB_ACTIONS !== 'true' ? describe : describe.skip;

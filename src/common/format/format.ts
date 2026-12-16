@@ -20,7 +20,7 @@ import { DEFAULT_LANGUAGE, type Language, MINOR_UNITS_PER_MAJOR } from '@/domain
  * `lossless` threshold, they write the same characters in the same language; each function here has its namesake
  * there, and the spec beside each pins the same cases. What is the screen's alone stays there: a ratio's tenth beside
  * its benchmark (`decimals`, `maxDecimals`), and `lossless`' cap of `PERCENT_LOSSLESS_MAX_DECIMALS` places — here
- * `lossless` keeps exactly the places the value has (`metrics-and-definitions.md` §B.25).
+ * `lossless` keeps exactly the places the value has (the metric registry §B.25).
  *
  * **Built from static tables, never `toLocale*`.** ICU's `id-ID` data differs between runtimes (*Agu* or *Agt*, a
  * narrow no-break space or none), and a refusal pinned by a test must read the same on the CI runner, the server and
@@ -284,7 +284,7 @@ export function formatRupiah(minor: number, language: Language = DEFAULT_LANGUAG
 
 /**
  * Rupiah compact, from minor units: *Rp 750 rb*, *Rp 357,5 Jt*, *Rp 1,2 M*, and below a thousand in full, *Rp 999*
- * (ADR-0174 §4: compact wherever a sum is written but a price and an input's bound; `metrics-and-definitions.md`
+ * (ADR-0174 §4: compact wherever a sum is written but a price and an input's bound; the metric registry
  * §B.25). In English, at the same thresholds and to the same figure: *IDR 750K*, *IDR 357.5M*, *IDR 1.2B*, *IDR 999*.
  *
  * The largest unit the sum reaches, to one decimal at most, half up on that decimal, a trailing *,0* dropped. A

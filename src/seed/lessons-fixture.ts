@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import mongoose from 'mongoose';
 import type { Clock } from '@/common/clock/clock.port';
 import { Asset, AssetSchema } from '@/modules/assets/asset.schema';
@@ -15,10 +13,10 @@ import { Company, CompanySchema } from '@/modules/tenants/company.schema';
  * ADR-0217): the operator's import (`importLessons`), run on **Prudential** and on the **Template company** (the
  * platform's *Default template*), each through a new published version of its template's *Training*.
  *
- * - **The folder is the superproject's** `revisions/2026-11-03/files/training-modules`, beside this repository on a
- *   laptop, or `SEED_LESSONS_DIR`. The lessons are never copied into this repository or its image: a run without the
- *   folder — the staging seed's tools image, a CI checkout of the backend alone — skips them and says so, and staging
- *   gets them the way production does, by the operator's `import-lessons.sh`.
+ * - **The folder is the one `SEED_LESSONS_DIR` names**: the owner's delivered lesson folder, wherever it is kept. The
+ *   lessons are never copied into this repository or its image: a run without the folder — the staging seed's tools
+ *   image, a CI checkout — skips them and says so, and staging gets them the way production does, by the operator's
+ *   `import-lessons.sh`.
  * - **The demo's modules are not production's**: the ten Sales modules the platform's defaults hold carry codes of our
  *   own, so they take their lessons by `DEMO_LESSON_MAP` (Sales's five lessons, by subject). A module titled as a lesson
  *   — production's names, P19.6-T4 — takes it by its title.
@@ -41,14 +39,10 @@ export const DEMO_LESSON_MAP: Readonly<Record<string, number>> = {
   CLIENT_RETENTION: 5,
 };
 
-/** The lessons' folder in the superproject, beside this repository: where a laptop has it. */
-export const SUPERPROJECT_LESSONS_DIR = resolve(__dirname, '../../../revisions/2026-11-03/files/training-modules');
-
-/** The folder the command seeds from: `SEED_LESSONS_DIR`, else the superproject's where it exists, else none. */
+/** The folder the command seeds from: `SEED_LESSONS_DIR`, else none. */
 export function lessonsFolderFrom(env: NodeJS.ProcessEnv): string | null {
   const named = env.SEED_LESSONS_DIR?.trim();
-  if (named) return named;
-  return existsSync(SUPERPROJECT_LESSONS_DIR) ? SUPERPROJECT_LESSONS_DIR : null;
+  return named ? named : null;
 }
 
 /** Who the versions name. */
@@ -81,7 +75,7 @@ export async function seedLessonsFixture(deps: LessonsFixtureDeps): Promise<Less
     state: `skipped: ${why}`, companies: [], attached: 0, published: 0, sent: 0,
     guide: `\n  LESSONS  the owner's 23 lessons were skipped: ${why}\n`,
   });
-  if (!deps.folder) return skipped('no lessons folder (SEED_LESSONS_DIR, or the superproject\'s revisions/2026-11-03/files/training-modules)');
+  if (!deps.folder) return skipped('no lessons folder (SEED_LESSONS_DIR)');
   if (!deps.storage) return skipped('storage is not configured');
   let set;
   try {

@@ -7,7 +7,7 @@ import {
 } from '@/domain/constants';
 
 /**
- * **P19.7-T2 — the proposal's constants, pinned** (`metrics-and-definitions.md` §B.34; ADR-0221, ADR-0225 §7). The whole
+ * **P19.7-T2 — the proposal's constants, pinned** (the metric registry §B.34; ADR-0221, ADR-0225 §7). The whole
  * `PROPOSAL` object, T1's bounds with T2's, so a drift in either fails here by name.
  */
 describe('P19.7-T2 the proposal’s constants (§B.34)', () => {
@@ -98,7 +98,7 @@ describe('P19.7-T2 the proposal’s constants (§B.34)', () => {
   });
 });
 
-/** **P19.38 — *Proposal saya*, the resume step and *Kirim*'s link, pinned** (`metrics-and-definitions.md` §B.52; ADR-0297). */
+/** **P19.38 — *Proposal saya*, the resume step and *Kirim*'s link, pinned** (the metric registry §B.52; ADR-0297). */
 describe('P19.38 the proposal flow’s constants (§B.52)', () => {
   it('P19.38-T3 AC-2 the short link lives 30 days (OD-562); opened 60 times an hour per address, 20 per link', () => {
     // The permission review of Phases 19.32–19.41, finding 5: the public route builds the PDF on every hit.

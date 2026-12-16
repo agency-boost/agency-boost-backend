@@ -1,6 +1,6 @@
 /**
- * **`COACHING_STATUS` — a person's coaching status tile** (`revisions/2026-11-19/DATA-DEFINITIONS.md`, *Coaching*; the
- * brief's part A; ADR-0267 §5; `metrics-and-definitions.md` §A.3). Pinned by `coaching-status.spec.ts`.
+ * **`COACHING_STATUS` — a person's coaching status tile** (the 19 November data definitions, *Coaching*; the
+ * brief's part A; ADR-0267 §5; the metric registry §A.3). Pinned by `coaching-status.spec.ts`.
  *
  * **A new named metric beside the roster's *overdue*, never a change to it.** `PERFORMANCE.COACHING_OVERDUE_DAYS` (7)
  * still decides `COACHED_7D` and the coaching roster's overdue flag; this 14 is the tile the Unit Dashboard's rows and the

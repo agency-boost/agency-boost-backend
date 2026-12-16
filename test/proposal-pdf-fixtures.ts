@@ -6,7 +6,7 @@ import type {
 
 /**
  * **Proposals for the PDF's specs** (P19.14-T3): the stored shapes the file is built from (ADR-0254, ADR-0255), without a
- * database — the four products of the approved mockup (`revisions/2026-11-13/files/proposal/mockups/`), a syariah and a
+ * database — the four products of the approved mockup of 13 November, a syariah and a
  * USD product, and the worst case the catalogue allows: every bound at its maximum, the longest names.
  */
 

@@ -13,7 +13,7 @@ const M = 1_000_000 * 100;
 const wib = (local: string) => new Date(`${local}+07:00`).toISOString();
 
 /**
- * **Campaigns at the 500-member ceiling** (P18.2-T8 AC-9; `performance-and-scale.md`): the standings port Phase 18.3
+ * **Campaigns at the 500-member ceiling** (P18.2-T8 AC-9; the performance budget): the standings port Phase 18.3
  * reads, the agent's dialog and the list, over an office of 500 — one AB, ten AABs, forty-nine agents each — and an
  * office of 50 beside it, with the seeded kinds of campaign: dated over the file, a calendar year, the rolling twelve
  * months, activity with a ratio, and one final and frozen. **The same queries for fifty as for five hundred: none per

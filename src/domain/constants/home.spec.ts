@@ -4,7 +4,7 @@ import {
   tourStepsFor,
 } from './home';
 
-/** Pins `docs/00-product/metrics-and-definitions.md` §B.29 (Home) — a drift here fails, as invariant §7 asks. */
+/** Pins the metric registry's §B.29 (Home) — a drift here fails, as invariant §7 asks. */
 describe('Home’s constants and the quote of the day (UI-100)', () => {
   it('UI-100 holds the owner’s 20 quotes in his order, each with its person and no dash', () => {
     expect(HOME_QUOTES).toHaveLength(20);

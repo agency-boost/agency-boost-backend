@@ -1,5 +1,5 @@
 /**
- * **The proposal's constants that P19.7-T1 writes** (ADR-0224, ADR-0225; `metrics-and-definitions.md` §B.34): the
+ * **The proposal's constants that P19.7-T1 writes** (ADR-0224, ADR-0225; the metric registry §B.34): the
  * client's age a lead may carry, and the bounds a company's catalogue holds a product's proposal fields to. The page
  * and field bounds are what make the PDF's two pages provable (ADR-0223 §5): **raising one means running the
  * worst-case PDF test again.** P19.7-T2 and T3 added their own (`ITEMS_MAX`, `PAYMENTS_PER_YEAR`, the PDF's pages,
@@ -151,7 +151,7 @@ export const PROPOSAL_INSURED_RELATIONS = ['client', 'spouse', 'child', 'other']
 export type ProposalInsuredRelation = (typeof PROPOSAL_INSURED_RELATIONS)[number];
 
 /*
- * ---- P19.38: the three steps, *Proposal saya* and *Kirim* (ADR-0297; `metrics-and-definitions.md` §B.52) ----
+ * ---- P19.38: the three steps, *Proposal saya* and *Kirim* (ADR-0297; the metric registry §B.52) ----
  */
 
 /**

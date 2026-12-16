@@ -25,7 +25,7 @@ export interface PartitionAbGroup {
 }
 
 /**
- * **The KPM partitioned: informal group → AB group → members** (P19.17-T4; ADR-0270 §1; `DATA-DEFINITIONS.md`, *Who is
+ * **The KPM partitioned: informal group → AB group → members** (P19.17-T4; ADR-0270 §1; the 19 November data definitions, *Who is
  * counted*). Every active member, test accounts left out, is in exactly one AB group or in `unplacedIds`, and every AB
  * group in exactly one informal group or *Tanpa group* — so every total is the sum of its parts.
  */
@@ -60,7 +60,7 @@ export interface InformalGroupOf {
  * this answers which people a reader who already reads the whole office wants the figures over, and widens nobody's
  * reach. Archived groups are not offered and not found.
  *
- * **Test accounts are never counted** (`DATA-DEFINITIONS.md`, *Who is counted*; ADR-0267 §1): a membership carrying the
+ * **Test accounts are never counted** (the 19 November data definitions, *Who is counted*; ADR-0267 §1): a membership carrying the
  * test-account flag (`NOT_A_TEST_ACCOUNT`) is left out of the partition, the counts and every group's people.
  */
 @Injectable()

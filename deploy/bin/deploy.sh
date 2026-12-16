@@ -124,7 +124,7 @@ fetch_secret() {
   fi
   if [[ ! -s $tmp ]]; then
     rm -f "$tmp"
-    die "secret $secret is empty: add a version (docs/03-engineering/deployment-gcp.md)"
+    die "secret $secret is empty: add a version (the runbook, Filling Secret Manager)"
   fi
   printf '%s\n' "$tmp"
 }
@@ -172,7 +172,7 @@ warn_if_drifted() {
   log "WARNING: ========================================================================================"
   log "WARNING: $svc's definition in compose.yml has changed since its container was created."
   log "WARNING: It keeps running as it was: a deploy never recreates $svc, and boot uses --no-recreate."
-  log "WARNING: Recreate it deliberately, at a quiet time (docs/03-engineering/deployment-gcp.md):"
+  log "WARNING: Recreate it deliberately, at a quiet time (the runbook):"
   log "WARNING:   sudo $AB_HOME/bin/compose.sh up --detach --no-deps --force-recreate $svc"
   log "WARNING: ========================================================================================"
   # The same, as an annotation on the GitHub Actions run, which reads workflow commands from this

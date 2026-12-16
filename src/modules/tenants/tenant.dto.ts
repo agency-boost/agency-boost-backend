@@ -544,7 +544,7 @@ export class MoveCompanyDto {
  * `roster/file/preview` and `roster/file`, `multipart/form-data`, a workbook or a CSV read
  * on the server — and reaches the same parser as this text. The cap is
  * `ROSTER_UPLOAD.MAX_TEXT_LENGTH`, 512,000 characters: a roster of tens of thousands and
- * far past the 500-member office ceiling `performance-and-scale.md` sets.
+ * far past the 500-member office ceiling the performance budget sets.
  */
 /**
  * **`GET /admin/tenants/roster-template`'s query** (S4 of the T17–T20 permission review). `kpmId` reaches a lookup by
@@ -590,7 +590,7 @@ export class RosterImportDto extends RosterRowsDto {
   @IsBoolean()
   invite?: boolean;
 
-  /** P19.20-T5 AC-3 (ADR-0273 §6): the file the rows came from, for *Riwayat unggah*. */
+  /** P19.20-T5 AC-3 (ADR-0273 §6): the rows came from, for *Riwayat unggah*. */
   @ApiPropertyOptional({ type: String, maxLength: 255, example: 'anggota_nov_2026.xlsx' })
   @IsOptional()
   @IsString()
@@ -611,7 +611,7 @@ export class RosterFileImportDto {
 
 
 /**
- * The office's own identity (P4-T5, `KPM_Owner.html:1807-1812`).
+ * The office's own identity (P4-T5, the KPM Owner prototype at `:1807-1812`).
  *
  * **No company and no owner.** The prototype disables both fields and labels the first
  * *"tagged by Superadmin"* — that is where the platform-owned boundary was first written

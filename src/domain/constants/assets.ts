@@ -7,7 +7,7 @@
  * difference between a rejection and a wasted morning.
  *
  * These lived in `modules/assets/storage.port.ts` until the Phase 5 exit review: thresholds in a
- * module file, invisible to `metrics-and-definitions.md`, against `backend/CLAUDE.md`'s own rule
+ * module file, invisible to the metric registry, against `backend/CLAUDE.md`'s own rule
  * that `domain/constants/` is "the single source for every threshold — never re-declare one".
  * Nothing had re-declared them yet; the point of moving them is that nothing now can without
  * somebody noticing.
@@ -124,7 +124,7 @@ export const PITCH_MATERIAL_MIME_TYPES = [
 ] as const;
 
 /**
- * **A person's profile photo** (UI V1, UI-111; `metrics-and-definitions.md` §B.9): the square the screen crops it to
+ * **A person's profile photo** (UI V1, UI-111; the metric registry §B.9): the square the screen crops it to
  * and saves as a JPEG, the narrower ceiling and type its upload is held to — inside `ASSET_LIMITS`, never beside them
  * — and how long the signed link every read draws it through lives.
  *

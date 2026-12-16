@@ -271,7 +271,7 @@ describe('the hire’s own activation over HTTP (Phase 13)', () => {
      */
     it('P18.2-T3 AC-3 a training-linked item is ticked by nobody now its evaluator exists, the hire included', async () => {
       const doc = await h.start('BUDI', '2026-07-15');
-      // An office that bound item 9 to a training module (`KPM_Owner.html:1546`).
+      // An office that bound item 9 to a training module (the KPM Owner prototype at `:1546`).
       await h.col('activationTemplates').updateOne(
         { _id: new mongoose.Types.ObjectId(doc.templateId), 'aspects.items.code': 'MANDATORY_TRAINING' },
         { $set: { 'aspects.$[a].items.$[i].autoLink': 'training:PROSPECT_LIST' } },

@@ -2,7 +2,7 @@
  * Calendar days in a tenant's timezone.
  *
  * **The defect this exists to close.** The prototype produces every date key with
- * `d.toISOString().split('T')[0]` (`activity-management.md` §4). That is the day *in UTC*, so for a
+ * `d.toISOString().split('T')[0]`. That is the day *in UTC*, so for a
  * Jakarta agent at UTC+7 any local time before 07:00 files against **yesterday** — an evening logged
  * at 06:30 lands on the wrong day, and every metric computed from it is wrong by one day for that
  * agent. Invariant §9 names this: a day boundary computed in the server's clock is a bug.

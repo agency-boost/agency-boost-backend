@@ -20,7 +20,7 @@ const SAY = GOAL_REFUSALS.GOAL_INVALID_ASSUMPTION;
  * ADR-0030 asks for. **Every constant comes from `GOAL_DEFAULTS` and `TIME`** (invariant §7); not
  * one number below is written twice.
  *
- * The formulas are `Overall.html:5788-5832`, verbatim, with the three corrections the spec
+ * The formulas are the agent-app prototype at `:5788-5832`, verbatim, with the three corrections the spec
  * registers: decimals survive (I-108), passing the target is explained rather than printed as zero
  * (I-107, ADR-0047), and an assumption that cannot produce a plan is refused by name rather than
  * silently coerced.
@@ -67,7 +67,7 @@ export interface CascadeResult {
 }
 
 /**
- * The annual target, from whichever mode produced it (`Overall.html:5780-5791`).
+ * The annual target, from whichever mode produced it (the agent-app prototype at `:5780-5791`).
  *
  * **`from_savings` divides by the commission rate**, because an agent thinks in take-home pay and
  * the agency measures APE. The prototype returns 0 for a rate of zero; here that is a refusal —
@@ -85,7 +85,7 @@ export function annualTargetOf(inputs: CascadeInputs): number {
 }
 
 /**
- * How much of the period is left to work, in months (`Overall.html:5745-5752`).
+ * How much of the period is left to work, in months (the agent-app prototype at `:5745-5752`).
  *
  * **Derived in the office's timezone** (invariant §9). The prototype builds `new Date()` and
  * compares it to 31 December in the *browser's* zone, so an agent in Jakarta at 06:00 on 1 January
@@ -103,7 +103,7 @@ export function defaultMonthsLeft(period: string, now: Date, timezone: string): 
 }
 
 /**
- * One decimal, floored at 0.1 (`Overall.html:5752`, `:5796`).
+ * One decimal, floored at 0.1 (the agent-app prototype at `:5752`, `:5796`).
  *
  * The floor is what stops the cascade dividing by ~0 on 31 December. One decimal because 4.3 months
  * is a real answer and rounding it to 4 moves every figure below it.
@@ -113,7 +113,7 @@ export function clampMonths(months: number): number {
 }
 
 /**
- * The five steps (`Overall.html:5798-5822`).
+ * The five steps (the agent-app prototype at `:5798-5822`).
  *
  * **The ceils compound, deliberately.** `ceil(ceil(ape / caseSize) / closingPct)` and then ceil
  * again for leads, so the chain slightly over-states what is needed — which is the safe direction
@@ -174,7 +174,7 @@ export function cascadeCounts(
 }
 
 /**
- * `≈ n/week` for appointments and leads (`Overall.html:5818`). Ceil, like every other step: they are counts to
+ * `≈ n/week` for appointments and leads (the agent-app prototype at `:5818`). Ceil, like every other step: they are counts to
  * do, and a target that rounds down is a target that is missed.
  */
 export function weeklyOf(perMonth: number): number {

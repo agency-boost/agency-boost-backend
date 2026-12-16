@@ -12,7 +12,7 @@ export type LeadPipeline = (typeof LEAD_PIPELINES)[number];
  *
  * **A lead holds the `code`, not the label.** The prototype stores the status string
  * itself on the lead, so renaming a status in the Owner's settings screen would orphan
- * every lead holding the old text (`leads-management.md:214`). That is the defect this
+ * every lead holding the old text. That is the defect this
  * collection exists to prevent.
  *
  * **`isTerminal` is a property, not the last element of an array.** The prototype gates

@@ -3,14 +3,14 @@ import { RequestContext, type HierarchyRole } from '@/common/context/request-con
 /**
  * The permission matrix as executable policy.
  *
- * Every string here has a row in docs/00-product/roles-and-permissions.md, and a test
+ * Every string here has a row in the permission matrix, and a test
  * asserts that correspondence in both directions — a permission in code that the
  * documentation does not describe is as much a defect as the reverse.
  */
 
 /**
  * What a grant is scoped to. Reaching further than this is **404**, `NOT_FOUND`, on every subject
- * read and write: a 403 would confirm that the person exists (P11-T3 AC-3, `conventions.md`).
+ * read and write: a 403 would confirm that the person exists (P11-T3 AC-3, the API conventions).
  */
 export type Scope = 'own' | 'own-unit' | 'own-downline' | 'own-kpm' | 'all';
 
@@ -89,7 +89,7 @@ export interface Grant {
 /**
  * `resource:action` → who may do it, and how far their reach extends.
  *
- * Names come from docs/00-product/roles-and-permissions.md, which defines 148 of them
+ * Names come from the permission matrix, which defines 148 of them
  * across the whole product. This is the subset Phase 2 implements; later phases add
  * their own. A test asserts every name here exists in that document — the code does
  * not get to invent vocabulary.
@@ -510,7 +510,7 @@ export const PERMISSIONS = {
     { grantee: KPM_ADMIN, scope: 'own-kpm' },
   ],
 
-  // ---- Activity logging (P6, `roles-and-permissions.md` §3.5). ----
+  // ---- Activity logging (P6, the permission matrix §3.5). ----
   /*
    * **Writing is `own` and nothing else, on purpose.**
    *
@@ -704,7 +704,7 @@ export const PERMISSIONS = {
   ],
 
   /*
-   * ---- The simple proposal (P19.7-T2; ADR-0221 §2; `roles-and-permissions.md` §3.7). ----
+   * ---- The simple proposal (P19.7-T2; ADR-0221 §2; the permission matrix §3.7). ----
    *
    * **`own`, and nothing wider, for every field class** — the opposite of `lead:*`, beside which they sit on purpose: a
    * leader reads a downline's lead and **never** what was proposed on it (decision 4). Another member's proposal is `404
@@ -742,7 +742,7 @@ export const PERMISSIONS = {
   ],
 
   /*
-   * ---- The Financial Needs Analysis (P19.39; ADR-0298 §6; `roles-and-permissions.md` §3.7). ----
+   * ---- The Financial Needs Analysis (P19.39; ADR-0298 §6; the permission matrix §3.7). ----
    *
    * **`own`, as the proposal's**: an agent's analysis of a client's finances is read by its maker alone — a leader reads a
    * downline's lead and never its client's income, debts or plans; another member's lead is `404`. The Owner and an
@@ -767,8 +767,8 @@ export const PERMISSIONS = {
   ],
 
   /*
-   * ---- Coaching (P11-T3, `roles-and-permissions.md` §3.8 as ADR-0073, ADR-0074 and ADR-0078 amend
-   * it, and `functional/coaching.md`, *The permissions*). ----
+   * ---- Coaching (P11-T3, the permission matrix §3.8 as ADR-0073, ADR-0074 and ADR-0078 amend
+   * it, and the coaching spec, *The permissions*). ----
    *
    * **On a session or a profile a token names the coachee**: `own` is a session about the reader,
    * `own-downline` one about somebody below them, which is `COACH` (`CoachResolver`, in the org
@@ -947,7 +947,7 @@ export const PERMISSIONS = {
   ],
 
   /*
-   * ---- Calendar (P12-T1, `roles-and-permissions.md` §3.15; `functional/calendar.md`, *The
+   * ---- Calendar (P12-T1, the permission matrix §3.15; the calendar spec, *The
    * permissions*). ----
    *
    * **On an entry, `own` is two per-entry grants**: an entry the reader organises, and — as §3.14's
@@ -1009,8 +1009,8 @@ export const PERMISSIONS = {
   ],
 
   /*
-   * ---- 90-day activation and new hires (Phase 13, `roles-and-permissions.md` §3.8;
-   * `functional/activation.md`, *The permissions*). ----
+   * ---- 90-day activation and new hires (Phase 13, the permission matrix §3.8;
+   * the activation spec, *The permissions*). ----
    *
    * **`own` is the hire's own activation; `own-downline` is `COACH`** (ADR-0074): a hire the reader
    * coaches now, at any depth, never themselves. Written as two grants, as coaching's are: a wider token
@@ -1078,7 +1078,7 @@ export const PERMISSIONS = {
    */
 
   /*
-   * ---- Training progress (P18.2-T1, T4; roles §3.7; `functional/training.md`, *The permissions*). ----
+   * ---- Training progress (P18.2-T1, T4; roles §3.7; the training spec, *The permissions*). ----
    *
    * **The read is the Personal Summary's shape** (`personal_summary:read`): the reader's own at `own`, and with
    * `?for=` another member through `CoachResolver.subject` — the Owner's and the Admin's `own-kpm` the whole office
@@ -1089,7 +1089,7 @@ export const PERMISSIONS = {
    * opening an item (`POST …/open`) is under it, answered in a support session and recorded only under `update`.
    *
    * **The write is the learner's own, on every field rung** — the AB and the AAB learn too (the matrix's defect,
-   * `Overall.html:4400`, `:7760`); the Owner and the Admin learn through the rung they stand on (ADR-0114). No
+   * the agent-app prototype at `:4400`, `:7760`); the Owner and the Admin learn through the rung they stand on (ADR-0114). No
    * route takes a subject: nobody sets another person's status. On `BLOCKED_WHILE_IMPERSONATING`, below
    * (D-support): the status is the member's own declaration (OD-149), and the metric measures exactly that.
    * `training_progress:verify` is struck (OD-149): nothing verifies the member's word.
@@ -1139,7 +1139,7 @@ export const PERMISSIONS = {
   ],
 
   /*
-   * ---- The Unit Dashboard (Phase 15; roles §3.8, `functional/unit-dashboard.md`, *The permissions*). ----
+   * ---- The Unit Dashboard (Phase 15; roles §3.8, the Unit Dashboard spec, *The permissions*). ----
    *
    * **The read is coaching's reach** (D-reach, ADR-0074, ADR-0087): a leader's unit is the leader and
    * everybody `CoachResolver.coacheesOf` answers, the whole downline on the current edges. `own` is the
@@ -1194,7 +1194,7 @@ export const PERMISSIONS = {
   ],
 
   /*
-   * ---- The Owner's reporting (Phase 18; roles §3.9, `functional/kpm-overview.md`, *The permissions*). ----
+   * ---- The Owner's reporting (Phase 18; roles §3.9, the KPM Overview spec, *The permissions*). ----
    *
    * **The KPM Overview, the KPM's stewards' alike** (ADR-0028, ADR-0268 §1; since P19.19 its second version, ADR-0272):
    * `GET /kpm/overview`, its *Performa vs target* and its compliance cards — every figure over the KPM, `own-kpm`. The
@@ -1213,7 +1213,7 @@ export const PERMISSIONS = {
   ],
   /*
    * **The monthly *Active Agent* and *Rekrut* targets of each AB group** (ADR-0268 §5; P19.17; the client's
-   * `PERMISSIONS.md` of 19 November, *Set Active Agent / Rekrut targets per AB group*): read and set on the KPM Overview
+   * the client permissions table of 19 November, *Set Active Agent / Rekrut targets per AB group*): read and set on the KPM Overview
    * and on Advanced analytics › *Informal group*. The KPM's stewards: the Owner and the Admins `own-kpm`, a core leader
    * `own-kpm` (★), and the Super Admin `all` — which reaches a KPM only from inside it (`X-Kpm-Id`): outside one the
    * service has no KPM and answers `403 TENANT_NO_MEMBERSHIP` (`requireOfficeSteward`). No other AB, AAB or Agent. The
@@ -1288,7 +1288,7 @@ export const PERMISSIONS = {
   ],
 
   /*
-   * ---- The Strategic Leader Forum (Phase 18.1; roles §3.14, `functional/leader-forum.md`). ----
+   * ---- The Strategic Leader Forum (Phase 18.1; roles §3.14, the leader-forum spec). ----
    *
    * **The tag is the list** (D-coeditors, roles §1.4): the Owner and the Admins read and write every meeting of
    * the office whatever their tag; an AB, an AAB or an Agent holds `read`, `edit` and `share_link` here at
@@ -1478,7 +1478,7 @@ export const PERMISSIONS = {
     { grantee: CORE_LEADER, scope: 'own-kpm' },
   ],
   // `own-unit` for an AB, not `own-downline`. These two are the named exceptions to the
-  // collapsing rule in roles-and-permissions.md §1: they act on the leader edge the actor
+  // collapsing rule in the permission matrix §1: they act on the leader edge the actor
   // owns, so an AB reaches their direct reports and no further. The services already
   // enforce `target.leaderId === me`, so this was a declaration wider than the behaviour
   // — and a permission that claims more than it grants is the kind that gets copied.
@@ -1856,7 +1856,7 @@ export const PERMISSIONS = {
     { grantee: AGENT, scope: 'own' },
   ],
   /*
-   * *"I actually attended this event"* (`Overall.html:8732-8741`): the member's own word, which unlocks the feedback
+   * *"I actually attended this event"* (the agent-app prototype at `:8732-8741`): the member's own word, which unlocks the feedback
    * form and **never makes `attended`** (OD-31, exit test 2). On `BLOCKED_WHILE_IMPERSONATING`, below, with the RSVP
    * pair above it.
    */
@@ -2058,7 +2058,7 @@ export const PERMISSIONS = {
     { grantee: PRODUCT_DATA_MANAGER, scope: 'own' },
   ],
   /*
-   * **The premium calculation** (P19.37; ADR-0296 §5; `roles-and-permissions.md` §3.10): `POST /premiums/calculate` — the
+   * **The premium calculation** (P19.37; ADR-0296 §5; the permission matrix §3.10): `POST /premiums/calculate` — the
    * product card of Proposal and Simulasi premi, the Financial Needs Analysis' premium per layer, and the Super Admin's
    * *Uji coba*. Every member who sells (an AB, an AAB, an agent — the Owner and an Admin through their own rung), their
    * own office's company's **offered** products (`PremiumQuoteService`; another company's `404`, *Aktif* off `409`); the

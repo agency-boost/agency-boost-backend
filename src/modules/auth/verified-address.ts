@@ -15,7 +15,7 @@ export function hasVerifiedAddress(user: Pick<AddressHolder, 'emailVerifiedAt'>)
 }
 
 /**
- * **What still needs a proven address** (P19-T1 AC-4; UI-163, [ADR-0190](../../../../docs/04-adr/0190-a-person-signs-in-before-verifying-and-verifying-takes-a-click.md) §4).
+ * **What still needs a proven address** (P19-T1 AC-4; UI-163, ADR-0190 §4).
  *
  * Signing in no longer waits for a verified address, so anything that must be sure of it checks `emailVerifiedAt`
  * itself. **Being made a KPM's Owner** is one: an office's mail — its requests, its subscription, a reset of the one

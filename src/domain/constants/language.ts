@@ -9,7 +9,7 @@
  * (ADR-0179 §2, §7, §8). They name the **reader's** language, never the office's: `kpms.locale` stays `id-ID`, with
  * the timezone and the currency (ADR-0016).
  *
- * Documented once in `docs/00-product/metrics-and-definitions.md` §B.27 and pinned by `language.spec.ts`. The frontend
+ * Documented once in the metric registry §B.27 and pinned by `language.spec.ts`. The frontend
  * mirrors both (`frontend/src/i18n/language.ts`), and its `contract.spec.ts` reads them here, so the two cannot drift
  * (invariant §7). Read by `users.locale` (P18.10-T2: `PATCH /auth/me` writes it, `GET /auth/me` answers it through
  * `languageOf`) and by the request's language (P18.10-T5: `readerOf`, `common/i18n/reader.ts`).

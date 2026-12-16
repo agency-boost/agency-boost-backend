@@ -4,7 +4,7 @@
  * (P18.10-T5, ADR-0179 §7) — may change, and is never parsed. `code` and `details` are the
  * same in both languages.
  *
- * Every code here has a row in docs/02-specs/api/error-catalog.md, and its sentence, in
+ * Every code here has a row in the error catalog, and its sentence, in
  * English and Indonesian, in its module's catalogue (`<module>.messages.ts`, filed under
  * the code: `refusals`, `common/i18n/sentence.ts`). A new failure mode without either fails
  * review, and one with no sentence in both languages fails `error-codes.spec.ts`.
@@ -46,7 +46,7 @@ export const ErrorCode = {
    * Activity logging (P6). The catalog carried these four rows from an earlier phase and the
    * module shipped producing none of them — found at the Phase 6 exit review. Three are real and
    * are raised here; `ACTIVITY_COUNT_OUT_OF_RANGE` was removed from the catalog instead, because
-   * a count out of range is **clamped**, not refused (`activity-management.md` §4, invariant §7).
+   * a count out of range is **clamped**, not refused (invariant §7).
    */
   /** A day that has not happened in the office's timezone. */
   ACTIVITY_FUTURE_DATE: 'ACTIVITY_FUTURE_DATE',
@@ -553,7 +553,7 @@ export const ErrorCode = {
   UPLOAD_BATCH_NOT_LATEST: 'UPLOAD_BATCH_NOT_LATEST',
 
   /*
-   * Coaching sessions (P11-T5; `functional/coaching.md`, *Errors*). Outside `COACH` is `NOT_FOUND`, never
+   * Coaching sessions (P11-T5; the coaching spec, *Errors*). Outside `COACH` is `NOT_FOUND`, never
    * a coaching code (P11-T3 AC-3): `COACHING_NOT_COACH_OF` and `COACHING_NOTES_PRIVATE` are not here.
    */
   /** A write to a finalized session — a draft save, a finalize, a goal save through it. `409`. */
@@ -568,7 +568,7 @@ export const ErrorCode = {
   COACHING_REOPEN_COACH_NOT_CURRENT: 'COACHING_REOPEN_COACH_NOT_CURRENT',
 
   /*
-   * Calendar (P12-T4; `functional/calendar.md`, *Errors*). Everything outside a reader's reach is
+   * Calendar (P12-T4; the calendar spec, *Errors*). Everything outside a reader's reach is
    * `NOT_FOUND`, never a calendar code: an entry the reader is not on, a write by anybody but its
    * organiser, a compare or a block outside `COACH`.
    */
@@ -576,7 +576,7 @@ export const ErrorCode = {
   CALENDAR_BLOCK_NOT_ANSWERABLE: 'CALENDAR_BLOCK_NOT_ANSWERABLE',
 
   /*
-   * Activation (Phase 13; `functional/activation.md`, *Errors*). Everything outside a reader's reach is
+   * Activation (Phase 13; the activation spec, *Errors*). Everything outside a reader's reach is
    * `NOT_FOUND`, never an activation code: a hire nobody may see, an item code the pinned version lacks,
    * a reader with no activation at all.
    */
@@ -594,7 +594,7 @@ export const ErrorCode = {
   ACTIVATION_RECORD_REQUIRED: 'ACTIVATION_RECORD_REQUIRED',
 
   /*
-   * Templates and the cascade types (P13.2-T6; ADR-0115; `functional/tenant-config.md`).
+   * Templates and the cascade types (P13.2-T6; ADR-0115).
    */
   /**
    * Archiving an activity type the office's **activity binding** names, or a category while it holds one active
@@ -622,7 +622,7 @@ export const ErrorCode = {
   TEMPLATE_APPLY_UNCONFIRMED: 'TEMPLATE_APPLY_UNCONFIRMED',
 
   /*
-   * The template's *Advanced analytics* section (P19.5-T1; ADR-0214 §2, §7; `functional/advanced-analytics.md`). Each
+   * The template's *Advanced analytics* section (P19.5-T1; ADR-0214 §2, §7). Each
    * `409` names the column in `details` (`field`, `kode`); nothing of the draft is written.
    */
   /**
@@ -644,7 +644,7 @@ export const ErrorCode = {
   ANALYTICS_CODE_PATTERN_MISMATCH: 'ANALYTICS_CODE_PATTERN_MISMATCH',
 
   /*
-   * The Strategic Leader Forum (Phase 18.1; `functional/leader-forum.md`, *Errors*). Everything outside a
+   * The Strategic Leader Forum (Phase 18.1; the forum spec, *Errors*). Everything outside a
    * reader's reach is `NOT_FOUND`, never a forum code: another office's meeting or link, a deleted meeting, an
    * unknown, expired or revoked link, and every route for a field member not tagged *Core Leader*.
    */
@@ -654,7 +654,7 @@ export const ErrorCode = {
   LEADER_MEETING_HAS_MINUTES: 'LEADER_MEETING_HAS_MINUTES',
 
   /*
-   * Campaigns (Phase 18.2; `functional/campaigns.md`, *Errors*). Another office's, an archived or an unknown campaign
+   * Campaigns (Phase 18.2; the campaigns spec, *Errors*). Another office's, an archived or an unknown campaign
    * is `NOT_FOUND`, never a campaign code.
    */
   /** A chase or a drop on a campaign that has ended (D-lists): an upcoming one is chaseable, as drawn. `409`. */
@@ -673,7 +673,7 @@ export const ErrorCode = {
   CAMPAIGN_OVERRIDE_SELF: 'CAMPAIGN_OVERRIDE_SELF',
 
   /*
-   * Events (Phase 18.2, P18.2-T5 and T6; `functional/events.md`; OD-31). Outside a reader's audience or office, an
+   * Events (Phase 18.2, P18.2-T5 and T6; OD-31). Outside a reader's audience or office, an
    * archived event and a membership outside the audience are `NOT_FOUND`, never one of these.
    */
   /** RSVP or cancel once the event has ended (`now >= endsAt`); a running event still takes both. `409`. */
@@ -682,7 +682,7 @@ export const ErrorCode = {
   EVENT_NOT_ENDED: 'EVENT_NOT_ENDED',
   /** Feedback from a member who neither RSVP'd, said they came nor was confirmed (OD-31: either unlocks it). `409`. */
   EVENT_NOT_ATTENDED: 'EVENT_NOT_ATTENDED',
-  /** A second answer to the same event: feedback is single-submit (`Overall.html:8758-8763`). `409`. */
+  /** A second answer to the same event: feedback is single-submit (the agent-app prototype at `:8758-8763`). `409`. */
   EVENT_FEEDBACK_ALREADY_SUBMITTED: 'EVENT_FEEDBACK_ALREADY_SUBMITTED',
   /** A roll-call save naming the caller's own membership: nobody confirms their own attendance (OD-31). `400`. */
   EVENT_ATTENDANCE_SELF: 'EVENT_ATTENDANCE_SELF',
@@ -754,7 +754,7 @@ export const ErrorCode = {
   PREMIUM_REPORT_DECIDED: 'PREMIUM_REPORT_DECIDED',
 
   /*
-   * The surveys (P19.5-T4; ADR-0216; `functional/surveys.md`, *Data contract*). A run of another KPM, a cancelled one and
+   * The surveys (P19.5-T4; ADR-0216; the surveys spec, *Data contract*). A run of another KPM, a cancelled one and
    * an unknown id are answered as the run's own refusal or `NOT_FOUND`, never anything that says it exists.
    */
   /**

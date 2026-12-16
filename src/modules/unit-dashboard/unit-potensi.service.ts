@@ -154,7 +154,7 @@ interface Placed {
 }
 
 /**
- * **The Unit Dashboard's *Potensi* tab** (P19.1-T6; UI-155, UI-159 item 4; ADR-0193; `functional/unit-dashboard.md`,
+ * **The Unit Dashboard's *Potensi* tab** (P19.1-T6; UI-155, UI-159 item 4; ADR-0193; the Unit Dashboard spec,
  * *November 2026*): `GET /unit/dashboard/potensi` and `GET /unit/dashboard/potensi/:membershipId`, on
  * `unit_dashboard:read_potensi` — the dashboard's cells without the Agent's.
  *

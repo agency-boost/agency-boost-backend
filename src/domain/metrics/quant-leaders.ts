@@ -2,8 +2,8 @@ import { LEADER_CLASSES } from '@/domain/constants';
 import { peerMedian } from './quant';
 
 /**
- * ***Analisa kuantitatif*'s distribution per leader** (P19.22-T4 AC-2; ADR-0275 §4; `DATA-DEFINITIONS.md`, *Analisa
- * kuantitatif*: *"Distribution per leader shows each leader against the KPM median"*; `metrics-and-definitions.md`
+ * ***Analisa kuantitatif*'s distribution per leader** (P19.22-T4 AC-2; ADR-0275 §4; the 19 November data definitions, *Analisa
+ * kuantitatif*: *"Distribution per leader shows each leader against the KPM median"*; the metric registry
  * §A.15). Pure. Pinned by `quant-leaders.spec.ts`.
  *
  * - **A leader's unit** is the leader and every member whose nearest leader they are — themselves when they lead (an AB or

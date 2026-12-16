@@ -1403,7 +1403,7 @@ describe('organisation', () => {
      * These asserted an invite *lifecycle* until 2026-09-09 — issue, list, revoke, expire,
      * exhaust. No prototype has ever had a control that creates or withdraws one: the
      * invite card is three copyable artefacts over a code that already exists
-     * (`Overall.html:3578-3596`), and the only `Revoke` anywhere in `prototype/` is for
+     * (the agent-app prototype at `:3578-3596`), and the only `Revoke` anywhere in the prototypes is for
      * KPM Admin access. What survives is the lookup and every refusal that protects it.
      */
     it('AC-1: comes with the membership, as a code and a link', async () => {
@@ -3006,7 +3006,7 @@ describe('organisation', () => {
       it('stops the leader card at one person, and at four fields', async () => {
         // `visibleTo` is self plus descendants, so a leader is an *ancestor* and outside
         // it. The card is the single registered exception to "you see your downline
-        // only" (`multi-tenancy-and-scoping.md`). It is bounded deliberately, and this
+        // only" (the tenancy rules). It is bounded deliberately, and this
         // fails if either bound moves.
         const result = await tree.read(await asMember(agent));
 
@@ -3026,8 +3026,7 @@ describe('organisation', () => {
         // The matrix cell for an AAB reads `own-unit`, and the rules beneath it say what
         // that means: rule 1 resolves `own-unit` to `own-downline` for reading, naming
         // role change and removal as the only exceptions, and rule 2 says `own-downline`
-        // stays correct even where a KPM nests AAB under AAB
-        // (`roles-and-permissions.md:187-196`).
+        // stays correct even where a KPM nests AAB under AAB.
         //
         // A first pass on 2026-09-06 read the cell and not the rules, and asserted the
         // opposite of this — that the top AAB should NOT see the grandchild. That would
@@ -3184,7 +3183,7 @@ describe('organisation', () => {
       });
 
       it('reads the whole office with one indexed query and no collection scan', async () => {
-        // performance-and-scale.md requires an explain() assertion on every list
+        // The performance budget requires an explain() assertion on every list
         // endpoint. This is the first one, and the tree is the widest read in the
         // product — 500 members in a single response.
         const model = mongoose.model(Membership.name);

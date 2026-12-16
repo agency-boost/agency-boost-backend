@@ -19,7 +19,7 @@ import { LeadService } from './lead.service';
 
 /**
  * **The coaching session's Leads card, over HTTP, per role** (P11-T4 AC-3, AC-5, AC-9;
- * `functional/coaching.md`, *The Leads card* and the Data contract).
+ * the coaching spec, *The Leads card* and the Data contract).
  *
  * `GET /leads?owner=`, the three writes with the version a leader must now pin, and `POST /leads?owner=`
  * — through the real `PermissionsGuard`, the production pipe and the real service over

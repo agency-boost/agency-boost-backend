@@ -11,7 +11,7 @@ import { UnitDashboardService } from './unit-dashboard.service';
 const refusal = (status: number, description: string) => ({ status, description, type: ApiErrorEnvelope });
 
 /**
- * The Unit Dashboard (`functional/unit-dashboard.md`, the Data contract): a leader's roster and its
+ * The Unit Dashboard (the Unit Dashboard spec, the Data contract): a leader's roster and its
  * figures, and *Update production*.
  *
  * **The literal path before nothing**: `dashboard/production` is a different method from `dashboard`, so

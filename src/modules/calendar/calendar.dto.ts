@@ -10,7 +10,7 @@ import { CALENDAR_REFUSALS } from './calendar.messages';
 import { CALENDAR_VIEWS, type CalendarView } from './calendar-time';
 
 /**
- * **The calendar's requests** (`functional/calendar.md`, the Data contract). The shapes and the limits
+ * **The calendar's requests** (the calendar spec, the Data contract). The shapes and the limits
  * are checked here, every limit read from `CALENDAR` so the OpenAPI document states the numbers the
  * server enforces; the rules between fields — an end after its start, a trip of at most 31 days, an
  * invitee who is a member — are the service's, in `calendar-time.ts` and `calendar.service.ts`.

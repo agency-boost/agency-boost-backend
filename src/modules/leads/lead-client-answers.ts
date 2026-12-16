@@ -6,9 +6,8 @@ import { ageToday, wholeYearsBetween } from './lead-age';
 import { LEAD_REFUSALS } from './leads.messages';
 
 /**
- * **The client's answers the two flows share, kept on the lead** (P19.42-T4 AC-3;
- * [ADR-0302](../../../../docs/04-adr/0302-one-premium-calculation-the-seven-tables-by-migration-and-the-flow-shell.md)
- * §6; OD-618; §3 (2 Dec): *"Answering in one fills in the other"*; P0-1 (2 Dec)). *Umur* — the age at the next birthday
+ * **The client's answers the two flows share, kept on the lead** (P19.42-T4 AC-3; ADR-0302 §6;
+ * OD-618; §3 (2 Dec): *"Answering in one fills in the other"*; P0-1 (2 Dec)). *Umur* — the age at the next birthday
  * with the office's day it was set, or the date of birth it was worked out from — *Kelamin* and *Merokok*, written by
  * whichever flow answered last: Proposal ② when the insured is *Diri sendiri*, or the Financial Needs Analysis' *Tentang
  * klien*. **The latest answer wins.** Read by both: Proposal ② starts from it (`prefill`), the analysis' questions too.

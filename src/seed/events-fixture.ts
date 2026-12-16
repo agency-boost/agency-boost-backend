@@ -17,7 +17,7 @@ import { seedObjectId } from './coaching-fixture';
  * | *Kickoff 2026* | in 14 days | all | none: Rina's *Upcoming*, *Join event* |
  * | *Rapat leader* | **running**: `configure()` dates it from an hour before the run to six hours after | leaders | Agus and Sari going; Dewi (leads nobody) and Rina do not see it |
  * | *Briefing PRULink* | 21 days ago | company · all | Rina going, no answer → *Feedback pending*; Budi going, confirmed, 9; Indah said she came, **unconfirmed**, 6; Dimas going, **marked absent**; Siti nothing → NPS 100 over one confirmed answer, *"· 1 awaiting attendance confirmation"* |
- * | *Town Hall {bulan}* *(new; `KPM_Owner.html:1655`, `:2984`)* | 35 days ago | all | **Eight confirmed answers with the prototype's scores and words, in Bahasa Indonesia** (`KPM_Owner.html:2990-2998`) — the Owner's 10, confirmed by the Admin; Agus 9, Indah 9, Sari 8, Siti 7, Dimas 6, Novi 5, Dewi 4 → *NPS 0 · 8 responses*, as drawn; Rina nothing → *Didn't join*, *I actually attended this event* |
+ * | *Town Hall {bulan}* *(new; the KPM Owner prototype at `:1655`, `:2984`)* | 35 days ago | all | **Eight confirmed answers with the prototype's scores and words, in Bahasa Indonesia** (the KPM Owner prototype at `:2990-2998`) — the Owner's 10, confirmed by the Admin; Agus 9, Indah 9, Sari 8, Siti 7, Dimas 6, Novi 5, Dewi 4 → *NPS 0 · 8 responses*, as drawn; Rina nothing → *Didn't join*, *I actually attended this event* |
  * | *Bootcamp Agen Baru* *(new)* | 50 days ago | chosen agents: Rina, Budi, Yanti's first membership | Rina going, 9 with *Why* → the thanks block; Yanti's first membership confirmed with an answer, kept with it; her second membership does not see the event |
  * | *Klinik penjualan* *(new)* | 10 days ago | all | nothing → the empty roll call, *—* and *"No feedback yet."* |
  *
@@ -57,7 +57,7 @@ export const EVENTS_FIXTURE_TITLES = {
   SALES_CLINIC: 'Klinik penjualan',
 } as const;
 
-/** The Town Hall's eight answers, the prototype's scores and sense (`KPM_Owner.html:2990-2998`), in its order. */
+/** The Town Hall's eight answers, the prototype's scores and sense (the KPM Owner prototype at `:2990-2998`), in its order. */
 export const TOWN_HALL_ANSWERS: readonly [score: number, why: string, improve: string][] = [
   [10, 'Energinya luar biasa — segmen apresiasinya benar-benar mengena.', 'Perbanyak momen apresiasi — ulangi format ini.'],
   [9, 'Suka sesi tanya jawab langsungnya, terasa sangat terbuka.', 'Jadikan tanya jawab langsung segmen tetap.'],

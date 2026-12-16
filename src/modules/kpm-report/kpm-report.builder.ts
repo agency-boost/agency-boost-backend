@@ -6,8 +6,7 @@ import { kpmReportDocument } from './kpm-report.layout';
 import type { KpmReportModel } from './kpm-report.model';
 
 /**
- * **The KPM report's file, built in memory each time and never kept** (P19.24-T1 AC-3;
- * [ADR-0280](../../../../docs/04-adr/0280-the-kpm-report-is-one-pdf-built-on-the-server-from-the-pages-own-readings.md) §4).
+ * **The KPM report's file, built in memory each time and never kept** (P19.24-T1 AC-3; ADR-0280 §4).
  *
  * - **The proposal's renderer** (`renderPdf`; ADR-0222 §3, ADR-0256): the app's three Inter files, loaded once into
  *   `pdfmake`'s own memory, **no URL fetched and no local path read** while a document is made. The report adds no font

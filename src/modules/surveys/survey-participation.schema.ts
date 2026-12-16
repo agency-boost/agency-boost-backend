@@ -10,7 +10,7 @@ export type ReminderMoment = 'opened' | 'halfway' | 'last_day';
 
 /**
  * **Who was invited to a run, and how far they got — never what an anonymous run's member answered** (P19.5-T4;
- * ADR-0216 §3, `erd.md` *surveyParticipation*).
+ * ADR-0216 §3, the data model *surveyParticipation*).
  *
  * One row per invitee, written when the run opens. `draftAnswers` holds the answers saved one by one (C-R6) **until
  * *Kirim***: then they are copied into `surveyResponses` and this field is set to `null`, so for an anonymous run the

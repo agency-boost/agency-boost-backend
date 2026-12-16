@@ -124,7 +124,7 @@ describe('the OpenAPI document describes the API', () => {
    * 2026-10-01, the Phase 10.1 exit. ADR-0062 §3: a customer string names no phase, and an
    * OpenAPI description is one — Swagger serves the document at `/api/docs` outside production.
    * Twenty-three summaries and descriptions carried a task id in parentheses, which
-   * `check-docs.py` already counts as naming a phase in a manual. This walks the **whole**
+   * the docs gate already counts as naming a phase in a manual. This walks the **whole**
    * document rather than the operations alone, because a DTO's `description` lives under
    * `components.schemas`, which is where most of them were.
    */

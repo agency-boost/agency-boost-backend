@@ -58,8 +58,7 @@ export interface RetirementResult {
 }
 
 /**
- * ***Hapus akun*: the Super Admin retires an account** (P19.31-T1;
- * [ADR-0289](../../../../docs/04-adr/0289-the-super-admin-may-retire-an-account-so-its-address-and-code-can-be-used-again-and-its-history-stays.md)).
+ * ***Hapus akun*: the Super Admin retires an account** (P19.31-T1; ADR-0289).
  *
  * **Retiring is not erasing.** The login identity ends; nothing of the person's history moves or disappears:
  *

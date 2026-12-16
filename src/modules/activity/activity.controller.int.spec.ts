@@ -36,7 +36,7 @@ const ROUTES: Record<string, string> = {
  * the shape of the write route.
  *
  * **The write route has no `membershipId` and that is the point.** No role may log on another
- * person's behalf (`roles-and-permissions.md` §3.5). A check can be forgotten; a parameter that
+ * person's behalf (the permission matrix §3.5). A check can be forgotten; a parameter that
  * does not exist cannot be passed.
  */
 describe('logging a day over HTTP (P6)', () => {
@@ -254,7 +254,7 @@ describe('logging a day over HTTP (P6)', () => {
 
     it('P11-T6 AC-10: GET /activity/compliance is retired — no route answers it, for anybody', async () => {
       // Its only caller went with Log Activity's *Logged / Missed* card (P10.1-T5), and the roster it
-      // was kept for draws no compliance (`functional/coaching.md`, the Data contract). The computation
+      // was kept for draws no compliance (the coaching spec, the Data contract). The computation
       // stays for `GET /summary`, whose insight cards read it — `activity.tenancy.spec.ts` covers it.
       for (const [, who] of EVERY_MEMBER) {
         session.current = who;

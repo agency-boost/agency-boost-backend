@@ -24,7 +24,7 @@ import { CoachingSessionService } from './coaching-session.service';
 type Doc = Record<string, unknown>;
 
 /**
- * **The coaching session's lifecycle over HTTP, per role** (P11-T5; `functional/coaching.md`, *The
+ * **The coaching session's lifecycle over HTTP, per role** (P11-T5; the coaching spec, *The
  * session*, *The snapshot*, *Who reads a session*, the Data contract).
  *
  * Through the real `PermissionsGuard`, the production pipe and the real services over
@@ -149,7 +149,7 @@ describe('the coaching session over HTTP (P11-T5)', () => {
         lastWeek: { sessionId: String(lastWeek._id), date: '2026-09-10' },
         lastWeekItems: [{ itemId: 'INDAH-1', text: 'Book two presentations', dueDate: '2026-09-10', lead: null, done: false }],
         // UI-060: carried, dated a week from the office's today — every action always has a date, which the leader can
-        // change (the prototype cleared it, `Overall.html:10671-10674`). *+* takes the same `defaultDueDate`.
+        // change (the prototype cleared it, the agent-app prototype at `:10671-10674`). *+* takes the same `defaultDueDate`.
         actionItems: [{ text: 'Book two presentations', dueDate: '2026-09-21' }],
         defaultDueDate: '2026-09-21',
         tips: [], leadActions: [], snapshot: null, earlier: [],

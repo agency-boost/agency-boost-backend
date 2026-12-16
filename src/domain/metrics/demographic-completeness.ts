@@ -2,7 +2,7 @@ import { DEMOGRAPHIC_DATA, type DemographicField } from '@/domain/constants/adva
 import { wholePercent } from './rate';
 
 /**
- * ***Demografi*'s data completeness** (P19.22-T2; ADR-0275 §2; `metrics-and-definitions.md` §A.15). Pure. Pinned by
+ * ***Demografi*'s data completeness** (P19.22-T2; ADR-0275 §2; the metric registry §A.15). Pure. Pinned by
  * `demographic-completeness.spec.ts`.
  *
  * - **`DEMOGRAPHIC_DATA_COMPLETE(m)` — *Data lengkap***: the member has every field of `DEMOGRAPHIC_DATA.REQUIRED_FIELDS`

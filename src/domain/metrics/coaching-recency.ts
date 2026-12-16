@@ -1,7 +1,7 @@
 import { PERIOD } from '@/domain/constants';
 
 /**
- * `DAYS_SINCE_LAST_COACHING`, `COACHED_7D` and `COACHED_30D` (`metrics-and-definitions.md` §A.3,
+ * `DAYS_SINCE_LAST_COACHING`, `COACHED_7D` and `COACHED_30D` (the metric registry §A.3,
  * P11-T5 AC-8), and the roster's *overdue* (P11-T6 AC-3).
  *
  * **One input: the whole days from the latest 1:1 to today**, which the caller counts in the office's
@@ -48,7 +48,7 @@ export function coached30d(daysSince: number | null): boolean {
 }
 
 /**
- * The roster's *overdue*: a 1:1 older than the office's `coachingOverdueDays` (`Overall.html:10622`,
+ * The roster's *overdue*: a 1:1 older than the office's `coachingOverdueDays` (the agent-app prototype at `:10622`,
  * `> 7` at the default). A member with no 1:1 is not *overdue* here: the screen draws *No 1:1 yet* in red
  * from the `null` itself, and an overdue flag on nothing would be a date that does not exist.
  *

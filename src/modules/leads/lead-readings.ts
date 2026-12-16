@@ -97,7 +97,7 @@ export interface PotensiLeads {
 }
 
 /**
- * **Nearest next action first, undated last** (`Overall.html:6182-6187`). An overdue date is the
+ * **Nearest next action first, undated last** (the agent-app prototype at `:6182-6187`). An overdue date is the
  * nearest of all, so the leads most late lead the list. Ties keep the order leads were registered in —
  * the prototype's array order, oldest first — and then the id, so two reads never shuffle.
  */

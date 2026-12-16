@@ -12,7 +12,7 @@
  * *not active*.
  *
  * **Unknown only where it could change the answer.** The prototype asks whether *any* of the row's
- * twelve figures is held (`KPM_Owner.html:4807-4813`). That was sound while every upload wrote every
+ * twelve figures is held (the KPM Owner prototype at `:4807-4813`). That was sound while every upload wrote every
  * cell. ADR-0051 lets a file carry only some, and a file of persistency alone would then have marked
  * the whole office *not active* on a figure this metric does not read. So a positive figure settles
  * it, two zeroes settle it, and anything short of either is not known yet.

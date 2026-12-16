@@ -8,7 +8,7 @@ import { Lead, LeadSchema } from '@/modules/leads/lead.schema';
 import { seedObjectId } from './coaching-fixture';
 
 /**
- * **This week's *Tugas*, anchored to Monday** (P19.1-T3 AC-12; UI-154; `functional/calendar.md`, *November 2026*): the
+ * **This week's *Tugas*, anchored to Monday** (P19.1-T3 AC-12; UI-154; the calendar spec, *November 2026*): the
  * Calendar's *Tugas* are a member's own open leads' next actions and their newest 1:1's open items. Those seeded so far
  * are dated from the run's *today*, so which days of this week hold one depended on the weekday the seed ran. These
  * leads' next actions are dated from **this week's Monday** in the office's zone, so several days of the current week

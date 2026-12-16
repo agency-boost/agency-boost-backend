@@ -5,7 +5,7 @@ import { configSchemaOptions } from '@/common/schema/base.schema';
 export type LeaderNoteDocument = HydratedDocument<LeaderNote>;
 
 /**
- * **A text a save replaced**, kept whole (`erd.md`, *`leaderNotes`*): the version it was and when it was
+ * **A text a save replaced**, kept whole (the data model, *`leaderNotes`*): the version it was and when it was
  * written. Every one is the author's, so the entry needs no second name. No screen lists it.
  */
 @Schema({ _id: false })
@@ -24,7 +24,7 @@ export class LeaderNoteRevision {
 export const LeaderNoteRevisionSchema = SchemaFactory.createForClass(LeaderNoteRevision);
 
 /**
- * **A leader's private note about one coachee** (P11-T9; ADR-0073; `erd.md`, *`leaderNotes`*).
+ * **A leader's private note about one coachee** (P11-T9; ADR-0073; the data model, *`leaderNotes`*).
  *
  * One per author and coachee. Written only by its author while they coach the coachee; read by its
  * author and by the author's ancestors in the same office on the current leader edges; **never by its
@@ -32,7 +32,7 @@ export const LeaderNoteRevisionSchema = SchemaFactory.createForClass(LeaderNoteR
  * delete, and no route deletes a note.
  *
  * **Joined into no other answer.** No session, snapshot, print, notification or roster row carries a
- * field of this record (`functional/coaching.md`, *No leader note reaches its subject*).
+ * field of this record (the coaching spec, *No leader note reaches its subject*).
  *
  * Personal data under UU 27/2022, about the coachee and holding the author's judgement of them. P20-T1's
  * erasure cascade reaches it.

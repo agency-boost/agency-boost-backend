@@ -117,7 +117,7 @@ export interface KpmCreated extends KpmView {
  * fix has to be a plain object rather than a field attached to the document: Mongoose
  * runs strict by default (`baseSchemaOptions`), so `kpm.ownerName = …` never reaches
  * `_doc` and never reaches the wire — while a service-level test reading the same object
- * back would pass. That is the shape of defect `.claude/rules/backend-then-frontend.md`
+ * back would pass. That is the shape of defect the backend-then-frontend rule
  * exists to prevent, so this is pinned at the HTTP layer too.
  */
 export interface KpmView {
@@ -244,7 +244,7 @@ export interface PlatformAdminRow {
   grantedAt: string | null;
 }
 
-/** One row of the console's `Needs your attention` queue (`Superadmin.html:232-273`). */
+/** One row of the console's `Needs your attention` queue (the Super Admin prototype at `:232-273`). */
 export interface AttentionItem {
   /** The chip: `KPM owner`, `KPM request`, `Role ladder`, `Product`. */
   tag: string;
@@ -1586,7 +1586,7 @@ export class TenantService {
    *
    * **The overview is a queue, not four counters** — the prototype puts `Needs your
    * attention` above the tiles and its footer says why: *"4 items need Superadmin action
-   * — nothing here can be delegated to a KPM Owner or Admin"* (`Superadmin.html:272`).
+   * — nothing here can be delegated to a KPM Owner or Admin"* (the Super Admin prototype at `:272`).
    * The tiles are context for the queue, so they are returned together and rendered in
    * that order.
    *
@@ -1614,7 +1614,7 @@ export class TenantService {
       // one, so injecting it back would be a cycle.
       this.kpmRequests.countDocuments({ status: 'pending', deletedAt: null }).exec(),
       // P3.1-T7 AC-5. The prototype's company meta line reads `Role ladder: Agent → AAB
-      // → AB` (`Superadmin.html:311`); until the ladder was data there was nothing behind
+      // → AB` (the Super Admin prototype at `:311`); until the ladder was data there was nothing behind
       // it, and a literal would have been a sentence no data stood for.
       this.orgLevels.laddersByCompany(
         (await this.companies.find({ deletedAt: null, ...INSURERS_ONLY }).select('_id').exec()).map((c) => String(c._id)),
@@ -1711,7 +1711,7 @@ export class TenantService {
       }
     }
 
-    // The second of the prototype's four sources (`Superadmin.html:232-273`). Parity row
+    // The second of the prototype's four sources (the Super Admin prototype at `:232-273`). Parity row
     // I-48 promised it would arrive with P3.1-T2; T2 built the entity, the endpoints and
     // the screen, and left the queue row behind — so the only route to that screen was a
     // nav item still flagged `upcoming`, which renders without an href. A shipped
@@ -1734,7 +1734,7 @@ export class TenantService {
    * Everybody who administers an office, across every office.
    *
    * ADR-0011 lists this among the destinations the Superadmin prototype declares
-   * (`Superadmin.html:196`) and we had not built. It is the platform's answer to *"who
+   * (the Super Admin prototype at `:196`) and we had not built. It is the platform's answer to *"who
    * can act inside our tenants"*, which nothing else could give without opening each
    * office in turn.
    *
@@ -1886,7 +1886,7 @@ export class TenantService {
   }
 
   /**
-   * The office's own identity (P4-T5, `KPM_Owner.html:1807-1812`).
+   * The office's own identity (P4-T5, the KPM Owner prototype at `:1807-1812`).
    *
    * **The Owner's and the Admin's, like every page under Settings** (ADR-0027), and under the
    * same permission. It was the Owner's alone, behind `kpm:update_identity`, until the product

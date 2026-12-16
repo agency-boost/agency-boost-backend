@@ -79,7 +79,7 @@ describe('the summary tile a section counts toward (ADR-0064)', () => {
     it('draws the prototype’s strip: four tiles, Development taking both of its sections', async () => {
       await wired.config.publish(owner());
 
-      // `Overall.html:2720-2726`, and `activity-taxonomy.spec.ts` reads the prototype itself.
+      // The agent-app prototype at `:2720-2726`, and `activity-taxonomy.spec.ts` reads the prototype itself.
       expect(stripOf(await served(), 'AGENT')).toEqual([
         { label: 'Pencarian leads', codes: ['LEADS_GENERATION'] },
         { label: 'Penjualan', codes: ['SELLING'] },

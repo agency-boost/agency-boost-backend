@@ -2,7 +2,7 @@ import { normalisePhone, PHONE_COUNTRY_PREFIX, PHONE_NATIONAL_DIGITS } from './i
 
 /**
  * **A person's WhatsApp number** (UI V1, 2026-10-30; UI-081, D-22), pinned so a change to the rule fails here before it
- * reaches *Isi nomor WhatsApp*. Documented once in `docs/00-product/metrics-and-definitions.md`.
+ * reaches *Isi nomor WhatsApp*. Documented once in the metric registry.
  */
 describe('UI-081 / D-22 the phone number rule', () => {
   it('keeps 9 to 13 national digits after +62', () => {

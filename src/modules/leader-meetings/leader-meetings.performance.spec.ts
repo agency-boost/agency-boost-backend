@@ -24,13 +24,13 @@ interface Query { collection: string; method: string; args: unknown[] }
 
 /**
  * **P18.1-T4 AC-3 — a forum, read at the office's ceiling** (Phase 18's P18-T7 measurement extended, P19.22-T8: the
- * forum reads no scorecard since ADR-0276; `performance-and-scale.md`): an office of **500 members** — the Owner at the root, nine AB agencies, each
+ * forum reads no scorecard since ADR-0276; the performance budget): an office of **500 members** — the Owner at the root, nine AB agencies, each
  * with two AAB units, twenty of them tagged *Core Leader* — beside a second office of fifty, each with twenty-one months
  * of files and a cohort of hires. An upcoming meeting in each, read twenty times through the service a request reaches.
  *
  * - **The same queries for 500 members as for 50**, none per member and none per editor, each bounded;
  * - **no `COLLSCAN` on a tenant collection**: every query the read sends is explained;
- * - **the p95 of twenty reads**, printed for `performance-and-scale.md`, under the forum's 3 s budget.
+ * - **the p95 of twenty reads**, printed for the performance budget, under the forum's 3 s budget.
  */
 describe('the forum’s meeting read, measured at 500 members (P18.1-T4 AC-3)', () => {
   let wired: ReturnType<typeof configModule>;
@@ -164,7 +164,7 @@ describe('the forum’s meeting read, measured at 500 members (P18.1-T4 AC-3)', 
     }
   };
 
-  /** Nearest-rank p95 of twenty reads, as `performance-and-scale.md` states the budget. */
+  /** Nearest-rank p95 of twenty reads, as the performance budget states it. */
   const p95 = async (read: () => Promise<unknown>): Promise<number> => {
     await read();
     const times: number[] = [];

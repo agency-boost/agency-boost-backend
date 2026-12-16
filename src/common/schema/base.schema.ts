@@ -12,7 +12,7 @@ export const baseSchemaOptions: SchemaOptions = {
 /**
  * Options for **published configuration**, where `version` is the domain's word.
  *
- * `domain-invariants.md` §3 requires every configuration collection to carry "a
+ * Invariant §3 requires every configuration collection to carry "a
  * monotonically increasing `version`" — the number an office's taxonomy is *at*, bumped
  * when somebody publishes a change. `baseSchemaOptions` has already spent that name on
  * Mongoose's optimistic-concurrency counter, and Mongoose will happily accept both: it
@@ -32,8 +32,7 @@ export const configSchemaOptions: SchemaOptions = {
  * Fields every tenant-scoped document carries.
  *
  * `kpmId` is required and leads every compound index — a scoped index that does not
- * start with it invites a plan that scans across tenants
- * (docs/02-specs/data-model/multi-tenancy-and-scoping.md).
+ * start with it invites a plan that scans across tenants.
  */
 @Schema({ ...baseSchemaOptions })
 export abstract class TenantScopedEntity {

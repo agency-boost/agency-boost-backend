@@ -11,7 +11,7 @@ export interface TestAccountsResult {
 }
 
 /**
- * **Test accounts are known by a stored flag** (P19.17-T1 AC-1; ADR-0267 §1; `revisions/2026-11-19/DATA-DEFINITIONS.md`,
+ * **Test accounts are known by a stored flag** (P19.17-T1 AC-1; ADR-0267 §1; the 19 November data definitions,
  * *Who is counted*; OD-370 by its default).
  *
  * 1. **Every account written before `users.testAccount` is decided once**, by its name (`isTestAccountName`): a full

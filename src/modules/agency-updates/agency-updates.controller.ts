@@ -29,7 +29,7 @@ function inline(name: string): string {
 
 /**
  * ***Agency Update*** (P19.40-T1; ADR-0299 §1–§3; R9; UI-259 (26 Nov)): a KPM's posts — a title and one PDF — to the whole
- * KPM. `functional/agency-update.md`, the Data contract.
+ * KPM.
  */
 @ApiTags('agency-updates')
 @ApiBearerAuth()

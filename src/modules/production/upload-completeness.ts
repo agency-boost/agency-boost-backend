@@ -16,7 +16,7 @@ import { columnsInForce } from './upload-columns';
 
 /*
  * **`UPLOAD_MONTH_COMPLETE`, the required history and `COLUMN_YEAR_TO_DATE`'s missing months** (P19.5-T2 AC-6, AC-7,
- * AC-8; ADR-0214 §10, §11; `metrics-and-definitions.md` §A.15).
+ * AC-8; ADR-0214 §10, §11; the metric registry §A.15).
  */
 
 /** A month as the completeness reads it: never uploaded, uploaded below `completePct`, or complete. */

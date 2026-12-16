@@ -72,7 +72,7 @@ export interface DirectoryMember {
   isKpmOwner: boolean;
   isKpmAdmin: boolean;
   /**
-   * **Their profile photo, signed** (P19.20; `DESIGN-RULES.md`, *Names*: *photo next to the name wherever a person is
+   * **Their profile photo, signed** (P19.20; the design rules, *Names*: *photo next to the name wherever a person is
    * listed*), or `null` — the row draws their initials. `users.avatarUrl`, linked by `AvatarLinks`.
    */
   photoUrl: string | null;
@@ -185,7 +185,7 @@ export interface DirectoryPage {
    * How many are in each tab, within what this requester may see.
    *
    * The prototype labels its tabs `Directory (187)`, `Pending (14)`, `Removed (3)`
-   * (`KPM_Owner.html:1822-1824`). A count that only reflected the current page would be
+   * (the KPM Owner prototype at `:1822-1824`). A count that only reflected the current page would be
    * wrong on every page but the last, so these are counted, not measured from `members`.
    */
   counts: { directory: number; pending: number; removed: number };

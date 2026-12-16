@@ -50,7 +50,7 @@ export const VALIDATION_PIPE_OPTIONS = {
  *
  * It is one function rather than two copies deliberately. A global pipe or a prefix that
  * is set on one path and not the other produces exactly the defect
- * `.claude/rules/backend-then-frontend.md` describes — two halves implementing a contract
+ * the backend-then-frontend rule describes — two halves implementing a contract
  * the other does not — and it would show up only in the environment nobody was testing.
  */
 
@@ -82,8 +82,8 @@ export function configureApp(app: INestApplication): void {
   app.use(cookieParser());
 
   // The prefix carries no version. Versioning is per-controller, so v1 and v2 can be
-  // served side by side from the same process — which docs/02-specs/api/conventions.md
-  // already promises ("a breaking change means v2 alongside v1"). Baking the version
+  // served side by side from the same process — which the API conventions
+  // already promise ("a breaking change means v2 alongside v1"). Baking the version
   // into a global prefix would make every route move at once.
   app.setGlobalPrefix('api');
   app.enableVersioning({

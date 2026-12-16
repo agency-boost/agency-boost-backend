@@ -5,7 +5,7 @@ import { MINOR_UNITS_PER_MAJOR, DEFAULT_CURRENCY } from '@/domain/constants';
  * Never a float: 0.1 + 0.2 !== 0.3, and APE figures drive what people are paid.
  *
  * Field names end in `Minor` so a float assignment is visible in review.
- * See .claude/rules/domain-invariants.md §9.
+ * See invariant §9.
  */
 export interface Money {
   readonly amountMinor: number;
@@ -89,7 +89,7 @@ export function compare(a: Money, b: Money): number {
 /**
  * Ratio of two amounts, as a plain number. Returns null when the denominator is zero —
  * "not enough data" is a distinct third state from zero, and never renders as a failure
- * (Overall.html:5275).
+ * (the agent-app prototype at :5275).
  */
 export function ratio(numerator: Money, denominator: Money): number | null {
   assertSameCurrency(numerator, denominator);

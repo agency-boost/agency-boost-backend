@@ -1,11 +1,11 @@
 /**
  * The one place the carrier's unit meets the product's.
  *
- * The file is denominated in **millions of rupiah** — *"APE (Rp M)"* (`KPM_Owner.html:4681`) — for
+ * The file is denominated in **millions of rupiah** — *"APE (Rp M)"* (the KPM Owner prototype at `:4681`) — for
  * the person filling it in; the product stores **integer minor units** (invariant §9). The two meet
  * here and nowhere else, so no reader can hold a second opinion about which unit a number is in.
  *
- * `metrics-and-definitions.md`: *"parse the upload column as millions and multiply."* The multiply is
+ * The metric registry: *"parse the upload column as millions and multiply."* The multiply is
  * a million rupiah times a hundred sen, and the round is because `1.5` in a spreadsheet is a decimal
  * somebody typed, not an exact binary fraction.
  */

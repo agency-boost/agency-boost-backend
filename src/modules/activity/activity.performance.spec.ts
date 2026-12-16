@@ -26,13 +26,13 @@ type Explained = {
 };
 
 /**
- * The daily loop, measured (P6 exit criterion; `performance-and-scale.md` §Budgets).
+ * The daily loop, measured (P6 exit criterion; the performance budgets).
  *
  * The phase's exit criterion is *"a day is logged in under 60 seconds on a mid-range Android over
  * 4G"*, and most of those sixty seconds belong to the person typing. What this file measures is
  * the part that does **not**: the server's share, and whether it grows with the office.
  *
- * `performance-and-scale.md` also requires an `explain()` assertion on every list endpoint — no
+ * The performance budget also requires an `explain()` assertion on every list endpoint — no
  * `COLLSCAN` on a tenant-scoped collection. `activityLogs` is the first per-person collection in
  * the product and the one that grows fastest: one row per agent per day, so a 40-agent office
  * writes ~1,000 rows a month and this is where a missing index would first be felt.
@@ -108,7 +108,7 @@ describe('the daily loop, measured (P6)', () => {
     expect(total).toBe(2 * AGENTS * DAYS);
   });
 
-  describe('the query plans (performance-and-scale.md §Indexing)', () => {
+  describe('the query plans (the performance budget §Indexing)', () => {
     it('reads one day by index, touching one document', async () => {
       const plan = await explain({
         kpmId: KPM_A, membershipId: agents[0], localDate: '2026-03-11', deletedAt: null,
@@ -149,7 +149,7 @@ describe('the daily loop, measured (P6)', () => {
 
   describe('the server’s share of the sixty seconds', () => {
     /**
-     * **The p95 of `runs`**, by nearest rank — because the budget is a p95 (`performance-and-scale.md`),
+     * **The p95 of `runs`**, by nearest rank — because the budget is a p95,
      * not an average and not a maximum.
      *
      * It was the maximum, under a comment saying p95, and in a full coverage run beside 140 other suites
@@ -172,7 +172,7 @@ describe('the daily loop, measured (P6)', () => {
       const ctx = member(KPM_A, agents[0]);
       const ms = await slowest(20, () => wired.activityLogs.readDay(ctx, {}));
 
-      // performance-and-scale.md: API p95 under 300 ms for reads. This is the database and the
+      // The performance budget: API p95 under 300 ms for reads. This is the database and the
       // service, with no network in it — the number to watch is that it does not grow with the
       // office, which the plans above are what guarantee.
       expect(ms).toBeLessThan(300);
@@ -185,7 +185,7 @@ describe('the daily loop, measured (P6)', () => {
         counts: { SELL_SUBMISSION: 2, LEADS_CONTACTED: 4 },
       }));
 
-      // performance-and-scale.md: 500 ms for writes, and "Save a day < 500 ms" as an interaction.
+      // The performance budget: 500 ms for writes, and "Save a day < 500 ms" as an interaction.
       expect(ms).toBeLessThan(500);
       console.log(`  saveDay        p95 of 20: ${ms.toFixed(1)} ms`);
     });

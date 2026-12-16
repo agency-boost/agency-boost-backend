@@ -11,7 +11,7 @@ import { CoachingSession, CoachingSessionDocument, type CoachingSessionStatus } 
  * **No unscoped method, and none is wanted.** A session is a record about a member of one office, and
  * the Super Admin's `all` on `coaching_session:read` is not access: the routes resolve the office from
  * the caller's membership, and a Super Admin reaches a session only by impersonation, scoped like
- * anybody else (`functional/coaching.md`, *The permissions*).
+ * anybody else (the coaching spec, *The permissions*).
  */
 @Injectable()
 export class CoachingSessionRepository extends TenantScopedRepository<CoachingSessionDocument> {

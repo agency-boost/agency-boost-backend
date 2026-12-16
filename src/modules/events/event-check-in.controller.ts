@@ -10,7 +10,7 @@ import { EventCheckInService } from './event-check-in.service';
 const refusal = (status: number, description: string) => ({ status, description, type: ApiErrorEnvelope });
 
 /**
- * **QR check-in, the office's side** (P19.34-T2; ADR-0293; R9; `functional/events.md`, *QR check-in*): *Tampilkan QR
+ * **QR check-in, the office's side** (P19.34-T2; ADR-0293; R9; the events spec, *QR check-in*): *Tampilkan QR
  * check-in* — the KPM Owner and the KPM Admins only — and *Check-in manual* from *Daftar hadir*, the roll call's.
  */
 @ApiTags('events')

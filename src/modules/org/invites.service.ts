@@ -110,7 +110,7 @@ export interface InviteBanner {
 }
 
 /**
- * **+ Add agent, and the invites it makes** (ADR-0170 §1–§4, P18.8-T3 AC-1 to AC-4; `functional/org-hierarchy.md`,
+ * **+ Add agent, and the invites it makes** (ADR-0170 §1–§4, P18.8-T3 AC-1 to AC-4; the org-hierarchy spec,
  * *Adding an agent*).
  *
  * **One entry point decides by the agent code**, within the office's company (the insurer issued it, ADR-0017):

@@ -19,8 +19,7 @@ type Entry = {
 };
 
 /**
- * **Calendar answers for placed members, and nothing counted twice** (P19.34-T1, T3;
- * [ADR-0293](../../../docs/04-adr/0293-calendar-answers-qr-check-in-and-activity-from-calendar.md) §1, §6):
+ * **Calendar answers for placed members, and nothing counted twice** (P19.34-T1, T3; ADR-0293 §1, §6):
  *
  * 1. **Every placed member answers** (ADR-0293 §1, amending ADR-0098): an attendee with `placed: true` and no answer is
  *    given `pending` — *Belum menjawab*, hatched on their calendar — in every entry, a deleted one included.

@@ -20,7 +20,7 @@ const coverage = (scope: string[], sessions: CoverageSession[], leader: string |
   coachingCoverage({ scope, leaderMembershipId: leader, sessions, today: TODAY, daysBetween: days });
 
 /**
- * **`COACHING_COVERAGE`, against its definition** (`metrics-and-definitions.md` §A.3, P11-T10 AC-5;
+ * **`COACHING_COVERAGE`, against its definition** (the metric registry §A.3, P11-T10 AC-5;
  * the phase file's exit criterion 4): `count(members where COACHED_nD) / count(members in scope)`, rounded
  * to a whole percent, the denominator the scope less its leader, for both windows of
  * `COACHING_COVERAGE_WINDOWS` (§B.4). No route serves it in this phase.
@@ -61,7 +61,7 @@ describe('COACHING_COVERAGE (§A.3, P11-T10 AC-5)', () => {
   });
 
   it('P11-T10 AC-5 rounds to a whole percent as the prototype does: 112 / 187 is 60%, 148 / 187 is 79%', () => {
-    // `KPM_Owner.html:1014-1020`'s two figures, from `Math.round(coached / team * 100)` (`:3341`).
+    // The KPM Owner prototype at `:1014-1020`'s two figures, from `Math.round(coached / team * 100)` (`:3341`).
     const scope = Array.from({ length: 187 }, (_, i) => `m${i}`);
     const sessions = scope.flatMap((id, i) => {
       if (i < 112) return [held(id, 3)];

@@ -2,7 +2,7 @@
  * **The audit log's pages** (UI-132 and its Appendix D row; the phase file's *Decisions* 4). How much one read of
  * `GET /admin/audit` answers, and when repeated rows read as one.
  *
- * Documented once in `docs/00-product/metrics-and-definitions.md` §B.32 and pinned by `audit.spec.ts`. Read by
+ * Documented once in the metric registry §B.32 and pinned by `audit.spec.ts`. Read by
  * `modules/audit/audit-read.service.ts`, which pages, filters and groups the log on the server; the screen draws the
  * count and asks for the next page with the cursor the read returned, and holds neither number itself.
  */

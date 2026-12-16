@@ -21,7 +21,7 @@ const TENANT_COLLECTIONS = new Set(['memberships', 'monthlyAgentData', 'activati
 interface Query { collection: string; method: string; args: unknown[] }
 
 /**
- * **P18.1-T2 AC-4 — the scorecard in a fixed number of queries whatever the office's size** (`performance-and-scale.md`;
+ * **P18.1-T2 AC-4 — the scorecard in a fixed number of queries whatever the office's size** (the performance budget;
  * the forum's part of P18.1-T4 AC-3, whose meeting read adds the meeting's own): an office of **500 members** beside
  * one of **50**, each with every month from January last year on file, an upload a month, and an activation for every
  * fourth Agent.
@@ -29,7 +29,7 @@ interface Query { collection: string; method: string; args: unknown[] }
  * - the same queries for 500 as for 50, none per member, bounded;
  * - no `COLLSCAN` on a tenant collection: every query it sends is explained;
  * - nothing written: no audit row, no §3.5 entry;
- * - its p95 of twenty at 500, printed for `performance-and-scale.md`.
+ * - its p95 of twenty at 500, printed for the performance budget.
  *
  * *Measured again 2026-10-28 (P18.9-T1 AC-21; ADR-0175):* the reference slide's table adds **two reads** — last year's
  * year to date for *YTD {Y−1}*, and the latest upload for *AS OF* — and the bound moves from 10 to 12 with them.

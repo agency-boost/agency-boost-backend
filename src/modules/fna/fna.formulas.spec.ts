@@ -15,7 +15,7 @@ const plan = (over: Partial<FnaPlan['strategy']> = {}, allocation: Partial<FnaPl
 const withClient = (a: FnaAnswers, c: Partial<FnaClient>): FnaAnswers => ({ ...a, client: { ...a.client, ...c } });
 
 /**
- * **P19.44-T6 AC-1 — IBU KARTIKA's new numbers, the spec's *old → new* table, every row** (`fna-p0-spec-2026-12-02.md`;
+ * **P19.44-T6 AC-1 — IBU KARTIKA's new numbers, the spec's *old → new* table, every row** (the 2 December P0 spec;
  * the 2 Dec stop motion; README §A *Example numbers*), on the stop motion's own rates (`KR`: b 1,3 jt per 540 jt, c 2,2 jt
  * per 1.800 jt). *Umur* 43 (*Ulang tahun berikutnya*), Karyawan, tanggungan; 15 − 10 − KPR 3 (sisa 12 th); dana darurat
  * 40; Kesehatan only; pendidikan 300 / 8 th (25), rumah 500 / 5 th; deposito 50, emas (no amount), properti 900; pensiun
@@ -200,7 +200,7 @@ describe('P19.44-T6 AC-2, AC-4 the acceptance cases, on the 2 Dec tables', () =>
 });
 
 /**
- * **P19.44-T6 AC-3 — STEFAN KURNIAWAN, the owner's own case** (`fna-case-stefan-kurniawan-2026-12-02.md`, *B* and *D*): 30
+ * **P19.44-T6 AC-3 — STEFAN KURNIAWAN, the owner's own case** (the 2 December worked case, *B* and *D*): 30
  * (31 next birthday), pria, merokok, lajang, Karyawan, no tanggungan; 140 − 40 − KPR 40; dana darurat 500; DP 500 jt in
  * 3 th; saham 1,4 M, obligasi 200 jt; pensiun 45 with 200 jt — on the 2 Dec tables, with no company maximum set.
  */

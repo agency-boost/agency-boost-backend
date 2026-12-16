@@ -30,7 +30,7 @@ export interface BrandingMascot {
 }
 
 /**
- * **A KPM's own branding — *Tampilan KPM*** (P19.6-T1; ADR-0218 §1, §2, §5, §12; `erd.md`, *kpmBranding*).
+ * **A KPM's own branding — *Tampilan KPM*** (P19.6-T1; ADR-0218 §1, §2, §5, §12; the data model, *kpmBranding*).
  *
  * One live row per KPM at most. Three groups, each saved whole and each `null` when the KPM takes its template's or
  * AgencyBoost's: the logos (wide, with an optional square), the colours (both, with each one's contrast side and ratio

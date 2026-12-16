@@ -5,7 +5,7 @@ import {
 import { ObjectionDto } from './product.dto';
 
 /**
- * **What a field member is answered about the office's products** (`functional/sales-tools.md`, the
+ * **What a field member is answered about the office's products** (the sales-tools spec, the
  * Data contract for the Product Catalog and the Sales Attack Plan).
  *
  * Every word in these is the office's **approved** word or the company's, field by field, through the

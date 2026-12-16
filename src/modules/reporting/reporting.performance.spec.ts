@@ -27,7 +27,7 @@ interface Query { collection: string; method: string; args: unknown[] }
 
 /**
  * **P18-T7 AC-1, AC-2 — every read this phase adds, measured at the office's ceiling** (D-api,
- * `performance-and-scale.md`): an office of **500 members** — the Owner at the root, nine AB agencies, each with
+ * the performance budget): an office of **500 members** — the Owner at the root, nine AB agencies, each with
  * two AAB units — beside a second office of fifty, each with **a year** of files, logging, 1:1s and leads. Every
  * read twenty times: the Overview, the not-logged list, the analytics for both periods with every row expanded (the
  * read carries them all), a directory page of fifty, and the platform's analytics across the offices.
@@ -37,7 +37,7 @@ interface Query { collection: string; method: string; args: unknown[] }
  * - **no `COLLSCAN` on a tenant collection**: every query a read sends is explained;
  * - **no `campaigns` row read** (D-clubs: the carrier rules' one reader only);
  * - **the budgets**: *Open KPM Overview* and *Open KPM analytics* under 3 s, server time — p95 of twenty, printed for
- *   `performance-and-scale.md`.
+ *   the performance budget.
  */
 describe('the Owner’s reporting, measured at 500 members (P18-T7)', () => {
   let wired: ReturnType<typeof configModule>;
@@ -204,7 +204,7 @@ describe('the Owner’s reporting, measured at 500 members (P18-T7)', () => {
     }
   };
 
-  /** Nearest-rank p95 of twenty reads, as `performance-and-scale.md` states the budget. */
+  /** Nearest-rank p95 of twenty reads, as the performance budget states it. */
   const p95 = async (read: () => Promise<unknown>): Promise<number> => {
     await read();
     const times: number[] = [];

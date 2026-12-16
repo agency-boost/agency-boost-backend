@@ -9,7 +9,7 @@ import { CoachingProfileSchema } from './coaching-profile.schema';
 
 /**
  * **The capability ladder and the skill tracker of one coachee** (P11-T9 AC-1, AC-2, AC-3, AC-7;
- * `functional/coaching.md`, *Who reads the profile* and *Leader Notes*; `erd.md`, *`coachingProfiles`*).
+ * the coaching spec, *Who reads the profile* and *Leader Notes*; the data model, *`coachingProfiles`*).
  *
  * The record, the read and the pinned save, over the real collections of `test/coaching-office.ts`'s
  * office: who reads and ticks a profile (every current coach of the person, and nobody else), the stage
@@ -46,7 +46,7 @@ describe('the coaching profile (P11-T9)', () => {
     jest.restoreAllMocks();
   });
 
-  describe('the record (erd.md)', () => {
+  describe('the record (the data model)', () => {
     it('P11-T9 declares exactly the one-profile-per-coachee index, and kpmId leads it', async () => {
       expect(CoachingProfileSchema.indexes()).toEqual([[
         { kpmId: 1, coacheeMembershipId: 1 },

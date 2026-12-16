@@ -47,7 +47,7 @@ type Who =
 
 /**
  * **People — All members, *Riwayat*, the Org tree, *KPM admins*' tiles, *Pilih leader* and *Riwayat unggah*, over HTTP
- * and through the services** (P19.20-T1 to T5; ADR-0273; `PERMISSIONS.md` of 19 November).
+ * and through the services** (P19.20-T1 to T5; ADR-0273; the client permissions table of 19 November).
  *
  * ```
  * Office A (0417):  OWNER (AB, the Owner) ─┬── AGUS (AB, ★ core leader, Top Producers) ─┬── SARI (AAB) ── RINA (Agent)

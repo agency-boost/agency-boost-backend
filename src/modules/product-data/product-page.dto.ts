@@ -8,7 +8,7 @@ import {
 } from '@/domain/constants/premium-tables';
 
 /**
- * **The product page's and the calculation's shapes** (P19.37; ADR-0296; `functional/proposal.md`, *The product page* and
+ * **The product page's and the calculation's shapes** (P19.37; ADR-0296; the proposal spec, *The product page* and
  * *The premium calculation*). The pipe checks the shape; the services check the rest (`package-table.ts`'s answers, the
  * bullets' count, the product's company).
  */

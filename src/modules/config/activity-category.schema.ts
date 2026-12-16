@@ -7,7 +7,7 @@ export type ActivityCategoryDocument = HydratedDocument<ActivityCategory>;
 /**
  * A grouping of activity types, owned by one office (P4-T1).
  *
- * Hardcoded and global in the prototype (`activity-management.md:140`); per-KPM here,
+ * Hardcoded and global in the prototype; per-KPM here,
  * because two offices may count different things and Phase 4 exists to let them.
  */
 @Schema({ ...configSchemaOptions, collection: 'activityCategories' })

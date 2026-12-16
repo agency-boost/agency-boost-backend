@@ -6,7 +6,7 @@ import {
 /**
  * **The price list and the subscription's numbers, pinned** (P19.23-T5 AC-2, AC-3, AC-5; ADR-0279 §1–§5).
  *
- * Every figure is the client's, `SPEC-SUPERADMIN-2026-11-20.md` §9, in whole rupiah there and in IDR sen here. A price
+ * Every figure is the client's, the Super Admin spec of 20 November 2026 §9, in whole rupiah there and in IDR sen here. A price
  * change is a release, and it starts by failing this.
  */
 const rp = (major: number) => major * MINOR_UNITS_PER_MAJOR;

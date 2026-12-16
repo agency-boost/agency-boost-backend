@@ -32,7 +32,7 @@ const member = (kpmId: string, membershipId: string) => new RequestContext('u1',
 /**
  * The rollups, measured (P7-T6 AC-3).
  *
- * `performance-and-scale.md` asks for an `explain()` assertion on every aggregate — no `COLLSCAN`
+ * The performance budget asks for an `explain()` assertion on every aggregate — no `COLLSCAN`
  * on a tenant-scoped collection. `leads` is the **second** per-person collection and the one an
  * office fills fastest by hand: forty agents with thirty prospects each is 1,200 rows in a quiet
  * office, and the summary reads across all of them every time it is asked. No route asks since
@@ -106,7 +106,7 @@ describe('the lead rollups, measured (P7-T6)', () => {
     expect(total).toBe(2 * AGENTS * LEADS);
   });
 
-  describe('the query plans (performance-and-scale.md §Indexing)', () => {
+  describe('the query plans (the performance budget §Indexing)', () => {
     it('AC-3: rolls up one agent by index, never by scanning the collection', async () => {
       const plan = await explain({
         kpmId: KPM_A, ownerMembershipId: { $in: [agents[0]] }, deletedAt: null,

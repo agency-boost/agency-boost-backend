@@ -11,7 +11,7 @@ export interface Person {
 }
 
 /**
- * **Money against a target** — *"Rp {a} of Rp {t} target"* and its percentage (`KPM_Owner.html:1081`, `:3150`):
+ * **Money against a target** — *"Rp {a} of Rp {t} target"* and its percentage (the KPM Owner prototype at `:1081`, `:3150`):
  * the rollup rule's sums (`rollUpGoal`), a percentage of the sums, capped as the Summary caps one. `null` is
  * *Not uploaded yet* or *no goal*, never 0.
  */

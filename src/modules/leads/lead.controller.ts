@@ -16,7 +16,7 @@ import { LeadService } from './lead.service';
  * One person an agent is working (P7-T2, P7-T3).
  *
  * **Eight routes, one screen.** Everything here is called by `/leads`; nothing is an endpoint
- * waiting for a consumer, which is the rule `check-api-consumers.py` enforces and the reason
+ * waiting for a consumer, which is what the backend-then-frontend rule forbids and the reason
  * P7-T1 shipped with none at all. `GET /leads/summary` lost its only caller when `/leads` went back to
  * the prototype and was retired with it (P10.1-T4); `PATCH /leads/order`, the screen's drag handles,
  * arrived with P18.5-T7.

@@ -1,7 +1,7 @@
 import { localDayOf, type LocalDate } from '@/common/time/local-day';
 
 /**
- * **`PROPOSALS_MADE` — how many proposals a member finished in a period** (P19.7-T2; `metrics-and-definitions.md` §A.16;
+ * **`PROPOSALS_MADE` — how many proposals a member finished in a period** (P19.7-T2; the metric registry §A.16;
  * ADR-0221 §7; the proposal spec's decision 4). The one figure a leader reads about a member's proposals.
  *
  * ```

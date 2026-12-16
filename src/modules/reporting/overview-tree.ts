@@ -36,7 +36,7 @@ export interface OverviewTree {
 /**
  * **The office as the Overview draws it** (P19.19-T1; ADR-0272 §3): `OfficeGroups.partition`'s informal groups → AB groups
  * → people, in the order every list of the page reads — **the brief's *"Order inside a team: AB → AAB → agents"***
- * (`DESIGN-RULES.md`):
+ * (the design rules):
  *
  * - the live groups A to Z, then *Tanpa group* — the ABs with no group, and after them the members under no AB;
  * - in a group, its ABs A to Z; under each AB, their AABs A to Z, each followed by their own agents A to Z, then the AB's

@@ -18,7 +18,7 @@ const PEER = (n: number) => `66f00000000000000000ab0${n}`;
 const M = 1_000_000 * 100;
 
 /**
- * **The KPM's *Advanced analytics* page on real rows** (P19.5-T3; ADR-0215; `functional/advanced-analytics.md`): the
+ * **The KPM's *Advanced analytics* page on real rows** (P19.5-T3; ADR-0215; the advanced-analytics spec): the
  * reporting office — 0417 (KPM A) beside 0555 (KPM B) of one company — and, for the peers, five more KPMs' Quant runs:
  * three of the company complete, one incomplete, one of another company. Every rule is held against the database: the
  * reader, the sections that are off, the peers' median and count and nothing else, the run that freezes, the targets

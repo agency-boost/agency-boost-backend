@@ -6,7 +6,7 @@ export type KpmRecruitTargetDocument = HydratedDocument<KpmRecruitTarget>;
 
 /**
  * **An office's recruitment target for a month** (Phase 18, D-recruit): the Overview's *Target* tile
- * (`KPM_Owner.html:1060-1062`), which the prototype defaults to 15 and keeps nowhere (contradiction 8).
+ * (the KPM Owner prototype at `:1060-1062`), which the prototype defaults to 15 and keeps nowhere (contradiction 8).
  *
  * One row per office and month, written by the Owner or an Admin (`kpm_overview:set_recruit_target`, retired with the
  * route by P19.19, ADR-0272 §7: no longer written, kept for history; the monthly targets are `abGroupTargets`), each

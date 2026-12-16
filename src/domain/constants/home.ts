@@ -1,7 +1,7 @@
 /**
  * **Home** (UI V1, 2026-10-30; UI-100, UI-101; the owner's D-16 and his Home v2 of 30 October; ADR-0180 §10): the
  * numbers and the daily rotation `GET /home` reads, defined once here, documented once in
- * `docs/00-product/metrics-and-definitions.md` §B.29 and pinned by `home.spec.ts` (invariant §7).
+ * the metric registry §B.29 and pinned by `home.spec.ts` (invariant §7).
  *
  * **The quotes are content, not catalogue strings**: shown in their original language whatever the reader's (the owner,
  * 2026-10-30), so they live here, on the server, and never in `frontend/src/i18n`. The list is the owner's, in his

@@ -2,7 +2,7 @@ import type { LocalDate } from '@/common/time/local-day';
 
 /**
  * **`MANAGED_LEADS_RATE` — *Leads Mgmt*, one member** (P19.19-T3 AC-2; ADR-0272 §6; OD-395;
- * `metrics-and-definitions.md` §A.21). The brief adds *Leads Mgmt* to the KPM Overview's compliance and defines it
+ * the metric registry §A.21). The brief adds *Leads Mgmt* to the KPM Overview's compliance and defines it
  * nowhere; the default built: **a member manages their leads when they hold at least one open lead and every open lead
  * carries a next action that is not overdue** — a date set, today or later in the office's calendar.
  *

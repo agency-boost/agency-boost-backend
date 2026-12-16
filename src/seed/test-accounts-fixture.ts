@@ -3,8 +3,8 @@ import { User, UserSchema } from '@/modules/users/user.schema';
 import { up as testAccounts } from '@/migrations/0065-test-accounts';
 
 /**
- * **Two test accounts in 0417, never shown or counted** (P19.17-T1 AC-1; ADR-0267 §1; `revisions/2026-11-19/
- * DATA-DEFINITIONS.md`, *Who is counted*: staging showed 42 members where 30 are real).
+ * **Two test accounts in 0417, never shown or counted** (P19.17-T1 AC-1; ADR-0267 §1; the 19 November
+ * data definitions, *Who is counted*: staging showed 42 members where 30 are real).
  *
  * The two kinds of row the client named — an *FMT …* account and a *TES IMPOR …* one — placed as agents under Agus, as
  * a real person would be, and then **flagged by migration `0065`'s own rule**, by their names: each account is made

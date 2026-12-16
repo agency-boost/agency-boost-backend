@@ -271,7 +271,7 @@ export class ActivationService {
     if (!draft) throw new InvalidRequestException(SAY.nothingToPublish);
 
     /*
-     * **An unchanged draft is refused** (P13-T1 AC-2; `functional/activation.md`, *Publishing*): a version
+     * **An unchanged draft is refused** (P13-T1 AC-2; the activation spec, *Publishing*): a version
      * number is what a hire's activation points at, and a version identical to the one before it means
      * nothing — noise in every audit that follows, and a pin that says the checklist moved when it did not.
      */

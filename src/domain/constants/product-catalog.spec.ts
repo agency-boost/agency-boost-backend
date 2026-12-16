@@ -18,7 +18,7 @@ describe('the seeded product catalog (P5-T4)', () => {
   /** The two the prototype flags `legacy: true`, and the only two with no authored script. */
   const RUN_OFF = ['PRULINK_GENERASI_BARU_PGB', 'PRULINK_SYARIAH_GENERASI_BARU_PSGB'];
 
-  it('is the 31 products of Sales_Catalog.html, in its order', () => {
+  it('is the 31 products of the Sales Catalog prototype, in its order', () => {
     expect(SEED_PRODUCTS).toHaveLength(31);
     expect(SEED_PRODUCTS.map((p) => p.sortOrder)).toEqual(
       Array.from({ length: 31 }, (_, i) => i + 1),
@@ -60,8 +60,8 @@ describe('the seeded product catalog (P5-T4)', () => {
     for (const product of accident) expect(product.category).toBe('health');
   });
 
-  it('scores every product on the seven-band budget scale of the Overall.html copy', () => {
-    // The one place the prototype's copies disagree in *meaning*: `Sales_Attack_Plan.html` scores
+  it('scores every product on the seven-band budget scale of the agent-app prototype copy', () => {
+    // The one place the prototype's copies disagree in *meaning*: the Sales Attack Plan prototype scores
     // the same 31 products on five bands, its fourth swallowing three of these. The ERD and the
     // flow doc record seven, and the coarser scale throws away the Rp5–10M / 10–20M / >20M split.
     expect(PRODUCT_BUDGET_BANDS).toEqual([1, 2, 3, 4, 5, 6, 7]);
@@ -135,8 +135,8 @@ describe('the seeded product catalog (P5-T4)', () => {
     }
   });
 
-  it('answers the push-back with the need’s reply Overall.html renders, not the differentiator (D-reply)', () => {
-    // `REPLY_BY_NEED` (`Overall.html:9497-9506`), keyed by the product's first need as the
+  it('answers the push-back with the need’s reply the agent-app prototype renders, not the differentiator (D-reply)', () => {
+    // `REPLY_BY_NEED` (the agent-app prototype at `:9497-9506`), keyed by the product's first need as the
     // prototype keys it (`:9728`, `:10287`). The comment above the table says the differentiator,
     // which is what P5-T4 seeded; the differentiator prints under *How it stands out* already.
     for (const product of SEED_PRODUCTS) {
@@ -144,7 +144,7 @@ describe('the seeded product catalog (P5-T4)', () => {
       expect(product.defaultAttackPlan.objectionYouSay).toBe(SEED_REPLY_BY_NEED[need]);
       expect(product.defaultAttackPlan.objectionYouSay).not.toBe(product.differentiator);
     }
-    // Verbatim, and the same words the Owner's own modal ships for PRUmapan (`KPM_Owner.html:2326`).
+    // Verbatim, and the same words the Owner's own modal ships for PRUmapan (the KPM Owner prototype at `:2326`).
     expect(SEED_REPLY_BY_NEED.retirement).toBe(
       "I hear that a lot — it doesn't feel urgent yet. But that's actually the best reason to start "
       + 'now: the earlier you begin, the less it costs you each month to get to the same place later. '

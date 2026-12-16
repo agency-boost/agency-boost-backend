@@ -37,7 +37,7 @@ const WRITE_403 = refusal(
 );
 
 /**
- * **The KPM's *Advanced analytics* page** (P19.5-T3, P19.22; ADR-0215, ADR-0275; `functional/advanced-analytics.md`, the
+ * **The KPM's *Advanced analytics* page** (P19.5-T3, P19.22; ADR-0215, ADR-0275; the advanced-analytics spec, the
  * Data contract): the shell, *Demografi* with its list and upload, *MAPA driver*, *Analisa kuantitatif*, *Informal group*
  * with its sheets, and *Event*. *NPS* and *Analisa kualitatif* are `SurveyRunsController`'s, on the same prefix. The typed
  * MAPA targets (`PUT targets/mapa`) are gone: the targets are the AB groups' (ADR-0275 §3).

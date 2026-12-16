@@ -23,7 +23,7 @@ const installments = (rows: Partial<Record<'mortgage' | 'vehicle' | 'card' | 'ot
 });
 
 /**
- * **IBU KARTIKA DEWANTI, as the 2 Dec stop motion asks her** (`revisions/2026-12-02/mockups/2-fna-stopmotion-2026-12-02.html`;
+ * **IBU KARTIKA DEWANTI, as the 2 Dec stop motion asks her** (the package's FNA stop motion;
  * P19.44-T6 AC-1; P19.44-T7 AC-1): ***Umur* 43** (*Ulang tahun berikutnya*), perempuan, tidak merokok, menikah, 2 anak,
  * ***Karyawan***, ***ada tanggungan***; penghasilan keluarga 15 jt − hidup 10 jt − ***KPR* 3 jt, sisa 12 th** (*ada
  * asuransi kredit*); dana darurat 40 jt; Kesehatan only; pendidikan anak 300 jt in 8 years with 25 jt, rumah 500 jt in 5;
@@ -67,8 +67,8 @@ const asset = (type: FnaAnswers['assets'][number]['type'], amount: number | null
   ({ type, amountMinor: jtOrNull(amount), debtMinor: jtOrNull(debt) });
 
 /**
- * **The acceptance profiles of the 2 Dec spec, and the owner's own case** (`fna-profile-check-2026-12-02.md`;
- * `fna-case-stefan-kurniawan-2026-12-02.md`; P19.44-T6 AC-2, AC-3; P19.44-T7 AC-1), as the agent would answer them with
+ * **The acceptance profiles of the 2 Dec spec, and the owner's own case** (the spec's profile check;
+ * the owner's case of Stefan Kurniawan; P19.44-T6 AC-2, AC-3; P19.44-T7 AC-1), as the agent would answer them with
  * P0's questions. Each is a lead of Rina's with a saved analysis, so a reviewer opens every state. **Their surnames are the
  * seed's alone** — the spec's first names with a surname no other fixture uses (*Pak Slamet Riyadi* is a lead of 19.39's,
  * *Budi Santoso* and *Dewi Lestari* members of 0417), so no name-keyed fixture or spec finds two.
@@ -155,7 +155,7 @@ export interface FnaFixture { saved: number; guide: string }
 
 /**
  * **The Financial Needs Analysis, seeded** (P19.39-T4 AC-1; P19.44-T7 AC-1; ADR-0298, ADR-0304;
- * `functional/financial-needs-analysis.md`, *Seed*).
+ * the Financial Needs Analysis spec, *Seed*).
  *
  * | What | Who to sign in as, and what they see |
  * |---|---|

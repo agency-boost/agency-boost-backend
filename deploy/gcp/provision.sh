@@ -475,7 +475,7 @@ if [[ -n $alert_email ]]; then
   "notificationChannels": ["$channel"],
   "documentation": {
     "mimeType": "text/markdown",
-    "content": "The nightly mongodump on $instance failed, for staging, production or both. On the VM: journalctl -u agencyboost-backup. Runbook: docs/03-engineering/deployment-gcp.md, Backups."
+    "content": "The nightly mongodump on $instance failed, for staging, production or both. On the VM: journalctl -u agencyboost-backup. Runbook: Backups and the restore drill."
   }
 }
 POLICY
@@ -559,7 +559,7 @@ here because it affects every VM in the project; when nothing else depends on it
 EOF
 fi
 cat <<EOF
-Then, in order (docs/03-engineering/deployment-gcp.md):
+Then, in order (the runbook):
   1. add a version to api-env-staging and api-env-prod (deploy/env/api.env.example) and to mongo-root
      (deploy/env/mongo.env.example)
   2. run deploy/vm/bootstrap.sh on $instance

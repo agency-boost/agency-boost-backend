@@ -1,6 +1,6 @@
 /**
  * **A share of a group, as every Owner's figure draws it** (Phase 18): *"{count} / {of} · {pct}%"*
- * (`KPM_Owner.html:973-985`, `:1013-1021`, `:3341`).
+ * (the KPM Owner prototype at `:973-985`, `:1013-1021`, `:3341`).
  *
  * A whole percent, rounded half up as the prototype means to round (`Math.round`), and **`null` over nobody** — never
  * 0% and never a division by zero (roles §6.11), where the prototype divides unguarded. Not capped: a share

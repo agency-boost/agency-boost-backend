@@ -11,7 +11,7 @@ import {
 import { PREMIUM_FREQUENCIES } from '@/domain/constants/premium-tables';
 
 /**
- * **The proposal's request shapes** (P19.7-T2; `functional/proposal.md`, *Data contract*). The pipe checks the shape —
+ * **The proposal's request shapes** (P19.7-T2; the proposal spec, *Data contract*). The pipe checks the shape —
  * types, enums, bounds that need nothing stored — and the service checks the rest against the stored proposal: an item's
  * field values against its own snapshot (`proposal-items.ts`), a product against the office's shelf (`proposal-offer.ts`).
  */

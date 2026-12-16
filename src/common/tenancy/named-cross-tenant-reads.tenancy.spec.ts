@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 /**
  * **Every named cross-tenant read, and where it may be called from** (invariant §1;
- * `multi-tenancy-and-scoping.md`, *Phase 13.2's named cross-tenant reads*; P13.2-T7 AC-6).
+ * the tenancy spec, *Phase 13.2's named cross-tenant reads*; P13.2-T7 AC-6).
  *
  * `raw-writes.tenancy.spec.ts` holds the raw **writes** and `repositories.tenancy.spec.ts` holds who may
  * inject a tenant-scoped model. Neither sees a **read** that goes round the tenant on purpose: the

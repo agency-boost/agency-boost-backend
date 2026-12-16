@@ -15,7 +15,7 @@ const INPUTS_400 = '`VALIDATION_FAILED` — `details.field` names it: `leaders` 
   + '`bulk.amountMinor` (up to the total), a date that is no day, an end before the start, a note over 500 characters.';
 
 /**
- * **Langganan & akses per KPM** (P19.23-T5 AC-2, AC-4; ADR-0279; `functional/billing.md`, the Data contract): the list
+ * **Langganan & akses per KPM** (P19.23-T5 AC-2, AC-4; ADR-0279; the billing spec, the Data contract): the list
  * of KPMs on *Langganan per KPM*, *Konfirmasi paket* from a KPM's *Atur*, and *Buat PDF*. Apart from
  * `BillingController`, whose price read reads no collection and has no constructor, so its spec still proves that.
  */

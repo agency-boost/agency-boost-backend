@@ -1,5 +1,5 @@
 /**
- * **A KPM's branding: its bounds and its rules** (P19.6-T1; ADR-0218 §2, §4, §5, §9; `metrics-and-definitions.md`,
+ * **A KPM's branding: its bounds and its rules** (P19.6-T1; ADR-0218 §2, §4, §5, §9; the metric registry,
  * *KPM branding*). The single source for every number the contrast rule, the palette and the images use — the palette
  * is derived from these by `domain/branding/palette.ts` alone, and the frontend reads what it derives, never these.
  */
@@ -18,6 +18,26 @@ export const BRANDING = Object.freeze({
   HOVER_SHIFT: 0.12,
   /** The ink: the colour moved 2 % toward black, repeated until it reads `CONTRAST_MIN` on white. */
   INK_STEP: 0.02,
+  /**
+   * **The words, the status colours and the line on the secondary** (fix-brand-colors): what each starts from — the
+   * on-navy colours the app was drawn with, so AgencyBoost's navy keeps them exactly — before `onSurface` moves one that
+   * does not read on a KPM's secondary.
+   */
+  ON_SECONDARY_FROM: Object.freeze({
+    accent: '#f5b67a',
+    muted: '#aeb4c6',
+    success: '#97c459',
+    alert: '#f27979',
+    lavender: '#9aa6e0',
+    line: '#34406a',
+  }),
+  /** A line on the secondary is decoration, not words: 1.3:1 is enough, and the navy's own line reads 1.40. */
+  LINE_MIN: 1.3,
+  /**
+   * The primary as a button on the secondary must stand apart from it by this much, or the button takes the secondary's
+   * words instead. One number, to tune after the visual check (owner, 15 December 2026: 2, not 3).
+   */
+  ACTION_MIN: 2,
   /** Every upload, at most 1 MB (§B7's *Logo*, *Maskot*). */
   IMAGE_MAX_BYTES: 1024 * 1024,
   /** The wide logo is drawn inside 160 × 32 px, and kept at three times that (§2). */
@@ -62,7 +82,7 @@ export const BRANDING = Object.freeze({
    * on every screen and email its members read — trimmed, 1 to 40 characters, no control characters.
    */
   SYSTEM_NAME_MAX_LENGTH: 40,
-  /** The app's own name, and every KPM's system name until it sets one (`glossary.md`, *AgencyBoost*). */
+  /** The app's own name, and every KPM's system name until it sets one (the glossary, *AgencyBoost*). */
   DEFAULT_SYSTEM_NAME: 'AgencyBoost',
   /** How long an email's read of a KPM's system name is kept, so a batch of invitations reads it once (ADR-0274). */
   SYSTEM_NAME_CACHE_SECONDS: 60,

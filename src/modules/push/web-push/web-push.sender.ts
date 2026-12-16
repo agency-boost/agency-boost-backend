@@ -11,7 +11,7 @@ export interface PushTarget {
 }
 
 /**
- * **What a push carries** (ADR-0300 §6; `security-and-privacy.md`): the title, one line, the app path a tap opens and a
+ * **What a push carries** (ADR-0300 §6; the security and privacy rules): the title, one line, the app path a tap opens and a
  * tag the phone groups by. Nothing else — no id but the one in the path, no person's name, nothing a member typed.
  */
 export interface PushPayload {

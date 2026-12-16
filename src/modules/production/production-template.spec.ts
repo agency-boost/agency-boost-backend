@@ -27,7 +27,7 @@ const HEADER_EN = templateHeader(V1(), 'en');
  * P9-T2 AC-1, AC-2, AC-3, AC-5 — the file's contract, pinned to the prototype line it came from.
  */
 describe('the template (P9-T2)', () => {
-  describe('AC-1 — the header is the prototype’s, in the prototype’s order (KPM_Owner.html:4681-4690)', () => {
+  describe('AC-1 — the header is the prototype’s, in the prototype’s order (the KPM Owner prototype at :4681-4690)', () => {
     it('opens with the code and the name', () => {
       expect(TEMPLATE_HEADER_V1.slice(0, 2)).toEqual(['Agent Code', 'Agent Name']);
     });

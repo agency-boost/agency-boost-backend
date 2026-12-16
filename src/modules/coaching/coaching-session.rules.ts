@@ -9,7 +9,7 @@ import type {
 } from './coaching-session.schema';
 
 /**
- * **The session's rules, as pure functions** (P11-T5; `functional/coaching.md`, *The session*): what
+ * **The session's rules, as pure functions** (P11-T5; the coaching spec, *The session*): what
  * *Start* copies and carries, what *From leads (automatic)* lists, the prototype's five finalize checks,
  * the reopen window, and which finalized version of a session counts. Records in, records out, so each
  * rule is a unit test (`coaching-session.rules.spec.ts`) and the service only reads and writes.
@@ -77,7 +77,7 @@ export function latestFinalized(session: {
 }
 
 /**
- * ***Follow up with {name}*** when a lead's next action carries no note (`Overall.html:11057`): the
+ * ***Follow up with {name}*** when a lead's next action carries no note (the agent-app prototype at `:11057`): the
  * prototype's words for a dated lead with nothing written beside the date — **for `reader`** (P18.10-T5
  * AC-4, AC-6): the request's, live; the finalizing leader's, when the session stores them. A note is the
  * lead's own, as typed.
@@ -88,7 +88,7 @@ export function leadActionText(lead: { name: string; nextActionNote: string | nu
 }
 
 /**
- * ***From leads (automatic)*** (`Overall.html:11041-11059`): every lead of the coachee with a next action
+ * ***From leads (automatic)*** (the agent-app prototype at `:11041-11059`): every lead of the coachee with a next action
  * date, **closed ones included**, nearest first — and in the order they were registered on a tie, then by
  * id, so two reads never shuffle (`byNextAction`, the leads module's own order).
  */
@@ -135,7 +135,7 @@ export function actionDefaultDueDate(today: LocalDate): LocalDate {
 }
 
 /**
- * **Carry-forward at *Start*** (`Overall.html:10671-10679`, ADR-0081): every item of last week not done —
+ * **Carry-forward at *Start*** (the agent-app prototype at `:10671-10679`, ADR-0081): every item of last week not done —
  * at *Start*, every one — into *Other action items*, **except an item whose lead has a next action date now**, which
  * *From leads (automatic)* lists live; and every tip, as written. `newId` mints each copy's own id.
  *
@@ -179,7 +179,7 @@ export interface FinalizeRefusal {
 }
 
 /**
- * The prototype's sentence for each (`Overall.html:11111-11117`), which the refusal's message carries — in both
+ * The prototype's sentence for each (the agent-app prototype at `:11111-11117`), which the refusal's message carries — in both
  * languages (P18.10-T5 AC-2).
  */
 export function finalizeSentence(refusal: FinalizeRefusal): Sentence<'COACHING_SESSION_INCOMPLETE'> {
@@ -201,7 +201,7 @@ export function finalizeSentence(refusal: FinalizeRefusal): Sentence<'COACHING_S
 const blank = (text: string) => text.trim() === '';
 
 /**
- * **Finalize's five checks, in the prototype's order** (`Overall.html:11110-11117`), the first that fails
+ * **Finalize's five checks, in the prototype's order** (the agent-app prototype at `:11110-11117`), the first that fails
  * answering: no action item at all, lead-derived or typed; a blank tip; a blank typed item; an undated
  * typed item — with how many and which (UI-060); a lead of the coachee promised for this month — closed ones included — with no next action
  * date, the first in the order its leads were registered. `null` when the session may be finalized.
@@ -240,7 +240,7 @@ export function reopenWindowOpen(date: LocalDate, today: LocalDate): boolean {
 }
 
 /**
- * **The key every goal save through a session coalesces under** (P11-T8; `functional/coaching.md`, *One
+ * **The key every goal save through a session coalesces under** (P11-T8; the coaching spec, *One
  * notice per session*): the session and its round — how many times it has been reopened. A correction is
  * a new round, so its saves are a new notice, emailed when the correction is finalized.
  */

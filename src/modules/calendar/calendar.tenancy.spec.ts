@@ -8,7 +8,7 @@ type Doc = Record<string, unknown>;
 
 /**
  * **`/calendar`'s isolation, and exit criterion 2** (P12-T2 AC-15, P12-T4 AC-9, P12-T5 AC-9; the phase
- * file's *Exit criteria*; `check-tenancy-coverage.py` asks for this file).
+ * file's *Exit criteria*).
  *
  * > a member's entries are readable only by them, their invitees and their ancestors.
  *

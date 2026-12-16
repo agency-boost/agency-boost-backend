@@ -31,7 +31,7 @@ const admin = () => member(KPM_A, { isKpmAdmin: true });
 
 /**
  * **Every read of another member's raw activity leaves a record** (P10.1-T7) —
- * `roles-and-permissions.md` §3.5, obligation 1.
+ * the permission matrix §3.5, obligation 1.
  *
  * Phase 6 granted the Owner, the Admin and every leader raw reads of a member's days on two
  * conditions, and built neither. This pins the first: a read that discloses somebody else's days

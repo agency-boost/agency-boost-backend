@@ -2,8 +2,8 @@ import { coachedWithin } from './coaching-recency';
 import { rateOver } from './rate';
 
 /**
- * `LEADER_COACHING_FREQUENCY` (`metrics-and-definitions.md` §A.3; Phase 18, D-coverage) — the Overview's *AB
- * coaching frequency*: *"{name} · {n} in team … {c}/{n} · {p}%"* (`KPM_Owner.html:1024-1042`).
+ * `LEADER_COACHING_FREQUENCY` (the metric registry §A.3; Phase 18, D-coverage) — the Overview's *AB
+ * coaching frequency*: *"{name} · {n} in team … {c}/{n} · {p}%"* (the KPM Owner prototype at `:1024-1042`).
  *
  * **Did this leader do the coaching**: the distinct members of their downline whom **they** led a 1:1 with
  * inside the window, over the downline's size. Distinct coachees, not sessions — coaching one person three

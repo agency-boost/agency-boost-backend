@@ -1,6 +1,6 @@
 /**
  * **The Super Admin console's numbers** (P19.23-T1, T2; ADR-0277; the Super Admin spec of 20 November 2026 §3 and §5;
- * `metrics-and-definitions.md` §B.45). Every value is pinned by `console.spec.ts`; the app reads them from
+ * the metric registry §B.45). Every value is pinned by `console.spec.ts`; the app reads them from
  * `GET /admin/dashboard` (`scale`), never re-declaring them (invariant §7).
  */
 export const CONSOLE = {

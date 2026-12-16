@@ -11,8 +11,8 @@ import { markNewHires } from './join-dates';
 import { REPORTING_CAST, type ReportingKey } from './reporting-fixture';
 
 /**
- * **The activation cohort, seeded** (Phase 18.1, P18.1-T1; `functional/leader-forum.md`, *Seed*): what the forum's
- * *3M new agent %* (`KPM_Owner.html:2468`) reads — the hires whose activation started in a period, and the office's
+ * **The activation cohort, seeded** (Phase 18.1, P18.1-T1; the forum spec, *Seed*): what the forum's
+ * *3M new agent %* (the KPM Owner prototype at `:2468`) reads — the hires whose activation started in a period, and the office's
  * file over their first four months.
  *
  * **Twelve activations, complete and graduated long ago, for the Agents Phase 18's fixture already placed** under

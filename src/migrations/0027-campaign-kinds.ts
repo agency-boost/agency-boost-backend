@@ -26,7 +26,7 @@ const DEFAULTS: Readonly<Record<string, unknown>> = {
  * **The fields the agent's campaign card draws, for every campaign written before them** (Phase 18.2, P18.2-T7 AC-9;
  * D-fields).
  *
- * `Overall.html`'s card draws a kind, a section, a poster, a blurb and *Ongoing* programmes with no end
+ * The agent-app prototype's card draws a kind, a section, a poster, a blurb and *Ongoing* programmes with no end
  * (`:3664-3702`, `:8040-8074`); Phase 5's campaign held none of them. Every existing campaign was written as a dated
  * contest, so it becomes what it was: **seasonal**, read over **its own dates**, open to **every rung**, with the
  * default poster and an empty blurb. Its dates are not touched — snapping one to whole months is the Owner's

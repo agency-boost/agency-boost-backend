@@ -1,6 +1,6 @@
 /**
  * ***Kelola data produk*'s list and the premium table notices** (P19.15-T4; ADR-0260, ADR-0261;
- * `metrics-and-definitions.md` §B.41). Pinned by `product-data-access.spec.ts`.
+ * the metric registry §B.41). Pinned by `product-data-access.spec.ts`.
  */
 export const PRODUCT_DATA_CHANGES = Object.freeze({
   /** *Perubahan oleh pengelola*: changes one read answers, newest first, then *Muat lagi* — the audit log's fifty. */

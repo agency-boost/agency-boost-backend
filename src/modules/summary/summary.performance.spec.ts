@@ -147,7 +147,7 @@ describe('the Personal Summary, measured (P10-T4)', () => {
     const ctx = member(KPM_A, agents[0]);
     await wired.summary.read(ctx);
 
-    // Nearest-rank p95 of 20, as `performance-and-scale.md` states the budget — not the maximum,
+    // Nearest-rank p95 of 20, as the performance budget states it — not the maximum,
     // which one garbage-collection pause in a coverage run turns into a failure (P10-T4).
     const times: number[] = [];
     for (let i = 0; i < 20; i += 1) {

@@ -10,7 +10,7 @@ import {
 import { CALENDAR_YEAR_DAYS } from './campaigns.messages';
 import { LANGUAGES } from './language';
 
-/** Every value a campaign's rules read, pinned once (invariant §7; `metrics-and-definitions.md` §B.22). */
+/** Every value a campaign's rules read, pinned once (invariant §7; the metric registry §B.22). */
 describe('the campaigns’ constants (Phase 18.2, §B.22)', () => {
   it('P18.2-T7 AC-9 the kinds, subtypes and windows D-fields and D-windows answered', () => {
     expect(CAMPAIGN_KINDS).toEqual(['seasonal', 'structural']);
@@ -28,7 +28,7 @@ describe('the campaigns’ constants (Phase 18.2, §B.22)', () => {
     });
     expect(CAMPAIGN_POSTER_COLORS).toEqual(['amber', 'amber-dark', 'navy', 'navy-soft', 'muted', 'success', 'gold']);
     expect(DEFAULT_CAMPAIGN_POSTER).toEqual({ emoji: '🎯', color: 'navy' });
-    // The prototype's longest blurb fits (81 characters, `Overall.html:8040-8074`).
+    // The prototype's longest blurb fits (81 characters, the agent-app prototype at `:8040-8074`).
     expect(81).toBeLessThanOrEqual(CAMPAIGN_LIMITS.BLURB_MAX);
   });
 

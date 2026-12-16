@@ -65,8 +65,7 @@ const awaitsItsPersonFilter = () => ({
 });
 
 /**
- * ***Unduh akun & password (PDF)*** (P19.30-T1;
- * [ADR-0288](../../../../docs/04-adr/0288-a-kpm-may-hand-out-temporary-passwords-in-one-pdf-and-each-person-chooses-their-own-at-first-sign-in.md)).
+ * ***Unduh akun & password (PDF)*** (P19.30-T1; ADR-0288).
  *
  * - **Who is listed** (§1): each **active** member of the KPM in context whose account is not yet theirs
  *   (`awaitsItsPerson`) — never an account its person owns, a test account (`users.testAccount` or the membership's copy)

@@ -5,7 +5,7 @@ import { SEED_PRODUCTS } from '@/domain/constants';
  * *4b · If they push back — you say* becomes the reply the prototype renders (D-reply, Phase 14).
  *
  * P5-T4 seeded every product's `defaultAttackPlan.objectionYouSay` with the product's
- * **differentiator**, taken from a stale comment in `Overall.html` (`:9482-9484`) and the retired
+ * **differentiator**, taken from a stale comment in the agent-app prototype (`:9482-9484`) and the retired
  * section file. What the governing file renders is the need's reply (`REPLY_BY_NEED`,
  * `:9497-9506`), and the differentiator already prints under *How it stands out* in the same
  * drawer. The seed constant is corrected (`SEED_REPLY_BY_NEED`); this brings the companies that

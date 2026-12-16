@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import mongoose from 'mongoose';
 import { FixedClock } from '@/common/clock/clock.port';
 import { SEED_TRAINING_MODULES } from '@/domain/constants';
@@ -7,7 +6,7 @@ import { writeLessonFolder, type LessonFolder } from '../../../test/lesson-folde
 import { StubStorage } from '../../../test/stub-storage';
 import { seedDemo, type SeedResult } from '../demo';
 import {
-  DEMO_LESSON_MAP, lessonsFolderFrom, seedLessonsFixture, SUPERPROJECT_LESSONS_DIR,
+  DEMO_LESSON_MAP, lessonsFolderFrom, seedLessonsFixture,
 } from '../lessons-fixture';
 
 const RUN_MS = 300_000;
@@ -102,11 +101,10 @@ function folderTitle(n: number): string {
 }
 
 describe('P19.6-T3 the lessons’ folder for the seed', () => {
-  it('P19.6-T3 AC-2 SEED_LESSONS_DIR names it; else the superproject’s beside this repository, where it exists', () => {
+  it('P19.6-T3 AC-2 SEED_LESSONS_DIR names it, and nothing else does', () => {
     expect(lessonsFolderFrom({ SEED_LESSONS_DIR: ' /tmp/lessons ' })).toBe('/tmp/lessons');
-    expect(SUPERPROJECT_LESSONS_DIR).toBe(join(__dirname, '../../../../revisions/2026-11-03/files/training-modules'));
-    const found = lessonsFolderFrom({});
-    expect(found === null || found === SUPERPROJECT_LESSONS_DIR).toBe(true);
+    expect(lessonsFolderFrom({ SEED_LESSONS_DIR: '   ' })).toBeNull();
+    expect(lessonsFolderFrom({})).toBeNull();
   });
 
   it('P19.6-T3 AC-2 without a folder, without storage, or with a folder that is no lesson set, the seed skips the lessons and says why', async () => {

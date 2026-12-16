@@ -18,7 +18,7 @@ export const COACHING_REFUSALS = refusals('modules/coaching', {
       id: 'Sesi ini sudah difinalkan dan dikunci hanya untuk dilihat. Buka kembali untuk mengubah hal yang disepakati.',
     },
   },
-  /** The prototype's five finalize checks (`Overall.html:11111-11117`), by the rule `details.rule` names. */
+  /** The prototype's five finalize checks (the agent-app prototype at `:11111-11117`), by the rule `details.rule` names. */
   COACHING_SESSION_INCOMPLETE: {
     noActionItem: {
       en: 'Add at least one action item before finalizing.',
@@ -119,7 +119,7 @@ export const COACHING_REFUSALS = refusals('modules/coaching', {
 
 /**
  * **The words a session writes into its answers** (P18.10-T5 AC-4, AC-6): *From leads (automatic)*'s line for a dated
- * lead with no note — the prototype's *Follow up with {name}* (`Overall.html:11057`). Live in an open session, in the
+ * lead with no note — the prototype's *Follow up with {name}* (the agent-app prototype at `:11057`). Live in an open session, in the
  * reader's language; **stored at finalize**, in the language of the leader finalizing, and shown as stored. The name
  * is the lead's own, shown as typed; *Follow up* stays English (glossary §A.6).
  */

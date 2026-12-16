@@ -38,7 +38,7 @@ const everybody = (body: Body) => body.sections.flatMap((x) => [...x.rows, ...x.
 const coached = (body: Body) => everybody(body).filter((r) => !r.isReader);
 
 /**
- * **`GET /coaching/coachees` over HTTP, per role** (P11-T6; `functional/coaching.md`, the Data contract).
+ * **`GET /coaching/coachees` over HTTP, per role** (P11-T6; the coaching spec, the Data contract).
  *
  * With the real `PermissionsGuard`, the production pipe and the real service over
  * `test/coaching-office.ts`'s office. `coaching-roster.tenancy.spec.ts` proves what the roster holds; this

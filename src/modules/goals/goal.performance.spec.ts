@@ -23,7 +23,7 @@ const member = (kpmId: string, membershipId: string) => new RequestContext('u1',
 /**
  * The goal projection, measured (P8-T5 AC-4).
  *
- * `performance-and-scale.md` asks for an `explain()` assertion on every aggregate — no `COLLSCAN` on
+ * The performance budget asks for an `explain()` assertion on every aggregate — no `COLLSCAN` on
  * a tenant-scoped collection. `goals` is small by construction: one row per member per period, so a
  * forty-agent office with three years of history holds a hundred and twenty. **That is the point
  * worth asserting** — the reads are by `(kpmId, membershipId, period)`, which is the unique index,
@@ -107,7 +107,7 @@ describe('the goal projection, measured (P8-T5)', () => {
       .toBe(2 * AGENTS * PERIODS.length);
   });
 
-  describe('the query plans (performance-and-scale.md §Indexing)', () => {
+  describe('the query plans (the performance budget §Indexing)', () => {
     it('AC-4: reads one plan by the unique index, touching one document', async () => {
       const plan = await explain({
         kpmId: KPM_A, membershipId: agents[0], period: '2026', deletedAt: null,

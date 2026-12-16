@@ -20,8 +20,8 @@ export interface Recruit {
 
 /**
  * **`RECRUITS_JOINED` — *Recruitment* / *Rekrut*: the new hires who joined in a period, each credited to whoever
- * registered them** (P19.17-T1 AC-3; ADR-0267 §3; `revisions/2026-11-19/DATA-DEFINITIONS.md`, *Production*;
- * `metrics-and-definitions.md` §A.8).
+ * registered them** (P19.17-T1 AC-3; ADR-0267 §3; the data definitions of 19 November, *Production*;
+ * the metric registry §A.8).
  *
  * - **A new hire** (`joinedAs = new_hire`, ADR-0169 §3 as ADR-0264 amends it) **whose join date falls in the period**,
  *   both ends included — an office date, so no zone moves it. Candidates and potensi never count: a recruitment lead is

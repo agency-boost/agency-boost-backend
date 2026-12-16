@@ -10,7 +10,7 @@ import { rateOver } from './rate';
 
 /**
  * **Quantitative analytics: the ten metrics, A1 to D1** (P19.5-T3 AC-6; ADR-0215 §6; the data sources' *Advanced
- * analytics* field map; `metrics-and-definitions.md` §A.15).
+ * analytics* field map; the metric registry §A.15).
  *
  * - **R1:** every metric reads the four system columns (`APE`, `POLICY_COUNT`, `RECRUITMENT`, `NEW_ACTIVE_AGENTS`) and
  *   the member list, nothing else — the caller hands in the cells of those kodes alone.

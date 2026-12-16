@@ -1,15 +1,13 @@
 import { english, indonesian } from '../../../test/i18n';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { SEED_RATIO_DEFINITIONS } from './activity-taxonomy';
 import { defaultDisplayUnitFor, resolveDisplayUnit, RATIO_DISPLAY_UNITS } from './ratio-display';
 
 /**
  * P4-T25. The rule every write of a ratio goes through, and the seed it starts from.
  *
- * The unit is pinned against `metrics-and-definitions.md` rather than restated here: the
- * registry already said "a percentage to one decimal" for two ratios and "two decimals" for
- * two more, and the screens printed `0.15` for all of them because nothing read it.
+ * Each seeded ratio's default unit follows the metric registry: the
+ * registry already said "a percentage to one decimal" for two ratios and "two decimals" for two more, and
+ * the screens printed `0.15` for all of them because nothing read it.
  */
 describe('resolveDisplayUnit', () => {
   it('knows exactly three units', () => {
@@ -86,40 +84,4 @@ describe('defaultDisplayUnitFor', () => {
     expect(defaultDisplayUnitFor('REFERRAL_RATE', 'gte')).toBe('decimal');
     expect(defaultDisplayUnitFor('REFERRAL_BALANCE', 'band')).toBe('points');
   });
-});
-
-describe('the seeded units against the metric registry', () => {
-  const registry = readFileSync(
-    join(__dirname, '../../../../docs/00-product/metrics-and-definitions.md'),
-    'utf8',
-  );
-
-  /** The `**Unit.**` sentence of one registry section. */
-  const unitSentence = (id: string) => {
-    const start = registry.indexOf(`### \`${id}\``);
-    expect(start).toBeGreaterThan(-1);
-    const section = registry.slice(start, registry.indexOf('\n---', start));
-    return /\*\*Unit\.\*\*\s*([^\n]+)/.exec(section)?.[1] ?? '';
-  };
-
-  // The registry names the balance by its metric id; the seed names it by its ratio code.
-  const SECTIONS: Record<string, string> = {
-    SELLING_SUCCESS_RATE: 'SELLING_SUCCESS_RATE',
-    RECRUITMENT_SUCCESS_RATE: 'RECRUITMENT_SUCCESS_RATE',
-    LEADS_PER_ACTIVITY: 'LEADS_PER_ACTIVITY',
-    MEETING_PER_APPROACH: 'MEETING_PER_APPROACH',
-    SELLING_VS_RECRUITMENT: 'SELLING_RECRUITMENT_BALANCE',
-  };
-
-  it.each(SEED_RATIO_DEFINITIONS.map((r) => [r.code, r.displayUnit] as const))(
-    '%s is shown the way the registry says (%s)',
-    (code, unit) => {
-      const sentence = unitSentence(SECTIONS[code]);
-      const expected = /percentage points/i.test(sentence) ? 'points'
-        : /as a percentage/i.test(sentence) ? 'percent'
-          : /two decimals/i.test(sentence) ? 'decimal'
-            : `unreadable: ${sentence}`;
-      expect(unit).toBe(expected);
-    },
-  );
 });

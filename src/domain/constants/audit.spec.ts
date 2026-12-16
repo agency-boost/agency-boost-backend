@@ -2,7 +2,7 @@ import { AUDIT_LOG, isViewedAction } from './index';
 
 /**
  * The audit log's pages (UI-132; the phase file's *Decisions* 4), pinned so a change fails here before it reaches a
- * reader. Documented once in `docs/00-product/metrics-and-definitions.md` §B.32.
+ * reader. Documented once in the metric registry §B.32.
  */
 describe('the audit log’s pages (§B.32)', () => {
   it('P19.2-T2 AC-6 pins 50 groups a page and a 10-minute group window', () => {

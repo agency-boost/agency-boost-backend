@@ -2,7 +2,7 @@ import { PRODUCTION_UPLOAD, ROSTER_INVITATION, ROSTER_UPLOAD, SPREADSHEET, XLSX_
 
 /**
  * A workbook's bounds and the roster upload's (ADR-0184), pinned so a change fails here before it reaches a reader.
- * Documented once in `docs/00-product/metrics-and-definitions.md` §B.31.
+ * Documented once in the metric registry §B.31.
  */
 describe('the spreadsheet bounds (ADR-0184)', () => {
   it('pins what a workbook may unpack to, hold and list', () => {

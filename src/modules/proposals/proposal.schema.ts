@@ -16,7 +16,7 @@ export type ProposalClientCopy = ProposalClient;
 
 /**
  * **A proposal: the agent's own record of what was offered to one of their Sales leads** (P19.7-T2; ADR-0221 §1;
- * `erd.md`, *Tenant: the proposal*). One document, its items inside it, so an autosave is one write with one version and
+ * the data model, *Tenant: the proposal*). One document, its items inside it, so an autosave is one write with one version and
  * the three steps and the PDF are one read.
  *
  * - **`kpmId` leads every index**, and every read and write goes through `ProposalRepository` (invariant §1).
@@ -27,8 +27,12 @@ export type ProposalClientCopy = ProposalClient;
  * - **No share token, and no field a public route could read** (decision 3). **Soft delete** (invariant §6).
  * - `version` is the domain's number, pinned by every write (`expectedVersion`); `configSchemaOptions` keeps Mongoose's
  *   own counter out of it, as the lead's is.
+ * - **`minimize: false`** keeps an item's empty `fieldValues` as `{}` when the proposal is created with its first
+ *   product (`POST /proposals`, the duplicate). Without it Mongoose dropped the `{}` on create only, and a product with
+ *   no fields of its own and no sum assured (a plan product) made the PDF a 500. Readers still take a missing
+ *   `fieldValues` as `{}`: proposals saved before this keep their shape.
  */
-@Schema({ ...configSchemaOptions, collection: 'proposals' })
+@Schema({ ...configSchemaOptions, collection: 'proposals', minimize: false })
 export class Proposal {
   @Prop({ type: String, required: true })
   kpmId!: string;

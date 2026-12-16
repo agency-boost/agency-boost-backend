@@ -38,7 +38,7 @@ function codeUnder(dir: string): string[] {
 
 /**
  * **The forum reads no training, event, campaign, lead, activity or coaching module** (P18.1-T2 AC-4;
- * `functional/leader-forum.md`, *What this module reads*): its scorecard is Phase 18's functions over the office's
+ * the leader-forum spec, *What this module reads*): its scorecard is Phase 18's functions over the office's
  * people, production and activations, and its editors the memberships — at any depth, so a dependency cannot bring
  * one of those modules in behind it. Training, events and campaigns go last (2026-10-08); leads, activity and
  * coaching hold what members *did*, which a scorecard over the office never reads.

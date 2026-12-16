@@ -91,7 +91,7 @@ describe('§B.33 Advanced analytics constants', () => {
 
   it('P19.22-T3 T5 pins the progress colours, the informal group drivers and Demografi’s required fields (ADR-0275)', () => {
     expect(PROGRESS_TONE).toEqual({ GREEN_PCT: 100, YELLOW_PCT: 67 });
-    // DATA-DEFINITIONS.md, *Coaching*: 1-on-1 per minggu = sessions in 30 days ÷ 4,35; target 2 × the Active Agent target.
+    // The 19 November data definitions, *Coaching*: 1-on-1 per minggu = sessions in 30 days ÷ 4,35; target 2 × the Active Agent target.
     expect(INFORMAL_GROUP).toEqual({ WINDOW_DAYS: 30, WEEKS_IN_WINDOW: 4.35, ONE_ON_ONE_PER_ACTIVE_AGENT: 2 });
     expect(DEMOGRAPHIC_DATA).toEqual({
       REQUIRED_FIELDS: ['workStatus', 'dateOfBirth', 'joinDate'], FILE_MAX_BYTES: 90_000, FILE_MAX_ROWS: 2_000,

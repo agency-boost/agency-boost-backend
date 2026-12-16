@@ -1,6 +1,6 @@
 /**
  * **Points, the streak, tiers, the leaderboard and *Bintang KPM*** (Phase 19.35; ADR-0294; the 24 Nov brief R4–R8;
- * UI-241, UI-242, UI-245; `metrics-and-definitions.md` §B.50).
+ * UI-241, UI-242, UI-245; the metric registry §B.50).
  *
  * Every number gamification reads lives here, once (invariant §7), and is pinned by `gamification.spec.ts`. **Fixed for
  * every KPM** (R5: *"not editable by owners"*): nothing here is an office setting. The frontend reads them from the API

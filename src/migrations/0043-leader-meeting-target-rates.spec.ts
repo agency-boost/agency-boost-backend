@@ -23,7 +23,7 @@ describe('P18.9-T1 AC-11 migration 0043 — the forum’s typed targets, as rate
   });
   const oid = () => new mongoose.Types.ObjectId();
 
-  /** A meeting as Phase 18.1 wrote it: the prototype's targets typed (`KPM_Owner.html:2462-2471`). */
+  /** A meeting as Phase 18.1 wrote it: the prototype's targets typed (the KPM Owner prototype at `:2462-2471`). */
   const meeting = (kpmId: string, monthlyTargets: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
     _id: oid(), kpmId, number: 14, title: 'Strategic Check-in — #14', date: '2026-10-27', monthlyTargets,
     agenda: { preparation: [], during: [], post: [] }, actionItems: [], writtenAt: new Date('2026-10-20T02:00:00Z'),

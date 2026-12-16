@@ -36,7 +36,7 @@ export class SaveActivityDayDto {
    * code left out counts as zero — the screen sends the whole day, because a day is the unit.
    *
    * **There is no `membershipId` here, and that is the enforcement.** No role may log on another
-   * person's behalf (`roles-and-permissions.md` §3.5); a route with no subject to pass is a
+   * person's behalf (the permission matrix §3.5); a route with no subject to pass is a
    * stronger guarantee than a check that has to be remembered.
    */
   @ApiProperty({ example: { LEADS_GEN_ACTIVITY: 3, SELL_SUBMISSION: 1 } })
@@ -113,7 +113,7 @@ export class ActivityDashboardQueryDto {
 
 /**
  * **One field, `for`** (P11-T4 AC-2): whose ratios — yours, or a coachee's, the session's Ratios card.
- * The subject keeps this route's name for it, as the Summary's and the goals' do (`functional/coaching.md`,
+ * The subject keeps this route's name for it, as the Summary's and the goals' do (the coaching spec,
  * the Data contract). Every other field is refused by name by `forbidNonWhitelisted` — `membershipId`
  * included, which is the activity reads' name and not this one's, so a caller who sent it is told rather
  * than answered with their own ratios.

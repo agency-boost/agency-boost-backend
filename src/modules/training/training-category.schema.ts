@@ -8,7 +8,7 @@ export type TrainingCategoryDocument = HydratedDocument<TrainingCategory>;
  * The top of an office's training tree (P5-T1, ADR-0029).
  *
  * The office's own: seeded from its company's template, then created, edited and archived by
- * its Owner and Admins. Hardcoded as six in the prototype (`training.md` §3).
+ * its Owner and Admins. Hardcoded as six in the prototype.
  */
 @Schema({ ...configSchemaOptions, collection: 'trainingCategories' })
 export class TrainingCategory {

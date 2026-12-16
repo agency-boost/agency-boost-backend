@@ -19,7 +19,7 @@ import { ActivityCredits } from './activity-credits';
  *
  * **Reading is wide and writing is narrow.** A leader reads a downline's rows because coaching
  * depends on it; nobody writes anybody else's, and the write routes carry no subject to pass
- * (`roles-and-permissions.md` §3.5).
+ * (the permission matrix §3.5).
  */
 /** The refusal a subject outside the caller's reach gets, worded as every 404 in the document is. */
 const NOT_YOURS = (field: string) =>
@@ -155,7 +155,7 @@ export class ActivityController {
   }
 
   /*
-   * `GET /activity/compliance` was retired on 2026-10-02 (P11-T6 AC-10; `functional/coaching.md`, the
+   * `GET /activity/compliance` was retired on 2026-10-02 (P11-T6 AC-10; the coaching spec, the
    * Data contract), as P10.1-T4 retired `GET /leads/summary`. Its only caller, Log Activity's *Logged /
    * Missed* card, went in P10.1-T5, and the coaching roster it was kept for draws no compliance: its four
    * columns are the prototype's, and P11-T6 AC-6 forbids a row-level activity figure. The computation

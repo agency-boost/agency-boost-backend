@@ -1,7 +1,7 @@
 import { availableParallelism } from 'node:os';
 import type { Config } from 'jest';
 
-// Coverage thresholds are the ratchet from docs/03-engineering/testing-strategy.md.
+// Coverage thresholds are a ratchet.
 // They only move up. A change that lowers one fails CI, and the threshold is not
 // edited to make a change pass.
 const config: Config = {
@@ -34,7 +34,7 @@ const config: Config = {
     // The Swagger builder `main.ts` and `pnpm openapi` both call. It constructs a
     // description object and returns it; there is no branch to get wrong, and its output
     // is checked where it matters — `openapi.json` is regenerated and reviewed in the
-    // diff, and `check-api-consumers.py` walks the same controllers independently.
+    // diff, and the API-consumer gate walks the same controllers independently.
     '!src/openapi.ts',
     '!src/**/*.module.ts',
     '!src/seed/**',
@@ -84,7 +84,7 @@ const config: Config = {
     // Business rules and constants: a silently wrong number is worse than a crash.
     //
     // `./src/domain/` alone used to stand for "business-rule modules", and it is sixteen
-    // lines of constants. The rule in `docs-and-tests-required.md` says ≥95% for domain
+    // lines of constants. The docs-and-tests rule says ≥95% for domain
     // **and business-rule** modules, and the modules that carry the rules — removal,
     // role change, approvals, the hierarchy — sat at 78% branch under the global floor,
     // unpinned. The ratchet passed because it was not configured to ask.

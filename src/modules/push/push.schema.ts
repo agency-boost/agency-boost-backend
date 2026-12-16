@@ -134,7 +134,7 @@ export type PushNoticeDocument = HydratedDocument<PushNotice>;
  * the thing it is about (an event, a post, a survey; empty for the daily ones) and `day` the office day it belongs to —
  * so a run repeated, or two runs racing, write one row and send one push.
  *
- * **What it carries** (`security-and-privacy.md`, *Push notifications*): a title, a line, an app path and a tag. The
+ * **What it carries** (the security and privacy rules, *Push notifications*): a title, a line, an app path and a tag. The
  * line never names a person or a client and never repeats anything a member typed; the push service sees none of it,
  * since the payload is encrypted to the device (RFC 8291).
  */

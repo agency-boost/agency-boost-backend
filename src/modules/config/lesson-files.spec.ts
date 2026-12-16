@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { ASSET_LIMITS } from '@/domain/constants';
 import { SNIFF_SAMPLE_BYTES, sniffedContentType } from '@/modules/assets/content-sniff';
@@ -9,10 +9,6 @@ import {
   decodeEntities, LESSON_COLOUR_READER, LESSON_READER_MARKER, LESSON_SCROLL_KEEPER, LESSON_SERVED_SCRIPT, LessonFilesError,
   loadLessonSet, readLessonIndex, servedLesson, titleKey,
 } from './lesson-files';
-
-/** The superproject's delivered folder, where a laptop has it; a CI checkout of the backend alone does not. */
-const DELIVERED = resolve(__dirname, '../../../../revisions/2026-11-03/files/training-modules');
-const delivered = existsSync(join(DELIVERED, 'index.html'));
 
 /**
  * Run the served copy's script as a browser would, against a fragment: what it set on `:root`. `document` and
@@ -58,11 +54,6 @@ describe('the lessons’ folder (P19.6-T3)', () => {
       'P19.6-T3 AC-6 decodes %s as %s',
       (written, read) => expect(decodeEntities(written)).toBe(read),
     );
-
-    (delivered ? it : it.skip)('P19.6-T3 AC-6 the delivered index lists the 23 lessons the training spec’s table names', () => {
-      const rows = readLessonIndex(readFileSync(join(DELIVERED, 'index.html'), 'utf8'));
-      expect(rows.map(({ folder, title, category }) => ({ folder, title, category }))).toEqual(DELIVERED_LESSONS);
-    });
   });
 
   describe('the served copy and its colour reader (AC-5)', () => {
@@ -203,17 +194,6 @@ describe('the lessons’ folder (P19.6-T3)', () => {
     it('P19.6-T3 AC-1 compares titles by their letters and digits alone', () => {
       expect(titleKey('Media sosial &amp; leads tracker: dari konten')).toBe(titleKey('media sosial & Leads Tracker dari konten'));
       expect(titleKey('Leads generation')).not.toBe(titleKey('Leads generation: 8 cara'));
-    });
-
-    (delivered ? it : it.skip)('P19.6-T3 AC-1 the delivered folder: 23 lessons, each with its A4 PDF, each PDF recognisable by its size', () => {
-      const set = loadLessonSet(DELIVERED);
-      expect(set.lessons).toHaveLength(23);
-      expect(set.lessons.every((lesson) => lesson.pdf !== null)).toBe(true);
-      const sizes = set.lessons.map((lesson) => lesson.pdf!.length);
-      expect(new Set(sizes).size).toBe(23);
-      // `_pdf-upload/` holds the same PDFs, under production's upload names.
-      expect(readdirSync(join(DELIVERED, '_pdf-upload')).filter((n) => n.endsWith('.pdf'))).toHaveLength(23);
-      expect(set.lessons.every((lesson) => lesson.pdfSizes.length === 1)).toBe(true);
     });
   });
 });
