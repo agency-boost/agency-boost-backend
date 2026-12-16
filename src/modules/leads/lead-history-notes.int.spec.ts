@@ -136,6 +136,8 @@ describe('P19.43 the lead’s Riwayat lines and its analysis’ ladder (HTTP)', 
   it('P19.43-T2 AC-3 ladderOf reads a stored ladder and nothing else', () => {
     expect(ladderOf({ ladder: { reached: 1, focus: 2, done: [true] } })).toEqual({ reached: 1, focus: 2 });
     expect(ladderOf({ ladder: { reached: 5, focus: null } })).toEqual({ reached: 5, focus: null });
+    const order = ['emergency', 'goals', 'protection', 'pension', 'legacy'];
+    expect(ladderOf({ ladder: { reached: 2, focus: 2, order } })).toEqual({ reached: 2, focus: 3 });
     expect(ladderOf(null)).toBeNull();
     expect(ladderOf({})).toBeNull();
     expect(ladderOf({ ladder: { reached: 'x' } })).toBeNull();
