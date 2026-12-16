@@ -115,7 +115,7 @@ export class FnaService {
     this.require(ctx, 'fna:save');
     const me = this.member(ctx);
     await this.ownLead(ctx, me, leadId);
-    this.check(answers);
+    this.check(answers, true);
     answers = normaliseAnswers(answers);
     plan = normalisePlan(plan);
     const worked = await this.work(ctx, answers, plan);
@@ -150,7 +150,7 @@ export class FnaService {
     this.require(ctx, 'fna:download');
     const me = this.member(ctx);
     const lead = await this.ownLead(ctx, me, leadId);
-    this.check(answers);
+    this.check(answers, true);
     answers = normaliseAnswers(answers);
     // The file is the client's copy, in Bahasa Indonesia: its *Hitungan ·* lines are the ⓘ texts in Indonesian (P0-8).
     const [worked, day, agent, kpm, education] = await Promise.all([
@@ -190,9 +190,11 @@ export class FnaService {
 
   /**
    * What the shape check cannot see: a retirement age from the client's *Umur* (`usia pensiun − umur + 1` ≥ 1 year,
-   * P0-1) — not asked on the retired path (P0-3); an income to analyse.
+   * P0-1) — not asked on the retired path (P0-3); an income to analyse. **A report** (saved or a PDF) also needs the
+   * living costs above 0 (UI-288, 14 Dec): with 0 the dana darurat and the pension read *Cukup*. The questions' live
+   * *Bisa disisihkan* is still worked out while the box is empty.
    */
-  private check(answers: FnaAnswers): void {
+  private check(answers: FnaAnswers, report = false): void {
     const { client, pension, cashflow } = answers;
     const retired = client.job === 'retired';
     if (!retired && (pension.retireAge < client.age || pension.retireAge > FNA.RETIRE_AGE_MAX)) {
@@ -200,6 +202,9 @@ export class FnaService {
     }
     if (cashflow.incomeMinor <= 0) {
       throw new InvalidRequestException(FNA_REFUSALS.VALIDATION_FAILED.income, { field: 'answers.cashflow.incomeMinor' });
+    }
+    if (report && cashflow.livingMinor <= 0) {
+      throw new InvalidRequestException(FNA_REFUSALS.VALIDATION_FAILED.living, { field: 'answers.cashflow.livingMinor' });
     }
   }
 
