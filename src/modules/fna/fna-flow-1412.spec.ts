@@ -1,5 +1,5 @@
 import { FNA, FNA_PATOKAN_DEFAULTS } from '@/domain/constants/fna';
-import { conclusionWords, segmentsText } from './fna-words';
+import { conclusionWords, inSentence, segmentsText } from './fna-words';
 import { analyse, DEFAULT_PLAN, NO_INSTALLMENTS, NO_OVERRIDES, NO_RATES, type FnaAnswers, type FnaPlan, type FnaRates } from './fna.formulas';
 
 /**
@@ -196,5 +196,24 @@ describe('R13 the pension product', () => {
     expect(analyse(VICTOR, DEFAULT_PLAN, MAPAN, P).pension.product).toMatchObject({ productName: 'PRUMapan' });
     expect(analyse({ ...VICTOR, pension: { ...VICTOR.pension, retireAge: 60 } }, DEFAULT_PLAN, MAPAN, P).pension.product).toBeNull();
     expect(analyse(VICTOR, DEFAULT_PLAN, NO_RATES, P).pension.product).toBeNull();
+  });
+});
+
+describe('14 Dec flow: the words of a client already retired, and an abbreviation inside a sentence', () => {
+  it('retired: Kesimpulan names the tangga, never a retirement age', () => {
+    const retired: FnaAnswers = {
+      ...VICTOR, client: { ...VICTOR.client, age: 64, job: 'retired' }, cashflow: { ...VICTOR.cashflow, incomeMinor: 7 * JT, livingMinor: 6.5 * JT, installments: NO_INSTALLMENTS },
+      emergency: { savedMinor: 5 * JT }, goals: [], pension: { retireAge: 64, fundMinor: 0, incomeMinor: 7 * JT },
+    };
+    const c = run(retired).conclusion;
+    expect(c).toMatchObject({ kind: 'short', withPension: false, later: null });
+    const text = conclusionWords(c).map(segmentsText).join(' ');
+    expect(text).toContain('Untuk sampai Pensiun');
+    expect(text).not.toContain('pensiun di usia');
+  });
+
+  it('SBN / obligasi keeps its capitals', () => {
+    expect(inSentence('SBN / obligasi')).toBe('SBN / obligasi');
+    expect(inSentence('Reksa dana')).toBe('reksa dana');
   });
 });

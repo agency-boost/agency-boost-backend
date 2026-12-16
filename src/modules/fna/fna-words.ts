@@ -83,7 +83,7 @@ export const INSTALLMENT_WORDS: Readonly<Record<FnaInstallmentType, string>> = {
 
 /** Where a goal's money goes (P0-5's *"Rp 72 jt ke dana pendidikan"*): *dana pendidikan*, or what was typed for *Lainnya*. */
 export const goalFundWords = (g: { type: FnaGoalType; label: string | null }): string =>
-  (g.label?.trim() ? g.label.trim() : `dana ${GOAL_WORDS[g.type].toLowerCase()}`);
+  (g.label?.trim() ? g.label.trim() : `dana ${inSentence(GOAL_WORDS[g.type])}`);
 
 // ------------------------------------------------------------------------------------------------ 14 Dec flow fixes
 
@@ -97,6 +97,10 @@ const STEP_WORDS: Readonly<Record<'id' | 'en', Readonly<Record<'cashflow' | FnaT
 
 /** `1,5` (id) · `1.5` (en), to 0,1. */
 const figure = (x: number, lang: 'id' | 'en') => (lang === 'id' ? num(x) : (Math.round(x * 10) / 10).toLocaleString('en-US'));
+
+/** A kind inside a sentence: lower case, an abbreviation kept (*SBN / obligasi*, *DP rumah*). */
+export const inSentence = (name: string): string =>
+  name.split(' ').map((w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase())).join(' ');
 
 /**
  * ***Kesimpulan*** (R16, 14 Dec): exactly three short sentences from the Strategi numbers — the same words on Hasil and in

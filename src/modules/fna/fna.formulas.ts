@@ -1351,7 +1351,8 @@ export function analyse(raw: FnaAnswers, rawPlan: FnaPlan, rates: FnaRates, p: F
   if (!legacy.prepared) row({ kind: 'legacy', tangga: 5, monthlyJt: null, safe: false });
   // **Kesimpulan** (R16): which situation, and its numbers.
   const cost = r1(cashflow.livingJt + cashflow.installmentJt);
-  const withPension = order.slice(0, pick.target).includes('pension');
+  // A client already retired has no retirement age to reach: the conclusion names the tangga instead.
+  const withPension = order.slice(0, pick.target).includes('pension') && !pension.retired;
   let later: FnaConclusion['later'] = null;
   if (pick.addJt > 0 && withPension && !pension.retired && retireAge < FNA.CONCLUSION_RETIRE_AGE_MAX) {
     const maxAge = Math.min(FNA.CONCLUSION_RETIRE_AGE_MAX, retireAge + FNA.RETIRE_LATER_YEARS);

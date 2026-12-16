@@ -4,7 +4,7 @@ import { PDF_FONTS } from '@/modules/proposals/proposal-pdf.layout';
 import { whyText, type FnaWhys } from './fna-explain';
 import type { FnaAnalysis, FnaAnswers, FnaLayer, FnaNextRow, FnaTone } from './fna.formulas';
 import {
-  ASSET_WORDS, clip, dayWords, goalFundWords, goalName, jt, LAYER_LETTER, LAYER_WORDS, listWords, num, rp, TANGGA_WORDS,
+  ASSET_WORDS, clip, dayWords, goalFundWords, goalName, inSentence, jt, LAYER_LETTER, LAYER_WORDS, listWords, num, rp, TANGGA_WORDS,
   type FnaSegment,
 } from './fna-words';
 
@@ -328,7 +328,7 @@ function goodChips(m: FnaPdfModel, d: FnaDensity): Content | null {
     if (g === 'goals') words.push('Tujuan terjangkau');
     if (g === 'pension') words.push('Dana pensiun cukup');
     if (g === 'legacy') words.push('Warisan disiapkan');
-    if (g === 'assets') words.push(`Punya ${listWords(a.assets.items.map((x) => ASSET_WORDS[x.type].toLowerCase()))}`);
+    if (g === 'assets') words.push(`Punya ${listWords(a.assets.items.map((x) => inSentence(ASSET_WORDS[x.type])))}`);
   }
   if (words.length === 0) return null;
   return {

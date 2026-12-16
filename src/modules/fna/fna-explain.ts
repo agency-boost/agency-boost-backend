@@ -2,7 +2,7 @@ import { formatNumber } from '@/common/format/format';
 import type { Language } from '@/domain/constants/language';
 import { FNA_PENSION_ASSET_TYPES, type FnaPatokan } from '@/domain/constants/fna';
 import { jtOf, type FnaAllocation, type FnaAnalysis, type FnaAnswers, type FnaGoalView, type FnaLayer } from './fna.formulas';
-import { ASSET_WORDS_BY_LANGUAGE, GOAL_WORDS_BY_LANGUAGE } from './fna-words';
+import { ASSET_WORDS_BY_LANGUAGE, GOAL_WORDS_BY_LANGUAGE, inSentence } from './fna-words';
 
 /**
  * **Every calculated number explains itself the same way** (R7 and Appendix D, 14 Dec; UI-287) — four parts, always in
@@ -151,7 +151,7 @@ export function explain(a: FnaAnswers, an: FnaAnalysis, p: FnaPatokan, f: Langua
   // 3 Tujuan.
   const goalName = (g: FnaGoalView) => g.label?.trim() || GOAL_WORDS_BY_LANGUAGE[f][g.type];
   /** Inside a sentence: what was typed, as typed; a kind in lower case. */
-  const goalInner = (g: FnaGoalView) => g.label?.trim() || GOAL_WORDS_BY_LANGUAGE[f][g.type].toLowerCase();
+  const goalInner = (g: FnaGoalView) => g.label?.trim() || inSentence(GOAL_WORDS_BY_LANGUAGE[f][g.type]);
   if (an.goals.goals.length > 0) {
     const gs = an.goals.goals;
     const one = gs.length === 1 ? gs[0] : null;
@@ -244,14 +244,14 @@ export function explain(a: FnaAnswers, an: FnaAnalysis, p: FnaPatokan, f: Langua
     const counted = a.assets.filter((x) => x.amountMinor && x.amountMinor > 0 && (FNA_PENSION_ASSET_TYPES as readonly string[]).includes(x.type)
       && !(em.depositCovers && x.type === 'deposit'));
     set('pension.has', rp(pe.hasJt, f), t('Yang sudah terkumpul untuk pensiun.', 'What is already saved for retirement.'),
-      [t('Dana pensiun', 'Retirement fund'), ...counted.map((x) => ASSET_WORDS_BY_LANGUAGE[f][x.type].toLowerCase()), ...(pe.movedJt > 0 ? [t('kelebihan dana darurat', 'extra emergency fund')] : [])].join(' + '),
+      [t('Dana pensiun', 'Retirement fund'), ...counted.map((x) => inSentence(ASSET_WORDS_BY_LANGUAGE[f][x.type])), ...(pe.movedJt > 0 ? [t('kelebihan dana darurat', 'extra emergency fund')] : [])].join(' + '),
       `${[pe.fundJt, ...counted.map((x) => jtOf(x.amountMinor!)), ...(pe.movedJt > 0 ? [pe.movedJt] : [])].map(n).join(' + ')} = ${m(pe.hasJt)}`);
   }
 
   // 5 Warisan: what is written down, no amount a month.
   const owned = an.assets.items.filter((x) => (x.amountJt ?? 0) > 0);
   set('sheet.legacy', an.legacy.prepared ? t('Sudah disiapkan', 'Prepared') : t('Belum ada rencana', 'No plan yet'), t('Harta sampai ke orang yang tepat, tanpa ribut.', 'Assets reach the right people, without disputes.'),
-    owned.length === 0 ? null : `${t('Harta tercatat', 'Assets on record')}: ${owned.map((x) => ASSET_WORDS_BY_LANGUAGE[f][x.type].toLowerCase()).join(' + ')}`,
+    owned.length === 0 ? null : `${t('Harta tercatat', 'Assets on record')}: ${owned.map((x) => inSentence(ASSET_WORDS_BY_LANGUAGE[f][x.type])).join(' + ')}`,
     owned.length === 0 ? null : `${owned.map((x) => m(x.amountJt!)).join(' + ')} = ${m(an.assets.totalJt)}`);
 
   // Strategi.
