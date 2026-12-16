@@ -302,7 +302,7 @@ function temuan(m: FnaPdfModel, d: FnaDensity): Content {
       moved ?? (em.extraJt > 0 ? `Lebih ${rp(em.extraJt)}` : em.done ? 'Cukup' : `Kurang ${rp(em.gapJt)}`)),
     protection: (n) => row('finding.protection', n, 'Proteksi', pr.tone, protectionNow(pr.layers, d), '—', pr.done ? 'Lengkap' : 'Belum ada'),
     goals: (n) => row('finding.goals', n, 'Tujuan', go.tone, go.goals.length === 0 ? 'Belum ada tujuan' : `Butuh ${rp(go.monthlyJt)}/bln`, '—',
-      go.goals.length === 0 ? '—' : go.done ? 'Terjangkau' : `Kurang ${rp(go.gapJt)}/bln`),
+      go.goals.length === 0 ? '—' : go.done ? 'Bisa tercapai' : `Kurang ${rp(go.gapJt)}/bln`),
     pension: (n) => row('finding.pension', n, 'Pensiun', pe.tone,
       rv ? (rv.covered ? 'Penghasilan pensiun menutup biaya hidup' : `Cukup sampai usia ±${rv.lastsToAge ?? m.answers.client.age}`) : `Ada ${rp(pe.hasJt)} · pensiun usia ${pe.retireAge}`, '—',
       rv ? (rv.covered ? 'Cukup' : `Kurang ${rp(rv.livingJt - rv.incomeJt)}/bln`) : pe.done ? 'Cukup' : `Kurang ${rp(pe.gapJt)}`),
@@ -325,7 +325,7 @@ function goodChips(m: FnaPdfModel, d: FnaDensity): Content | null {
     if (g === 'income') words.push('Sakit kritis');
     if (g === 'life') words.push('Santunan jiwa');
     if (g === 'emergency') words.push('Dana darurat cukup');
-    if (g === 'goals') words.push('Tujuan terjangkau');
+    if (g === 'goals') words.push('Tujuan bisa tercapai');
     if (g === 'pension') words.push('Dana pensiun cukup');
     if (g === 'legacy') words.push('Warisan disiapkan');
     if (g === 'assets') words.push(`Punya ${listWords(a.assets.items.map((x) => inSentence(ASSET_WORDS[x.type])))}`);
