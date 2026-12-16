@@ -46441,7 +46441,7 @@
     },
     "/api/v1/fna/leads/{leadId}": {
       "get": {
-        "description": "Reopening it: the answers and the plan as saved, worked out again with today’s patokan and tables.\n\n**Requires `fna:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "Reopening it: the answers, the plan and the numbers as they were saved. They change only when the agent edits and saves again.\n\n**Requires `fna:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "FnaController_read_v1",
         "parameters": [
           {
@@ -46607,6 +46607,249 @@
           }
         ],
         "summary": "Simpan di lead",
+        "tags": [
+          "fna"
+        ],
+        "x-required-permission": "fna:save"
+      }
+    },
+    "/api/v1/fna/leads/{leadId}/draft": {
+      "get": {
+        "description": "R1 (14 Dec): the answers and the plan as the agent left them, worked out again. One per lead, the lead’s owner’s alone; erased 30 days after its last change and when the report is saved.\n\n**Requires `fna:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "FnaController_readDraft_v1",
+        "parameters": [
+          {
+            "name": "leadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FnaDraftDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `fna:read`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — not one of the caller’s leads, or no draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The Financial Needs Analysis draft on a lead",
+        "tags": [
+          "fna"
+        ],
+        "x-required-permission": "fna:read"
+      },
+      "put": {
+        "description": "R1: replaces the lead’s draft; kept 30 days from now. Not audited.\n\n**Requires `fna:save`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "FnaController_saveDraft_v1",
+        "parameters": [
+          {
+            "name": "leadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveFnaDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FnaDraftSavedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `fna:save`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — not one of the caller’s leads.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Autosave the draft",
+        "tags": [
+          "fna"
+        ],
+        "x-required-permission": "fna:save"
+      },
+      "delete": {
+        "description": "Gone, not soft-deleted.\n\n**Requires `fna:save`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "FnaController_eraseDraft_v1",
+        "parameters": [
+          {
+            "name": "leadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Erased (or there was none)."
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `fna:save`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — not one of the caller’s leads.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Erase the draft",
         "tags": [
           "fna"
         ],
@@ -49088,6 +49331,31 @@
             "type": "boolean",
             "nullable": true
           },
+          "married": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "*Tentang klien › Status* Menikah (R2, 14 Dec); `null` unanswered."
+          },
+          "children": {
+            "type": "number",
+            "nullable": true,
+            "description": "*Anak*."
+          },
+          "job": {
+            "type": "string",
+            "enum": [
+              "employee",
+              "self_employed",
+              "retired"
+            ],
+            "nullable": true,
+            "description": "*Pekerjaan*."
+          },
+          "dependants": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "*Ada tanggungan?*"
+          },
           "setAt": {
             "type": "string",
             "format": "date-time",
@@ -49107,6 +49375,10 @@
           "birthDate",
           "gender",
           "smoker",
+          "married",
+          "children",
+          "job",
+          "dependants",
           "setAt",
           "from"
         ]
@@ -49589,6 +49861,33 @@
           "smoker": {
             "type": "boolean",
             "nullable": true
+          },
+          "married": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "*Tentang klien › Status* Menikah (R2, 14 Dec)."
+          },
+          "children": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 10,
+            "description": "*Anak*."
+          },
+          "job": {
+            "type": "string",
+            "enum": [
+              "employee",
+              "self_employed",
+              "retired"
+            ],
+            "nullable": true,
+            "description": "*Pekerjaan*."
+          },
+          "dependants": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "*Ada tanggungan?*"
           }
         }
       },
@@ -83527,15 +83826,15 @@
             "type": "number",
             "minimum": 0,
             "maximum": 10000000000000,
-            "description": "Minor units (sen).",
+            "description": "*Per bulan*.",
             "nullable": true
           },
-          "yearsLeft": {
+          "debtMinor": {
             "type": "number",
-            "nullable": true,
             "minimum": 0,
-            "maximum": 40,
-            "description": "*sisa __ th*."
+            "maximum": 10000000000000,
+            "description": "*Sisa utang*.",
+            "nullable": true
           }
         }
       },
@@ -83558,8 +83857,7 @@
         "required": [
           "mortgage",
           "vehicle",
-          "card",
-          "other"
+          "card"
         ]
       },
       "FnaCashflowDto": {
@@ -83843,6 +84141,46 @@
           "legacy"
         ]
       },
+      "FnaOverridesDto": {
+        "type": "object",
+        "properties": {
+          "emergency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000000,
+            "description": "Minor units (sen).",
+            "nullable": true
+          },
+          "protection": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000000,
+            "description": "Minor units (sen).",
+            "nullable": true
+          },
+          "goals": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000000,
+            "description": "Minor units (sen).",
+            "nullable": true
+          },
+          "pension": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000000,
+            "description": "Minor units (sen).",
+            "nullable": true
+          },
+          "legacy": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000000,
+            "description": "Minor units (sen).",
+            "nullable": true
+          }
+        }
+      },
       "FnaStrategyDto": {
         "type": "object",
         "properties": {
@@ -83851,7 +84189,8 @@
             "enum": [
               2,
               3,
-              4
+              4,
+              5
             ],
             "description": "*Mau sampai tangga mana?*"
           },
@@ -84013,6 +84352,32 @@
       "FnaPlanDto": {
         "type": "object",
         "properties": {
+          "priorityOrder": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "*Ubah prioritas* (R11): steps 2–4 in the client’s order; absent = proteksi, tujuan, pensiun.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "proteksi",
+                "tujuan",
+                "pensiun"
+              ]
+            }
+          },
+          "overrides": {
+            "description": "Alur uang’s pencil amounts (R12).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FnaOverridesDto"
+              }
+            ]
+          },
+          "jiwaOptional": {
+            "type": "boolean",
+            "description": "*+ Tambah* on c Jiwa without tanggungan (R14)."
+          },
           "strategy": {
             "nullable": true,
             "description": "Null: Tangga 2, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.",
@@ -84084,14 +84449,31 @@
           "why": {
             "type": "object",
             "additionalProperties": {
-              "type": "string"
+              "type": "object",
+              "additionalProperties": true
             },
-            "description": "ⓘ *Cara hitung* (P0-8): each calculated number’s explanation by key (`finding.pension`, `premium.income`, `flow.protection`, `calc.pension` …), written for the reader with the client’s numbers and the patokan in force."
+            "description": "R7 (14 Dec): each calculated number’s explanation by key (`finding.pension`, `premium.income`, `flow.protection`, `calc.pension` …), in four parts `{ result, story, words, numbers }` — `words` and `numbers` null where there is no formula — written for the reader with the client’s numbers and the patokan in force."
           },
           "limits": {
             "type": "object",
             "additionalProperties": true,
             "description": "What the controls are bounded by (`FNA_LIMITS`): `confirmAboveJt` (a jt box above it asks *\"Maksud Anda Rp 1,4 M?\"*), `ageMin`, `ageMax`, `ageDefault`, `retireAgeMax`, `retireAgeDefault`, `childrenMax`, `goalsMax`, `goalYearsMax`, `loanYearsMax`, `loanYearsDefault`, `loanRateMaxPct`, `returnMaxPct`, `emergencyFillOptions`."
+          },
+          "conclusion": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "description": "*Kesimpulan* (R16): three sentences for the reader, each a list of `{ text, strong?, bad? }` pieces — numbers bold, the gap red. Empty for the Kalkulator alone."
+          },
+          "companyName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The agent’s company: *Belum ada produk … di katalog {company}* (R13)."
           }
         },
         "required": [
@@ -84099,7 +84481,9 @@
           "analysis",
           "allocation",
           "why",
-          "limits"
+          "limits",
+          "conclusion",
+          "companyName"
         ]
       },
       "FnaSavedDto": {
@@ -84124,14 +84508,31 @@
           "why": {
             "type": "object",
             "additionalProperties": {
-              "type": "string"
+              "type": "object",
+              "additionalProperties": true
             },
-            "description": "ⓘ *Cara hitung* (P0-8): each calculated number’s explanation by key (`finding.pension`, `premium.income`, `flow.protection`, `calc.pension` …), written for the reader with the client’s numbers and the patokan in force."
+            "description": "R7 (14 Dec): each calculated number’s explanation by key (`finding.pension`, `premium.income`, `flow.protection`, `calc.pension` …), in four parts `{ result, story, words, numbers }` — `words` and `numbers` null where there is no formula — written for the reader with the client’s numbers and the patokan in force."
           },
           "limits": {
             "type": "object",
             "additionalProperties": true,
             "description": "What the controls are bounded by (`FNA_LIMITS`): `confirmAboveJt` (a jt box above it asks *\"Maksud Anda Rp 1,4 M?\"*), `ageMin`, `ageMax`, `ageDefault`, `retireAgeMax`, `retireAgeDefault`, `childrenMax`, `goalsMax`, `goalYearsMax`, `loanYearsMax`, `loanYearsDefault`, `loanRateMaxPct`, `returnMaxPct`, `emergencyFillOptions`."
+          },
+          "conclusion": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "description": "*Kesimpulan* (R16): three sentences for the reader, each a list of `{ text, strong?, bad? }` pieces — numbers bold, the gap red. Empty for the Kalkulator alone."
+          },
+          "companyName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The agent’s company: *Belum ada produk … di katalog {company}* (R13)."
           },
           "leadId": {
             "type": "string"
@@ -84154,6 +84555,15 @@
             "type": "object",
             "additionalProperties": true,
             "description": "The strategy and the Kalkulator’s values (`FnaPlan`)."
+          },
+          "before": {
+            "type": "boolean",
+            "description": "Saved before the 14 Dec flow: show `stored`’s numbers until the agent edits; `analysis` is today’s rules."
+          },
+          "stored": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The result and the patokan as saved: `{ result, patokan }`."
           }
         },
         "required": [
@@ -84162,11 +84572,15 @@
           "allocation",
           "why",
           "limits",
+          "conclusion",
+          "companyName",
           "leadId",
           "version",
           "savedAt",
           "answers",
-          "plan"
+          "plan",
+          "before",
+          "stored"
         ]
       },
       "SaveFnaDto": {
@@ -84182,6 +84596,132 @@
         "required": [
           "answers",
           "plan"
+        ]
+      },
+      "FnaDraftDto": {
+        "type": "object",
+        "properties": {
+          "patokan": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The patokan in force (`FnaPatokan`), for the words that quote them."
+          },
+          "analysis": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, steps and allocation. The screens write the words. Null for the Kalkulator alone."
+          },
+          "allocation": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The Kalkulator alokasi (`FnaAllocation`)."
+          },
+          "why": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "R7 (14 Dec): each calculated number’s explanation by key (`finding.pension`, `premium.income`, `flow.protection`, `calc.pension` …), in four parts `{ result, story, words, numbers }` — `words` and `numbers` null where there is no formula — written for the reader with the client’s numbers and the patokan in force."
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "What the controls are bounded by (`FNA_LIMITS`): `confirmAboveJt` (a jt box above it asks *\"Maksud Anda Rp 1,4 M?\"*), `ageMin`, `ageMax`, `ageDefault`, `retireAgeMax`, `retireAgeDefault`, `childrenMax`, `goalsMax`, `goalYearsMax`, `loanYearsMax`, `loanYearsDefault`, `loanRateMaxPct`, `returnMaxPct`, `emergencyFillOptions`."
+          },
+          "conclusion": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "description": "*Kesimpulan* (R16): three sentences for the reader, each a list of `{ text, strong?, bad? }` pieces — numbers bold, the gap red. Empty for the Kalkulator alone."
+          },
+          "companyName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The agent’s company: *Belum ada produk … di katalog {company}* (R13)."
+          },
+          "leadId": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "*Tersimpan otomatis · {tanggal}, {jam}*."
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "pertanyaan",
+              "hasil"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "plan": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "patokan",
+          "analysis",
+          "allocation",
+          "why",
+          "limits",
+          "conclusion",
+          "companyName",
+          "leadId",
+          "savedAt",
+          "step",
+          "answers",
+          "plan"
+        ]
+      },
+      "SaveFnaDraftDto": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "$ref": "#/components/schemas/FnaAnswersDto"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/FnaPlanDto"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "pertanyaan",
+              "hasil"
+            ],
+            "description": "The step the agent is on."
+          }
+        },
+        "required": [
+          "answers",
+          "plan"
+        ]
+      },
+      "FnaDraftSavedDto": {
+        "type": "object",
+        "properties": {
+          "leadId": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "leadId",
+          "savedAt"
         ]
       },
       "FnaPdfDto": {

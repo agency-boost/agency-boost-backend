@@ -1,41 +1,28 @@
 import type { Content, ContentTable, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
-import { FNA, FNA_TANGGA, type FnaPatokan, type FnaTangga } from '@/domain/constants/fna';
+import { FNA_TANGGA, type FnaPatokan, type FnaTangga } from '@/domain/constants/fna';
 import { PDF_FONTS } from '@/modules/proposals/proposal-pdf.layout';
 import { whyText, type FnaWhys } from './fna-explain';
-import type { FnaAnalysis, FnaAnswers, FnaFixOption, FnaGoalView, FnaLayer, FnaMove, FnaTone } from './fna.formulas';
+import type { FnaAnalysis, FnaAnswers, FnaLayer, FnaNextRow, FnaTone } from './fna.formulas';
 import {
-  ASSET_WORDS, clip, dayWords, goalFundWords, goalName, INSTALLMENT_WORDS, jt, LAYER_LETTER, LAYER_WORDS, listWords, num,
-  rp, rpSigned, TANGGA_WORDS,
+  ASSET_WORDS, clip, dayWords, goalFundWords, goalName, jt, LAYER_LETTER, LAYER_WORDS, listWords, num, rp, TANGGA_WORDS,
+  type FnaSegment,
 } from './fna-words';
 
 /**
- * **The Financial Needs Analysis' PDF: always exactly three A4 pages** (P19.39-T3 AC-2; ADR-0298 §7; R8 *PDF (owner 27
- * Nov, redone)*; *since P19.44 (ADR-0304):* the P0 spec of 2 Dec and its mockup the 2 December pdf fna hasil mockup, P19.44-T6
- * AC-6).
+ * **The Financial Needs Analysis' PDF: always exactly three A4 pages** (ADR-0298 §7), *since the 14 Dec flow fixes*
+ * (UI-298) **in the order of the new Hasil** (R9) and of the client's *Ubah prioritas* (R11):
  *
- * - **Page 1 *Ringkasan***: the header, the client strip (*Umur*, the age at the next birthday), the ladder with *FOKUS
- *   SEKARANG* — ***0 · Alur uang*** in red while Langkah 0 is shown (P0-4) — and 0 Alur uang's strip (*✓ Aman*, red
- *   *Minus Rp x jt / bln*, amber *Cicilan x% — maks 30%*; never *Perlu dicek*), the Temuan table with P0's words and the
- *   patokan in the Patokan column, *Sudah baik*, Alur uang's bars and table (Proteksi's *"Butuh x jt · dapat y jt dari
- *   sisa"*), the Strategi table.
- * - **Page 2 *Langkah berikutnya***: one block per `analysis.steps` entry, numbered by its tangga — 0 *Atur ulang cicilan
- *   & pengeluaran*, 1 *Dana darurat* / *Dana darurat awal 1 bulan* / *Pindahkan kelebihan dana darurat*, 2 Proteksi with
- *   the segitiga (**one triangle**, P0-9) and the company's product and premium per layer, 3 Tujuan, 4 *Atur rencana
- *   pensiun* — each with its grey *Hitungan ·* / *Kenapa ·* line, **the ⓘ text itself** (`FnaPdfModel.why`; P0-8 *PDF*),
- *   its options and the saran.
- * - **Page 3 *Kalkulator alokasi***: the base numbers with **the real sisa** (P0-7), the table per tangga with its
- *   settings (*"sudah ada (tidak dihitung)"*, *"belum perlu"*), *Dibagi* — a red *Minus x jt* pill below zero, never *Pas
- *   ✓* — and *Kebutuhan belum tertutup*, the income each tangga needs, the *Catatan* in P0's words, the signature lines
- *   and the agent.
- * - **One protection number** (P0-6): `protection.needJt` on every page; **no 10% premium budget** anywhere.
- * - **KPM name only**: the brand and the office, never the insurer's logo; never the short form of the name.
- * - **Every % and ×** is read from `patokan` or the analysis, never written here.
- * - **The overflow rules** (R8): at most three goals in a table (the top three by monthly need, then *"+n tujuan lain,
- *   total Rp x jt / bln"*); three options a langkah (four for Langkah 0 and 4, whose spec lists four); a cell's text cut to
- *   two lines (`clip`); and if a page still overflows, **the padding first, then the font**, never below 10,5 px
- *   (`FNA_DENSITIES`), the saran, the footer and the signatures always kept. The builder lays each page out alone at each
- *   density, most room first, and keeps for each the first that fits one page — so a short page is not shrunk for a
- *   long one.
+ * - **Page 1 *Ringkasan***: the header, the client strip, the ladder in the client's order (its bands per R11, *"Urutan
+ *   dipilih klien."* when changed) with *FOKUS SEKARANG*, 0 Alur uang's strip, **Temuan**, *Sudah baik*.
+ * - **Page 2 *Langkah berikutnya***: **every row** of `analysis.next`, not the screen's five, each with its product and
+ *   premium and its explanation; the segitiga while a layer is missing.
+ * - **Page 3**: *Alur uang · ideal per bulan*, *Strategi* with its ladder, ***Kesimpulan*** — the screen's own three
+ *   sentences —, the signature lines and the agent, and ***Asumsi* as the last block** (R8). No Kalkulator (R9).
+ * - **The grey lines are the explanations' parts 2–4** (`fna-explain.ts`; R7), the same text the screen shows.
+ * - **KPM name only**: the office, never the insurer's logo; never the short form of the name. **Every % and ×** is read
+ *   from `patokan` or the analysis. Money from 1.000 jt is written M.
+ * - If a page overflows, **the padding first, then the font**, never below 10,5 px (`FNA_DENSITIES`); the builder keeps for
+ *   each page the first density that fits.
  */
 
 export interface FnaPdfModel {
@@ -47,9 +34,11 @@ export interface FnaPdfModel {
   answers: FnaAnswers;
   analysis: FnaAnalysis;
   patokan: FnaPatokan;
-  /** An education product of the company's offered catalogue, for Tujuan's saran; `null` where none. */
-  educationProduct: string | null;
-  /** **The ⓘ texts in Indonesian** (`fna-explain.ts`): the PDF prints them as its grey *Hitungan ·* / *Kenapa ·* lines (P0-8). */
+  /** The agent's company: *Belum ada produk di katalog {company}* (R13); `null` without one. */
+  companyName: string | null;
+  /** ***Kesimpulan***'s sentences (R16), as the screen shows them. */
+  conclusion: FnaSegment[][];
+  /** **The explanations in Indonesian** (`fna-explain.ts`), by key. */
   why: FnaWhys;
 }
 
@@ -95,8 +84,8 @@ const MARGIN_BOTTOM = 34;
 const PAGE_W = 595.28;
 export const FNA_CONTENT_W = PAGE_W - 2 * MARGIN_X;
 const W = FNA_CONTENT_W;
-/** A grey *Hitungan ·* line: at most two lines (R8's cell rule). */
-const WHY_MAX = 230;
+/** A grey explanation line: at most two lines. */
+const WHY_MAX = 200;
 
 const TONE: Record<FnaTone, { fg: string; bg: string }> = {
   ok: { fg: C.green, bg: C.greenTint }, warn: { fg: C.amber, bg: C.amberTint }, bad: { fg: C.red, bg: C.redTint },
@@ -145,13 +134,6 @@ function box(content: Content, fill: string, d: FnaDensity, margin: [number, num
   } as unknown as Content;
 }
 
-const saran = (text: string, d: FnaDensity): Content =>
-  box({ text: [{ text: 'Saran: ', bold: true, color: C.green }, { text }], fontSize: d.font } as Content, C.greenTint, d);
-
-/** A pill: bold text on its tone's tint, a no-break space each side, never wrapped (an `auto` column would break it). */
-const pill = (text: string, tone: FnaTone, d: FnaDensity): Content =>
-  ({ text: `\u00A0${text}\u00A0`, bold: true, color: TONE[tone].fg, background: TONE[tone].bg, fontSize: d.font, noWrap: true }) as Content;
-
 function header(model: FnaPdfModel, title: string, sub: string, first: boolean): Content[] {
   return [
     {
@@ -181,21 +163,6 @@ function badge(n: number, tone: FnaTone, d: FnaDensity): Content {
   return { text: tone === 'ok' ? '✓' : String(n), bold: true, color: tone === 'ok' ? C.white : t.fg, background: tone === 'ok' ? C.green : t.bg, fontSize: d.small } as Content;
 }
 
-/** The goals a table prints: the top three by monthly need (R8's overflow rule), and what is left out. */
-export function goalsShown(goals: FnaGoalView[]): { shown: FnaGoalView[]; more: number; moreMonthlyJt: number } {
-  const order = [...goals].sort((a, b) => b.monthlyJt - a.monthlyJt);
-  const top = new Set(order.slice(0, FNA.PDF_GOALS));
-  // The top three by monthly need, printed in the order the agent entered them.
-  const shown = goals.filter((g) => top.has(g));
-  const rest = order.slice(FNA.PDF_GOALS);
-  return { shown, more: rest.length, moreMonthlyJt: Math.round(rest.reduce((s, g) => s + g.monthlyJt, 0) * 10) / 10 };
-}
-
-const goalLine = (g: FnaGoalView, first: boolean): string => {
-  const name = first ? goalName(g) : goalName(g).toLowerCase();
-  return `${name} ${rp(g.targetJt)} (${g.years} th${g.savedJt > 0 ? `, ada ${rp(g.savedJt)}` : ''})`;
-};
-
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** A layer's state in words (P0-2): *ada*, *belum*, *belum perlu*, *tidak perlu* (a retiree's b), *opsional*. */
@@ -224,9 +191,11 @@ function staircase(m: FnaPdfModel, d: FnaDensity): Content {
   const colW = (stairW - gap * 4) / 5;
   const heights = [26, 34, 42, 50, 58];
   const focus = a.ladder.focus;
-  const rects = FNA_TANGGA.map((_, k) => {
-    const done = a.ladder.done[k];
-    const current = focus === k + 1;
+  // R11: the steps stand in the client's order; `done` and `focus` are indexed by the step's own number.
+  const at = a.ladder.order.map((key) => FNA_TANGGA.indexOf(key));
+  const rects = at.map((n, k) => {
+    const done = a.ladder.done[n];
+    const current = focus === n + 1;
     const h = heights[k];
     return {
       type: 'rect', x: k * (colW + gap), y: 58 - h, w: colW, h, r: 4,
@@ -235,9 +204,9 @@ function staircase(m: FnaPdfModel, d: FnaDensity): Content {
       ...(done || current ? {} : { dash: { length: 3 } }),
     };
   });
-  const labels: TableCell[] = FNA_TANGGA.map((key, k) => {
-    const done = a.ladder.done[k];
-    const current = focus === k + 1;
+  const labels: TableCell[] = a.ladder.order.map((key, k) => {
+    const done = a.ladder.done[at[k]];
+    const current = focus === at[k] + 1;
     return {
       text: [
         { text: done ? '✓ ' : `${k + 1} `, bold: true, color: done ? C.navy : current ? C.orange : C.grey },
@@ -247,13 +216,13 @@ function staircase(m: FnaPdfModel, d: FnaDensity): Content {
       fontSize: d.small, alignment: 'center',
     } as TableCell;
   });
-  const layers: TableCell[] = [
-    { text: 'FOUNDATION', colSpan: 2, fillColor: '#E8EAF0', color: C.navy },
-    {},
-    { text: 'GROWTH', fillColor: C.orangeTint, color: '#A85E1B' },
-    { text: 'FREEDOM', colSpan: 2, fillColor: C.greenTint, color: C.green },
-    {},
-  ].map((x) => ('text' in x ? { ...x, bold: true, fontSize: d.small, alignment: 'center', characterSpacing: 0.5 } : x) as TableCell);
+  // R11's bands: as today by default; one *GROWTH & FREEDOM* while Proteksi stays first; none once it moved down.
+  const growth = { fillColor: C.orangeTint, color: '#A85E1B' };
+  const foundation = [{ text: 'FOUNDATION', colSpan: 2, fillColor: '#E8EAF0', color: C.navy }, {}];
+  const bands = !a.priorityChanged
+    ? [...foundation, { text: 'GROWTH', ...growth }, { text: 'FREEDOM', colSpan: 2, fillColor: C.greenTint, color: C.green }, {}]
+    : a.priorityOrder[0] === 'proteksi' ? [...foundation, { text: 'GROWTH & FREEDOM', colSpan: 3, ...growth }, {}, {}] : null;
+  const layers = bands?.map((x) => ('text' in x ? { ...x, bold: true, fontSize: d.small, alignment: 'center', characterSpacing: 0.5 } : x) as TableCell) ?? null;
   const noLines = { hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => gap, paddingTop: () => 1, paddingBottom: () => 1 };
   const strip = cashStrip(m);
   // P0-4: while Langkah 0 is shown, the focus is *0 · Alur uang*, in red.
@@ -267,7 +236,7 @@ function staircase(m: FnaPdfModel, d: FnaDensity): Content {
       ? [{ text: 'SEMUA TANGGA\nTERPENUHI', bold: true, color: C.green, fontSize: d.font + 1 }]
       : [
         { text: 'FOKUS SEKARANG\n', bold: true, color: C.orange, fontSize: d.small, characterSpacing: 0.5 },
-        { text: `Tangga ${focus}\n`, bold: true, color: C.navy, fontSize: d.font + 4 },
+        { text: `Tangga ${at.indexOf(focus - 1) + 1}\n`, bold: true, color: C.navy, fontSize: d.font + 4 },
         { text: `${TANGGA_WORDS[FNA_TANGGA[focus - 1]]} · dari 5`, color: C.grey, fontSize: d.small },
       ];
   return {
@@ -275,13 +244,14 @@ function staircase(m: FnaPdfModel, d: FnaDensity): Content {
       {
         width: stairW + gap,
         stack: [
-          { table: { widths: Array(5).fill(colW), body: [layers] }, layout: noLines },
+          ...(layers ? [{ table: { widths: Array(5).fill(colW), body: [layers] }, layout: noLines }] : []),
           { canvas: rects, margin: [0, 4, 0, 2] },
           { table: { widths: Array(5).fill(colW), body: [labels] }, layout: noLines },
           box({
             text: [{ text: '0 Alur uang  ', bold: true }, { text: strip.text, bold: true }],
             color: TONE[strip.tone].fg, fontSize: d.font,
           } as Content, TONE[strip.tone].bg, d, [0, 4, gap, 0]),
+          ...(a.priorityChanged ? [{ text: 'Urutan dipilih klien.', fontSize: d.small, color: C.grey, margin: [0, 3, 0, 0] }] : []),
         ],
       },
       { width: '*', stack: [box({ text: focusWords, alignment: 'center' } as Content, C.orangeTint, { ...d, pad: 12 }, [0, 18, 0, 0])] },
@@ -305,94 +275,44 @@ function protectionNow(layers: readonly FnaLayer[], d: FnaDensity): Content {
   } as Content;
 }
 
-/** The Proteksi row's *Patokan*: each layer's santunan with its × (P0-2, P0-10 point 2), or why it is not needed. */
-function protectionRule(m: FnaPdfModel): string {
-  const p = m.patokan;
-  const income = m.analysis.protection.layers.find((l) => l.key === 'income')!;
-  const life = m.analysis.protection.layers.find((l) => l.key === 'life')!;
-  const parts: string[] = [];
-  parts.push(income.state === 'covered' || income.state === 'missing'
-    ? `penghasilan ${rp(income.coverJt ?? 0)} (${p.ciCoverYears}×)` : `penghasilan ${stateWords(income)}`);
-  parts.push(life.state === 'covered' || life.state === 'missing'
-    ? `jiwa ${rp(life.coverJt ?? 0)} (${life.mortgageJt > 0 ? `sisa utang ${rp(life.mortgageJt)} + ` : ''}biaya hidup setahun ÷ (${num(p.investReturnPct)}% − ${num(p.inflationPct)}%)${m.answers.client.dependants ? ' · ada tanggungan' : ''})`
-    : life.state === 'optional' ? 'jiwa opsional (sudah pensiun)' : 'jiwa belum perlu (tidak ada tanggungan)');
-  return capital(parts.join(', '));
+/** *Rp 260 jt dipindah ke dana rumah* (R3, UI-274): where the extra went. */
+function movedWords(m: FnaPdfModel): string | null {
+  const { move, goals } = m.analysis;
+  const o = move?.options.find((x) => x.to === move.chosen);
+  if (!o) return null;
+  const g = o.goal === null ? undefined : goals.goals[o.goal];
+  return `${rp(o.amountJt)} dipindah ke ${o.to === 'goals' ? (g ? goalFundWords(g) : 'tujuan') : o.to === 'pension' ? 'dana pensiun' : 'premi proteksi'}`;
 }
 
-/** The pension's basis in words: *Biaya hidup Rp 10 jt* — or *70% gaji Rp 10,5 jt* where capped — and the cicilan after. */
-function pensionBasis(m: FnaPdfModel): string {
-  const pe = m.analysis.pension;
-  const lead = pe.capped ? `${m.patokan.pensionIncomePct}% gaji ${rp(pe.capJt)}` : `Biaya hidup ${rp(pe.livingJt)}`;
-  return pe.installmentsAfterJt > 0 ? `(${lead} + cicilan ${rp(pe.installmentsAfterJt)})` : lead;
-}
-
+/** **Temuan**: 0 and 1, then the steps in the client's order (R11), each with its explanation (R7). */
 function temuan(m: FnaPdfModel, d: FnaDensity): Content {
   const a = m.analysis;
-  const p = m.patokan;
   const { cashflow: cf, emergency: em, protection: pr, goals: go, pension: pe } = a;
-  const gapCell = (text: string, tone: FnaTone): TableCell => ({ text, bold: true, color: TONE[tone].fg, alignment: 'right', fontSize: d.font, noWrap: true }) as TableCell;
-  const name = (n: number, label: string, tone: FnaTone): TableCell => ({ text: [badge(n, tone, d), { text: `  ${label}`, bold: true }], fontSize: d.font } as TableCell);
-  const { shown, more, moreMonthlyJt } = goalsShown(go.goals);
-  const goalsNow = shown.length === 0 ? 'Belum ada tujuan' : clip(
-    shown.map((g, i) => goalLine(g, i === 0)).join(' · ') + (more > 0 ? ` · +${more} tujuan lain` : ''), 110,
-  );
-  const goalsRule = shown.length === 0 ? '—' : clip(
-    `Rp ${shown.map((g) => num(g.monthlyJt)).join(' + ')}${more > 0 ? ` + ${num(moreMonthlyJt)}` : ''} = ${rp(go.monthlyJt)} / bln · mampu ${rp(go.ableJt)}`, 110,
-  );
-  const cashTone: FnaTone = cf.safe && cf.spareTone === 'ok' ? 'ok' : cf.spareJt > 0 ? 'warn' : 'bad';
-  // P0-5: above the target, *Ada x dari n bulan* and a green *Lebih Rp y jt* — never *Kurang Rp −y*.
-  const emergencyRow: TableCell[] = em.extraJt > 0
-    ? [cell(`${rp(em.savedJt)} · ada ${num(em.months)} dari ${em.targetMonths} bulan`, d), gapCell(`Lebih ${rp(em.extraJt)}`, 'ok')]
-    : [cell(`${rp(em.savedJt)} · cukup ${num(Math.floor(em.months))} bulan`, d), gapCell(em.done ? 'Cukup' : `Kurang ${rp(em.gapJt)}`, em.done ? 'ok' : 'bad')];
-  // P0-3: the retired path — the pension income against the living cost, never a retirement age or a saving.
+  const moved = movedWords(m);
   const rv = pe.retiredView;
-  const pensionRow: TableCell[] = rv
-    ? [
-      cell(rv.covered ? 'Penghasilan pensiun menutup biaya hidup' : rv.lastsToAge !== null ? `Cukup sampai usia ±${rv.lastsToAge}` : 'Penghasilan pensiun belum menutup biaya hidup', d),
-      cell(rv.covered
-        ? `Penghasilan pensiun ${rp(rv.incomeJt)} ≥ biaya hidup ${rp(rv.livingJt)}`
-        : `Tabungan + aset ${rp(rv.savingsJt)}, kurang ${rp(rv.shortYearJt)} / th`, d),
-      gapCell(rv.covered ? 'Cukup' : `Kurang ${rp(rv.shortYearJt)}/th`, rv.covered ? 'ok' : 'bad'),
-    ]
-    : [
-      cell(`Ada ${rp(pe.hasJt)} · pensiun usia ${pe.retireAge} (${pe.yearsLeft} th lagi)`, d),
-      cell(`${pensionBasis(m)} × 12 × ${p.pensionYears} = ${rp(pe.fundNeededJt)}${pe.capped ? '' : ` (maks ${p.pensionIncomePct}% gaji)`}`, d),
-      gapCell(pe.done ? 'Cukup' : `Kurang ${rp(pe.gapJt)}`, pe.done ? 'ok' : 'bad'),
-    ];
-  const rows: TableCell[][] = [
-    [
-      name(0, 'Alur uang', cashTone),
-      cell(`Penghasilan ${num(cf.incomeJt)} − hidup ${num(cf.livingJt)} − cicilan ${num(cf.installmentJt)} jt`, d),
-      cell(`Sisa ${p.savingMinPct}–${p.savingMaxPct}%${cf.installmentOver ? ` · cicilan maks ${p.installmentMaxPct}%` : ''}`, d),
-      gapCell(cf.spareJt < 0 ? `Minus ${rp(-cf.spareJt)}/bln` : `Sisa ${rp(cf.spareJt)}/bln`, cashTone),
-    ],
-    [
-      name(1, 'Dana darurat', em.tone),
-      emergencyRow[0],
-      cell(`${em.targetMonths} × ${rp(em.monthlyCostJt)} = ${rp(em.targetJt)}`, d),
-      emergencyRow[1],
-    ],
-    [
-      name(2, 'Proteksi', pr.tone),
-      cell(protectionNow(pr.layers, d), d),
-      cell(protectionRule(m), d),
-      gapCell(pr.done ? 'Lengkap' : 'Belum ada', pr.done ? 'ok' : 'bad'),
-    ],
-    [
-      name(3, 'Tujuan', go.tone),
-      cell(goalsNow, d),
-      cell(goalsRule, d),
-      gapCell(go.goals.length === 0 ? '—' : go.done ? 'Muat' : `Kurang ${rp(go.gapJt)}/bln`, go.goals.length === 0 ? 'none' : go.done ? 'ok' : 'bad'),
-    ],
-    [name(4, 'Pensiun', pe.tone), ...pensionRow],
-    [
-      name(5, 'Warisan', a.legacy.tone),
-      cell(a.legacy.prepared ? 'Sudah disiapkan' : 'Belum direncanakan', d),
-      cell('Wasiat & ahli waris', d),
-      gapCell(a.legacy.prepared ? 'Ada' : 'Belum ada', a.legacy.prepared ? 'ok' : 'bad'),
-    ],
+  const row = (key: string, n: number, label: string, tone: FnaTone, now: string | Content, why: string, gap: string): TableCell[] => [
+    { text: [badge(n, tone, d), { text: `  ${label}`, bold: true }], fontSize: d.font } as TableCell,
+    cell(now, d),
+    cell({ text: clip(whyText(m.why[key]) || why, WHY_MAX), color: C.grey, fontSize: d.small } as Content, d),
+    { text: gap, bold: true, color: TONE[tone].fg, alignment: 'right', fontSize: d.font } as TableCell,
   ];
-  return grid([78, '*', '*', 86], [[th('Tahap', d), th('Kondisi sekarang', d), th('Patokan', d), th('Celah', d, 'right')], ...rows], d);
+  const cashTone: FnaTone = cf.safe && cf.spareTone === 'ok' ? 'ok' : cf.spareJt > 0 ? 'warn' : 'bad';
+  const rows: Record<FnaTangga, (n: number) => TableCell[]> = {
+    emergency: (n) => row('finding.emergency', n, 'Dana darurat', em.tone, `Ada ${num(em.months)} dari ${em.targetMonths} bulan`, '—',
+      moved ?? (em.extraJt > 0 ? `Lebih ${rp(em.extraJt)}` : em.done ? 'Cukup' : `Kurang ${rp(em.gapJt)}`)),
+    protection: (n) => row('finding.protection', n, 'Proteksi', pr.tone, protectionNow(pr.layers, d), '—', pr.done ? 'Lengkap' : 'Belum ada'),
+    goals: (n) => row('finding.goals', n, 'Tujuan', go.tone, go.goals.length === 0 ? 'Belum ada tujuan' : `Butuh ${rp(go.monthlyJt)}/bln`, '—',
+      go.goals.length === 0 ? '—' : go.done ? 'Muat' : `Kurang ${rp(go.gapJt)}/bln`),
+    pension: (n) => row('finding.pension', n, 'Pensiun', pe.tone,
+      rv ? (rv.covered ? 'Penghasilan pensiun menutup biaya hidup' : `Cukup sampai usia ±${rv.lastsToAge ?? m.answers.client.age}`) : `Ada ${rp(pe.hasJt)} · pensiun usia ${pe.retireAge}`, '—',
+      rv ? (rv.covered ? 'Cukup' : `Kurang ${rp(rv.livingJt - rv.incomeJt)}/bln`) : pe.done ? 'Cukup' : `Kurang ${rp(pe.gapJt)}`),
+    legacy: (n) => row('sheet.legacy', n, 'Warisan', a.legacy.tone, a.legacy.prepared ? 'Sudah disiapkan' : 'Belum direncanakan', '—', a.legacy.prepared ? 'Ada' : 'Belum ada'),
+  };
+  return grid([84, 120, '*', 92], [
+    [th('Tahap', d), th('Kondisi sekarang', d), th('Penjelasan', d), th('Celah', d, 'right')],
+    row('finding.cashflow', 0, 'Alur uang', cashTone, `Sisa ${cf.sparePct}% dari penghasilan`, '—', cf.spareJt < 0 ? `Minus ${rp(-cf.spareJt)}/bln` : `Sisa ${rp(cf.spareJt)}/bln`),
+    ...a.ladder.order.map((key, i) => rows[key](i + 1)),
+  ], d);
 }
 
 function goodChips(m: FnaPdfModel, d: FnaDensity): Content | null {
@@ -417,96 +337,7 @@ function goodChips(m: FnaPdfModel, d: FnaDensity): Content | null {
   } as Content;
 }
 
-/** One stacked bar: each part's width its share of the income, its % inside when there is room. */
-function bar(label: string, parts: { key: keyof typeof TANGGA_COLOUR; jt: number }[], incomeJt: number, d: FnaDensity): Content[] {
-  const total = Math.max(incomeJt, parts.reduce((s, p) => s + p.jt, 0));
-  const shown = parts.filter((p) => p.jt > 0);
-  const room = W * 0.62 - 2 * (shown.length - 1);
-  const widths = shown.map((p) => Math.max(4, (p.jt / (total || 1)) * room));
-  return [
-    { text: label, fontSize: d.small, color: C.grey, margin: [0, 2, 0, 1] },
-    shown.length === 0 ? { text: '—', color: C.grey } : {
-      table: {
-        widths,
-        body: [shown.map((p, i) => ({
-          text: widths[i] > 22 ? `${Math.round((p.jt / (incomeJt || 1)) * 100)}%` : '', fillColor: TANGGA_COLOUR[p.key], color: C.white,
-          bold: true, fontSize: d.small, alignment: 'center',
-        }))],
-      },
-      layout: { hLineWidth: () => 0, vLineWidth: (i: number) => (i === 0 || i === shown.length ? 0 : 2), vLineColor: () => C.white, paddingTop: () => 4, paddingBottom: () => 4, paddingLeft: () => 0, paddingRight: () => 0 },
-    },
-  ] as Content[];
-}
-
-function flow(m: FnaPdfModel, d: FnaDensity): Content {
-  const f = m.analysis.flow;
-  const words: Record<string, string> = { living: 'Hidup', installment: 'Cicilan', emergency: '1 Dana darurat', protection: '2 Proteksi', goals: '3 Tujuan', pension: '4 Pensiun', legacy: '5 Warisan' };
-  const amount = (x: number) => (x > 0 ? jt(x) : '—');
-  const arrow = (now: number, ideal: number): Content[] => (Math.abs(ideal - now) < 0.05 ? []
-    : [{ text: ideal > now ? '▲ ' : '▼ ', color: ideal > now ? C.bright.up : C.bright.down, fontSize: d.small }]) as Content[];
-  const rows = f.rows;
-  const tail = rows.slice(4);
-  const tailEmpty = tail.every((r) => r.nowJt === 0 && r.idealJt === 0);
-  // P0-6: Ideal's proteksi is what the order rule gives from the money left, up to the one need.
-  const protectionNeed = f.needsJt[1];
-  const protectionIdeal = rows.find((r) => r.key === 'protection')?.idealJt ?? 0;
-  const body: TableCell[][] = [
-    [th('Per bulan', d), th('Sekarang', d, 'right'), th('Ideal', d, 'right')],
-    ...(tailEmpty ? rows.slice(0, 4) : rows).flatMap((r) => [
-      [
-        cell(words[r.key], d),
-        cell({ text: amount(r.nowJt), color: r.nowJt > 0 ? C.navy : C.grey, bold: true, alignment: 'right', fontSize: d.font } as Content, d),
-        cell({ text: [...arrow(r.nowJt, r.idealJt), { text: amount(r.idealJt), color: r.idealJt > 0 ? C.navy : C.grey }], bold: true, alignment: 'right', fontSize: d.font } as Content, d),
-      ] as TableCell[],
-      ...(r.key === 'protection' && protectionNeed > 0 ? [[
-        cell({ text: `Butuh ${jt(protectionNeed)} · dapat ${jt(protectionIdeal)} dari sisa`, colSpan: 3, color: C.grey, fontSize: d.small, alignment: 'right' } as Content, d),
-        {} as TableCell, {} as TableCell,
-      ]] : []),
-    ]),
-    ...(tailEmpty ? [[cell('3 Tujuan · 4 Pensiun · 5 Warisan', d), cell({ text: '—', color: C.grey, alignment: 'right' } as Content, d), cell({ text: '—', color: C.grey, alignment: 'right' } as Content, d)]] : []),
-    [cell({ text: 'Penghasilan', bold: true } as Content, d), cell({ text: jt(f.incomeJt), bold: true, alignment: 'right' } as Content, d), cell({ text: jt(f.incomeJt), bold: true, alignment: 'right' } as Content, d)],
-  ];
-  const parts = (side: 'nowJt' | 'idealJt') => rows.map((r) => ({ key: r.key, jt: r[side] }));
-  // P0-3: a retiree's ideal living cost is today's — no *hidup maks 50%* line.
-  const rule = m.analysis.pension.retired
-    ? `${whyText(m.why['flow.living'])} Cicilan tetap, sisanya mengisi tangga 1 → 5 berurutan.`.trim()
-    : `Ideal: hidup maks ${m.patokan.livingMaxPct}%, cicilan tetap (maks ${m.patokan.installmentMaxPct}%), sisanya mengisi tangga 1 → 5 berurutan.`;
-  return {
-    columns: [
-      {
-        width: W * 0.62,
-        stack: [
-          ...bar('Sekarang', parts('nowJt'), f.incomeJt, d),
-          ...bar('Ideal', parts('idealJt'), f.incomeJt, d),
-          {
-            text: (['living', 'installment', ...FNA_TANGGA] as const).filter((k) => rows.some((r) => r.key === k && (r.nowJt > 0 || r.idealJt > 0)))
-              .flatMap((k) => [{ text: '■ ', color: TANGGA_COLOUR[k] }, { text: `${words[k].replace(/^\d /, '')}   ` }]),
-            fontSize: d.small, color: C.grey, margin: [0, 3, 0, 0],
-          },
-          { text: rule, fontSize: d.small, color: C.grey, margin: [0, 2, 0, 0] },
-        ],
-      },
-      { width: '*', stack: [grid(['*', 48, 56], body, d)], margin: [8, 0, 0, 0] },
-    ],
-  } as Content;
-}
-
-function strategy(m: FnaPdfModel, d: FnaDensity): Content {
-  const names = { 2: 'Tangga 2 · Proteksi', 3: 'Tangga 3 · Tujuan', 4: 'Tangga 4 · Pensiun', 5: 'Tangga 5 · Warisan' } as const;
-  const retired = m.analysis.pension.retired;
-  const body: TableCell[][] = [
-    [th('Sampai', d), th('Penghasilan diperlukan', d, 'right'), th('Tambahan / bln', d, 'right'), th('Atau hemat biaya hidup', d)],
-    ...m.analysis.strategy.all.map((t) => [
-      cell({ text: `${names[t.target]}${t.target === 4 && !retired ? ` usia ${t.retireAge}` : ''}`, bold: true } as Content, d),
-      cell({ text: rp(t.requiredJt), alignment: 'right' } as Content, d),
-      cell({ text: t.addJt > 0 ? `+${rp(t.addJt)}` : 'Sudah cukup', bold: true, color: t.addJt > 0 ? C.red : C.green, alignment: 'right' } as Content, d),
-      cell({ text: t.addJt <= 0 ? '—' : t.saveTo === null ? 'Hemat saja tidak cukup' : `${rp(t.addJt)}, jadi ${rp(t.saveTo)}`, color: t.addJt > 0 && t.saveTo === null ? C.grey : C.ink } as Content, d),
-    ] as TableCell[]),
-  ];
-  return grid(['*', 96, 80, 150], body, d);
-}
-
-/** A grey label box: the client strip and the Kalkulator's base numbers. */
+/** A grey label box: the client strip. */
 function boxCell(label: string, value: Content[] | string, d: FnaDensity, fill: string = C.soft): TableCell {
   return {
     stack: [
@@ -541,77 +372,11 @@ function pageOne(m: FnaPdfModel, d: FnaDensity): Content[] {
     staircase(m, d),
     h2('Temuan', d),
     temuan(m, d),
-    ...(chips ? [chips] : []),
-    h2('Alur uang per bulan · sekarang vs ideal', d),
-    flow(m, d),
-    h2('Strategi · supaya sampai tangga berikutnya', d),
-    strategy(m, d),
+    ...(chips ? [h2('Sudah baik', d), chips] : []),
   ] as Content[];
 }
 
 // ------------------------------------------------------------------------------------------------ page 2
-
-/** One option row: the choice, its figure, the plus and the minus; `chosen` bold with ✓ (*Pakai saran ini*). */
-interface OptionRow { name: string; value: string; plus: string; minus: string; chosen?: boolean }
-
-const optionsTable = (rows: OptionRow[], d: FnaDensity, valueHead = 'Per bulan', max: number = FNA.PDF_OPTIONS): Content => grid(
-  ['*', 68, 110, 110],
-  [
-    [th('Pilihan', d), th(valueHead, d, 'right'), th('Kelebihan', d), th('Kekurangan', d)],
-    ...rows.slice(0, max).map((o) => [
-      cell({ text: clip(`${o.chosen ? '✓ ' : ''}${o.name}`, 64), bold: !!o.chosen } as Content, d),
-      cell({ text: o.value, bold: true, alignment: 'right' } as Content, d),
-      cell({ text: clip(o.plus, 44), color: C.green } as Content, d), cell({ text: clip(o.minus, 44), color: C.red } as Content, d),
-    ] as TableCell[]),
-  ],
-  d,
-);
-
-/** The grey *Hitungan ·* / *Kenapa ·* line: the ⓘ texts (P0-8 *PDF*), cut to two lines. */
-const whyLine = (parts: [string, string | undefined][], d: FnaDensity): Content | null => {
-  const shown = parts.filter((x): x is [string, string] => !!x[1]);
-  if (shown.length === 0) return null;
-  return {
-    text: shown.flatMap(([label, text], i) => [
-      { text: `${i > 0 ? '  ' : ''}${label} · `, bold: true },
-      { text: clip(text, WHY_MAX) },
-    ]),
-    fontSize: d.font, color: C.grey, margin: [0, 0, 0, 3],
-  } as Content;
-};
-
-interface Block {
-  n: number; title: string; pill: { text: string; tone: FnaTone };
-  why: Content | null; table: Content | null; tips?: string; saran: string; side?: Content;
-}
-
-function langkahBlock(b: Block, d: FnaDensity): Content {
-  const head: Content = {
-    columns: [
-      { text: [{ text: ` ${b.n} `, bold: true, color: C.orange, background: C.orangeTint }, { text: `  ${b.title}`, bold: true, fontSize: d.font + 1.5 }], fontSize: d.font },
-      { ...(pill(b.pill.text, b.pill.tone, d) as object), alignment: 'right', width: 'auto' } as unknown as Content,
-    ],
-    margin: [0, 0, 0, 3],
-  } as Content;
-  const main: Content[] = [
-    ...(b.table ? [b.table] : []),
-    ...(b.tips ? [{ text: [{ text: 'Tips · ', bold: true }, { text: b.tips }], fontSize: d.small, color: C.grey, margin: [0, 3, 0, 0] } as Content] : []),
-  ];
-  const body: Content[] = [
-    head,
-    ...(b.why ? [b.why] : []),
-    ...(b.side && main.length > 0 ? [{ columns: [{ width: SEGITIGA_WIDTH, stack: [b.side] }, { width: '*', stack: main }], columnGap: 8 } as Content] : main),
-    saran(b.saran, d),
-  ];
-  return {
-    table: { widths: ['*'], body: [[{ stack: body }]] },
-    layout: {
-      hLineWidth: () => 1.2, vLineWidth: () => 1.2, hLineColor: () => C.line, vLineColor: () => C.line,
-      paddingLeft: () => 9, paddingRight: () => 9, paddingTop: () => d.pad + 2, paddingBottom: () => d.pad + 2,
-    },
-    margin: [0, 0, 0, d.gap],
-  } as unknown as Content;
-}
 
 // The segitiga (P0-9): **one triangle**, the PDF mockup's viewBox 0 0 120 104 and its points; every edge one slope.
 const SEGITIGA_VIEW_W = 120;
@@ -669,336 +434,192 @@ function segitiga(m: FnaPdfModel): Content {
   } as Content;
 }
 
-/** **Langkah 0's options** (P0-4; P0-10 point 1), each with its effect on sisa a month. */
-function fixRow(o: FnaFixOption, m: FnaPdfModel): OptionRow {
-  const value = `+${rp(o.effectJt)}`;
-  if (o.kind === 'pay_card') return { name: 'Lunasi kartu kredit & paylater dulu', value, plus: 'Bunga paling tinggi hilang', minus: 'Perlu dana pelunasan' };
-  if (o.kind === 'pay_smallest') return { name: `Lunasi cicilan terkecil dulu (${INSTALLMENT_WORDS[o.type!]})`, value, plus: 'Sisa langsung naik', minus: 'Perlu dana pelunasan' };
-  if (o.kind === 'extend') return { name: `Perpanjang tenor / refinance (${INSTALLMENT_WORDS[o.type!]})`, value, plus: `Cicilan turun ke ${m.patokan.installmentMaxPct}%`, minus: 'Bunga total lebih besar' };
-  return { name: 'Potong 1–2 pengeluaran rutin', value, plus: 'Tanpa utang baru', minus: 'Perlu disiplin' };
-}
-
-/** The saran's words for Langkah 0's first option: *lunasi cicilan kendaraan dulu*. */
-function fixLead(o: FnaFixOption): string {
-  if (o.kind === 'pay_card') return 'lunasi kartu kredit & paylater dulu';
-  if (o.kind === 'pay_smallest') return `lunasi cicilan ${INSTALLMENT_WORDS[o.type!]} dulu`;
-  if (o.kind === 'extend') return `perpanjang tenor ${INSTALLMENT_WORDS[o.type!]}`;
-  return 'potong 1–2 pengeluaran rutin';
-}
-
-/** ***Pindahkan kelebihan dana darurat***'s options (P0-5), each with its new per-month figure. */
-function moveRow(o: FnaMove['options'][number], m: FnaPdfModel, chosen: boolean): OptionRow {
-  const goals = m.analysis.goals.goals;
-  if (o.to === 'goals') {
-    const g = goals[o.goal ?? 0];
-    return { name: `Ke tujuan ${g ? goalName(g) : 'terdekat'} (${rp(o.amountJt)})`, value: rp(o.afterJt), plus: `Turun dari ${rp(o.beforeJt)}`, minus: 'Terpakai untuk tujuan', chosen };
+/** One row of *Langkah berikutnya* in words (UI-290): its title, its grey line, its value and its explanation. */
+function nextWords(r: FnaNextRow, m: FnaPdfModel): { title: string; line: string; value: string; why: string } {
+  const a = m.analysis;
+  const monthly = r.monthlyJt === null ? '—' : `±${rp(r.monthlyJt)} / bln`;
+  if (r.kind === 'cashflow') {
+    const cf = a.cashflow;
+    const debts = cf.installmentOver || cf.spareJt < 0;
+    return {
+      title: debts ? 'Atur ulang cicilan' : 'Atur ulang pengeluaran hidup',
+      value: cf.spareJt < 0 ? `Minus ${rp(-cf.spareJt)} / bln` : debts ? `Cicilan ${cf.installmentPct}%` : `Hidup ${cf.livingPct}%`,
+      line: `Hidup maks ${m.patokan.livingMaxPct}% · cicilan maks ${m.patokan.installmentMaxPct}%`,
+      why: whyText(m.why[cf.spareJt < 0 ? 'finding.cashflow' : debts ? 'flow.installment' : 'flow.living']),
+    };
   }
-  if (o.to === 'pension') {
-    return { name: `Ke dana pensiun (${rp(o.amountJt)})`, value: `±${rp(o.afterJt)}`, plus: `Turun dari ±${rp(o.beforeJt)}`, minus: 'Baru dipakai saat pensiun', chosen };
+  if (r.kind === 'starter') {
+    const s = a.emergency.starter!;
+    return { title: `Dana darurat awal ${s.months} bulan`, line: `Target ${rp(s.targetJt)}`, value: `Kurang ${rp(s.gapJt)}`, why: whyText(m.why['step.starter']) };
   }
-  return { name: `Sebagian ke premi proteksi tahun pertama (${rp(o.amountJt)})`, value: rp(o.afterJt), plus: `Turun dari ${rp(o.beforeJt)}`, minus: 'Tahun berikutnya dari sisa', chosen };
-}
-
-/** Where a move option sends the money, in words: *dana pendidikan*, *dana pensiun*, *premi proteksi tahun pertama*. */
-function moveWhere(o: FnaMove['options'][number], m: FnaPdfModel): string {
-  if (o.to === 'goals') {
-    const g = m.analysis.goals.goals[o.goal ?? 0];
-    return g ? goalFundWords(g) : 'tujuan terdekat';
+  if (r.kind === 'emergency') return { title: 'Lengkapi dana darurat', line: `Kurang ${rp(a.emergency.gapJt)}`, value: monthly, why: whyText(m.why['step.emergency']) };
+  if (r.kind === 'extra') {
+    return { title: 'Pindahkan kelebihan dana darurat', line: 'Ke tujuan, pensiun, atau premi', value: rp(a.move?.amountJt ?? 0), why: whyText(m.why['step.extra']) };
   }
-  return o.to === 'pension' ? 'dana pensiun' : 'premi proteksi tahun pertama';
+  if (r.kind === 'goal') {
+    const g = a.goals.goals[r.goal!];
+    return { title: `Tabung ${goalName(g)}`, line: `${rp(g.targetJt)} · ${g.years} tahun lagi`, value: `${jt(g.monthlyJt)} / bln`, why: whyText(m.why[`goal.${r.goal}`]) };
+  }
+  if (r.kind === 'pension') {
+    const pe = a.pension;
+    const product = pe.product ? `${pe.product.productName} · penyisihan ${monthly} sampai usia ${pe.retireAge}` : `Belum ada produk dana pensiun di katalog ${m.companyName ?? 'perusahaan'}`;
+    return { title: r.safe ? `Pensiun usia ${pe.retireAge}: aman` : 'Atur rencana pensiun', line: `Usia ${pe.retireAge} · naik ${num(m.patokan.inflationPct)}% / th · ${product}`, value: monthly, why: whyText(m.why['sheet.pension']) };
+  }
+  if (r.kind === 'legacy') return { title: 'Siapkan warisan', line: 'Ahli waris · wasiat · daftar harta', value: '—', why: whyText(m.why['sheet.legacy']) };
+  const l = a.protection.layers.find((x) => x.key === r.kind)!;
+  return {
+    title: `Proteksi ${LAYER_WORDS[l.key].toLowerCase()}${l.added ? ' (opsional)' : ''}`,
+    line: l.rate && l.premiumJt !== null ? `${l.rate.productName} · ${monthly}${l.aboveTable ? ' · di atas tabel, perlu cek underwriting' : ''}` : `Belum ada produk di katalog ${m.companyName ?? 'perusahaan'}`,
+    value: l.coverJt === null ? 'Rawat inap' : rp(l.coverJt), why: whyText(m.why[`cover.${l.key}`]),
+  };
 }
 
 function pageTwo(m: FnaPdfModel, d: FnaDensity): Content[] {
-  const a = m.analysis;
-  const p = m.patokan;
-  const why = Object.fromEntries(Object.entries(m.why).map(([k, w]) => [k, whyText(w)])) as Record<string, string>;
-  const blocks: Content[] = [];
-  for (const step of a.steps) {
-    const n = step.tangga;
-    if (step.kind === 'cashflow' && a.cashflow.fix) {
-      // P0-4: Langkah 0 *Atur ulang cicilan & pengeluaran* — its options by type, each with what it adds to the sisa.
-      const cf = a.cashflow;
-      const fix = cf.fix!;
-      const strip = cashStrip(m);
-      const rows = fix.options.map((o) => fixRow(o, m));
-      const first = fix.options[0];
-      const lead = first ? `${fixLead(first)}, sisa naik ${rp(first.effectJt)} / bln. ` : '';
-      blocks.push(langkahBlock({
-        n, title: 'Atur ulang cicilan & pengeluaran', pill: strip,
-        why: whyLine([['Hitungan', why['step.cashflow']]], d),
-        table: optionsTable(rows, d, 'Sisa / bln', FNA.PDF_OPTIONS + 1),
-        saran: `${lead}Target: cicilan ≤ ${p.installmentMaxPct}% dan sisa ≥ ${p.savingMinPct}%.`,
-      }, d));
-    }
-    if (step.kind === 'starter' && a.emergency.starter) {
-      // P0-4: while Langkah 0 is shown, one month of (hidup + cicilan) first; the full target after Proteksi.
-      const e = a.emergency;
-      const st = e.starter!;
-      blocks.push(langkahBlock({
-        n, title: `Dana darurat awal ${st.months} bulan`, pill: { text: `Rp ${num(e.savedJt)} / ${jt(st.targetJt)}`, tone: 'warn' },
-        why: whyLine([['Hitungan', why['step.starter']]], d), table: null,
-        saran: `kumpulkan ${rp(st.gapJt)} lagi sampai ${rp(st.targetJt)} di tabungan; penuh ${e.targetMonths} bulan (${rp(e.targetJt)}) setelah proteksi.`,
-      }, d));
-    }
-    if (step.kind === 'emergency') {
-      const e = a.emergency;
-      const o = Object.fromEntries(e.options.map((x) => [x.months, x.monthlyJt]));
-      const rows: OptionRow[] = [];
-      if (e.depositCovers) rows.push({ name: `Pindahkan ${rp(e.gapJt)} dari deposito`, value: '—', plus: 'Langsung penuh', minus: `Deposito tinggal ${rp(Math.max(0, e.depositJt - e.gapJt))}` });
-      rows.push({
-        name: `Sisihkan, penuh dalam ${e.fillMonths} bulan`, value: rp(e.monthlyJt), plus: e.depositCovers ? 'Deposito utuh' : 'Penuh paling cepat',
-        minus: e.monthlyJt > a.cashflow.spareJt ? `Lebih dari sisa ${rp(Math.max(0, a.cashflow.spareJt))}` : `Muat di sisa ${rp(a.cashflow.spareJt)}`,
-      });
-      rows.push({ name: 'Sisihkan, penuh dalam 18 / 24 bulan', value: `${rp(o[18])} / ${num(o[24])} jt`, plus: 'Lebih ringan', minus: 'Lebih lama terlindungi' });
-      blocks.push(langkahBlock({
-        n, title: `Dana darurat · lengkapi ${rp(e.gapJt)}`, pill: { text: `Rp ${num(e.savedJt)} / ${jt(e.targetJt)}`, tone: 'warn' },
-        why: whyLine([['Kenapa', why['finding.emergency']]], d),
-        table: optionsTable(rows, d),
-        saran: e.depositCovers
-          ? `pindahkan ${rp(e.gapJt)} dari deposito; simpan 1 bulan di tabungan, sisanya reksa dana pasar uang (cair 1–2 hari).`
-          : `sisihkan ${rp(e.monthlyJt)} / bulan; simpan 1 bulan di tabungan, sisanya reksa dana pasar uang (cair 1–2 hari).`,
-      }, d));
-    }
-    if (step.kind === 'extra' && a.move) {
-      // P0-5: the extra over the target, where it can go, each with its new per-month figure; the one applied marked.
-      const mv = a.move;
-      const e = a.emergency;
-      const chosen = mv.options.find((o) => o.to === mv.chosen) ?? null;
-      const best = chosen ?? mv.options[0];
-      const where = best ? ` ${rp(best.amountJt)} ke ${moveWhere(best, m)} → ${best.to === 'pension' ? '±' : ''}${rp(best.beforeJt)} jadi ${best.to === 'pension' ? '±' : ''}${rp(best.afterJt)} / bulan.` : '';
-      blocks.push(langkahBlock({
-        n, title: 'Pindahkan kelebihan dana darurat', pill: { text: `Lebih ${rp(mv.amountJt)}`, tone: 'ok' },
-        why: whyLine([['Kenapa', 'Uang di tabungan biasa kalah dengan inflasi.'], ['Hitungan', why['step.extra']]], d),
-        table: optionsTable(mv.options.map((o) => moveRow(o, m, o.to === mv.chosen)), d),
-        tips: 'Simpan dalam bentuk yang sesuai jangka waktu tujuan (< 3 th deposito / RDPU / SBN; 3–5 th obligasi / RD pendapatan tetap; > 5 th RD saham / campuran).',
-        saran: chosen
-          ? `sudah dipakai —${where} Simpan ${rp(e.targetJt)} di tabungan / RDPU.`
-          : `simpan ${rp(e.targetJt)} di tabungan / RDPU. Pindahkan${where}`,
-      }, d));
-    }
-    if (step.kind === 'protection') {
-      const pr = a.protection;
-      const firstMissing = pr.missing[0]?.key ?? null;
-      const rows: TableCell[][] = pr.layers.map((l) => {
-        const needed = l.state === 'covered' || l.state === 'missing';
-        const plan = !l.rate ? null : l.key === 'health' ? l.rate.plan : l.rate.payTermYears ? `bayar ${l.rate.payTermYears} th` : l.rate.plan;
-        const product = needed && l.rate
-          ? [{ text: l.rate.productName, bold: true, color: C.navy }, ...(plan ? [{ text: ` · ${plan}`, color: C.grey, fontSize: d.small }] : [])]
-          : [{ text: '—', color: C.grey }];
-        const target = l.state === 'not_needed' ? (l.reason === 'retired' ? 'sudah tidak bekerja' : 'belum ada yang bergantung pada penghasilan')
-          : l.state === 'optional' ? 'sudah pensiun'
-            : l.key === 'health' ? 'rawat inap selain BPJS'
-              : l.key === 'income' ? `sakit kritis · ${p.ciCoverYears} × ${rp(pr.yearlyIncomeJt)}`
-                : `santunan keluarga · ${l.mortgageJt > 0 ? `${rp(l.mortgageJt)} + ` : ''}${rp(l.livingYearJt)} ÷ (${num(p.investReturnPct)}% − ${num(p.inflationPct)}%)`;
-        const above = l.state === 'missing' && l.aboveTable ? '\n± perkiraan · di atas tabel, perlu cek underwriting' : '';
-        // P0-6: only a missing layer is priced into the total; P0-2: no product for the age reads so, never blank or 0.
-        const premium = l.state !== 'missing' ? { text: 'tidak dihitung', color: C.grey, fontSize: d.small }
-          : l.premiumJt === null ? { text: 'Tidak ada produk untuk usia ini', color: C.red, fontSize: d.small }
-            : { text: `±${rp(l.premiumJt)}`, bold: true };
-        const status = l.state === 'covered' ? { text: '✓ Sudah ada', color: C.green }
-          : l.state === 'missing' ? (l.key === firstMissing ? { text: 'Mulai ini', color: C.red } : { text: 'Menyusul', color: C.amber })
-            : { text: capital(stateWords(l)), color: C.grey };
-        return [
-          cell({ text: [{ text: `${LAYER_LETTER[l.key]} ${LAYER_WORDS[l.key]}\n`, bold: true }, { text: `${target}${above}`, color: C.grey, fontSize: d.small }] } as Content, d),
-          cell({ text: product } as Content, d),
-          cell({
-            text: l.coverJt === null || !needed ? (l.key === 'health' ? 'rawat inap' : '—')
-              : [{ text: rp(l.coverJt) }, ...(l.cappedFromJt !== null ? [{ text: '\nmaks perusahaan', color: C.grey, fontSize: d.small }] : [])],
-            alignment: 'right', color: needed ? C.ink : C.grey,
-          } as Content, d),
-          cell({ ...premium, alignment: 'right' } as Content, d),
-          cell({ ...status, bold: true, fontSize: d.small } as Content, d),
-        ] as TableCell[];
-      });
-      const table = grid(['*', 90, 48, 58, 43], [
-        [th('Lapisan', d), th('Rekomendasi produk', d), th('Santunan', d, 'right'), th('Premi / bln', d, 'right'), th('Status', d)],
-        ...rows,
-        [
-          cell({ text: `Total premi ${pr.missing.map((x) => LAYER_LETTER[x.key]).join(' + ')}`, bold: true, colSpan: 3 } as Content, d), {} as TableCell, {} as TableCell,
-          // A total of layers no product prices is no number (P0-2): never a bare ±Rp 0.
-          cell({ text: pr.missing.some((x) => x.premiumJt !== null) ? `±${rp(pr.needJt)}` : '—', bold: true, alignment: 'right' } as Content, d), {} as TableCell,
-        ],
-      ], d);
-      const first = pr.missing[0];
-      const rest = pr.missing.slice(1).map((x) => `${LAYER_LETTER[x.key]} ${LAYER_WORDS[x.key]}`);
-      const missingWords = listWords(pr.missing.map((x) => LAYER_WORDS[x.key].toLowerCase()));
-      blocks.push(langkahBlock({
-        n, title: `Proteksi ${missingWords} · urut a → b → c`, pill: { text: `${pr.layers.filter((l) => l.state !== 'missing').length} dari 3`, tone: 'bad' },
-        why: whyLine([['Hitungan', why['step.protection']]], d),
-        table,
-        // P0-6's line: *"Mulai dari b Penghasilan (±Rp x jt), lalu c Jiwa. Cukup atau tidak, lihat Kalkulator."*
-        saran: first
-          ? `mulai dari ${LAYER_LETTER[first.key]} ${LAYER_WORDS[first.key]}${first.premiumJt !== null ? ` (±${rp(first.premiumJt)})` : ''}${rest.length > 0 ? `, lalu ${listWords(rest)}` : ''}. Cukup atau tidak, lihat Kalkulator.`
-          : 'Cukup atau tidak, lihat Kalkulator.',
-        side: segitiga(m),
-      }, d));
-    }
-    if (step.kind === 'goals') {
-      const g = a.goals;
-      const nameOf = (i: number) => goalName(g.goals[i]);
-      const rows: OptionRow[] = g.options.map((o) => (o.kind === 'first'
-        ? { name: `${nameOf(o.goal)} dulu`, value: rp(o.monthlyJt), plus: `${nameOf(o.goal)} tidak tertunda`, minus: 'Tujuan lain ditunda' }
-        : o.kind === 'later'
-          ? { name: `Mundurkan ${nameOf(o.goal).toLowerCase()} ke ${o.years} th`, value: rp(o.monthlyJt), plus: 'Semua tujuan jalan', minus: `${nameOf(o.goal)} lebih lama` }
-          : { name: `${nameOf(o.goal)} lebih kecil (${rp(o.targetJt)})`, value: rp(o.monthlyJt), plus: `Tetap ${o.years} th`, minus: `${nameOf(o.goal)} lebih kecil` }));
-      const first = g.options.find((o) => o.kind === 'first');
-      const later = g.options.find((o) => o.kind === 'later');
-      const education = g.goals.some((x) => x.type === 'education') && m.educationProduct ? `, mis. ${m.educationProduct} untuk dana pendidikan` : '';
-      blocks.push(langkahBlock({
-        n, title: 'Atur ulang tujuan · pilih yang utama dulu', pill: { text: `Kurang ${rp(g.gapJt)} / bln`, tone: 'bad' },
-        why: whyLine([['Hitungan', why['finding.goals']]], d),
-        table: optionsTable(rows, d),
-        saran: `${first ? `${nameOf(first.goal).toLowerCase()} dulu (${rp(first.monthlyJt)} / bln${education})` : `mulai dari yang paling dekat waktunya${education}`}${later ? `; mundurkan ${nameOf(later.goal).toLowerCase()} ke ${later.years} tahun` : ''}.`,
-      }, d));
-    }
-    if (step.kind === 'pension') {
-      // P0-3: *Atur rencana pensiun* — later, leaner, the assets, and adding income last.
-      const pe = a.pension;
-      const rows: OptionRow[] = [
-        ...(pe.later ? [{ name: `Pensiun lebih lambat (usia ${pe.later.retireAge})`, value: `±${rp(pe.later.monthlyJt)}`, plus: `Waktu menabung +${pe.later.retireAge - pe.retireAge} th`, minus: 'Bekerja lebih lama' }] : []),
-        ...(pe.leaner ? [{ name: `Hidup pensiun lebih hemat (${rp(pe.leaner.livingJt)})`, value: `±${rp(pe.leaner.monthlyJt)}`, plus: 'Target dana lebih kecil', minus: 'Hidup lebih hemat' }] : []),
-        ...(pe.useAssets ? [{ name: `Pakai aset (${rp(pe.useAssets.assetsJt)})`, value: `±${rp(pe.useAssets.monthlyJt)}`, plus: 'Tanpa menabung lebih', minus: 'Aset dijual / disewakan' }] : []),
-        { name: 'Tambah penghasilan', value: `+${rp(pe.monthlyJt)}`, plus: 'Target tetap', minus: 'Perlu usaha tambahan' },
-      ];
-      const saving = `Perlu menabung ±${rp(pe.monthlyJt)} / bln selama ${pe.months} bulan (hasil ${num(p.investReturnPct)}% − inflasi ${num(p.inflationPct)}%).`;
-      blocks.push(langkahBlock({
-        n, title: 'Atur rencana pensiun · supaya tercapai', pill: { text: `Kurang ${rp(pe.gapJt)}`, tone: 'bad' },
-        why: whyLine([['Hitungan', why['finding.pension'] ? `${why['finding.pension']} ${saving}` : saving]], d),
-        table: optionsTable(rows, d, 'Per bulan', FNA.PDF_OPTIONS + 1),
-        saran: pe.later && pe.leaner?.laterMonthlyJt != null
-          ? `gabungkan usia ${pe.later.retireAge} + hidup ${rp(pe.leaner.livingJt)} → ±${rp(pe.leaner.laterMonthlyJt)} / bln; mulai rutin sekarang.`
-          : 'mulai rutin sekarang; tiap tahun menunda, beban per bulan naik.',
-      }, d));
-    }
-  }
+  const rows = m.analysis.next;
   const c = m.answers.client;
+  // R10: the colour follows the kind of step — Foundation red, Growth / Freedom amber — never its place.
+  const body = rows.map((r, i) => {
+    const w = nextWords(r, m);
+    const tone = r.safe ? TONE.ok : r.group === 'foundation' ? TONE.bad : TONE.warn;
+    return [
+      cell({ text: ` ${i + 1} `, bold: true, color: tone.fg, background: tone.bg, alignment: 'center' } as Content, d),
+      cell({
+        stack: [
+          { text: w.title, bold: true, fontSize: d.font + 0.5 },
+          { text: w.line, color: C.ink, fontSize: d.small },
+          ...(w.why ? [{ text: clip(w.why, WHY_MAX), color: C.grey, fontSize: d.small }] : []),
+        ],
+      } as Content, d),
+      cell({ text: w.value, bold: true, alignment: 'right' } as Content, d),
+    ] as TableCell[];
+  });
+  const first = rows[0];
+  const missing = m.analysis.protection.missing.length > 0;
+  const list = grid([20, '*', 92], [[th('', d), th('Langkah', d), th('Nilai', d, 'right')], ...body], d);
   return [
     ...header(m, 'Langkah berikutnya', `${m.clientName.toUpperCase()} · ${dayWords(m.day)}`, false),
-    h2('Langkah berikutnya', d, 'pilihan dan saran per tangga'),
-    ...(blocks.length > 0 ? blocks : [{ text: 'Semua tangga 1–4 sudah terpenuhi. Pertahankan, dan tinjau lagi setiap tahun.', fontSize: d.font, margin: [0, 4, 0, 0] } as Content]),
+    h2('Langkah berikutnya', d, rows.length === 0 ? 'Semua aman' : `${rows.length} langkah · ${first.group === 'foundation' ? 'Prioritas 1' : 'Prioritas 2'}`),
+    ...(rows.length === 0
+      ? [{ text: `Cek ulang setahun sekali. Naikkan investasi saat gaji naik, +${num(m.patokan.inflationPct)}% / th.`, fontSize: d.font, margin: [0, 4, 0, 0] } as Content]
+      : [missing ? { columns: [{ width: '*', stack: [list] }, { width: SEGITIGA_WIDTH, stack: [segitiga(m)] }], columnGap: 10 } as Content : list]),
     {
       text: `Produk = contoh dari katalog perusahaan; premi perkiraan dari tabel premi · ${c.gender === 'female' ? 'perempuan' : 'laki-laki'} ${c.age} th, ${c.smoker ? '' : 'tidak '}merokok · bukan penawaran.`,
-      fontSize: d.small, color: C.grey, margin: [0, 2, 0, 0],
+      fontSize: d.small, color: C.grey, margin: [0, d.gap, 0, 0],
     },
   ] as Content[];
 }
 
 // ------------------------------------------------------------------------------------------------ page 3
 
-function pageThree(m: FnaPdfModel, d: FnaDensity): Content[] {
-  const k = m.analysis.allocation;
+/** ***Alur uang · ideal per bulan*** (R12, UI-293): the stacked bar, then one line per row in the client's order. */
+function flow(m: FnaPdfModel, d: FnaDensity): Content[] {
+  const x = m.analysis.ideal;
   const p = m.patokan;
-  const analysed = m.analysis.protection.layers;
-  // P0-6: a layer already *Sudah* costs nothing here; one not needed is named so (P0-2).
-  const layerSetting = (l: (typeof k.layers)[number]): string => {
-    const name = `${LAYER_LETTER[l.key]} ${LAYER_WORDS[l.key]}`;
-    if (l.state === 'covered') return `${name} sudah ada (tidak dihitung)`;
-    if (l.state !== 'missing') return `${name} ${stateWords(analysed.find((x) => x.key === l.key)!)}`;
-    if (l.premiumJt === null) return `${name}: tidak ada produk untuk usia ini`;
-    return l.key === 'health' ? `${name} ±${num(l.premiumJt)}` : `${name} ${rp(l.coverJt ?? 0)} (±${num(l.premiumJt)})`;
-  };
-  const pension = k.pension;
-  const settings: Record<FnaTangga, string> = {
-    emergency: k.emergencyGapJt > 0 ? `Kurang ${rp(k.emergencyGapJt)} · penuh dalam ${k.fillMonths} bulan` : 'Sudah cukup',
-    protection: k.layers.map(layerSetting).join(' · '),
-    goals: k.goals.length === 0 ? '—' : clip(
-      [...k.goals].sort((a, b) => b.monthlyJt - a.monthlyJt).slice(0, FNA.PDF_GOALS).map((g) => `${clip(goalName(g), 18)} ${rp(g.needJt)} · ${g.years} th (${num(g.monthlyJt)})`).join(' · ')
-        + (k.goals.length > FNA.PDF_GOALS ? ` · +${k.goals.length - FNA.PDF_GOALS} tujuan lain` : ''), 120,
-    ),
-    // P0-3: *otomatis · biaya hidup × 12 × 25 (maks 70% gaji)*; *sudah ada* = dana pensiun + aset investasi.
-    pension: pension.retired
-      ? 'Sudah pensiun · tidak perlu menabung'
-      : `Usia ${pension.retireAge} · dana ${rp(pension.targetJt)}${pension.targetJt === pension.autoTargetJt ? ` (biaya hidup × 12 × ${p.pensionYears}, maks ${p.pensionIncomePct}% gaji)` : ''} · sudah ada ${rp(pension.fundJt)} · hasil ${num(pension.returnPct)}%/th`,
-    legacy: 'Opsional · ikut proteksi jiwa',
-  };
-  const rows: TableCell[][] = k.rows.map((r, i) => {
-    const status = r.needJt <= 0 ? '—' : r.full ? '✓ Penuh' : r.amountJt > 0 ? `${num(r.amountJt)} / ${jt(r.needJt)}` : 'Belum';
-    return [
-      cell({ text: `${i + 1} ${TANGGA_WORDS[r.tangga]}`, bold: true } as Content, d),
-      cell({ text: settings[r.tangga], color: C.grey, fontSize: d.small } as Content, d),
-      cell({ text: r.needJt > 0 ? rp(r.needJt) : '—', alignment: 'right' } as Content, d),
-      cell({ text: r.amountJt > 0 ? rp(r.amountJt) : '—', bold: true, alignment: 'right' } as Content, d),
-      cell({ text: status, bold: true, color: r.needJt <= 0 ? C.grey : r.full ? C.green : r.amountJt > 0 ? C.amber : C.red, alignment: 'right' } as Content, d),
-    ] as TableCell[];
-  });
-  const needTotal = Math.round(k.rows.reduce((s, r) => s + r.needJt, 0) * 10) / 10;
-  // P0-7: below zero, a red *Minus x jt* — never *Pas ✓* or *Sisa*.
-  const tag = k.minus ? { text: `Minus ${jt(-k.spareJt)}`, tone: 'bad' as const }
-    : k.leftJt < 0 ? { text: `Lebih ${jt(-k.leftJt)}`, tone: 'bad' as const }
-      : k.leftJt > 0 ? { text: `Sisa ${jt(k.leftJt)}`, tone: 'ok' as const } : { text: 'Pas ✓', tone: 'ok' as const };
-  const incomeRows: TableCell[][] = [
-    [cell({ text: 'Sekarang', color: C.grey } as Content, d), cell({ text: rp(k.incomeJt), bold: true, alignment: 'right' } as Content, d),
-      cell({ text: jt(k.spareJt), alignment: 'right', color: k.minus ? C.red : C.ink } as Content, d),
-      ...k.rows.slice(0, 4).map((r) => cell({ text: r.amountJt > 0 ? num(r.amountJt) : '—', alignment: 'right', color: r.amountJt > 0 ? C.amber : C.grey } as Content, d)), cell({ text: '—', color: C.grey, alignment: 'right' } as Content, d)],
-    ...k.incomeFor.map((f) => [
-      cell({ text: `Tangga ${f.tangga}`, bold: true } as Content, d),
-      cell({ text: rp(f.incomeJt), bold: true, alignment: 'right' } as Content, d),
-      cell({ text: jt(Math.round((f.incomeJt - k.livingJt - k.installmentJt) * 10) / 10), alignment: 'right' } as Content, d),
-      ...k.rows.slice(0, 4).map((r, i) => cell({ text: i < f.tangga ? (r.needJt > 0 ? `${num(r.needJt)} ✓` : '✓') : '—', alignment: 'right', color: i < f.tangga ? C.green : C.grey } as Content, d)),
-      cell({ text: f.addJt > 0 ? `+${jt(f.addJt)}` : 'Cukup', bold: true, color: f.addJt > 0 ? C.red : C.green, alignment: 'right' } as Content, d),
-    ] as TableCell[]),
+  const share = (v: number) => `${x.incomeJt > 0 ? Math.round((v / x.incomeJt) * 100) : 0}%`;
+  const line = (n: string, name: string, label: string, v: number, over: boolean, left = false): TableCell[] => [
+    cell({ text: n, bold: true, color: C.grey, alignment: 'center' } as Content, d),
+    cell({ text: name, bold: true } as Content, d),
+    cell({ text: label, color: over ? C.red : C.grey, fontSize: d.small } as Content, d),
+    cell({ text: share(v), alignment: 'right', color: over ? C.red : C.grey } as Content, d),
+    cell({ text: v < 0 ? `−${jt(-v)}` : jt(v), bold: true, alignment: 'right', color: over ? C.red : left && v > 0 ? C.green : C.ink } as Content, d),
   ];
+  const parts = [
+    { key: 'living' as const, v: x.livingJt }, { key: 'installment' as const, v: x.installmentJt }, ...x.rows.map((r) => ({ key: r.key, v: r.amountJt })),
+  ].filter((q) => q.v > 0);
+  const total = Math.max(x.incomeJt, parts.reduce((s, q) => s + q.v, 0)) || 1;
+  let at = 0;
+  const bar = parts.map((q) => {
+    const w = (q.v / total) * W;
+    const rect = { type: 'rect', x: at, y: 0, w: Math.max(1, w - 1), h: 8, color: TANGGA_COLOUR[q.key] };
+    at += w;
+    return rect;
+  });
+  return [
+    h2('Alur uang · ideal per bulan', d),
+    { canvas: [{ type: 'rect', x: 0, y: 0, w: W, h: 8, color: C.line }, ...bar], margin: [0, 0, 0, 3] } as Content,
+    grid([18, 90, '*', 40, 70], [
+      [th('', d), th('Pos', d), th('Patokan', d), th('%', d, 'right'), th('Per bulan', d, 'right')],
+      line('', 'Penghasilan', '', x.incomeJt, false),
+      line('0', 'Hidup', `Maks ${p.livingMaxPct}% · ${jt(x.livingMaxJt)}`, x.livingJt, x.livingOver),
+      line('0', 'Cicilan', `Maks ${p.installmentMaxPct}% · ${jt(x.installmentMaxJt)}`, x.installmentJt, x.installmentOver),
+      ...x.rows.map((r, i) => line(String(i + 1), TANGGA_WORDS[r.key],
+        `${r.shortJt > 0 ? `Kurang ${jt(r.shortJt)}` : r.key === 'legacy' ? '' : r.idealJt > 0 ? `Ideal ${jt(r.idealJt)}` : 'Cukup'}${r.manual ? ' · diisi manual' : ''}`, r.amountJt, r.shortJt > 0)),
+      line('', '= Sisa', '', x.leftJt, x.leftJt < 0, true),
+    ], d),
+  ];
+}
+
+/** ***Strategi personal finance*** (UI-294) with ***Kesimpulan*** (R16) under it. */
+function strategy(m: FnaPdfModel, d: FnaDensity): Content[] {
+  const s = m.analysis.strategy;
+  const enough = s.addJt <= 0;
+  return [
+    h2('Strategi personal finance', d, `sampai tangga ${s.target} · ${TANGGA_WORDS[s.targetKey]}`),
+    {
+      columns: [
+        { text: enough ? 'Sudah cukup ✓' : `Tambah ${rp(s.addJt)} / bln`, bold: true, fontSize: d.font + 2, color: enough ? C.green : C.red },
+        { text: `Penghasilan ${rp(m.analysis.cashflow.incomeJt)}${m.analysis.pension.retired ? '' : ` · usia pensiun ${s.retireAge} th`}`, alignment: 'right', color: C.grey },
+      ],
+      margin: [0, 0, 0, 2],
+    } as Content,
+    grid([18, '*', 130, 70], [
+      [th('', d), th('Tangga', d), th('Butuh penghasilan', d, 'right'), th('', d)],
+      ...s.ladder.map((r, i) => {
+        const beyond = i > s.target;
+        const grey = beyond ? C.grey : undefined;
+        return [
+          cell({ text: String(i), bold: true, color: C.grey, alignment: 'center' } as Content, d),
+          cell({ text: r.key === 'cashflow' ? 'Alur uang' : TANGGA_WORDS[r.key], bold: !beyond, color: grey ?? C.ink } as Content, d),
+          cell({ text: jt(r.incomeJt), alignment: 'right', color: grey ?? C.ink } as Content, d),
+          cell({ text: r.ok ? '✓' : `+${jt(r.addJt)}`, bold: true, alignment: 'right', color: grey ?? (r.ok ? C.green : C.red) } as Content, d),
+        ] as TableCell[];
+      }),
+    ], d),
+    box({
+      stack: [
+        { text: 'KESIMPULAN', bold: true, color: C.orange, fontSize: d.small, characterSpacing: 0.5 },
+        ...m.conclusion.map((sentence) => ({
+          text: sentence.map((x) => ({ text: x.text, bold: !!x.strong, color: x.bad ? C.red : C.ink })), fontSize: d.font, margin: [0, 2, 0, 0],
+        })),
+      ],
+    } as Content, C.soft, { ...d, pad: d.pad + 2 }, [0, d.gap, 0, 0]),
+  ];
+}
+
+/** ***Asumsi*** (R8, UI-297), the last block: the Super Admin's values, the rupiah example moving with them. */
+function assumptions(m: FnaPdfModel, d: FnaDensity): Content[] {
+  const p = m.patokan;
+  const real = Math.round((p.investReturnPct - p.inflationPct) * 10) / 10;
+  const rows: [string, string, string][] = [
+    ['Hasil investasi', `${num(p.investReturnPct)}% / th`, 'Rata-rata pasar jangka panjang.'],
+    ['Inflasi', `${num(p.inflationPct)}% / th`, 'Patokan inflasi Indonesia.'],
+    ['Dana hidup', `${p.pensionYears} × biaya hidup setahun`, `Contoh: dana Rp 100 jt → hasil ${num(p.investReturnPct)} jt / th → ${num(p.inflationPct)} jt kembali ke dana (ikut inflasi), ${num(real)} jt untuk hidup. Dana tidak pernah habis.`],
+    ['Dana darurat', `${p.emergencyMonths} bulan`, 'Biaya hidup + cicilan.'],
+    ['Proteksi penghasilan', `${p.ciCoverYears} tahun gaji`, 'Waktu pulih dari sakit kritis.'],
+  ];
+  return [
+    h2('Asumsi', d, 'dipakai di semua hitungan'),
+    grid([96, 112, '*'], rows.map(([name, value, line]) => [
+      cell({ text: name, bold: true } as Content, d), cell(value, d), cell({ text: line, color: C.grey, fontSize: d.small } as Content, d),
+    ]), d, 0),
+    { text: 'Perkiraan, bukan janji hasil.', fontSize: d.small, color: C.grey, margin: [0, 2, 0, 0] } as Content,
+  ];
+}
+
+function pageThree(m: FnaPdfModel, d: FnaDensity): Content[] {
   const agentName = (m.agent.name ?? '').toUpperCase();
-  const initials = agentName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('') || '·';
   const sign = (who: string): Content => ({
     stack: [
       { canvas: [{ type: 'line', x1: 0, y1: 0, x2: W / 2 - 24, y2: 0, lineWidth: 0.8, lineColor: C.ink }], margin: [0, 26, 0, 3] },
       { text: who, fontSize: d.small, color: C.grey },
     ],
   }) as Content;
-  const pct = (value: number, over: boolean): Content[] => [{ text: `  ${value}%`, color: over ? C.red : C.green, fontSize: d.small }] as Content[];
   return [
-    ...header(m, 'Kalkulator alokasi', `${m.clientName.toUpperCase()} · ${dayWords(m.day)}`, false),
-    h2('Angka dasar', d, '· per bulan'),
-    boxRow(['*', '*', '*', '*'], [
-      boxCell('Penghasilan', rp(k.incomeJt), d),
-      boxCell('Biaya hidup', [{ text: rp(k.livingJt) }, ...pct(k.livingPct, k.livingOver)], d),
-      boxCell('Cicilan', [{ text: rp(k.installmentJt) }, ...pct(k.installmentPct, k.installmentOver)], d),
-      // P0-7: the real sisa, never clamped for display.
-      boxCell('Sisa untuk dibagi', [{ text: rpSigned(k.spareJt), color: k.minus ? C.red : C.orange }], d, k.minus ? C.redTint : C.orangeTint),
-    ], [0, 0, 0, 0]),
-    h2('Pembagian per tangga', d),
-    grid([78, '*', 58, 58, 62], [
-      [th('Tangga', d), th('Pengaturan', d), th('Butuh / bln', d, 'right'), th('Dibagi / bln', d, 'right'), th('Status', d, 'right')],
-      ...rows,
-      [cell({ text: 'Total', bold: true } as Content, d), cell('', d), cell({ text: rp(needTotal), bold: true, alignment: 'right' } as Content, d), cell({ text: rp(k.dividedJt), bold: true, alignment: 'right' } as Content, d), cell('', d)],
-    ], d),
-    {
-      columns: [
-        { text: [{ text: 'Dibagi ' }, { text: rp(k.dividedJt), bold: true, color: C.navy }, { text: ` dari ${rpSigned(k.spareJt)}   `, color: k.minus ? C.red : C.grey, bold: k.minus }, pill(tag.text, tag.tone, d)], fontSize: d.font, width: '*' },
-        k.uncoveredJt > 0
-          ? { text: [{ text: 'Kebutuhan belum tertutup  ', color: C.grey }, { text: `${rp(k.uncoveredJt)} / bln`, bold: true, color: C.red }], fontSize: d.font + 1, width: 'auto' }
-          : { text: 'Semua kebutuhan tertutup ✓', bold: true, color: C.green, fontSize: d.font, width: 'auto' },
-      ],
-      margin: [0, d.gap / 2, 0, 0],
-    },
-    h2('Penghasilan yang diperlukan per tangga', d, `biaya hidup tetap ${rp(k.livingJt)}, cicilan ${rp(k.installmentJt)}`),
-    grid([58, 62, 46, 54, 50, 46, 50, '*'], [
-      [th('Sampai penuh', d), th('Penghasilan', d, 'right'), th('Sisa', d, 'right'), th('1 Darurat', d, 'right'), th('2 Proteksi', d, 'right'), th('3 Tujuan', d, 'right'), th('4 Pensiun', d, 'right'), th('Tambahan', d, 'right')],
-      ...incomeRows,
-    ], d),
-    {
-      text: `Penghasilan = biaya hidup ${num(k.livingJt)} + cicilan ${num(k.installmentJt)} + jumlah kebutuhan tangga 1 sampai tangga itu. Proteksi = lapisan yang belum ada; ${pension.retired ? 'sudah pensiun, tidak perlu menabung untuk pensiun' : `pensiun usia ${pension.retireAge}, dana ${rp(pension.targetJt)}, ada ${rp(pension.fundJt)}`}.`,
-      fontSize: d.small, color: C.grey, margin: [0, 3, 0, 0],
-    },
-    box({
-      text: [
-        { text: 'Catatan: ', bold: true },
-        { text: `analisa memakai angka yang diisi bersama klien dan patokan umum: dana darurat ${p.emergencyMonths}× biaya bulanan (hidup + cicilan); proteksi = premi lapisan yang belum ada, penghasilan ${p.ciCoverYears}× gaji setahun, jiwa = sisa utang + biaya hidup setahun ÷ (hasil − inflasi), jiwa bila ada tanggungan; pensiun = biaya hidup (maks ${p.pensionIncomePct}% gaji) × ${p.pensionYears} − dana & aset, hasil investasi ${num(p.investReturnPct)}%/th dan inflasi ${num(p.inflationPct)}%. Angka dalam nilai hari ini. Produk dan premi adalah perkiraan, bukan penawaran; angka pasti ada di proposal.` },
-      ],
-      fontSize: d.small, color: C.ink,
-    } as Content, C.soft, d, [0, d.gap, 0, 0]),
-    {
-      columns: [sign(`Klien · ${m.clientName.toUpperCase()} · tanggal`), sign(`Agen · ${agentName || '—'} · tanggal`)],
-      columnGap: 24,
-    },
-    {
-      columns: [
-        { width: 26, stack: [{ canvas: [{ type: 'ellipse', x: 12, y: 12, r1: 12, r2: 12, color: C.orangeTint }] }, { text: initials, bold: true, color: C.orange, fontSize: 8, alignment: 'center', relativePosition: { x: 0, y: -18 } }] },
-        { width: '*', stack: [{ text: agentName || '—', bold: true, fontSize: d.font }, { text: `Agen · ${m.kpmName}${m.agent.phone ? ` · ${m.agent.phone}` : ''}`, fontSize: d.small, color: C.grey }] },
-      ],
-      columnGap: 8, margin: [0, d.gap, 0, 0],
-    },
+    ...header(m, 'Alur uang & strategi', `${m.clientName.toUpperCase()} · ${dayWords(m.day)}`, false),
+    ...flow(m, d),
+    ...strategy(m, d),
+    { columns: [sign(`Klien · ${m.clientName.toUpperCase()} · tanggal`), sign(`Agen · ${agentName || '—'} · ${m.kpmName}${m.agent.phone ? ` · ${m.agent.phone}` : ''}`)], columnGap: 24 },
+    ...assumptions(m, d),
   ] as Content[];
 }
 

@@ -13,12 +13,10 @@ export function num(x: number): string {
   return `${v < 0 ? '−' : ''}${dotted}${frac === '0' ? '' : `,${frac}`}`;
 }
 
-/** `3,2 jt`. */
-export const jt = (x: number): string => `${num(x)} jt`;
+/** `3,2 jt` · `1,2 M` — **M** from 1.000 jt, one decimal (R7, 14 Dec). */
+export const jt = (x: number): string => (Math.abs(Math.round(x * 10) / 10) >= 1000 ? `${num(x / 1000)} M` : `${num(x)} jt`);
 /** `Rp 3,2 jt`. */
 export const rp = (x: number): string => `Rp ${jt(x)}`;
-/** `3,1 M` from 1.000 jt, else `x jt`. */
-export const jtOrM = (x: number): string => (Math.abs(x) >= 1000 ? `${num(x / 1000)} M` : jt(x));
 
 export const GOAL_WORDS: Readonly<Record<FnaGoalType, string>> = {
   education: 'Pendidikan', house: 'Rumah', vehicle: 'Kendaraan', wedding: 'Menikah', worship: 'Ibadah',

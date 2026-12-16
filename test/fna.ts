@@ -4,6 +4,7 @@ import { FnaPdfBuilder } from '@/modules/fna/fna-pdf.builder';
 import { FnaReadings } from '@/modules/fna/fna-readings';
 import type { FnaRatesService } from '@/modules/fna/fna-rates.service';
 import type { FnaAnswers, FnaRates } from '@/modules/fna/fna.formulas';
+import { ProductOffer } from '@/modules/products/product-offer';
 import { FnaDraftRepository } from '@/modules/fna/fna-draft.repository';
 import { FnaDraft, FnaDraftSchema } from '@/modules/fna/fna-draft.schema';
 import { FnaRepository } from '@/modules/fna/fna.repository';
@@ -12,7 +13,6 @@ import { FnaService } from '@/modules/fna/fna.service';
 import { LeadRepository } from '@/modules/leads/lead.repository';
 import { Lead, LeadSchema } from '@/modules/leads/lead.schema';
 import { PlatformSettings, PlatformSettingsSchema } from '@/modules/platform-settings/platform-settings.schema';
-import { ProductOffer } from '@/modules/products/product-offer';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
 import { User, UserSchema } from '@/modules/users/user.schema';
 import { FNA_PROFILES, KARTIKA_FNA_ANSWERS, KARTIKA_MOCKUP_RATES, type FnaProfile } from '@/seed/fna-fixture';
@@ -113,9 +113,8 @@ export function fnaServiceFor(wired: ReturnType<typeof configModule>) {
   const records = new FnaRepository(model(FnaRecord.name, FnaRecordSchema) as never);
   const patokan = new FnaPatokanService(model(PlatformSettings.name, PlatformSettingsSchema) as never, wired.audit);
   const rates = { ratesFor: async () => MOCKUP_RATES } as unknown as FnaRatesService;
-  const offer = new ProductOffer(mongoose.model('ProductModel') as never);
   const service = new FnaService(
-    records, new LeadRepository(model(Lead.name, LeadSchema) as never), patokan, rates, offer,
+    records, new LeadRepository(model(Lead.name, LeadSchema) as never), patokan, rates,
     new TenantDay(wired.kpms as never, wired.clock), new FnaPdfBuilder(), wired.memberships, wired.audit, wired.clock,
     model(User.name, UserSchema) as never, wired.kpms as never,
     { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,

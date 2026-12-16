@@ -1,7 +1,9 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
+import type { Language } from '@/domain/constants/language';
 import { RequestContext } from '@/common/context/request-context';
 import {
   InvalidRequestException, NoMembershipException, NotFoundException, PermissionDeniedException,
@@ -10,7 +12,6 @@ import { FNA, FNA_LIMITS, type FnaLimits, type FnaPatokan } from '@/domain/const
 import { AuditService } from '@/modules/audit/audit.service';
 import { LeadRepository } from '@/modules/leads/lead.repository';
 import { MembershipRepository } from '@/modules/org/membership.repository';
-import { ProductOffer } from '@/modules/products/product-offer';
 import { can, type Permission } from '@/modules/rbac/permissions';
 import { Company, type CompanyDocument } from '@/modules/tenants/company.schema';
 import { Kpm, type KpmDocument } from '@/modules/tenants/kpm.schema';
@@ -108,7 +109,6 @@ export class FnaService {
     private readonly leads: LeadRepository,
     private readonly patokan: FnaPatokanService,
     private readonly rates: FnaRatesService,
-    private readonly offer: ProductOffer,
     private readonly days: TenantDay,
     private readonly builder: FnaPdfBuilder,
     private readonly memberships: MembershipRepository,
@@ -225,16 +225,20 @@ export class FnaService {
     this.check(answers, true);
     answers = normaliseAnswers(answers);
     // The file is the client's copy, in Bahasa Indonesia: its *Hitungan ·* lines are the ⓘ texts in Indonesian (P0-8).
-    const [worked, day, agent, kpm, education] = await Promise.all([
-      this.work(ctx, answers, normalisePlan(plan), readerIn('id')),
+    plan = normalisePlan(plan);
+    const [fresh, row, day, agent, kpm] = await Promise.all([
+      this.work(ctx, answers, plan, readerIn('id')),
+      this.records.findOne(ctx, { leadId }),
       this.days.for(ctx),
       this.agentOf(ctx, me),
       this.kpms.findOne({ _id: ctx.kpmId }, { branchName: 1 }).lean().exec(),
-      this.educationProduct(ctx),
     ]);
+    // The report as saved prints its own numbers; anything edited since is worked out with today's rules.
+    const unedited = row && isDeepStrictEqual([normaliseAnswers(row.answers), normalisePlan(row.plan)], [answers, plan]);
+    const worked = (unedited ? this.asSaved(row, answers, fresh, 'id') : null) ?? fresh;
     const built = await this.builder.build({
       kpmName: kpm?.branchName ?? '', day: day.today, clientName: lead.name, agent, answers,
-      analysis: worked.analysis as FnaAnalysis, patokan: worked.patokan, educationProduct: education, why: worked.why,
+      analysis: worked.analysis as FnaAnalysis, patokan: worked.patokan, companyName: worked.companyName, conclusion: worked.conclusion, why: worked.why,
     }, this.clock.now());
     await this.audit.record(ctx, {
       action: 'fna.pdf_built', targetCollection: 'leads', targetId: leadId, before: null,
@@ -305,16 +309,23 @@ export class FnaService {
     const answers = normaliseAnswers(row.answers);
     const plan = normalisePlan(row.plan ?? DEFAULT_PLAN);
     const worked = await this.work(ctx, answers, plan);
-    const stored = { result: row.result as unknown as Record<string, unknown>, patokan: row.patokan };
-    const head = { leadId: row.leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers, plan, stored };
-    const before = !row.result || !('conclusion' in row.result) || !('ideal' in row.result);
-    if (before) return { ...worked, ...head, before };
-    // Saved since the 14 Dec flow: the numbers the client was told, with the patokan of that day — never worked out again.
+    const asSaved = this.asSaved(row, answers, worked, ctx.reader.language);
+    return {
+      ...(asSaved ?? worked), leadId: row.leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers, plan,
+      before: asSaved === null, stored: { result: row.result as unknown as Record<string, unknown>, patokan: row.patokan },
+    };
+  }
+
+  /**
+   * **A saved report's own numbers** (owner, 16 Dec): the numbers the client was told, with the patokan of that day, never
+   * worked out again. `null` for a report saved before the 14 Dec flow: its result has no *Kesimpulan* or ideal fill.
+   */
+  private asSaved(row: FnaRecordDocument, answers: FnaAnswers, worked: FnaCalculation, lang: Language): FnaCalculation | null {
     const analysis = row.result;
-    const lang = ctx.reader.language;
+    if (!analysis || !('conclusion' in analysis) || !('ideal' in analysis)) return null;
     const patokan = { ...worked.patokan, ...row.patokan };
     return {
-      ...worked, ...head, before, patokan, analysis, allocation: analysis.allocation,
+      ...worked, patokan, analysis, allocation: analysis.allocation,
       why: { ...explain(answers, analysis, patokan, lang), ...explainAllocation(analysis.allocation, patokan, lang) },
       conclusion: conclusionWords(analysis.conclusion, lang),
     };
@@ -326,12 +337,5 @@ export class FnaService {
     const userId = membership?.userId ?? ctx.userId;
     const user = isValidObjectId(userId) ? await this.users.findOne({ _id: userId }, { fullName: 1, phone: 1 }).lean().exec() : null;
     return { name: user?.fullName?.trim() || null, phone: user?.phone?.trim() || null };
-  }
-
-  /** The company's first offered education product, for Tujuan's saran (*"mis. PRUFuture untuk dana pendidikan"*). */
-  private async educationProduct(ctx: RequestContext): Promise<string | null> {
-    const office = await this.days.office(ctx);
-    if (!office.companyId) return null;
-    return (await this.offer.offeredProducts(office.companyId)).find((p) => p.category === 'education')?.name ?? null;
   }
 }
