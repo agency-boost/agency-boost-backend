@@ -302,7 +302,7 @@ function temuan(m: FnaPdfModel, d: FnaDensity): Content {
       moved ?? (em.extraJt > 0 ? `Lebih ${rp(em.extraJt)}` : em.done ? 'Cukup' : `Kurang ${rp(em.gapJt)}`)),
     protection: (n) => row('finding.protection', n, 'Proteksi', pr.tone, protectionNow(pr.layers, d), '—', pr.done ? 'Lengkap' : 'Belum ada'),
     goals: (n) => row('finding.goals', n, 'Tujuan', go.tone, go.goals.length === 0 ? 'Belum ada tujuan' : `Butuh ${rp(go.monthlyJt)}/bln`, '—',
-      go.goals.length === 0 ? '—' : go.done ? 'Muat' : `Kurang ${rp(go.gapJt)}/bln`),
+      go.goals.length === 0 ? '—' : go.done ? 'Terjangkau' : `Kurang ${rp(go.gapJt)}/bln`),
     pension: (n) => row('finding.pension', n, 'Pensiun', pe.tone,
       rv ? (rv.covered ? 'Penghasilan pensiun menutup biaya hidup' : `Cukup sampai usia ±${rv.lastsToAge ?? m.answers.client.age}`) : `Ada ${rp(pe.hasJt)} · pensiun usia ${pe.retireAge}`, '—',
       rv ? (rv.covered ? 'Cukup' : `Kurang ${rp(rv.livingJt - rv.incomeJt)}/bln`) : pe.done ? 'Cukup' : `Kurang ${rp(pe.gapJt)}`),

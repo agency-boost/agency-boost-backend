@@ -33,15 +33,15 @@ describe('R7 every calculated number in four parts (Appendix D)', () => {
   });
 
   it('Alur uang, Tujuan and Pensiun per bulan after the move', () => {
-    expect(parts(moved['finding.cashflow'])).toEqual(['Sisa Rp 60 jt/bln', 'Uang yang bisa disisihkan.', 'Penghasilan − hidup − cicilan', '140 − 40 − 40 = 60 jt']);
-    expect(parts(moved['flow.living'])).toEqual(['40 jt (29%)', 'Batas aman 50% penghasilan.', 'Hidup ÷ penghasilan', '40 ÷ 140 = 29%']);
+    expect(parts(moved['finding.cashflow'])).toEqual(['Sisa Rp 60 jt/bln', 'Uang yang bisa disisihkan.', 'Penghasilan − biaya hidup − cicilan', '140 − 40 − 40 = 60 jt']);
+    expect(parts(moved['flow.living'])).toEqual(['40 jt (29%)', 'Batas aman 50% penghasilan.', 'Biaya hidup ÷ penghasilan', '40 ÷ 140 = 29%']);
     expect(parts(moved['finding.goals'])).toEqual(['Rp 6,7 jt/bln', 'DP rumah siap 3 tahun lagi.', '(Butuh − sudah ada) ÷ bulan', '(500 − 260) ÷ 36 = 6,7 jt']);
     expect(parts(moved['flow.pension'])).toEqual(['± Rp 35,4 jt/bln', 'Ditabung sampai usia 45, naik 3% tiap tahun.', 'Kurang ÷ bulan · tumbuh 7%, inflasi 3%', '10,2 M ÷ 180 bulan · tumbuh 7%, inflasi 3% = 35,4 jt']);
   });
 
   it('before the move: the extra, and Pindahkan kelebihan', () => {
     const w = whyOf(OWNER);
-    expect(parts(w['finding.emergency'])).toEqual(['Lebih Rp 260 jt', 'Cadangan 3 bulan untuk musibah.', 'Sudah punya − (hidup + cicilan) × 3', '500 − 80 × 3 = 260 jt']);
+    expect(parts(w['finding.emergency'])).toEqual(['Lebih Rp 260 jt', 'Cadangan 3 bulan untuk musibah.', 'Sudah punya − (biaya hidup + cicilan) × 3', '500 − (40 + 40) × 3 = 260 jt']);
     expect(parts(w['move.goals'])).toEqual(['13,9 → 6,7 jt/bln', 'Kelebihan dana darurat untuk DP rumah.', '(Butuh − kelebihan) ÷ bulan', '(500 − 260) ÷ 36 = 6,7 jt']);
   });
 
@@ -56,7 +56,7 @@ describe('R7 every calculated number in four parts (Appendix D)', () => {
 
   it('case 10: the Kalkulator alone', () => {
     const k = allocationOf(null, { ...EMPTY_ALLOCATION, incomeMinor: 140 * JT, livingMinor: 40 * JT, installmentMinor: 40 * JT }, NO_RATES, P);
-    expect(parts(explainAllocation(k, P, 'id')['calc.emergency'])).toEqual(['Rp 20 jt/bln', 'Cadangan penuh dalam 12 bulan.', 'Kurang ÷ 12 bulan', '240 ÷ 12 = 20 jt']);
+    expect(parts(explainAllocation(k, P, 'id')['calc.emergency'])).toEqual(['Rp 20 jt/bln', 'Cadangan terkumpul dalam 12 bulan.', 'Kurang ÷ 12 bulan', '240 ÷ 12 = 20 jt']);
   });
 
   it('a changed patokan changes the words; English for an English reader; no amount from 1.000 jt written in jt', () => {

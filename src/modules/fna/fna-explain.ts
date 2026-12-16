@@ -71,34 +71,36 @@ export function explain(a: FnaAnswers, an: FnaAnalysis, p: FnaPatokan, f: Langua
 
   // 0 Alur uang.
   set('finding.cashflow', `${t('Sisa', 'Left')} ${rp(cf.spareJt, f)}${mo}`, t('Uang yang bisa disisihkan.', 'Money that can be set aside.'),
-    t('Penghasilan − hidup − cicilan', 'Income − living − instalments'),
+    t('Penghasilan − biaya hidup − cicilan', 'Income − living costs − instalments'),
     `${n(cf.incomeJt)} − ${n(cf.livingJt)} − ${n(cf.installmentJt)} = ${m(cf.spareJt)}`);
   set('flow.living', `${m(cf.livingJt)} (${cf.livingPct}%)`, t(`Batas aman ${p.livingMaxPct}% penghasilan.`, `Safe up to ${p.livingMaxPct}% of income.`),
-    t('Hidup ÷ penghasilan', 'Living ÷ income'), `${n(cf.livingJt)} ÷ ${n(cf.incomeJt)} = ${cf.livingPct}%`);
+    t('Biaya hidup ÷ penghasilan', 'Living costs ÷ income'), `${n(cf.livingJt)} ÷ ${n(cf.incomeJt)} = ${cf.livingPct}%`);
   set('flow.installment', `${m(cf.installmentJt)} (${cf.installmentPct}%)`, t(`Batas aman ${p.installmentMaxPct}% penghasilan.`, `Safe up to ${p.installmentMaxPct}% of income.`),
     t('Cicilan ÷ penghasilan', 'Instalments ÷ income'), `${n(cf.installmentJt)} ÷ ${n(cf.incomeJt)} = ${cf.installmentPct}%`);
   if (cf.fix) out['step.cashflow'] = cf.fix.minus ? out['finding.cashflow'] : out['flow.installment'];
 
   // 1 Dana darurat.
   const reserve = t(`Cadangan ${em.targetMonths} bulan untuk musibah.`, `A ${em.targetMonths}-month reserve for emergencies.`);
-  const cost = t('hidup + cicilan', 'living + instalments');
+  const cost = t('biaya hidup + cicilan', 'living costs + instalments');
+  // The month's cost written as its two parts — *(50 + 20) × 3* — never their sum alone (owner, 16 Dec).
+  const costNums = `(${n(cf.livingJt)} + ${n(cf.installmentJt)})`;
   if (em.savedJt > em.targetJt) {
     set('finding.emergency', `${t('Lebih', 'Over by')} ${rp(em.savedJt - em.targetJt, f)}`, reserve,
-      `${t('Sudah punya', 'Already have')} − (${cost}) × ${em.targetMonths}`, `${n(em.savedJt)} − ${n(em.monthlyCostJt)} × ${em.targetMonths} = ${m(em.savedJt - em.targetJt)}`);
+      `${t('Sudah punya', 'Already have')} − (${cost}) × ${em.targetMonths}`, `${n(em.savedJt)} − ${costNums} × ${em.targetMonths} = ${m(em.savedJt - em.targetJt)}`);
   } else {
     set('finding.emergency', em.done ? t('Cukup', 'Enough') : `${t('Kurang', 'Short')} ${rp(em.gapJt, f)}`, reserve,
-      `(${id ? 'Hidup' : 'Living'} + ${t('cicilan', 'instalments')}) × ${em.targetMonths} − ${t('sudah punya', 'already have')}`,
-      `${n(em.monthlyCostJt)} × ${em.targetMonths} − ${n(em.savedJt)} = ${m(em.gapJt)}`);
+      `(${t('Biaya hidup', 'Living costs')} + ${t('cicilan', 'instalments')}) × ${em.targetMonths} − ${t('sudah punya', 'already have')}`,
+      `${costNums} × ${em.targetMonths} − ${n(em.savedJt)} = ${m(em.gapJt)}`);
   }
   if (em.done) out['flow.emergency'] = out['finding.emergency'];
   else {
-    set('flow.emergency', `${rp(em.monthlyJt, f)}${mo}`, t(`Cadangan penuh dalam ${em.fillMonths} bulan.`, `The reserve is full in ${em.fillMonths} months.`),
+    set('flow.emergency', `${rp(em.monthlyJt, f)}${mo}`, t(`Cadangan terkumpul dalam ${em.fillMonths} bulan.`, `The reserve is full in ${em.fillMonths} months.`),
       t(`Kurang ÷ ${em.fillMonths} bulan`, `Short ÷ ${em.fillMonths} months`), `${n(em.gapJt)} ÷ ${em.fillMonths} = ${m(em.monthlyJt)}`);
   }
   out['step.emergency'] = out['flow.emergency'];
   if (em.starter) {
     set('step.starter', rp(em.starter.targetJt, f), t(`Cadangan awal ${em.starter.months} bulan dulu.`, `Start with a ${em.starter.months}-month reserve.`),
-      `(${id ? 'Hidup + cicilan' : 'Living + instalments'}) × ${em.starter.months}`, `${n(em.monthlyCostJt)} × ${em.starter.months} = ${m(em.starter.targetJt)}`);
+      `(${id ? 'Biaya hidup + cicilan' : 'Living costs + instalments'}) × ${em.starter.months}`, `${costNums} × ${em.starter.months} = ${m(em.starter.targetJt)}`);
   }
 
   // 2 Proteksi: which layers are missing, their premiums, and each layer's target.
@@ -258,7 +260,7 @@ export function explain(a: FnaAnswers, an: FnaAnalysis, p: FnaPatokan, f: Langua
   const st = an.strategy;
   const needs = r1(st.requiredJt - st.livingJt - cf.installmentJt);
   set('strategy', st.addJt > 0 ? `${t('Tambah', 'Add')} ${rp(st.addJt, f)}${mo}` : t('Sudah cukup', 'Already enough'),
-    t('Penghasilan untuk sampai tangga ini.', 'The income that reaches this step.'), t('Hidup + cicilan + kebutuhan − penghasilan', 'Living + instalments + needs − income'),
+    t('Penghasilan untuk sampai tangga ini.', 'The income that reaches this step.'), t('Biaya hidup + cicilan + kebutuhan − penghasilan', 'Living costs + instalments + needs − income'),
     `${n(st.livingJt)} + ${n(cf.installmentJt)} + ${n(needs)} − ${n(cf.incomeJt)} = ${st.addJt > 0 ? m(st.addJt) : `${fig(r1(st.requiredJt - cf.incomeJt), f)} → ${t('cukup', 'enough')}`}`);
   return out;
 }
@@ -278,7 +280,7 @@ export function explainAllocation(k: FnaAllocation, p: FnaPatokan, f: Language):
   const gap = Math.max(0, k.pension.targetJt - k.pension.fundJt);
   return {
     'calc.emergency': {
-      result: `${rp(row('emergency'), f)}${mo}`, story: t(`Cadangan penuh dalam ${k.fillMonths} bulan.`, `The reserve is full in ${k.fillMonths} months.`),
+      result: `${rp(row('emergency'), f)}${mo}`, story: t(`Cadangan terkumpul dalam ${k.fillMonths} bulan.`, `The reserve is full in ${k.fillMonths} months.`),
       words: t(`Kurang ÷ ${k.fillMonths} bulan`, `Short ÷ ${k.fillMonths} months`), numbers: `${n(k.emergencyGapJt)} ÷ ${k.fillMonths} = ${m(row('emergency'))}`,
     },
     'calc.protection': {
