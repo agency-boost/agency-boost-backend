@@ -76,14 +76,14 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
 
     it('P19.44-T5 AC-3 answers each number’s Cara hitung for the reader — in Indonesian or English as the app asks — and the jt guard’s threshold', async () => {
       const id = await as(agent()).post('/fna/calculate').set('Accept-Language', 'id').send(body).expect(200);
-      expect(id.body.why['finding.pension']).toBe('Biaya hidup Rp 10 jt × 12 × 25 th = Rp 3,0 M (maks 70% gaji). Dikurangi dana pensiun + aset investasi Rp 60 jt.');
-      expect(id.body.why['calc.goals']).toBe('Tiap tujuan: (butuh − sudah ada) ÷ (tahun × 12). Dijumlah.');
+      expect(id.body.why['finding.pension']).toMatchObject({ result: 'Kurang Rp 2,9 M', words: 'Biaya hidup × 12 × 25 − sudah punya', numbers: '10 jt × 12 × 25 − 60 jt = 2,9 M' });
+      expect(id.body.why['calc.goals'].words).toBe('(Butuh − sudah ada) ÷ bulan');
       // Every control's bound comes from here (invariant §7): the frontend declares none.
       expect(id.body.limits).toMatchObject({ confirmAboveJt: 1000, retireAgeMax: 75, loanYearsDefault: 15, emergencyFillOptions: [12, 18, 24] });
       const en = await as(agent()).post('/fna/calculate').set('Accept-Language', 'en').send(body).expect(200);
-      expect(en.body.why['finding.pension']).toMatch(/^Living costs Rp 10 jt × 12 × 25 yrs/);
+      expect(en.body.why['finding.pension'].words).toBe('Living costs × 12 × 25 − already have');
       const alone = await as(agent()).post('/fna/calculate').set('Accept-Language', 'id').send({ answers: null, plan: { ...DEFAULT_PLAN, allocation: { ...DEFAULT_PLAN.allocation, incomeMinor: 20 * JT, livingMinor: 10 * JT } } }).expect(200);
-      expect(alone.body.why['calc.emergency']).toMatch(/Kurang dana darurat/);
+      expect(alone.body.why['calc.emergency'].words).toBe('Kurang ÷ 12 bulan');
     });
 
     it('P19.44-T2 AC-5 the retired path takes no retirement age: one before the client’s Umur is not refused', async () => {

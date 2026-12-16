@@ -20,7 +20,7 @@ import { FnaPatokanService } from './fna-patokan.service';
 import { FnaPdfBuilder } from './fna-pdf.builder';
 import { fnaFileName } from './fna-pdf.layout';
 import { FnaRatesService } from './fna-rates.service';
-import { explain, explainAllocation, renderWhy } from './fna-explain';
+import { explain, explainAllocation, type FnaWhys } from './fna-explain';
 import { conclusionWords, type FnaSegment } from './fna-words';
 import {
   allocationOf, analyse, DEFAULT_PLAN, NO_RATES, normaliseAnswers, normalisePlan,
@@ -42,7 +42,7 @@ export interface FnaCalculation {
    * **Every calculated number's *Cara hitung*** (P0-8; ADR-0304 §7), by key (`fna-explain.ts`), written for the request's
    * reader: the formula in words with the client's numbers and the patokan in force, then the table it came from.
    */
-  why: Record<string, string>;
+  why: FnaWhys;
   /**
    * **What the screens' controls are bounded by** (`FNA_LIMITS`): the jt guard (*"Maksud Anda Rp 1,4 M?"* above
    * `confirmAboveJt`, P0-10 point 7), the ages, years, tenors and rates, *Penuh dalam*'s choices, the starting values.
@@ -251,15 +251,16 @@ export class FnaService {
       ? await this.rates.ratesFor(office.companyId, { age: answers.client.age, gender: answers.client.gender, smoker: answers.client.smoker }, office.today)
       : NO_RATES;
     const limits: FnaLimits = FNA_LIMITS;
+    const lang = reader.language;
     const company = office.companyId ? await this.companies.findOne({ _id: office.companyId }, { name: 1 }).lean().exec() : null;
     const companyName = company?.name ?? null;
     if (!answers) {
       const allocation = allocationOf(null, plan.allocation, rates, patokan);
-      return { patokan, analysis: null, allocation, why: renderWhy(explainAllocation(allocation, patokan), reader), limits, conclusion: [], companyName };
+      return { patokan, analysis: null, allocation, why: explainAllocation(allocation, patokan, lang), limits, conclusion: [], companyName };
     }
     const analysis = analyse(answers, plan, rates, patokan);
-    const why = renderWhy({ ...explain(answers, analysis, patokan), ...explainAllocation(analysis.allocation, patokan) }, reader);
-    const conclusion = conclusionWords(analysis.conclusion, reader.language === 'en' ? 'en' : 'id');
+    const why = { ...explain(answers, analysis, patokan, lang), ...explainAllocation(analysis.allocation, patokan, lang) };
+    const conclusion = conclusionWords(analysis.conclusion, lang);
     return { patokan, analysis, allocation: analysis.allocation, why, limits, conclusion, companyName };
   }
 
@@ -310,11 +311,12 @@ export class FnaService {
     if (before) return { ...worked, ...head, before };
     // Saved since the 14 Dec flow: the numbers the client was told, with the patokan of that day — never worked out again.
     const analysis = row.result;
+    const lang = ctx.reader.language;
     const patokan = { ...worked.patokan, ...row.patokan };
     return {
       ...worked, ...head, before, patokan, analysis, allocation: analysis.allocation,
-      why: renderWhy({ ...explain(answers, analysis, patokan), ...explainAllocation(analysis.allocation, patokan) }, ctx.reader),
-      conclusion: conclusionWords(analysis.conclusion, ctx.reader.language === 'en' ? 'en' : 'id'),
+      why: { ...explain(answers, analysis, patokan, lang), ...explainAllocation(analysis.allocation, patokan, lang) },
+      conclusion: conclusionWords(analysis.conclusion, lang),
     };
   }
 

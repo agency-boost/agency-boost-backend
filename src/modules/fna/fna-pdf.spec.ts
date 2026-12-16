@@ -1,8 +1,7 @@
-import { readerIn } from '@/common/i18n/reader';
 import { FNA, FNA_PATOKAN_DEFAULTS } from '@/domain/constants/fna';
 import { KARTIKA, MOCKUP_RATES, PROFILES, realRatesFor } from '../../../test/fna';
 import { readPdf, type PdfPage } from '../../../test/pdf-text';
-import { explain, explainAllocation, renderWhy } from './fna-explain';
+import { explain, explainAllocation, whyText } from './fna-explain';
 import { FnaPdfBuilder } from './fna-pdf.builder';
 import { FNA_DENSITIES, FNA_PDF_COLOURS, fnaFileName, goalsShown, type FnaPdfModel } from './fna-pdf.layout';
 import { analyse, DEFAULT_PLAN, NO_INSTALLMENTS, type FnaAnswers, type FnaGoal, type FnaPlan, type FnaRates } from './fna.formulas';
@@ -19,7 +18,7 @@ function model(answers: FnaAnswers, opts: { plan?: FnaPlan; rates?: FnaRates; cl
     kpmName: 'BSD City', day: '2026-12-05', clientName: opts.clientName ?? 'Ibu Kartika Dewanti',
     agent: { name: 'Rina Wulandari', phone: '0812-3456-7890' },
     answers, analysis, patokan: P, educationProduct: 'PRUFuture',
-    why: renderWhy({ ...explain(answers, analysis, P), ...explainAllocation(analysis.allocation, P) }, readerIn('id')),
+    why: { ...explain(answers, analysis, P, 'id'), ...explainAllocation(analysis.allocation, P, 'id') },
   };
 }
 
@@ -129,9 +128,9 @@ describe('P19.44-T6 AC-6 the Financial Needs Analysis PDF', () => {
     expect(p2).toMatch(/gabungkan usia 60 \+ hidup Rp 9 jt → ±Rp 9,1 jt \/ bln/);
     // P0-8 *PDF*: the grey lines are the ⓘ texts themselves.
     for (const key of ['step.protection', 'finding.emergency', 'finding.goals', 'finding.pension']) {
-      expect([key, p2.includes(m.why[key])]).toEqual([key, true]);
+      expect([key, p2.includes(whyText(m.why[key]))]).toEqual([key, true]);
     }
-    expect(p2).toContain(`Hitungan · ${m.why['step.protection']}`);
+    expect(p2).toContain(`Hitungan · ${whyText(m.why['step.protection'])}`);
     expect(inColour(cases.kartika.read[1], '#6B7080')).toContain('Hitungan ·');
     expect(p2).toMatch(/PRUCritical Amanah/);
     expect(p2).toMatch(/PRUCinta/);
@@ -167,7 +166,7 @@ describe('P19.44-T6 AC-6 the Financial Needs Analysis PDF', () => {
     const analysis = analyse(KARTIKA, DEFAULT_PLAN, MOCKUP_RATES, changed);
     const m: FnaPdfModel = {
       ...model(KARTIKA), analysis, patokan: changed,
-      why: renderWhy({ ...explain(KARTIKA, analysis, changed), ...explainAllocation(analysis.allocation, changed) }, readerIn('id')),
+      why: { ...explain(KARTIKA, analysis, changed, 'id'), ...explainAllocation(analysis.allocation, changed, 'id') },
     };
     const b = await build(m);
     expect(b.text[0]).toMatch(/× 12 × 30 = Rp 3\.600 jt/);
@@ -182,7 +181,7 @@ describe('P19.44-T6 AC-6 the Financial Needs Analysis PDF', () => {
     expect(b.text[1]).toMatch(new RegExp(`Total premi b \\+ c ±Rp ${words} jt`));
     expect(b.text[0]).toMatch(new RegExp(`Butuh ${words} jt · dapat`));
     expect(b.text[2]).toMatch(new RegExp(`\\(±2,4\\) Rp ${words} jt`));
-    expect(b.text[1]).toContain(b.m.why['step.protection']);
+    expect(b.text[1]).toContain(whyText(b.m.why['step.protection']));
   });
 
   it('BUDI 34: 0 · Alur uang in red, Minus Rp 1 jt / bln, Langkah 0 first then Dana darurat awal 1 bulan = 13 jt, the Kalkulator’s red Minus 1 jt — never Pas ✓', () => {
@@ -199,8 +198,8 @@ describe('P19.44-T6 AC-6 the Financial Needs Analysis PDF', () => {
     expect(p2).toMatch(/Perpanjang tenor \/ refinance \(KPR\) \+Rp 1,4 jt/);
     expect(p2).toMatch(/Potong 1–2 pengeluaran rutin \+Rp 2,2 jt/);
     expect(p2).toMatch(/Target: cicilan ≤ 30% dan sisa ≥ 10%\./);
-    expect(p2).toContain(b.m.why['step.cashflow']);
-    expect(p2).toContain(b.m.why['step.starter']);
+    expect(p2).toContain(whyText(b.m.why['step.cashflow']));
+    expect(p2).toContain(whyText(b.m.why['step.starter']));
     expect(p2).not.toMatch(/Sisihkan/);
     expect(p3).toMatch(/Sisa untuk dibagi −Rp 1 jt/);
     expect(p3).toMatch(/Dibagi Rp 0 jt dari −Rp 1 jt Minus 1 jt/);
@@ -277,7 +276,7 @@ describe('P19.44-T6 AC-6 the Financial Needs Analysis PDF', () => {
     expect(p2).toMatch(/Sebagian ke premi proteksi tahun pertama/);
     expect(p2).toMatch(/Rp 72 jt ke dana pendidikan → Rp 1,9 jt jadi Rp 1,3 jt \/ bulan/);
     expect(p2).toContain('Simpan dalam bentuk yang sesuai jangka waktu tujuan (< 3 th deposito / RDPU / SBN; 3–5 th obligasi / RD pendapatan tetap; > 5 th RD saham / campuran).');
-    expect(p2).toContain(b.m.why['step.extra']);
+    expect(p2).toContain(whyText(b.m.why['step.extra']));
     expect(p2).toMatch(/Uang di tabungan biasa kalah dengan inflasi\./);
     b.text.forEach((t) => expect(t).not.toMatch(/Kurang Rp −|192%/));
   });

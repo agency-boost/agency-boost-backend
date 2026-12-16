@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { FnaLimits, FnaPatokan } from '@/domain/constants/fna';
+import type { FnaWhys } from './fna-explain';
 import type { FnaAllocation, FnaAnalysis, FnaAnswers, FnaPlan } from './fna.formulas';
 
 const ANALYSIS = 'The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, '
@@ -18,11 +19,12 @@ export class FnaCalculationDto {
   allocation!: FnaAllocation;
 
   @ApiProperty({
-    type: 'object', additionalProperties: { type: 'string' },
-    description: 'ⓘ *Cara hitung* (P0-8): each calculated number’s explanation by key (`finding.pension`, `premium.income`, '
-      + '`flow.protection`, `calc.pension` …), written for the reader with the client’s numbers and the patokan in force.',
+    type: 'object', additionalProperties: { type: 'object', additionalProperties: true },
+    description: 'R7 (14 Dec): each calculated number’s explanation by key (`finding.pension`, `premium.income`, `flow.protection`, '
+      + '`calc.pension` …), in four parts `{ result, story, words, numbers }` — `words` and `numbers` null where there is no '
+      + 'formula — written for the reader with the client’s numbers and the patokan in force.',
   })
-  why!: Record<string, string>;
+  why!: FnaWhys;
 
   @ApiProperty({
     type: 'object', additionalProperties: true,

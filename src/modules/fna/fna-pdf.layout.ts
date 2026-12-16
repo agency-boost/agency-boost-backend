@@ -1,6 +1,7 @@
 import type { Content, ContentTable, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
 import { FNA, FNA_TANGGA, type FnaPatokan, type FnaTangga } from '@/domain/constants/fna';
 import { PDF_FONTS } from '@/modules/proposals/proposal-pdf.layout';
+import { whyText, type FnaWhys } from './fna-explain';
 import type { FnaAnalysis, FnaAnswers, FnaFixOption, FnaGoalView, FnaLayer, FnaMove, FnaTone } from './fna.formulas';
 import {
   ASSET_WORDS, clip, dayWords, goalFundWords, goalName, INSTALLMENT_WORDS, jt, LAYER_LETTER, LAYER_WORDS, listWords, num,
@@ -49,7 +50,7 @@ export interface FnaPdfModel {
   /** An education product of the company's offered catalogue, for Tujuan's saran; `null` where none. */
   educationProduct: string | null;
   /** **The ⓘ texts in Indonesian** (`fna-explain.ts`): the PDF prints them as its grey *Hitungan ·* / *Kenapa ·* lines (P0-8). */
-  why: Record<string, string>;
+  why: FnaWhys;
 }
 
 /**
@@ -468,7 +469,7 @@ function flow(m: FnaPdfModel, d: FnaDensity): Content {
   const parts = (side: 'nowJt' | 'idealJt') => rows.map((r) => ({ key: r.key, jt: r[side] }));
   // P0-3: a retiree's ideal living cost is today's — no *hidup maks 50%* line.
   const rule = m.analysis.pension.retired
-    ? `${m.why['flow.living'] ?? ''} Cicilan tetap, sisanya mengisi tangga 1 → 5 berurutan.`.trim()
+    ? `${whyText(m.why['flow.living'])} Cicilan tetap, sisanya mengisi tangga 1 → 5 berurutan.`.trim()
     : `Ideal: hidup maks ${m.patokan.livingMaxPct}%, cicilan tetap (maks ${m.patokan.installmentMaxPct}%), sisanya mengisi tangga 1 → 5 berurutan.`;
   return {
     columns: [
@@ -710,7 +711,7 @@ function moveWhere(o: FnaMove['options'][number], m: FnaPdfModel): string {
 function pageTwo(m: FnaPdfModel, d: FnaDensity): Content[] {
   const a = m.analysis;
   const p = m.patokan;
-  const why = m.why;
+  const why = Object.fromEntries(Object.entries(m.why).map(([k, w]) => [k, whyText(w)])) as Record<string, string>;
   const blocks: Content[] = [];
   for (const step of a.steps) {
     const n = step.tangga;
