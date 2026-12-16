@@ -173,13 +173,23 @@ export interface FnaLayerRate {
   maxCoverMinor: number | null;
 }
 
+/** **The pension's product** (R13): a premium-first product tagged DANA PENSIUN — no table, its *penyisihan* the pension's ideal. */
+export interface FnaPensionProduct {
+  productId: string;
+  productName: string;
+  /** It pays in up to this age (*PRUMapan … sampai usia 55*); `null` no limit known. */
+  payUntilAge: number | null;
+}
+
 export interface FnaRates {
   health: FnaLayerRate | null;
   income: FnaLayerRate | null;
   life: FnaLayerRate | null;
+  /** *Since the 14 Dec flow fixes (R13).* Absent: none. */
+  pension?: FnaPensionProduct | null;
 }
 
-export const NO_RATES: FnaRates = { health: null, income: null, life: null };
+export const NO_RATES: FnaRates = { health: null, income: null, life: null, pension: null };
 
 export const EMPTY_ALLOCATION: FnaAllocationInput = {
   incomeMinor: null, livingMinor: null, installmentMinor: null, emergencyFillMonths: null, healthPremiumMinor: null,
@@ -519,6 +529,11 @@ export interface FnaPension {
   later: { retireAge: number; monthlyJt: number } | null;
   leaner: { livingJt: number; monthlyJt: number; laterMonthlyJt: number | null } | null;
   useAssets: { assetsJt: number; monthlyJt: number } | null;
+  /**
+   * ***Produk dana pensiun*** (R13): the catalogue's DANA PENSIUN product, its *penyisihan* the monthly saving — `null`
+   * where there is none, or the retirement age is past what it pays into (*Belum ada produk dana pensiun di katalog …*).
+   */
+  product: FnaPensionProduct | null;
   /** The retired path's Temuan 4: covered, or *Cukup sampai usia ±n*. */
   retiredView: { incomeJt: number; livingJt: number; covered: boolean; shortYearJt: number; savingsJt: number; lastsToAge: number | null } | null;
 }
@@ -963,7 +978,8 @@ function pensionAt(a: FnaAnswers, livingJt: number, retireAge: number, hasJt: nu
   };
 }
 
-function pensionOf(a: FnaAnswers, em: FnaEmergency, movedJt: number, p: FnaPatokan): FnaPension {
+function pensionOf(a: FnaAnswers, em: FnaEmergency, movedJt: number, p: FnaPatokan, rates: FnaRates = NO_RATES): FnaPension {
+  const product = rates.pension && (rates.pension.payUntilAge === null || a.pension.retireAge <= rates.pension.payUntilAge) ? rates.pension : null;
   const incomeJt = r1(jtOf(a.cashflow.incomeMinor));
   const livingJt = r1(jtOf(a.cashflow.livingMinor));
   const fundJt = r1(jtOf(a.pension.fundMinor));
@@ -979,7 +995,7 @@ function pensionOf(a: FnaAnswers, em: FnaEmergency, movedJt: number, p: FnaPatok
       retired: true, retireAge: a.client.age, yearsLeft: 0, months: 0, incomeJt, livingJt, capJt: livingJt, capped: false,
       installmentsAfterJt: 0, needMonthlyJt: livingJt, yearlyJt: r1(livingJt * 12), fundNeededJt: 0, fundJt, assetsJt, movedJt,
       hasJt, gapJt: 0, flatMonthlyJt: 0, monthlyJt: 0, progressPct: covered ? 100 : 0, done: covered, tone: covered ? 'ok' : 'warn',
-      later: null, leaner: null, useAssets: null,
+      later: null, leaner: null, useAssets: null, product: null,
       retiredView: {
         incomeJt: pensionIncomeJt, livingJt, covered, shortYearJt, savingsJt: hasJt,
         lastsToAge: covered || shortYearJt <= 0 ? null : a.client.age + Math.round(hasJt / shortYearJt),
@@ -1008,7 +1024,7 @@ function pensionOf(a: FnaAnswers, em: FnaEmergency, movedJt: number, p: FnaPatok
     yearlyJt: r1(at.needMonthlyJt * 12), fundNeededJt: at.fundNeededJt, fundJt, assetsJt, movedJt, hasJt, gapJt,
     flatMonthlyJt: r1(gapJt / at.months), monthlyJt: at.monthlyJt,
     progressPct: at.fundNeededJt > 0 ? clampPct(pct(hasJt, at.fundNeededJt)) : 100,
-    done, tone: done ? 'ok' : hasJt > 0 ? 'warn' : 'bad', later, leaner, useAssets, retiredView: null,
+    done, tone: done ? 'ok' : hasJt > 0 ? 'warn' : 'bad', later, leaner, useAssets, product, retiredView: null,
   };
 }
 
@@ -1237,7 +1253,7 @@ export function analyse(raw: FnaAnswers, rawPlan: FnaPlan, rates: FnaRates, p: F
   const protection = protectionOf(a, rates, p, plan.jiwaOptional);
   // **The extra, and what the choice applied moves** (P0-5): nothing until *Pakai saran ini*.
   const plainGoals = goalsOf(a, cashflow, [], p);
-  const plainPension = pensionOf(a, emergency, 0, p);
+  const plainPension = pensionOf(a, emergency, 0, p, rates);
   let move: FnaMove | null = null;
   let moves = NONE(a);
   if (emergency.extraJt > 0) {
@@ -1246,7 +1262,7 @@ export function analyse(raw: FnaAnswers, rawPlan: FnaPlan, rates: FnaRates, p: F
     const anyShort = plainGoals.goals.some((g) => g.targetJt > g.savedJt);
     const afterOf = (m: Moves) => ({
       goals: goalsOf(a, cashflow, m.goals, p).monthlyJt,
-      pension: pensionOf(a, emergency, m.pension, p).monthlyJt,
+      pension: pensionOf(a, emergency, m.pension, p, rates).monthlyJt,
     });
     if (anyShort) {
       const m = movesFor(a, 'goals', y, protection.needJt);
@@ -1265,7 +1281,7 @@ export function analyse(raw: FnaAnswers, rawPlan: FnaPlan, rates: FnaRates, p: F
     move = { amountJt: y, options, chosen };
   }
   const goals = goalsOf(a, cashflow, moves.goals, p);
-  const pension = pensionOf(a, emergency, moves.pension, p);
+  const pension = pensionOf(a, emergency, moves.pension, p, rates);
   const protectionNeedJt = protectionAfter(protection.needJt, moves.protection);
   const legacy = { prepared: a.legacy.prepared, tone: (a.legacy.prepared ? 'ok' : 'none') as FnaTone };
   // **The ladder** (R8; R11): a step counts as done only when every step before it **in the client's order** is done;

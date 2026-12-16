@@ -37,6 +37,9 @@ export class FnaCalculationDto {
     description: '*Kesimpulan* (R16): three sentences for the reader, each a list of `{ text, strong?, bad? }` pieces — numbers bold, the gap red. Empty for the Kalkulator alone.',
   })
   conclusion!: { text: string; strong?: boolean; bad?: boolean }[][];
+
+  @ApiProperty({ type: String, nullable: true, description: 'The agent’s company: *Belum ada produk … di katalog {company}* (R13).' })
+  companyName!: string | null;
 }
 
 /** **`GET` and `PUT /fna/leads/:leadId`**: the saved analysis, worked out again. */

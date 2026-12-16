@@ -152,6 +152,21 @@ export const FNA_LAYER_PRODUCTS = Object.freeze({
   life: { code: 'PRUCINTA', plan: null, option: null, payTermYears: null },
 } as const);
 
+/**
+ * **Which need tag answers which layer** (R13, 14 Dec): a product's `primaryNeeds` in the company's catalogue — a
+ * KESEHATAN, b PENYAKIT KRITIS, c JIWA, Langkah 4 DANA PENSIUN. The first offered product with the tag that prices the
+ * client, in the catalogue's order; the layer's own product (`FNA_LAYER_PRODUCTS`) first where it carries the tag, so its
+ * plan and pay term stay (owner, 16 Dec).
+ */
+export const FNA_LAYER_NEEDS = Object.freeze({ health: 'health', income: 'ci', life: 'life-protection', pension: 'retirement' } as const);
+
+/**
+ * **How long a premium-first pension product pays into** (R13: *"PRUMapan pays only to age 55"*): by the product's
+ * stable code. The catalogue holds no such field yet; a retirement age past it hides the product (*Belum ada produk dana
+ * pensiun di katalog …*).
+ */
+export const FNA_PENSION_PAY_UNTIL: Readonly<Record<string, number>> = Object.freeze({ PRUMAPAN: 55 });
+
 /** **Ubah tujuan**'s 4×2 grid, in its order (R8 *Update 27 Nov (3)*). */
 export const FNA_GOAL_TYPES = ['education', 'house', 'vehicle', 'wedding', 'worship', 'holiday', 'business', 'other'] as const;
 export type FnaGoalType = (typeof FNA_GOAL_TYPES)[number];

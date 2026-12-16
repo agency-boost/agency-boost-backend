@@ -116,6 +116,7 @@ export function fnaServiceFor(wired: ReturnType<typeof configModule>) {
     records, new LeadRepository(model(Lead.name, LeadSchema) as never), patokan, rates, offer,
     new TenantDay(wired.kpms as never, wired.clock), new FnaPdfBuilder(), wired.memberships, wired.audit, wired.clock,
     model(User.name, UserSchema) as never, wired.kpms as never,
+    { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
   );
   // The harness builds the leads' service before this module exists: the card's reader is handed over here.
   Object.assign(wired.leadRecords, { fnaReadings: new FnaReadings(records) });

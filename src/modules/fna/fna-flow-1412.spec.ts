@@ -189,3 +189,12 @@ describe('R16 Kesimpulan words', () => {
     ]);
   });
 });
+
+describe('R13 the pension product', () => {
+  const MAPAN: FnaRates = { ...NO_RATES, pension: { productId: 'm', productName: 'PRUMapan', payUntilAge: 55 } };
+  it('case 13 / 14: shown at 55; hidden at 60 (pays only to 55); none without a DANA PENSIUN product', () => {
+    expect(analyse(VICTOR, DEFAULT_PLAN, MAPAN, P).pension.product).toMatchObject({ productName: 'PRUMapan' });
+    expect(analyse({ ...VICTOR, pension: { ...VICTOR.pension, retireAge: 60 } }, DEFAULT_PLAN, MAPAN, P).pension.product).toBeNull();
+    expect(analyse(VICTOR, DEFAULT_PLAN, NO_RATES, P).pension.product).toBeNull();
+  });
+});

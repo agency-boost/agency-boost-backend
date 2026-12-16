@@ -12,6 +12,7 @@ import { LeadRepository } from '@/modules/leads/lead.repository';
 import { MembershipRepository } from '@/modules/org/membership.repository';
 import { ProductOffer } from '@/modules/products/product-offer';
 import { can, type Permission } from '@/modules/rbac/permissions';
+import { Company, type CompanyDocument } from '@/modules/tenants/company.schema';
 import { Kpm, type KpmDocument } from '@/modules/tenants/kpm.schema';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
 import { User, type UserDocument } from '@/modules/users/user.schema';
@@ -50,6 +51,8 @@ export interface FnaCalculation {
    * red) — the PDF prints the same words. Empty for the Kalkulator alone.
    */
   conclusion: FnaSegment[][];
+  /** The agent's company's name: *Belum ada produk dana pensiun di katalog {company}* (R13). */
+  companyName: string | null;
 }
 
 /** **A saved analysis**: what reopening restores, worked out again with today's patokan and tables. */
@@ -95,6 +98,7 @@ export class FnaService {
     // Global identity and the office: read for a few words on the PDF, never written.
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
     @InjectModel(Kpm.name) private readonly kpms: Model<KpmDocument>,
+    @InjectModel(Company.name) private readonly companies: Model<CompanyDocument>,
   ) {}
 
   /** **`POST /fna/calculate`**: the analysis of the answers (none: the Kalkulator alone) and the plan. */
@@ -185,14 +189,16 @@ export class FnaService {
       ? await this.rates.ratesFor(office.companyId, { age: answers.client.age, gender: answers.client.gender, smoker: answers.client.smoker }, office.today)
       : NO_RATES;
     const limits: FnaLimits = FNA_LIMITS;
+    const company = office.companyId ? await this.companies.findOne({ _id: office.companyId }, { name: 1 }).lean().exec() : null;
+    const companyName = company?.name ?? null;
     if (!answers) {
       const allocation = allocationOf(null, plan.allocation, rates, patokan);
-      return { patokan, analysis: null, allocation, why: renderWhy(explainAllocation(allocation, patokan), reader), limits, conclusion: [] };
+      return { patokan, analysis: null, allocation, why: renderWhy(explainAllocation(allocation, patokan), reader), limits, conclusion: [], companyName };
     }
     const analysis = analyse(answers, plan, rates, patokan);
     const why = renderWhy({ ...explain(answers, analysis, patokan), ...explainAllocation(analysis.allocation, patokan) }, reader);
     const conclusion = conclusionWords(analysis.conclusion, reader.language === 'en' ? 'en' : 'id');
-    return { patokan, analysis, allocation: analysis.allocation, why, limits, conclusion };
+    return { patokan, analysis, allocation: analysis.allocation, why, limits, conclusion, companyName };
   }
 
   /**
