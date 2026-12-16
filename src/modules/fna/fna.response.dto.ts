@@ -31,6 +31,12 @@ export class FnaCalculationDto {
       + '`goalYearsMax`, `loanYearsMax`, `loanYearsDefault`, `loanRateMaxPct`, `returnMaxPct`, `emergencyFillOptions`.',
   })
   limits!: FnaLimits;
+
+  @ApiProperty({
+    type: 'array', items: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    description: '*Kesimpulan* (R16): three sentences for the reader, each a list of `{ text, strong?, bad? }` pieces — numbers bold, the gap red. Empty for the Kalkulator alone.',
+  })
+  conclusion!: { text: string; strong?: boolean; bad?: boolean }[][];
 }
 
 /** **`GET` and `PUT /fna/leads/:leadId`**: the saved analysis, worked out again. */

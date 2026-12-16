@@ -10,7 +10,7 @@ const JT = FNA.JT_MINOR;
 const P = FNA_PATOKAN_DEFAULTS;
 
 const plan = (over: Partial<FnaPlan['strategy']> = {}, allocation: Partial<FnaPlan['allocation']> = {}, emergencyMove: FnaPlan['emergencyMove'] = null): FnaPlan => ({
-  strategy: { ...DEFAULT_PLAN.strategy, ...over }, allocation: { ...EMPTY_ALLOCATION, ...allocation }, emergencyMove,
+  ...DEFAULT_PLAN, strategy: { ...DEFAULT_PLAN.strategy, ...over }, allocation: { ...EMPTY_ALLOCATION, ...allocation }, emergencyMove,
 });
 const withClient = (a: FnaAnswers, c: Partial<FnaClient>): FnaAnswers => ({ ...a, client: { ...a.client, ...c } });
 

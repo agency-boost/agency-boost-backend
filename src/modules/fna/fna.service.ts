@@ -20,6 +20,7 @@ import { FnaPdfBuilder } from './fna-pdf.builder';
 import { fnaFileName } from './fna-pdf.layout';
 import { FnaRatesService } from './fna-rates.service';
 import { explain, explainAllocation, renderWhy } from './fna-explain';
+import { conclusionWords, type FnaSegment } from './fna-words';
 import {
   allocationOf, analyse, DEFAULT_PLAN, NO_RATES, normaliseAnswers, normalisePlan,
   type FnaAllocation, type FnaAnalysis, type FnaAnswers, type FnaPlan,
@@ -44,6 +45,11 @@ export interface FnaCalculation {
    * `confirmAboveJt`, P0-10 point 7), the ages, years, tenors and rates, *Penuh dalam*'s choices, the starting values.
    */
   limits: FnaLimits;
+  /**
+   * ***Kesimpulan*** (R16, 14 Dec): its three sentences for the reader, each a list of pieces (numbers bold, the gap
+   * red) — the PDF prints the same words. Empty for the Kalkulator alone.
+   */
+  conclusion: FnaSegment[][];
 }
 
 /** **A saved analysis**: what reopening restores, worked out again with today's patokan and tables. */
@@ -181,11 +187,12 @@ export class FnaService {
     const limits: FnaLimits = FNA_LIMITS;
     if (!answers) {
       const allocation = allocationOf(null, plan.allocation, rates, patokan);
-      return { patokan, analysis: null, allocation, why: renderWhy(explainAllocation(allocation, patokan), reader), limits };
+      return { patokan, analysis: null, allocation, why: renderWhy(explainAllocation(allocation, patokan), reader), limits, conclusion: [] };
     }
     const analysis = analyse(answers, plan, rates, patokan);
     const why = renderWhy({ ...explain(answers, analysis, patokan), ...explainAllocation(analysis.allocation, patokan) }, reader);
-    return { patokan, analysis, allocation: analysis.allocation, why, limits };
+    const conclusion = conclusionWords(analysis.conclusion, reader.language === 'en' ? 'en' : 'id');
+    return { patokan, analysis, allocation: analysis.allocation, why, limits, conclusion };
   }
 
   /**

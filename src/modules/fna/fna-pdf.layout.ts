@@ -491,7 +491,7 @@ function flow(m: FnaPdfModel, d: FnaDensity): Content {
 }
 
 function strategy(m: FnaPdfModel, d: FnaDensity): Content {
-  const names = { 2: 'Tangga 2 · Proteksi', 3: 'Tangga 3 · Tujuan', 4: 'Tangga 4 · Pensiun' } as const;
+  const names = { 2: 'Tangga 2 · Proteksi', 3: 'Tangga 3 · Tujuan', 4: 'Tangga 4 · Pensiun', 5: 'Tangga 5 · Warisan' } as const;
   const retired = m.analysis.pension.retired;
   const body: TableCell[][] = [
     [th('Sampai', d), th('Penghasilan diperlukan', d, 'right'), th('Tambahan / bln', d, 'right'), th('Atau hemat biaya hidup', d)],

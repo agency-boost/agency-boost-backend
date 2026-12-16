@@ -166,6 +166,17 @@ export type FnaAssetType = (typeof FNA_ASSET_TYPES)[number];
 export const FNA_TANGGA = ['emergency', 'protection', 'goals', 'pension', 'legacy'] as const;
 export type FnaTangga = (typeof FNA_TANGGA)[number];
 
+/**
+ * ***Ubah prioritas*** (R11, 14 Dec): only steps 2–4 move — *proteksi · tujuan · pensiun* — the default order; 0, 1 and 5
+ * stay. Saved with the plan as `priorityOrder`.
+ */
+export const FNA_PRIORITIES = ['proteksi', 'tujuan', 'pensiun'] as const;
+export type FnaPriority = (typeof FNA_PRIORITIES)[number];
+/** Each priority's tangga. */
+export const FNA_PRIORITY_TANGGA: Readonly<Record<FnaPriority, 'protection' | 'goals' | 'pension'>> = Object.freeze({
+  proteksi: 'protection', tujuan: 'goals', pensiun: 'pension',
+});
+
 /** **The life stages**, in their rule order — first match wins (R8 *Tahap hidup*); never shown on screen. */
 export const FNA_LIFE_STAGES = ['retired', 'pre_retirement', 'family', 'peak', 'early_career'] as const;
 export type FnaLifeStage = (typeof FNA_LIFE_STAGES)[number];
@@ -189,6 +200,10 @@ export const FNA = {
   RETIRE_AGE_DEFAULT: 55,
   /** ***Atur rencana pensiun*** (P0-3): *Pensiun lebih lambat (usia + 5)*. */
   RETIRE_LATER_YEARS: 5,
+  /** ***Kesimpulan*** (R16): *"Atau pensiun di usia {usia + 5}"*, never past 70. */
+  CONCLUSION_RETIRE_AGE_MAX: 70,
+  /** ***Usia pensiun*** pencil in Strategi (UI-294): 28–70. */
+  STRATEGY_RETIRE_AGE_MIN: 28,
   /** *Hidup pensiun lebih hemat*: the need at most this share of today's income (the stop motion's *hidup Rp 9 jt* of 15). */
   PENSION_LEANER_PCT: 60,
   /** *Anak* in *Tentang klien*: 0 to 10. */
@@ -206,8 +221,8 @@ export const FNA = {
   AMOUNT_MAX_MINOR: 100_000 * 100_000_000,
   /** *Penuh dalam 12 · 18 · 24 bln* (the Dana darurat sheet and the Kalkulator's setting). */
   EMERGENCY_FILL_OPTIONS: [12, 18, 24] as const,
-  /** *Mau sampai tangga mana?*: Tangga 2 Proteksi · 3 Tujuan · 4 Pensiun; 4 the default (14 Dec, UI-294). */
-  STRATEGY_TARGETS: [2, 3, 4] as const,
+  /** *Mau sampai tangga mana?*: Tangga 2 · 3 · 4 · 5, named in the client's order; 4 the default (14 Dec, UI-294). */
+  STRATEGY_TARGETS: [2, 3, 4, 5] as const,
   STRATEGY_TARGET_DEFAULT: 4,
   /** *"Hemat biaya hidup saja tidak cukup"* when living would have to fall below this (5 jt; U3's change is P1). */
   STRATEGY_MIN_LIVING_JT: 5,
