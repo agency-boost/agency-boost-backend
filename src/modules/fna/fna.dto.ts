@@ -47,21 +47,18 @@ export class FnaClientDto {
   dependants!: boolean;
 }
 
-/** One *− Cicilan* row (P0-10 point 1): its jt and *sisa __ th*, each *opsional*. */
+/** One *− Cicilan* row (R4, 14 Dec): *Per bulan* and *Sisa utang*, each empty or jt; the years left are worked out. */
 export class FnaInstallmentDto {
-  @ApiPropertyOptional({ ...AMOUNT, nullable: true }) @IsOptional() @Amount() amountMinor!: number | null;
-
-  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: FNA.GOAL_YEARS_MAX, description: '*sisa __ th*.' })
-  @IsOptional() @IsInt() @Min(0) @Max(FNA.GOAL_YEARS_MAX)
-  yearsLeft!: number | null;
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Per bulan*.' }) @IsOptional() @Amount() amountMinor!: number | null;
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Sisa utang*.' }) @IsOptional() @Amount() debtMinor!: number | null;
 }
 
-/** *KPR · Kendaraan · Kartu kredit & paylater · Lainnya*. */
+/** *KPR · Kendaraan · Kartu kredit & paylater* (`other`: only an analysis saved with P0's *Lainnya*). */
 export class FnaInstallmentsDto {
   @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) mortgage!: FnaInstallmentDto;
   @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) vehicle!: FnaInstallmentDto;
   @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) card!: FnaInstallmentDto;
-  @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) other!: FnaInstallmentDto;
+  @ApiPropertyOptional({ type: () => FnaInstallmentDto }) @IsOptional() @ValidateNested() @Type(() => FnaInstallmentDto) other?: FnaInstallmentDto;
 }
 
 export class FnaCashflowDto {

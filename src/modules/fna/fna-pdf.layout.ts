@@ -313,7 +313,7 @@ function protectionRule(m: FnaPdfModel): string {
   parts.push(income.state === 'covered' || income.state === 'missing'
     ? `penghasilan ${rp(income.coverJt ?? 0)} (${p.ciCoverYears}×)` : `penghasilan ${stateWords(income)}`);
   parts.push(life.state === 'covered' || life.state === 'missing'
-    ? `jiwa ${rp(life.coverJt ?? 0)} (${p.lifeCoverYears}× gaji setahun${life.mortgageJt > 0 ? ` + sisa KPR ${rp(life.mortgageJt)}` : ''}${m.answers.client.dependants ? ' · ada tanggungan' : ''})`
+    ? `jiwa ${rp(life.coverJt ?? 0)} (${life.mortgageJt > 0 ? `sisa utang ${rp(life.mortgageJt)} + ` : ''}biaya hidup setahun ÷ (${num(p.investReturnPct)}% − ${num(p.inflationPct)}%)${m.answers.client.dependants ? ' · ada tanggungan' : ''})`
     : life.state === 'optional' ? 'jiwa opsional (sudah pensiun)' : 'jiwa belum perlu (tidak ada tanggungan)');
   return capital(parts.join(', '));
 }
@@ -788,7 +788,7 @@ function pageTwo(m: FnaPdfModel, d: FnaDensity): Content[] {
           : l.state === 'optional' ? 'sudah pensiun'
             : l.key === 'health' ? 'rawat inap selain BPJS'
               : l.key === 'income' ? `sakit kritis · ${p.ciCoverYears} × ${rp(pr.yearlyIncomeJt)}`
-                : `santunan keluarga · ${p.lifeCoverYears} × ${rp(pr.yearlyIncomeJt)}${l.mortgageJt > 0 ? ` + KPR ${rp(l.mortgageJt)}` : ''}`;
+                : `santunan keluarga · ${l.mortgageJt > 0 ? `${rp(l.mortgageJt)} + ` : ''}${rp(l.livingYearJt)} ÷ (${num(p.investReturnPct)}% − ${num(p.inflationPct)}%)`;
         const above = l.state === 'missing' && l.aboveTable ? '\n± perkiraan · di atas tabel, perlu cek underwriting' : '';
         // P0-6: only a missing layer is priced into the total; P0-2: no product for the age reads so, never blank or 0.
         const premium = l.state !== 'missing' ? { text: 'tidak dihitung', color: C.grey, fontSize: d.small }
@@ -983,7 +983,7 @@ function pageThree(m: FnaPdfModel, d: FnaDensity): Content[] {
     box({
       text: [
         { text: 'Catatan: ', bold: true },
-        { text: `analisa memakai angka yang diisi bersama klien dan patokan umum: dana darurat ${p.emergencyMonths}× biaya bulanan (hidup + cicilan); proteksi = premi lapisan yang belum ada, penghasilan ${p.ciCoverYears}× dan jiwa ${p.lifeCoverYears}× gaji setahun, jiwa bila ada tanggungan; pensiun = biaya hidup (maks ${p.pensionIncomePct}% gaji) × ${p.pensionYears} − dana & aset, hasil investasi ${num(p.investReturnPct)}%/th dan inflasi ${num(p.inflationPct)}%. Angka dalam nilai hari ini. Produk dan premi adalah perkiraan, bukan penawaran; angka pasti ada di proposal.` },
+        { text: `analisa memakai angka yang diisi bersama klien dan patokan umum: dana darurat ${p.emergencyMonths}× biaya bulanan (hidup + cicilan); proteksi = premi lapisan yang belum ada, penghasilan ${p.ciCoverYears}× gaji setahun, jiwa = sisa utang + biaya hidup setahun ÷ (hasil − inflasi), jiwa bila ada tanggungan; pensiun = biaya hidup (maks ${p.pensionIncomePct}% gaji) × ${p.pensionYears} − dana & aset, hasil investasi ${num(p.investReturnPct)}%/th dan inflasi ${num(p.inflationPct)}%. Angka dalam nilai hari ini. Produk dan premi adalah perkiraan, bukan penawaran; angka pasti ada di proposal.` },
       ],
       fontSize: d.small, color: C.ink,
     } as Content, C.soft, d, [0, d.gap, 0, 0]),

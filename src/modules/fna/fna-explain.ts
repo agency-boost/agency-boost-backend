@@ -169,9 +169,9 @@ export const FNA_WHY = messages('modules/fna: cara hitung', {
     (f) => `Santunan ${v.years} × penghasilan setahun (${fig(v.monthly, f)} jt × 12 = ${jt(v.yearly, f)}) = ${rpM(v.cover, f)}.${v.cap !== null ? ` Dibatasi maksimum perusahaan ${rpM(v.cap, f)}.` : ''}`,
     (f) => `Payout ${v.years} × a year’s income (${fig(v.monthly, f)} jt × 12 = ${jt(v.yearly, f)}) = ${rpM(v.cover, f)}.${v.cap !== null ? ` Capped at the company’s maximum ${rpM(v.cap, f)}.` : ''}`,
   ),
-  coverLife: (v: { years: number; yearly: number; mortgage: number; cover: number; cap: number | null }) => say(
-    (f) => `Santunan ${v.years} × penghasilan setahun (${jt(v.yearly, f)})${v.mortgage > 0 ? ` + sisa utang KPR ${rpM(v.mortgage, f)}` : ''} = ${rpM(v.cover, f)}.${v.cap !== null ? ` Dibatasi maksimum perusahaan ${rpM(v.cap, f)}.` : ''}`,
-    (f) => `Payout ${v.years} × a year’s income (${jt(v.yearly, f)})${v.mortgage > 0 ? ` + the mortgage still owed ${rpM(v.mortgage, f)}` : ''} = ${rpM(v.cover, f)}.${v.cap !== null ? ` Capped at the company’s maximum ${rpM(v.cap, f)}.` : ''}`,
+  coverLife: (v: { debt: number; livingYear: number; ret: Words; inf: Words; cover: number; cap: number | null }) => say(
+    (f) => `${v.debt > 0 ? `${rpM(v.debt, f)} + ` : ''}${rpM(v.livingYear, f)} ÷ (${v.ret(f)}% − ${v.inf(f)}%) = ${rpM(v.cover, f)}.${v.cap !== null ? ` Dibatasi maksimum perusahaan ${rpM(v.cap, f)}.` : ''}`,
+    (f) => `${v.debt > 0 ? `${rpM(v.debt, f)} + ` : ''}${rpM(v.livingYear, f)} ÷ (${v.ret(f)}% − ${v.inf(f)}%) = ${rpM(v.cover, f)}.${v.cap !== null ? ` Capped at the company’s maximum ${rpM(v.cap, f)}.` : ''}`,
   ),
   premium: (v: { product: string; plan: string | null; gender: Words; age: number; smoker: Words; term: number | null; cover: Words; above: Words | null }) => say(
     (f) => `Tabel premi ${v.product}${v.plan ? ` · ${v.plan}` : ''} · ${v.gender(f)} ${v.age} th (ulang tahun berikut) · ${v.smoker(f)}${v.term ? ` · bayar ${v.term} th` : ''} · ${v.cover(f)}.${v.above ? ` ${v.above(f)}` : ''} Perkiraan, bukan penawaran.`,
@@ -362,7 +362,7 @@ export function explain(a: FnaAnswers, an: FnaAnalysis, p: FnaPatokan): Record<s
       out['cover.income'] = FNA_WHY.coverIncome({ years: p.ciCoverYears, monthly: cf.incomeJt, yearly: pr.yearlyIncomeJt, cover: l.coverJt, cap: l.cappedFromJt !== null ? l.coverJt : null });
     }
     if (l.key === 'life' && l.coverJt !== null) {
-      out['cover.life'] = FNA_WHY.coverLife({ years: p.lifeCoverYears, yearly: pr.yearlyIncomeJt, mortgage: l.mortgageJt, cover: l.coverJt, cap: l.cappedFromJt !== null ? l.coverJt : null });
+      out['cover.life'] = FNA_WHY.coverLife({ debt: l.mortgageJt, livingYear: l.livingYearJt, ret, inf, cover: l.cappedFromJt ?? l.coverJt, cap: l.cappedFromJt !== null ? l.coverJt : null });
     }
     if (l.premiumJt === null || !l.rate) {
       out[`premium.${l.key}`] = FNA_WHY.noProduct({ age: c.age });

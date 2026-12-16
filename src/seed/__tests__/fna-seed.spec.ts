@@ -32,7 +32,7 @@ describe('P19.44-T7 AC-1 the Financial Needs Analysis seed', () => {
     const row = await col('fnaAnalyses').findOne({ kpmId: KPM, leadId });
     expect(row).toMatchObject({ ownerMembershipId: RINA, version: 1, deletedAt: null, answers: KARTIKA_FNA_ANSWERS });
     expect(row?.answers.client).toMatchObject({ age: 43, job: 'employee', dependants: true });
-    expect(row?.answers.cashflow.installments.mortgage).toEqual({ amountMinor: 3 * 100_000_000, yearsLeft: 12 });
+    expect(row?.answers.cashflow.installments.mortgage).toEqual({ amountMinor: 3 * 100_000_000, debtMinor: 432 * 100_000_000 });
     expect(row?.savedAt).toEqual(new Date('2026-12-02T03:00:00Z'));
     expect(row?.result).toMatchObject({ ladder: { focus: 1 }, emergency: { gapJt: 38 }, protection: { needJt: 3.5 }, pension: { monthlyJt: 15.3 }, strategy: { addJt: 4.7 } });
   });

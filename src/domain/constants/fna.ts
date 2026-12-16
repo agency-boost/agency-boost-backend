@@ -44,8 +44,6 @@ export interface FnaPatokan {
   investReturnPct: number;
   /** *Inflasi 3%* (R8, 14 Dec): the real return is `investReturnPct − inflationPct`. */
   inflationPct: number;
-  /** *Santunan jiwa ≈ 10× penghasilan setahun*. */
-  lifeCoverYears: number;
   /** ***Proteksi penghasilan 5× penghasilan setahun*** (owner, 16 Dec): target and premium, one number (no range). */
   ciCoverYears: number;
   /** ***Pakai KPR?***: the yearly interest a new KPR for a goal is worked out at, 8% (P0-10 point 6). */
@@ -58,7 +56,7 @@ export interface FnaPatokan {
  */
 export const FNA_PATOKAN_KEYS = [
   'livingMaxPct', 'installmentMaxPct', 'savingMinPct', 'savingMaxPct',
-  'emergencyFillMonths', 'emergencyMonths', 'emergencyStarterMonths', 'ciCoverYears', 'lifeCoverYears',
+  'emergencyFillMonths', 'emergencyMonths', 'emergencyStarterMonths', 'ciCoverYears',
   'pensionIncomePct', 'pensionYears', 'investReturnPct', 'inflationPct', 'mortgageRatePct',
 ] as const satisfies readonly (keyof FnaPatokan)[];
 
@@ -69,7 +67,7 @@ export const FNA_PATOKAN_KEYS = [
  */
 export const FNA_PATOKAN_RETIRED_KEYS = [
   'premiumBudgetPct', 'emergencyMonthsSelfEmployedMax', 'emergencyMonthsSingle', 'emergencyMonthsFamily',
-  'emergencyMonthsSelfEmployed', 'emergencyMonthsRetired', 'ciCoverYearsMax',
+  'emergencyMonthsSelfEmployed', 'emergencyMonthsRetired', 'ciCoverYearsMax', 'lifeCoverYears',
 ] as const;
 
 /** **R8's values, as P0 (2 Dec) changes them** — the platform's until the Super Admin changes one. */
@@ -85,7 +83,6 @@ export const FNA_PATOKAN_DEFAULTS: Readonly<FnaPatokan> = Object.freeze({
   pensionYears: 25,
   investReturnPct: 7,
   inflationPct: 3,
-  lifeCoverYears: 10,
   ciCoverYears: 5,
   mortgageRatePct: 8,
 });
@@ -106,7 +103,6 @@ export const FNA_PATOKAN_BOUNDS: Readonly<Record<keyof FnaPatokan, { min: number
   pensionYears: { min: 5, max: 50, step: 1 },
   investReturnPct: { min: 0, max: 30, step: 0.5 },
   inflationPct: { min: 0, max: 20, step: 0.5 },
-  lifeCoverYears: { min: 1, max: 30, step: 1 },
   ciCoverYears: { min: 1, max: 20, step: 1 },
   mortgageRatePct: { min: 0, max: 30, step: 0.5 },
 });
@@ -118,7 +114,10 @@ export const FNA_PATOKAN_BOUNDS: Readonly<Record<keyof FnaPatokan, { min: number
 export const FNA_JOBS = ['employee', 'self_employed', 'retired'] as const;
 export type FnaJob = (typeof FNA_JOBS)[number];
 
-/** ***− Cicilan*** by type, in the card's order (P0-10 point 1): *KPR · Kendaraan · Kartu kredit & paylater · Lainnya*. */
+/**
+ * ***− Cicilan*** by type, in the card's order: *KPR · Kendaraan · Kartu kredit & paylater* (R4, 14 Dec: no *Lainnya*
+ * row). `other` stays only so an analysis saved with P0's *Lainnya* keeps its amount; the screen does not ask it.
+ */
 export const FNA_INSTALLMENT_TYPES = ['mortgage', 'vehicle', 'card', 'other'] as const;
 export type FnaInstallmentType = (typeof FNA_INSTALLMENT_TYPES)[number];
 

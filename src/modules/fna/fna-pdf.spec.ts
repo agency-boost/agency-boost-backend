@@ -319,7 +319,7 @@ describe('P19.44-T6 AC-6 the Financial Needs Analysis PDF', () => {
     const budi = PROFILES.budi.answers;
     const fullest: FnaAnswers = {
       ...budi,
-      cashflow: { ...budi.cashflow, installments: { ...budi.cashflow.installments, card: { amountMinor: 0.8 * JT, yearsLeft: null } } },
+      cashflow: { ...budi.cashflow, installments: { ...budi.cashflow.installments, card: { amountMinor: 0.8 * JT, debtMinor: null } } },
       goals: sixGoals,
       assets: [{ type: 'property', amountMinor: 500 * JT, debtMinor: 100 * JT }, { type: 'gold', amountMinor: 20 * JT, debtMinor: null }],
     };
@@ -348,7 +348,7 @@ describe('P19.44-T6 AC-6 the Financial Needs Analysis PDF', () => {
   it('everything done: page 2 says so, still three pages', async () => {
     const rich: FnaAnswers = {
       ...KARTIKA,
-      cashflow: { incomeMinor: 100 * JT, livingMinor: 30 * JT, installments: { ...NO_INSTALLMENTS, other: { amountMinor: 5 * JT, yearsLeft: null } }, creditCover: null },
+      cashflow: { incomeMinor: 100 * JT, livingMinor: 30 * JT, installments: { ...NO_INSTALLMENTS, other: { amountMinor: 5 * JT, debtMinor: null } }, creditCover: null },
       emergency: { savedMinor: 220 * JT },
       protection: { health: true, income: true, life: true },
       goals: [{ type: 'house', label: null, targetMinor: 100 * JT, years: 5, savedMinor: 100 * JT, loan: null }],

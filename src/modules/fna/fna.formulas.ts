@@ -39,10 +39,13 @@ export interface FnaClient {
   dependants: boolean;
 }
 
-/** One ***− Cicilan*** row (P0-10 point 1): its amount a month (`null`, *opsional*, counts 0) and *sisa __ th*. */
+/**
+ * One ***− Cicilan*** row (R4, 14 Dec): *Per bulan* and *Sisa utang*, each empty (`null`, counts 0). The years left are
+ * worked out, never asked: sisa utang ÷ (per bulan × 12).
+ */
 export interface FnaInstallment {
   amountMinor: number | null;
-  yearsLeft: number | null;
+  debtMinor: number | null;
 }
 
 /** ***Pakai KPR?*** on a goal (P0-10 point 6): *Pinjaman*, *Tenor*, *bunga %* (`null` = the patokan's, 8%). */
@@ -177,9 +180,15 @@ export const DEFAULT_PLAN: FnaPlan = {
 };
 
 export const NO_INSTALLMENTS: Record<FnaInstallmentType, FnaInstallment> = {
-  mortgage: { amountMinor: null, yearsLeft: null }, vehicle: { amountMinor: null, yearsLeft: null },
-  card: { amountMinor: null, yearsLeft: null }, other: { amountMinor: null, yearsLeft: null },
+  mortgage: { amountMinor: null, debtMinor: null }, vehicle: { amountMinor: null, debtMinor: null },
+  card: { amountMinor: null, debtMinor: null }, other: { amountMinor: null, debtMinor: null },
 };
+
+/** **Years left on a cicilan** (R4): sisa utang ÷ (per bulan × 12), no interest; `null` without both. */
+export function installmentYearsLeft(x: FnaInstallment | undefined): number | null {
+  if (!x || !x.amountMinor || x.amountMinor <= 0 || !x.debtMinor || x.debtMinor <= 0) return null;
+  return x.debtMinor / (x.amountMinor * 12);
+}
 
 // ------------------------------------------------------------------------------------------------ an analysis saved before P0
 
@@ -205,9 +214,13 @@ export function normaliseAnswers(raw: FnaAnswers | Legacy): FnaAnswers {
   const married = !!c.married;
   const children = c.children ?? 0;
   const legacyInstallment = (a.cashflow as { installmentMinor?: number }).installmentMinor;
+  // R4 (14 Dec): a saved *sisa __ th* is dropped (it was optional); *sisa utang* starts empty.
+  const row = (x: Partial<FnaInstallment> & { yearsLeft?: unknown } | undefined): FnaInstallment => ({
+    amountMinor: x?.amountMinor ?? null, debtMinor: x?.debtMinor ?? null,
+  });
   const installments = a.cashflow.installments
-    ? { ...NO_INSTALLMENTS, ...a.cashflow.installments }
-    : { ...NO_INSTALLMENTS, other: { amountMinor: legacyInstallment ? legacyInstallment : null, yearsLeft: null } };
+    ? Object.fromEntries(FNA_INSTALLMENT_TYPES.map((t) => [t, row(a.cashflow.installments[t])])) as Record<FnaInstallmentType, FnaInstallment>
+    : { ...NO_INSTALLMENTS, other: { amountMinor: legacyInstallment ? legacyInstallment : null, debtMinor: null } };
   return {
     client: {
       age: c.age, gender: c.gender, smoker: !!c.smoker, married, children, job,
@@ -367,7 +380,9 @@ export interface FnaCashflow {
   installmentOver: boolean;
   livingOver: boolean;
   /** The cicilan rows typed, in the card's order. */
-  installments: { type: FnaInstallmentType; amountJt: number; yearsLeft: number | null }[];
+  installments: { type: FnaInstallmentType; amountJt: number; debtJt: number | null; yearsLeft: number | null }[];
+  /** **Sisa utang**, every row (R4): what c Jiwa pays off first (R6). */
+  debtJt: number;
   /**
    * **Langkah 0** (P0-4): when *sisa ≤ 0* or cicilan > `installmentMaxPct` — the red header, the strip, the first row and
    * its options; `null` otherwise.
@@ -414,8 +429,13 @@ export interface FnaLayer {
   /** Target santunan (b, c) — capped at the company's maximum; `null` for a Kesehatan (rawat inap). */
   coverJt: number | null;
   coverMaxJt: number | null;
-  /** c's *+ sisa utang KPR* (P0-10 point 2), else 0. */
+  /**
+   * c's ***sisa utang*** (R6, 14 Dec): every cicilan's, the KPR left out when *Ada asuransi jiwa kredit?* is *Sudah*; else
+   * 0. (Named for P0's *sisa utang KPR*.)
+   */
   mortgageJt: number;
+  /** c's *biaya hidup setahun* the fund keeps paying (R6); 0 for a and b. */
+  livingYearJt: number;
   /** The santunan before the cap, where the company's maximum cut it; `null` otherwise. */
   cappedFromJt: number | null;
   /** Its monthly premium at the target, from the table; `null` where no product prices the client. */
@@ -594,8 +614,15 @@ function cashflowOf(a: FnaAnswers, p: FnaPatokan): FnaCashflow {
   const spareShare = incomeJt > 0 ? (spareJt / incomeJt) * 100 : 0;
   const installmentOver = incomeJt > 0 ? (installmentJt / incomeJt) * 100 > p.installmentMaxPct + 1e-9 : installmentJt > 0;
   const installments = FNA_INSTALLMENT_TYPES
-    .map((type) => ({ type, amountJt: r1(jtOf(a.cashflow.installments[type]?.amountMinor ?? 0)), yearsLeft: a.cashflow.installments[type]?.yearsLeft ?? null }))
-    .filter((x) => x.amountJt > 0);
+    .map((type) => {
+      const x = a.cashflow.installments[type];
+      const years = installmentYearsLeft(x);
+      return {
+        type, amountJt: r1(jtOf(x?.amountMinor ?? 0)), debtJt: x?.debtMinor != null ? r1(jtOf(x.debtMinor)) : null,
+        yearsLeft: years === null ? null : r1(years),
+      };
+    })
+    .filter((x) => x.amountJt > 0 || (x.debtJt ?? 0) > 0);
   const maxInstallmentJt = r1((incomeJt * p.installmentMaxPct) / 100);
   const minSpareJt = r1((incomeJt * p.savingMinPct) / 100);
   let fix: FnaCashflow['fix'] = null;
@@ -624,6 +651,7 @@ function cashflowOf(a: FnaAnswers, p: FnaPatokan): FnaCashflow {
     installmentOver,
     livingOver: incomeJt > 0 && (livingJt / incomeJt) * 100 > p.livingMaxPct + 1e-9,
     installments,
+    debtJt: r1(sum(installments.map((x) => x.debtJt ?? 0))),
     fix,
   };
 }
@@ -658,14 +686,29 @@ function emergencyOf(a: FnaAnswers, cash: FnaCashflow, p: FnaPatokan): FnaEmerge
   };
 }
 
-/** The sisa utang of every *Properti* — what c Jiwa adds when the KPR has no credit life cover (P0-10 point 2). */
-const mortgageDebtJt = (a: FnaAnswers): number => r1(sum(a.assets.filter((x) => x.type === 'property').map((x) => jtOf(x.debtMinor ?? 0))));
+/**
+ * **The debts c Jiwa pays off first** (R6, 14 Dec): the *Sisa utang* of every cicilan row; the KPR's left out when the
+ * bank's credit life cover pays it (*Ada asuransi jiwa kredit?* = *Sudah*).
+ */
+export const lifeDebtJt = (a: FnaAnswers): number => r1(sum(FNA_INSTALLMENT_TYPES
+  .filter((t) => !(t === 'mortgage' && a.cashflow.creditCover === 'yes'))
+  .map((t) => jtOf(a.cashflow.installments[t]?.debtMinor ?? 0))));
+
+/**
+ * **c Jiwa's santunan** (R6, 14 Dec; supersedes P0-6's 10× gaji): sisa utang + biaya hidup setahun ÷ (hasil − inflasi) —
+ * the debts paid first, then the family lives on what the fund earns above inflation, so it never runs out.
+ */
+export function lifeCoverJt(debtJt: number, livingYearJt: number, p: FnaPatokan): number {
+  const real = (p.investReturnPct - p.inflationPct) / 100;
+  return r1(debtJt + (real > 0 ? livingYearJt / real : livingYearJt * p.pensionYears));
+}
 
 function protectionOf(a: FnaAnswers, rates: FnaRates, p: FnaPatokan): FnaProtection {
   const incomeJt = jtOf(a.cashflow.incomeMinor);
   const yearlyIncomeJt = r1(incomeJt * 12);
   const retired = a.client.job === 'retired';
-  const mortgageJt = a.client.dependants && a.cashflow.creditCover === 'no' ? mortgageDebtJt(a) : 0;
+  const mortgageJt = lifeDebtJt(a);
+  const livingYearJt = r1(jtOf(a.cashflow.livingMinor) * 12);
   const rateOf = (r: FnaLayerRate | null) => (r ? { productId: r.productId, productName: r.productName, plan: r.plan, payTermYears: r.payTermYears } : null);
   const layerOf = (key: FnaLayer['key'], has: boolean, rate: FnaLayerRate | null, target: number | null, coverMaxJt: number | null): FnaLayer => {
     const state: FnaLayerState = has ? 'covered'
@@ -678,11 +721,12 @@ function protectionOf(a: FnaAnswers, rates: FnaRates, p: FnaPatokan): FnaProtect
     const coverJt = target === null ? null : cap !== null && target > cap ? r1(cap) : target;
     if (key === 'health') {
       const premium = rate?.monthlyMinor != null ? r1(jtOf(rate.monthlyMinor)) : null;
-      return { key, has, state, reason, coverJt: null, coverMaxJt: null, mortgageJt: 0, cappedFromJt: null, premiumJt: premium, aboveTable: false, rate: rateOf(rate) };
+      return { key, has, state, reason, coverJt: null, coverMaxJt: null, mortgageJt: 0, livingYearJt: 0, cappedFromJt: null, premiumJt: premium, aboveTable: false, rate: rateOf(rate) };
     }
     const priced = coverJt === null ? null : priceCover(rate, coverJt);
     return {
       key, has, state, reason, coverJt, coverMaxJt, mortgageJt: key === 'life' ? mortgageJt : 0,
+      livingYearJt: key === 'life' ? livingYearJt : 0,
       cappedFromJt: coverJt !== target ? target : null,
       premiumJt: priced === null ? null : r1(priced.premiumJt), aboveTable: priced?.aboveTable ?? false, rate: rateOf(rate),
     };
@@ -690,7 +734,7 @@ function protectionOf(a: FnaAnswers, rates: FnaRates, p: FnaPatokan): FnaProtect
   const layers: FnaLayer[] = [
     layerOf('health', a.protection.health, rates.health, null, null),
     layerOf('income', a.protection.income, rates.income, r1(yearlyIncomeJt * p.ciCoverYears), null),
-    layerOf('life', a.protection.life, rates.life, r1(yearlyIncomeJt * p.lifeCoverYears + mortgageJt), null),
+    layerOf('life', a.protection.life, rates.life, lifeCoverJt(mortgageJt, livingYearJt, p), null),
   ];
   const missing = layers.filter((l) => l.state === 'missing');
   const covered = layers.filter((l) => l.state === 'covered').length;
@@ -765,11 +809,14 @@ export function pensionAssetsJt(a: FnaAnswers, depositUsed: boolean): number {
     .map((x) => jtOf(x.amountMinor ?? 0))));
 }
 
-/** The cicilan still running at the retirement age (P0-10 point 1): their *sisa* past the years to the pension. */
+/**
+ * The cicilan still running at the retirement age (P0-10 point 1; R4): those whose years left — sisa utang ÷ (per bulan ×
+ * 12) — run past the years to the pension.
+ */
 function installmentsAfterJt(a: FnaAnswers, retireAge: number): number {
   const years = yearsToRetire(a.client.age, retireAge);
   return r1(sum(FNA_INSTALLMENT_TYPES.map((t) => a.cashflow.installments[t])
-    .filter((x) => x && x.yearsLeft !== null && x.yearsLeft > years)
+    .filter((x) => { const left = installmentYearsLeft(x); return left !== null && left > years; })
     .map((x) => jtOf(x.amountMinor ?? 0))));
 }
 
@@ -941,7 +988,8 @@ export function allocationOf(
   // 2 Proteksi: the santunan start from the client's own income (the answers'), as the stop motion's boxes do.
   const yearly = (a ? jtOf(a.cashflow.incomeMinor) : incomeJt) * 12;
   const states = (key: FnaLayer['key']): FnaLayerState => ctx.layers?.find((l) => l.key === key)?.state ?? 'missing';
-  const lifeTarget = ctx.layers?.find((l) => l.key === 'life')?.coverJt ?? r1(yearly * p.lifeCoverYears);
+  const lifeTarget = ctx.layers?.find((l) => l.key === 'life')?.coverJt
+    ?? lifeCoverJt(a ? lifeDebtJt(a) : 0, r1(livingJt * 12), p);
   const incomeTarget = ctx.layers?.find((l) => l.key === 'income')?.coverJt ?? r1(yearly * p.ciCoverYears);
   const incomeCover = input.incomeCoverMinor !== null ? jtOf(input.incomeCoverMinor) : incomeTarget;
   const lifeCover = input.lifeCoverMinor !== null ? jtOf(input.lifeCoverMinor) : lifeTarget;

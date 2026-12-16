@@ -76,7 +76,7 @@ describe('P19.44-T6 AC-1 IBU KARTIKA’s new numbers (the spec’s old → new t
     expect(r.goals.options.map((o) => o.monthlyJt)).toEqual([2.9, 7.1, 7.9]);
     expect(r.ladder).toEqual({ done: [false, false, false, false, false], reached: 0, focus: 1 });
     expect(r.pension.installmentsAfterJt).toBe(0);
-    expect(r.cashflow.installments).toEqual([{ type: 'mortgage', amountJt: 3, yearsLeft: 12 }]);
+    expect(r.cashflow.installments).toEqual([{ type: 'mortgage', amountJt: 3, debtJt: 432, yearsLeft: 12 }]);
   });
 });
 
@@ -130,7 +130,7 @@ describe('P19.44-T6 AC-2, AC-4 the acceptance cases, on the 2 Dec tables', () =>
   });
 
   it('BUDI: kartu kredit & paylater first (“lunasi dulu, bunga paling tinggi”), then the smallest other, then the KPR', () => {
-    const a = { ...PROFILES.budi.answers, cashflow: { ...PROFILES.budi.answers.cashflow, installments: { ...PROFILES.budi.answers.cashflow.installments, card: { amountMinor: 0.8 * JT, yearsLeft: null } } } };
+    const a = { ...PROFILES.budi.answers, cashflow: { ...PROFILES.budi.answers.cashflow, installments: { ...PROFILES.budi.answers.cashflow.installments, card: { amountMinor: 0.8 * JT, debtMinor: null } } } };
     expect(analyse(a, DEFAULT_PLAN, NO_RATES, P).cashflow.fix!.options.map((o) => o.kind)).toEqual(['pay_card', 'pay_smallest', 'extend', 'cut']);
   });
 
@@ -310,7 +310,7 @@ describe('P19.44 the rules of P0', () => {
   });
 
   it('P19.44-T3 AC-4 Langkah 0 when only the cicilan is over 30%: no minus, the KPR’s tenor down to 30%, Dana darurat awal 1 bulan', () => {
-    const a: FnaAnswers = { ...KARTIKA, cashflow: { ...KARTIKA.cashflow, livingMinor: 5 * JT, installments: { ...NO_INSTALLMENTS, mortgage: { amountMinor: 6 * JT, yearsLeft: 12 } } } };
+    const a: FnaAnswers = { ...KARTIKA, cashflow: { ...KARTIKA.cashflow, livingMinor: 5 * JT, installments: { ...NO_INSTALLMENTS, mortgage: { amountMinor: 6 * JT, debtMinor: 864 * JT } } } };
     const r = analyse(a, DEFAULT_PLAN, NO_RATES, P);
     expect(r.cashflow).toMatchObject({ spareJt: 4, installmentPct: 40 });
     expect(r.cashflow.fix).toEqual({ minus: false, maxInstallmentJt: 4.5, minSpareJt: 1.5, options: [{ kind: 'extend', type: 'mortgage', effectJt: 1.5 }] });
@@ -337,7 +337,7 @@ describe('P19.44 the rules of P0', () => {
   });
 
   it('P19.44-T4 AC-1 the cicilan per type: the total worked out; an empty row 0; one still running at the retirement age adds to the pension need', () => {
-    const a: FnaAnswers = { ...KARTIKA, cashflow: { ...KARTIKA.cashflow, installments: { ...NO_INSTALLMENTS, mortgage: { amountMinor: 3 * JT, yearsLeft: 15 }, card: { amountMinor: null, yearsLeft: 3 } } } };
+    const a: FnaAnswers = { ...KARTIKA, cashflow: { ...KARTIKA.cashflow, installments: { ...NO_INSTALLMENTS, mortgage: { amountMinor: 3 * JT, debtMinor: 540 * JT }, card: { amountMinor: null, debtMinor: null } } } };
     const r = analyse(a, DEFAULT_PLAN, NO_RATES, P);
     expect(r.cashflow.installmentJt).toBe(3);
     expect(r.pension).toMatchObject({ installmentsAfterJt: 3, needMonthlyJt: 13, fundNeededJt: 3900 });
@@ -401,7 +401,7 @@ describe('P19.44 an analysis saved before P0', () => {
   it('is read in P0’s shape: Karyawan, tanggungan by its default, the one cicilan as Lainnya, no loans — its age as saved', () => {
     const a = normaliseAnswers(legacy);
     expect(a.client).toEqual({ age: 42, gender: 'female', smoker: false, married: true, children: 2, job: 'employee', dependants: true });
-    expect(a.cashflow.installments.other).toEqual({ amountMinor: 3 * JT, yearsLeft: null });
+    expect(a.cashflow.installments.other).toEqual({ amountMinor: 3 * JT, debtMinor: null });
     expect(a.cashflow.creditCover).toBeNull();
     expect(a.goals[0].loan).toBeNull();
     expect(a.assets[0].debtMinor).toBeNull();

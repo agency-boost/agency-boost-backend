@@ -182,7 +182,7 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
       });
       const read = await as(me).get(`/fna/leads/${leads.budi}`).expect(200);
       expect(read.body.answers.client).toEqual({ age: 42, gender: 'female', smoker: false, married: true, children: 2, job: 'employee', dependants: true });
-      expect(read.body.answers.cashflow.installments.other).toEqual({ amountMinor: 3 * JT, yearsLeft: null });
+      expect(read.body.answers.cashflow.installments.other).toEqual({ amountMinor: 3 * JT, debtMinor: null });
       expect(read.body.plan.emergencyMove).toBeNull();
       expect(read.body.analysis.cashflow).toMatchObject({ installmentJt: 3, spareJt: 2 });
       // Saving it again stores P0's shape.
