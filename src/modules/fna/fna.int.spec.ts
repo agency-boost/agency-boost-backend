@@ -230,6 +230,49 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
     });
   });
 
+  describe('R1 the draft (14 Dec)', () => {
+    const url = () => `/fna/leads/${leads.budi}/draft`;
+    const put = (who: Parameters<typeof as>[0], extra: object = {}) => as(who).put(url()).send({ answers: KARTIKA, plan: DEFAULT_PLAN, ...extra });
+    const inDb = () => mongoose.connection.db!.collection('fnaDrafts').find({ leadId: leads.budi }).toArray();
+
+    it('one per lead, replaced as the agent goes, kept 30 days; gone once the report is saved', async () => {
+      await as(agent()).get(url()).expect(404);
+      await put(agent()).expect(200);
+      await put(agent(), { step: 'hasil' }).expect(200);
+      const rows = await inDb();
+      expect(rows).toHaveLength(1);
+      expect(rows[0].expiresAt.getTime() - rows[0].savedAt.getTime()).toBe(30 * 24 * 3600 * 1000);
+      const read = await as(agent()).get(url()).expect(200);
+      expect(read.body).toMatchObject({ leadId: leads.budi, step: 'hasil', answers: KARTIKA });
+      expect(read.body.analysis).not.toBeNull();
+      await as(agent()).put(`/fna/leads/${leads.budi}`).send(body).expect(200);
+      expect(await inDb()).toHaveLength(0);
+    });
+
+    it('half filled: kept, with no analysis', async () => {
+      await put(agent(), { answers: { ...KARTIKA, cashflow: { ...KARTIKA.cashflow, incomeMinor: 0 } } }).expect(200);
+      expect((await as(agent()).get(url()).expect(200)).body.analysis).toBeNull();
+      await as(agent()).delete(url()).expect(204);
+      expect(await inDb()).toHaveLength(0);
+    });
+
+    it('only the lead’s owner: a sibling is 404, a view-only session writes none', async () => {
+      await put(agent()).expect(200);
+      await as(sibling()).get(url()).expect(404);
+      await put(sibling()).expect(404);
+      await put(viewAsAgent()).expect(403);
+    });
+
+    it('a saved report keeps its stored numbers after the patokan changes (owner, 16 Dec)', async () => {
+      const saved = await as(agent()).put(`/fna/leads/${leads.budi}`).send(body).expect(200);
+      await as(SUPER_ADMIN).put('/admin/platform/fna-patokan').send({ values: { investReturnPct: 6 } }).expect(200);
+      const read = await as(agent()).get(`/fna/leads/${leads.budi}`).expect(200);
+      expect(read.body.before).toBe(false);
+      expect(read.body.patokan.investReturnPct).toBe(7);
+      expect(read.body.analysis).toEqual(saved.body.analysis);
+    });
+  });
+
   describe('POST /fna/pdf', () => {
     it('P19.39-T3 AC-2 answers the file: application/pdf, attachment, no-store', async () => {
       const res = await as(agent()).post('/fna/pdf').send({ ...body, leadId: leads.budi }).buffer(true)

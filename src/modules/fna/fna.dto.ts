@@ -273,6 +273,13 @@ export class SaveFnaDto {
   @ApiProperty({ type: () => FnaPlanDto }) @IsDefined() @ValidateNested() @Type(() => FnaPlanDto) plan!: FnaPlanDto;
 }
 
+/** **`PUT /fna/leads/:leadId/draft`** — the autosave (R1). */
+export class SaveFnaDraftDto extends SaveFnaDto {
+  @ApiPropertyOptional({ enum: ['pertanyaan', 'hasil'], description: 'The step the agent is on.' })
+  @IsOptional() @IsIn(['pertanyaan', 'hasil'])
+  step?: 'pertanyaan' | 'hasil';
+}
+
 /** **`POST /fna/pdf`** — the three pages, for one of the caller's leads. */
 export class FnaPdfDto extends SaveFnaDto {
   @ApiProperty({ type: String }) @IsMongoId() leadId!: string;

@@ -29,6 +29,8 @@ import {
 import { readerIn } from '@/common/i18n/reader';
 import { FNA_REFUSALS } from './fna.messages';
 import { FnaRepository } from './fna.repository';
+import { FnaDraftRepository } from './fna-draft.repository';
+import { FNA_DRAFT_TTL_DAYS } from './fna-draft.schema';
 import type { FnaRecordDocument } from './fna.schema';
 
 /** **`POST /fna/calculate`**'s answer. */
@@ -57,9 +59,26 @@ export interface FnaCalculation {
 
 /** **A saved analysis**: what reopening restores, worked out again with today's patokan and tables. */
 export interface FnaSaved extends FnaCalculation {
+  /**
+   * **The report as it was saved** (owner, 16 Dec): its stored numbers and patokan, shown until it is edited. For one
+   * saved since the 14 Dec flow, `analysis` **is** these numbers and `before` is false. For an older one `before` is true:
+   * its stored result has no *Kesimpulan* or ideal fill, so the screen shows `stored`'s numbers, and `analysis` — today's
+   * rules — only once the agent edits.
+   */
+  before: boolean;
+  stored: { result: Record<string, unknown>; patokan: Record<string, number> };
   leadId: string;
   version: number;
   savedAt: string;
+  answers: FnaAnswers;
+  plan: FnaPlan;
+}
+
+/** **A draft** (R1): the answers and the plan as left, worked out again; `savedAt` is *Tersimpan otomatis*. */
+export interface FnaDraftView extends FnaCalculation {
+  leadId: string;
+  savedAt: string;
+  step: 'pertanyaan' | 'hasil';
   answers: FnaAnswers;
   plan: FnaPlan;
 }
@@ -99,7 +118,49 @@ export class FnaService {
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
     @InjectModel(Kpm.name) private readonly kpms: Model<KpmDocument>,
     @InjectModel(Company.name) private readonly companies: Model<CompanyDocument>,
+    private readonly drafts: FnaDraftRepository,
   ) {}
+
+  /** **`GET /fna/leads/:leadId/draft`** (R1): the draft on one of the caller's leads, or `404`. */
+  async readDraft(ctx: RequestContext, leadId: string): Promise<FnaDraftView> {
+    this.require(ctx, 'fna:read');
+    const me = this.member(ctx);
+    await this.ownLead(ctx, me, leadId);
+    const row = await this.drafts.findOne(ctx, { leadId });
+    if (!row) throw new NotFoundException('Financial Needs Analysis');
+    const answers = normaliseAnswers(row.answers);
+    const plan = normalisePlan(row.plan);
+    // A draft may be half filled (no income yet, a retirement age before the client's): then no analysis, only the answers.
+    const { client, pension, cashflow } = answers;
+    const ready = cashflow.incomeMinor > 0
+      && (client.job === 'retired' || (pension.retireAge >= client.age && pension.retireAge <= FNA.RETIRE_AGE_MAX));
+    const worked = await this.work(ctx, ready ? answers : null, plan);
+    return { ...worked, leadId, savedAt: row.savedAt.toISOString(), step: row.step ?? 'pertanyaan', answers, plan };
+  }
+
+  /**
+   * **`PUT /fna/leads/:leadId/draft`** (R1, UI-271): saved as the agent goes — one per lead, replacing the last, kept 30
+   * days after this change. Not audited (it is not the report); `fna:save`, so a view-only session writes none.
+   */
+  async saveDraft(ctx: RequestContext, leadId: string, answers: FnaAnswers, plan: FnaPlan, step: 'pertanyaan' | 'hasil'): Promise<{ leadId: string; savedAt: string }> {
+    this.require(ctx, 'fna:save');
+    const me = this.member(ctx);
+    await this.ownLead(ctx, me, leadId);
+    const now = this.clock.now();
+    const expiresAt = new Date(now.getTime() + FNA_DRAFT_TTL_DAYS * 24 * 3600 * 1000);
+    const row = await this.drafts.upsertOne(ctx, { leadId }, {
+      $set: { ownerMembershipId: me, answers: normaliseAnswers(answers), plan: normalisePlan(plan), step, savedAt: now, expiresAt },
+    } as never);
+    return { leadId, savedAt: row.savedAt.toISOString() };
+  }
+
+  /** **`DELETE /fna/leads/:leadId/draft`**: erase it (*Buang draft*). */
+  async eraseDraft(ctx: RequestContext, leadId: string): Promise<void> {
+    this.require(ctx, 'fna:save');
+    const me = this.member(ctx);
+    await this.ownLead(ctx, me, leadId);
+    await this.drafts.erase(ctx, leadId);
+  }
 
   /** **`POST /fna/calculate`**: the analysis of the answers (none: the Kalkulator alone) and the plan. */
   async calculate(ctx: RequestContext, answers: FnaAnswers | null, plan: FnaPlan = DEFAULT_PLAN): Promise<FnaCalculation> {
@@ -152,7 +213,8 @@ export class FnaService {
       after: { leadId, version: row.version, ladder: worked.analysis?.ladder.reached ?? 0 },
     });
     await this.leads.addNote(ctx, leadId, { kind: 'fna_saved', at: now, byMembershipId: me }); // P19.43-T3 AC-4: Riwayat
-    return { ...worked, leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers: normaliseAnswers(row.answers), plan: normalisePlan(row.plan) };
+    await this.drafts.erase(ctx, leadId); // R1: the report replaces the draft; the draft's personal data goes
+    return this.savedView(ctx, row);
   }
 
   /** **`POST /fna/pdf`**: the three pages for one of the caller's leads. */
@@ -242,7 +304,18 @@ export class FnaService {
     const answers = normaliseAnswers(row.answers);
     const plan = normalisePlan(row.plan ?? DEFAULT_PLAN);
     const worked = await this.work(ctx, answers, plan);
-    return { ...worked, leadId: row.leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers, plan };
+    const stored = { result: row.result as unknown as Record<string, unknown>, patokan: row.patokan };
+    const head = { leadId: row.leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers, plan, stored };
+    const before = !row.result || !('conclusion' in row.result) || !('ideal' in row.result);
+    if (before) return { ...worked, ...head, before };
+    // Saved since the 14 Dec flow: the numbers the client was told, with the patokan of that day — never worked out again.
+    const analysis = row.result;
+    const patokan = { ...worked.patokan, ...row.patokan };
+    return {
+      ...worked, ...head, before, patokan, analysis, allocation: analysis.allocation,
+      why: renderWhy({ ...explain(answers, analysis, patokan), ...explainAllocation(analysis.allocation, patokan) }, ctx.reader),
+      conclusion: conclusionWords(analysis.conclusion, ctx.reader.language === 'en' ? 'en' : 'id'),
+    };
   }
 
   /** The agent, as their profile holds them now: the name and phone the PDF's page 3 prints. */

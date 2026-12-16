@@ -52,6 +52,27 @@ export class FnaSavedDto extends FnaCalculationDto {
 
   @ApiProperty({ type: 'object', additionalProperties: true, description: 'The strategy and the Kalkulator’s values (`FnaPlan`).' })
   plan!: FnaPlan;
+
+  @ApiProperty({ type: Boolean, description: 'Saved before the 14 Dec flow: show `stored`’s numbers until the agent edits; `analysis` is today’s rules.' })
+  before!: boolean;
+
+  @ApiProperty({ type: 'object', additionalProperties: true, description: 'The result and the patokan as saved: `{ result, patokan }`.' })
+  stored!: { result: Record<string, unknown>; patokan: Record<string, number> };
+}
+
+/** **`GET /fna/leads/:leadId/draft`** (R1). */
+export class FnaDraftDto extends FnaCalculationDto {
+  @ApiProperty({ type: String }) leadId!: string;
+  @ApiProperty({ type: String, format: 'date-time', description: '*Tersimpan otomatis · {tanggal}, {jam}*.' }) savedAt!: string;
+  @ApiProperty({ enum: ['pertanyaan', 'hasil'] }) step!: 'pertanyaan' | 'hasil';
+  @ApiProperty({ type: 'object', additionalProperties: true }) answers!: FnaAnswers;
+  @ApiProperty({ type: 'object', additionalProperties: true }) plan!: FnaPlan;
+}
+
+/** **`PUT /fna/leads/:leadId/draft`**'s answer. */
+export class FnaDraftSavedDto {
+  @ApiProperty({ type: String }) leadId!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) savedAt!: string;
 }
 
 /** **`GET` and `PUT /admin/platform/fna-patokan`**. */

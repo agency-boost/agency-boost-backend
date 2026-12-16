@@ -67,7 +67,7 @@ import {
   AgencyUpdateAudienceDto, AgencyUpdateDeletedDto, AgencyUpdateLatestDto, AgencyUpdatePostedDto, AgencyUpdateRowDto,
   AgencyUpdateViewDto,
 } from '@/modules/agency-updates/agency-updates.response.dto';
-import { FnaCalculationDto, FnaPatokanDto, FnaSavedDto } from '@/modules/fna/fna.response.dto';
+import { FnaCalculationDto, FnaDraftDto, FnaDraftSavedDto, FnaPatokanDto, FnaSavedDto } from '@/modules/fna/fna.response.dto';
 import { BoostAnswerDto, BoostSuggestionsDto } from '@/modules/tanya-boost/tanya-boost.response.dto';
 import { PushDeviceDto, PushStateDto } from '@/modules/push/push.response.dto';
 import { StaffInvitationViewDto, StaffInviteBannerDto } from '@/modules/org/staff-admins.dto';
@@ -849,6 +849,10 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   FnaController_calculate: { type: FnaCalculationDto },
   FnaController_read: { type: FnaSavedDto },
   FnaController_save: { type: FnaSavedDto },
+  // 14 Dec flow fixes (R1): the draft, saved as the agent goes; the erase is a 204.
+  FnaController_readDraft: { type: FnaDraftDto },
+  FnaController_saveDraft: { type: FnaDraftSavedDto },
+  FnaController_eraseDraft: { type: StatusAckDto },
   FnaController_pdf: { files: ['application/pdf'] },
   FnaPatokanController_read: { type: FnaPatokanDto },
   FnaPatokanController_update: { type: FnaPatokanDto },

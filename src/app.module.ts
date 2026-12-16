@@ -586,6 +586,8 @@ import { FnaService } from '@/modules/fna/fna.service';
 import { FnaPatokanService } from '@/modules/fna/fna-patokan.service';
 import { FnaRatesService } from '@/modules/fna/fna-rates.service';
 import { FnaRepository } from '@/modules/fna/fna.repository';
+import { FnaDraftRepository } from '@/modules/fna/fna-draft.repository';
+import { FnaDraft, FnaDraftSchema } from '@/modules/fna/fna-draft.schema';
 import { FnaReadings } from '@/modules/fna/fna-readings';
 import { FnaPdfBuilder } from '@/modules/fna/fna-pdf.builder';
 import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
@@ -739,6 +741,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
       { name: Illustration.name, schema: IllustrationSchema },
       // P19.39 (ADR-0298 §6): a Financial Needs Analysis saved on a lead.
       { name: FnaRecord.name, schema: FnaRecordSchema },
+      { name: FnaDraft.name, schema: FnaDraftSchema },
     ]),
   ],
   controllers: [
@@ -1388,6 +1391,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     KpmReportService,
     // P19.39 (ADR-0298): the Financial Needs Analysis.
     FnaRepository,
+    FnaDraftRepository,
     FnaReadings,
     FnaPatokanService,
     FnaRatesService,

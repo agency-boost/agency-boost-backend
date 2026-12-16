@@ -4,6 +4,8 @@ import { FnaPdfBuilder } from '@/modules/fna/fna-pdf.builder';
 import { FnaReadings } from '@/modules/fna/fna-readings';
 import type { FnaRatesService } from '@/modules/fna/fna-rates.service';
 import type { FnaAnswers, FnaRates } from '@/modules/fna/fna.formulas';
+import { FnaDraftRepository } from '@/modules/fna/fna-draft.repository';
+import { FnaDraft, FnaDraftSchema } from '@/modules/fna/fna-draft.schema';
 import { FnaRepository } from '@/modules/fna/fna.repository';
 import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
 import { FnaService } from '@/modules/fna/fna.service';
@@ -117,6 +119,7 @@ export function fnaServiceFor(wired: ReturnType<typeof configModule>) {
     new TenantDay(wired.kpms as never, wired.clock), new FnaPdfBuilder(), wired.memberships, wired.audit, wired.clock,
     model(User.name, UserSchema) as never, wired.kpms as never,
     { findOne: () => ({ lean: () => ({ exec: async () => null }) }) } as never,
+    new FnaDraftRepository(model(FnaDraft.name, FnaDraftSchema) as never),
   );
   // The harness builds the leads' service before this module exists: the card's reader is handed over here.
   Object.assign(wired.leadRecords, { fnaReadings: new FnaReadings(records) });
