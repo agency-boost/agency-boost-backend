@@ -564,6 +564,13 @@ export interface FnaStep {
   kind: FnaStepKind;
   /** What fits for this tangga in the ideal split (*Muat Rp x / bulan*). */
   fitsJt: number;
+  /**
+   * ***Aman*** (R3, 14 Dec; UI-273): the split already covers this step's need — after *Pakai saran ini* too — so the row
+   * reads *"Pensiun usia 45: aman · Investasikan ±Rp 35,4 jt / bulan"*, never an action.
+   */
+  safe: boolean;
+  /** This step's need a month, the moved extra already applied (*Butuh Rp x jt/bln*, UI-275). */
+  needJt: number;
 }
 
 /**
@@ -1122,13 +1129,17 @@ export function analyse(raw: FnaAnswers, rawPlan: FnaPlan, rates: FnaRates, p: F
   if (items.length > 0) good.push('assets');
   // **Langkah berikutnya** (P0-4, P0-5): 0 first when money runs short; 1 the dana darurat (*awal 1 bulan* while 0 is
   // shown), or the extra's move; 2 Proteksi; 3 Tujuan; 4 *Atur rencana pensiun* — never on the retired path.
+  // *Since the 14 Dec flow fixes (R3):* once *Pakai saran ini* moved the extra, its row goes (Temuan says where it went);
+  // a goal or pension step the split already covers reads *aman*.
   const steps: FnaStep[] = [];
-  if (cashflow.fix) steps.push({ tangga: 0, kind: 'cashflow', fitsJt: 0 });
-  if (!emergency.done) steps.push({ tangga: 1, kind: emergency.starter ? 'starter' : 'emergency', fitsJt: flow.rows[2].idealJt });
-  else if (move) steps.push({ tangga: 1, kind: 'extra', fitsJt: 0 });
-  if (!protection.done) steps.push({ tangga: 2, kind: 'protection', fitsJt: flow.rows[3].idealJt });
-  if (goals.goals.length > 0 && !goals.done) steps.push({ tangga: 3, kind: 'goals', fitsJt: flow.rows[4].idealJt });
-  if (!pension.done && !pension.retired) steps.push({ tangga: 4, kind: 'pension', fitsJt: flow.rows[5].idealJt });
+  const step = (tangga: FnaStep['tangga'], kind: FnaStepKind, fitsJt: number, needJt: number) =>
+    steps.push({ tangga, kind, fitsJt, needJt, safe: needJt > 0 && fitsJt + 1e-9 >= needJt });
+  if (cashflow.fix) step(0, 'cashflow', 0, 0);
+  if (!emergency.done) step(1, emergency.starter ? 'starter' : 'emergency', flow.rows[2].idealJt, emergency.monthlyJt);
+  else if (move && !move.chosen) step(1, 'extra', 0, 0);
+  if (!protection.done) step(2, 'protection', flow.rows[3].idealJt, protectionNeedJt);
+  if (goals.goals.length > 0 && (!goals.done || moves.goals.some((x) => x > 0)) && goals.monthlyJt > 0) step(3, 'goals', flow.rows[4].idealJt, goals.monthlyJt);
+  if (!pension.done && !pension.retired) step(4, 'pension', flow.rows[5].idealJt, pension.monthlyJt);
   const livingJt = plan.strategy.livingMinor === null ? cashflow.livingJt : jtOf(plan.strategy.livingMinor);
   const retireAge = plan.strategy.retireAge ?? a.pension.retireAge;
   const strategyNeeds = [emergency.monthlyJt, protectionNeedJt, goals.monthlyJt];

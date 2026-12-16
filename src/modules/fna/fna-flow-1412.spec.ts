@@ -1,5 +1,5 @@
 import { FNA, FNA_PATOKAN_DEFAULTS } from '@/domain/constants/fna';
-import { analyse, DEFAULT_PLAN, NO_INSTALLMENTS, NO_RATES, type FnaAnswers } from './fna.formulas';
+import { analyse, DEFAULT_PLAN, NO_INSTALLMENTS, NO_RATES, type FnaAnswers, type FnaPlan } from './fna.formulas';
 
 /**
  * **The 14 Dec flow fixes** (Ko Stefan's report R1–R8 and Hasil brief R9–R16, with the owner's 16 Dec decisions): the
@@ -62,5 +62,25 @@ describe('14 Dec flow fixes: cicilan (R4) and protection targets (R6)', () => {
 
   it('R5 dana darurat 3 × (hidup + cicilan) = 240 for VICTOR: Cukup', () => {
     expect(run(VICTOR).emergency).toMatchObject({ targetMonths: 3, targetJt: 240, done: true });
+  });
+});
+
+describe('14 Dec flow fixes: Hasil follows Pakai saran ini (R3)', () => {
+  const rich: FnaAnswers = { ...VICTOR, emergency: { savedMinor: 500 * JT } };
+  const moved: FnaPlan = { ...DEFAULT_PLAN, emergencyMove: 'goals' };
+
+  it('before: the extra is offered as a row; the goal needs 300 ÷ 36 = 8,3 jt', () => {
+    const r = analyse(rich, DEFAULT_PLAN, NO_RATES, P);
+    expect(r.move).toMatchObject({ amountJt: 260, chosen: null });
+    expect(r.steps.map((x) => x.kind)).toContain('extra');
+    expect(r.goals.monthlyJt).toBe(8.3);
+  });
+
+  it('after: the extra row is gone, the goal needs (300 − 260) ÷ 36 = 1,1 jt and reads aman', () => {
+    const r = analyse(rich, moved, NO_RATES, P);
+    expect(r.move!.chosen).toBe('goals');
+    expect(r.steps.map((x) => x.kind)).not.toContain('extra');
+    expect(r.goals.monthlyJt).toBe(1.1);
+    expect(r.steps.find((x) => x.kind === 'goals')).toMatchObject({ needJt: 1.1, safe: true });
   });
 });
