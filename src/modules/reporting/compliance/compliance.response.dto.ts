@@ -119,6 +119,9 @@ class ComplianceCellDto {
 
   @ApiPropertyOptional({ description: '*Campaigns* only: the standing is stored and final, so its result may be overridden.' })
   overridable?: boolean;
+
+  @ApiPropertyOptional({ description: '*Goal Setting* only, on a goal set: somebody other than the person saved it (*Diisi oleh leader*).' })
+  filledByOther?: boolean;
 }
 
 class ComplianceCanDto {
@@ -139,7 +142,7 @@ class ComplianceCardDto implements ComplianceCard {
   @ApiProperty({
     example: 30,
     description: 'Those the card applies to: *anggota* — the scope’s members; for *Activation* *agent baru*, those with an '
-      + 'activation; for *Events* *yang diundang*, those in a listed event’s audience; for *Campaigns* those eligible for '
+      + 'activation; for *Events* every member; for *Campaigns* those eligible for '
       + 'a listed campaign. **0 draws *—***.',
   })
   of!: number;

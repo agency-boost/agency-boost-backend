@@ -63,6 +63,8 @@ export interface ComplianceCell {
   override?: ComplianceOverride | null;
   /** Campaigns: the standing is stored and final, so the *Achieved* cell may open the override dialog. */
   overridable?: boolean;
+  /** Goal Setting: somebody other than the person saved the goal — *Diisi oleh leader* (UI-307). */
+  filledByOther?: boolean;
 }
 
 /** What one category answers on every read: its catalog, its chip, and — when selected — the item's cells. */
