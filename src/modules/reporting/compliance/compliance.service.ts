@@ -88,7 +88,7 @@ export interface ComplianceQuery {
  *   anggota"* is section 1's *"dari 30 anggota"*.
  * - **Seven cards** (the brief's §6), each through the module that owns its facts — `training.category.ts` (per module,
  *   the first when none is asked), `goals.category.ts`, `activity.category.ts`, **`leads.category.ts`** (new),
- *   `activation.category.ts` (of *agent baru*), `events.category.ts` (of *yang diundang*), `campaigns.category.ts` —
+ *   `activation.category.ts` (of *agent baru*), `events.category.ts` (of every member), `campaigns.category.ts` —
  *   lowest % first. Red below 34%, yellow below 67%, green from 67% (`KPM_REPORTING`).
  * - **A card opened** (`?category=`, and `?item=` on Training, Events and Campaigns): that category first, with its cells
  *   — an item it does not list is 404 before any other reads — then the other six in parallel. No per-AB line: the

@@ -27,7 +27,7 @@ export class ComplianceController {
     summary: 'The Overview’s compliance cards, and who has done one',
     description:
       'Seven cards over the KPM, or one informal group (`group`, `none` for *Tanpa group*) — Training (per module), Goal '
-      + 'Setting, Activity Mgmt, Leads Mgmt, Activation (of *agent baru*), Events (of *yang diundang*), Campaigns — each '
+      + 'Setting, Activity Mgmt, Leads Mgmt, Activation (of *agent baru*), Events (of every member), Campaigns — each '
       + 'done over those it applies to, lowest % first; test accounts are never counted. With `category` (and `item` on '
       + 'Training, Events, Campaigns), every person’s cell on it, for the card’s list. Computed on every read; not '
       + 'paginated. A training, activity or activation card opened records each person listed as read. The KPM’s '
