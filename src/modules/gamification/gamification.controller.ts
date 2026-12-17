@@ -123,7 +123,7 @@ export class GamificationController {
   })
   @ApiResponse({ status: 200, type: LeaderboardBreakdownDto })
   @ApiResponse(refusal(403, '`PERM_DENIED` — somebody else’s.'))
-  @ApiResponse(refusal(404, '`NOT_FOUND` — no points in the period.'))
+  @ApiResponse(refusal(404, '`NOT_FOUND` — nobody of this KPM with points in the period: another office’s member answers the same.'))
   async breakdown(@Ctx() ctx: RequestContext, @Query() query: BreakdownQueryDto) {
     return this.board.breakdown(ctx, query);
   }
@@ -148,7 +148,7 @@ export class GamificationController {
       + '`Leaderboard-{period}.pdf|xlsx`, marked SEMENTARA while the period is not final.',
   })
   @ApiResponse({ status: 200, description: 'The file.' })
-  @ApiResponse(refusal(404, '`NOT_FOUND` — nobody has points in the period.'))
+  @ApiResponse(refusal(404, '`NOT_FOUND` — nobody of this KPM has points in the period; another office’s are never told.'))
   async file(@Ctx() ctx: RequestContext, @Query() query: LeaderboardFileQueryDto): Promise<StreamableFile> {
     const sheet = await this.board.sheet(ctx, { ...query, stars: query.stars !== 'no' });
     const bytes = query.format === 'pdf'

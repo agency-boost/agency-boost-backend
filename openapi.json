@@ -25625,7 +25625,7 @@
             }
           },
           "404": {
-            "description": "`NOT_FOUND` — no points in the period.",
+            "description": "`NOT_FOUND` — nobody of this KPM with points in the period: another office’s member answers the same.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25773,7 +25773,21 @@
         ],
         "responses": {
           "200": {
-            "description": "The file."
+            "description": "The file.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "400": {
             "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
@@ -25806,7 +25820,7 @@
             }
           },
           "404": {
-            "description": "`NOT_FOUND` — nobody has points in the period.",
+            "description": "`NOT_FOUND` — nobody of this KPM has points in the period; another office’s are never told.",
             "content": {
               "application/json": {
                 "schema": {
