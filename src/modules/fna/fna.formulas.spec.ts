@@ -159,6 +159,12 @@ describe('P19.44-T6 AC-2, AC-4 the acceptance cases, on the 2 Dec tables', () =>
     expect(r.strategy.all.find((t) => t.target === 4)!.addJt).toBe(5.4);
   });
 
+  it('a plan with no strategy target takes the server’s default, Tangga 4 (P19.44 invariant §7)', async () => {
+    const r = await run('margaretha', { strategy: { target: null, livingMinor: null, retireAge: null } });
+    expect(r.strategy.target).toBe(FNA.STRATEGY_TARGET_DEFAULT);
+    expect(r.strategy.target).toBe(4);
+  });
+
   it('PAK SLAMET 63, Sudah pensiun: ✓ penghasilan pensiun menutup biaya hidup; b Tidak perlu, c Opsional; no saving a month; a priced, never blank', async () => {
     const r = await run('slamet');
     expect(r.pension).toMatchObject({ retired: true, monthlyJt: 0, done: true, later: null, leaner: null });

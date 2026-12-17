@@ -118,7 +118,8 @@ export interface FnaPlan {
   /** ***+ Tambah*** on c Jiwa without tanggungan (R14): it counts everywhere, as *Opsional*. */
   jiwaOptional: boolean;
   strategy: {
-    target: FnaStrategyTargetN;
+    /** `null` = `FNA.STRATEGY_TARGET_DEFAULT`, so a screen never writes the default itself (P19.44 invariant §7). */
+    target: FnaStrategyTargetN | null;
     /** *Ubah biaya hidup*; `null` = the answer. It moves the pension's need too (P0-3). */
     livingMinor: number | null;
     /** *Pensiun di usia* (Tangga 4 only); `null` = the answer. */
@@ -1325,7 +1326,7 @@ export function analyse(raw: FnaAnswers, rawPlan: FnaPlan, rates: FnaRates, p: F
   const livingJt = plan.strategy.livingMinor === null ? cashflow.livingJt : jtOf(plan.strategy.livingMinor);
   const retireAge = plan.strategy.retireAge ?? a.pension.retireAge;
   const strategyNeeds = { emergency: emergency.monthlyJt, protection: protectionNeedJt, goals: goals.monthlyJt };
-  const target = (FNA.STRATEGY_TARGETS as readonly number[]).includes(plan.strategy.target) ? plan.strategy.target : FNA.STRATEGY_TARGET_DEFAULT;
+  const target = plan.strategy.target !== null && (FNA.STRATEGY_TARGETS as readonly number[]).includes(plan.strategy.target) ? plan.strategy.target : FNA.STRATEGY_TARGET_DEFAULT;
   const pick = strategyTarget(target, livingJt, retireAge, a, cashflow, strategyNeeds, pension.hasJt, p, order);
   const ideal = idealOf(cashflow, { ...strategyNeeds, pension: pension.retired ? 0 : pension.monthlyJt, legacy: 0 }, order, plan.overrides, p);
   const fills = (key: FnaTangga) => ideal.rows.find((r) => r.key === key)!;

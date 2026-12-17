@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsMongoId, IsNumber, IsOptional, IsString, Max, MaxLength,
-  Min, ValidateNested,
+  Min, ValidateIf, ValidateNested,
 } from 'class-validator';
 import {
   FNA, FNA_ASSET_TYPES, FNA_CREDIT_COVER, FNA_GOAL_TYPES, FNA_JOBS, FNA_MOVE_TARGETS, FNA_PATOKAN_BOUNDS, FNA_PRIORITIES,
@@ -163,9 +163,9 @@ export class FnaAnswersDto {
 }
 
 export class FnaStrategyDto {
-  @ApiProperty({ enum: FNA.STRATEGY_TARGETS, description: '*Mau sampai tangga mana?*' })
-  @IsIn(FNA.STRATEGY_TARGETS as unknown as number[])
-  target!: 2 | 3 | 4 | 5;
+  @ApiProperty({ enum: FNA.STRATEGY_TARGETS, nullable: true, description: '*Mau sampai tangga mana?*; null = the default (Tangga 4).' })
+  @ValidateIf((_, v) => v !== null) @IsIn(FNA.STRATEGY_TARGETS as unknown as number[])
+  target!: 2 | 3 | 4 | 5 | null;
 
   @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Ubah biaya hidup*; null = the answer.' })
   @IsOptional() @Amount()

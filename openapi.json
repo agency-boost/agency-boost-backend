@@ -84192,7 +84192,8 @@
               4,
               5
             ],
-            "description": "*Mau sampai tangga mana?*"
+            "nullable": true,
+            "description": "*Mau sampai tangga mana?*; null = the default (Tangga 4)."
           },
           "livingMinor": {
             "type": "number",
