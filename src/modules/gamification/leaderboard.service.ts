@@ -97,6 +97,7 @@ export class LeaderboardService {
     const after = addDays(span.to, 1);
     return {
       ...span,
+      today,
       startedOn,
       previous: span.status !== 'empty' && before.from >= oldest.from ? before.from : null,
       next: after <= today ? after : null,

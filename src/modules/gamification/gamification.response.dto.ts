@@ -142,6 +142,7 @@ export class LeaderboardPeriodDto {
 }
 
 export class LeaderboardDto extends LeaderboardPeriodDto {
+  @ApiProperty({ type: String, description: 'The office’s day (*Berjalan · 1–5 Des*).' }) today!: string;
   @ApiProperty({ type: String, nullable: true, description: 'The first day points count on this KPM’s leaderboard.' }) startedOn!: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'A day of the period before, as `on`; `null` at the oldest.' }) previous!: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'A day of the next period; `null` at the running one.' }) next!: string | null;

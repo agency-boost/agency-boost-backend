@@ -60312,6 +60312,10 @@
             "example": "2026-12-04",
             "description": "The day it is locked, at 00.05."
           },
+          "today": {
+            "type": "string",
+            "description": "The office’s day (*Berjalan · 1–5 Des*)."
+          },
           "startedOn": {
             "type": "string",
             "nullable": true,
@@ -60368,6 +60372,7 @@
           "to",
           "status",
           "finalOn",
+          "today",
           "startedOn",
           "previous",
           "next",
