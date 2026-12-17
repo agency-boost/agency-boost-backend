@@ -72,7 +72,7 @@ export class FnaController {
     summary: 'The Financial Needs Analysis draft on a lead',
     description: 'R1 (14 Dec): the answers and the plan as the agent left them, worked out again. One per lead, the lead’s owner’s alone; erased 30 days after its last change and when the report is saved.',
   })
-  @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads, or no draft.'))
+  @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s), or no draft.'))
   @ApiResponse({ status: 200, type: FnaDraftDto })
   async readDraft(@Ctx() ctx: RequestContext, @Param('leadId') leadId: string) {
     return this.fna.readDraft(ctx, leadId);
@@ -82,7 +82,7 @@ export class FnaController {
   @RequirePermission('fna:save')
   @ApiOperation({ summary: 'Autosave the draft', description: 'R1: replaces the lead’s draft; kept 30 days from now. Not audited.' })
   @ApiResponse(refusal(400, '`VALIDATION_FAILED`.'))
-  @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads.'))
+  @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s).'))
   @ApiResponse({ status: 200, type: FnaDraftSavedDto })
   async saveDraft(@Ctx() ctx: RequestContext, @Param('leadId') leadId: string, @Body() dto: SaveFnaDraftDto) {
     return this.fna.saveDraft(ctx, leadId, dto.answers as FnaAnswers, dto.plan as FnaPlan, dto.step ?? 'pertanyaan');
@@ -92,7 +92,7 @@ export class FnaController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('fna:save')
   @ApiOperation({ summary: 'Erase the draft', description: 'Gone, not soft-deleted.' })
-  @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads.'))
+  @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s).'))
   @ApiResponse({ status: 204, description: 'Erased (or there was none).' })
   async eraseDraft(@Ctx() ctx: RequestContext, @Param('leadId') leadId: string) {
     await this.fna.eraseDraft(ctx, leadId);

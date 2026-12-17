@@ -46659,7 +46659,7 @@
             }
           },
           "404": {
-            "description": "`NOT_FOUND` — not one of the caller’s leads, or no draft.",
+            "description": "`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s), or no draft.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46755,7 +46755,7 @@
             }
           },
           "404": {
-            "description": "`NOT_FOUND` — not one of the caller’s leads.",
+            "description": "`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s).",
             "content": {
               "application/json": {
                 "schema": {
@@ -46824,7 +46824,7 @@
             }
           },
           "404": {
-            "description": "`NOT_FOUND` — not one of the caller’s leads.",
+            "description": "`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s).",
             "content": {
               "application/json": {
                 "schema": {
