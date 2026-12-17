@@ -122,7 +122,7 @@ export function gamificationModule(now: Date = NOW) {
   const names = new MemberNames(repo.memberships, models.users as never);
   const service = new GamificationService(
     ledger, repo.ledger, repo.accounts, repo.logs, repo.memberships, names, repo.leads, repo.events, repo.modules,
-    repo.sessions, tenantDay, clock,
+    repo.sessions, models.kpms as never, tenantDay, clock,
   );
   const leaderboard = new LeaderboardService(
     ledger, repo.ledger, repo.results, repo.settlements, repo.memberships, service, models.kpms as never, tenantDay, clock,

@@ -122,7 +122,7 @@ export type StreakState = (typeof STREAK_STATES)[number];
  * **Its history** (2026-12-17, UI-300 to UI-303; the spec's defaults, the owner's to change here):
  * - `GRACE_DAYS` — after a period ends it is *Sementara* this many days, then *Final* on the next at 00.0`FINAL_MINUTE`.
  * - `HISTORY_MONTHS` — how far back it can be read. `STARTED_ON` — no period that ended before points existed is shown.
- * - `STAFF_RANKED` — whether the Owner and the KPM's Admins take a place.
+ * - `STAFF_RANKED` — whether the Owner and the KPM's Admins take a place, and may win a *Bintang KPM*.
  * - `CHAMPIONS_UNTIL_DAY` — the last day of the month the Overview shows last month's winners.
  */
 export const LEADERBOARD = {

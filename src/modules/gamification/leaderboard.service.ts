@@ -15,7 +15,6 @@ import { MembershipRepository } from '@/modules/org/membership.repository';
 import type { MembershipDocument } from '@/modules/org/membership.schema';
 import { can } from '@/modules/rbac/permissions';
 import { Kpm } from '@/modules/tenants/kpm.schema';
-import { ownerUserIdsOf } from '@/modules/tenants/kpm-owners';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
 import { GamificationService, type PersonView, type StarView } from './gamification.service';
 import type { ResultRow, ResultStar } from './leaderboard-result.schema';
@@ -222,7 +221,7 @@ export class LeaderboardService {
         },
       },
     ]) as { _id: { m: string; s: PointSource }; count: number; points: number; last: { day: string; at: Date } }[];
-    const unranked = await this.unranked(ctx, members);
+    const unranked = await this.gamification.unranked(ctx, members.values());
     const people = new Map<string, { membershipId: string; points: number; closings: number; recruits: number; reachedOn: string; reachedAt: number; sources: ResultRow['sources'] }>();
     for (const g of groups) {
       if (!members.has(g._id.m) || unranked.has(g._id.m)) continue;
@@ -249,14 +248,6 @@ export class LeaderboardService {
       { projection: { userId: 1, orgLevelCode: 1, role: 1, status: 1, adminAccess: 1 } },
     );
     return new Map(rows.map((m) => [String(m._id), m]));
-  }
-
-  /** The KPM's owners and admins (Q2), when they are not ranked. */
-  private async unranked(ctx: RequestContext, members: Map<string, MembershipDocument>): Promise<Set<string>> {
-    if (LEADERBOARD.STAFF_RANKED) return new Set();
-    const kpm = await this.kpms.findOne({ _id: ctx.kpmId, deletedAt: null }).select('owners').lean().exec();
-    const owners = new Set(ownerUserIdsOf(kpm));
-    return new Set([...members].filter(([, m]) => owners.has(m.userId) || m.adminAccess?.isKpmAdmin === true).map(([id]) => id));
   }
 
   private async viewer(

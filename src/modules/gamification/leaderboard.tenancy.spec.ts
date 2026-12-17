@@ -107,6 +107,25 @@ describe('the leaderboard, past periods', () => {
     expect(await stars()).toEqual(first);
   });
 
+  it('neither the Owner nor an Admin wins a Bintang KPM, in the running month or a final one: the next best member does', async () => {
+    const past = async (on: string) => (await w.leaderboard.stars(office.as('RINA'), on)).recognitions.find((r) => r.code === 'LONGEST_STREAK')!;
+    const running = async () => (await w.service.recognitions(office.as('RINA'))).recognitions.find((r) => r.code === 'LONGEST_STREAK')!;
+    expect([(await running()).winner!.name, (await past('2026-11')).winner!.name]).toEqual(['Agus Prasetyo', 'Agus Prasetyo']);
+    const agus = { _id: new mongoose.Types.ObjectId(office.people.AGUS.id) };
+    await col('memberships').updateOne(agus, { $set: { 'adminAccess.isKpmAdmin': true } });
+    expect((await running()).winner!.name).not.toBe('Agus Prasetyo');
+    expect((await running()).winner).not.toBeNull();
+    await col('memberships').updateOne(agus, { $set: { 'adminAccess.isKpmAdmin': false } });
+    const { userId } = (await col('memberships').findOne(agus))!;
+    const owners = (await col('kpms').findOne({ _id: new mongoose.Types.ObjectId(KPM_A) }))!.owners as Record<string, unknown>[];
+    await col('kpms').updateOne({ _id: new mongoose.Types.ObjectId(KPM_A) }, { $set: { owners: [{ ...owners[0], userId }] } });
+    expect((await running()).winner!.name).not.toBe('Agus Prasetyo');
+    at('2026-12-05T10:00');
+    const final = await past('2026-11');
+    expect(final.winner!.name).not.toBe('Agus Prasetyo');
+    expect(final.value).toBeGreaterThan(0);
+  });
+
   it('the Overview shows last month’s first three until the 10th', async () => {
     const card = async (iso: string) => { at(iso); return (await w.leaderboard.champions(office.as('WILSON'))).champions; };
     expect(await card('2026-12-02T10:00')).toMatchObject({ status: 'provisional', from: '2026-11-01' });

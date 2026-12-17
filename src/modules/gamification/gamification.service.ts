@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { isValidObjectId, type FilterQuery } from 'mongoose';
+import { InjectModel } from '@nestjs/mongoose';
+import { isValidObjectId, type FilterQuery, type Model } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import { NoMembershipException } from '@/common/errors/domain.exception';
 import { addDays, endOfMonth, type LocalDate } from '@/common/time/local-day';
 import {
-  GAMIFICATION_ACTIVITY, POINT_RULES, RECOGNITIONS, STREAK, TIERS, type FlameBand,
+  GAMIFICATION_ACTIVITY, LEADERBOARD, POINT_RULES, RECOGNITIONS, STREAK, TIERS, type FlameBand,
   type PointSource, type Recognition, type StreakState, type TierCode,
 } from '@/domain/constants';
 import { currentStreak, flameBand, hoursLeftToday, longestRun, streakOf } from '@/domain/metrics/streak';
@@ -22,6 +23,8 @@ import { countedMembers } from '@/modules/org/counted-members';
 import { MemberNames } from '@/modules/org/member-names.service';
 import { MembershipRepository } from '@/modules/org/membership.repository';
 import type { MembershipDocument } from '@/modules/org/membership.schema';
+import { Kpm } from '@/modules/tenants/kpm.schema';
+import { ownerUserIdsOf } from '@/modules/tenants/kpm-owners';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
 import { TrainingModuleRepository } from '@/modules/training/training.repository';
 import type { TrainingModuleDocument } from '@/modules/training/training-module.schema';
@@ -103,6 +106,7 @@ export class GamificationService {
     private readonly events: EventRepository,
     private readonly modules: TrainingModuleRepository,
     private readonly sessions: CoachingSessionRepository,
+    @InjectModel(Kpm.name) private readonly kpms: Model<Kpm>,
     private readonly tenantDay: TenantDay,
     private readonly clock: Clock,
   ) {}
@@ -313,12 +317,16 @@ export class GamificationService {
     };
   }
 
-  /** The six *Bintang KPM* over `[from, to]` of one month (R8), from the ledger and the logs as they are now. */
+  /**
+   * The six *Bintang KPM* over `[from, to]` of one month (R8), from the ledger and the logs as they are now. Nobody who
+   * takes no place on the leaderboard wins one (`unranked`): the next best member does.
+   */
   async starsBetween(ctx: RequestContext, from: LocalDate, until: LocalDate): Promise<StarView[]> {
     const { today } = await this.tenantDay.for(ctx);
     const to = until < today ? until : today;
     const counted = await this.countedMembers(ctx);
-    const ids = new Set(counted.map((m) => String(m._id)));
+    const unranked = await this.unranked(ctx, counted);
+    const ids = new Set(counted.map((m) => String(m._id)).filter((id) => !unranked.has(id)));
     const [bySource, monthPoints, recruitTalks, logged] = await Promise.all([
       this.ledger.aggregate(ctx, [
         { $match: { voidedAt: null, localDate: { $gte: from, $lte: to }, source: { $in: ['closing', 'recruit', 'coaching', 'sales_meeting'] } } },
@@ -360,6 +368,14 @@ export class GamificationService {
     return winners.map((w) => ({ code: w.code, value: w.value, winner: w.winnerId ? pictured.get(w.winnerId)! : null }));
   }
 
+  /** The KPM's Owners and Admins among `members`, who are not ranked and win no *Bintang KPM* (`LEADERBOARD.STAFF_RANKED`). */
+  async unranked(ctx: RequestContext, members: Iterable<MembershipDocument>): Promise<Set<string>> {
+    if (LEADERBOARD.STAFF_RANKED) return new Set();
+    const kpm = await this.kpms.findOne({ _id: ctx.kpmId, deletedAt: null }).select('owners').lean().exec();
+    const owners = new Set(ownerUserIdsOf(kpm));
+    return new Set([...members].filter((m) => owners.has(m.userId) || m.adminAccess?.isKpmAdmin === true).map((m) => String(m._id)));
+  }
+
   // ---------------------------------------------------------------- internals
 
   private requireMember(ctx: RequestContext): string {
@@ -369,7 +385,7 @@ export class GamificationService {
 
   /** The office's counted members (`COUNTED_MEMBER`): no test account, no staff admin, nobody pending or gone. */
   private countedMembers(ctx: RequestContext): Promise<MembershipDocument[]> {
-    return this.memberships.find(ctx, countedMembers({}), { projection: { userId: 1, orgLevelCode: 1, role: 1 } });
+    return this.memberships.find(ctx, countedMembers({}), { projection: { userId: 1, orgLevelCode: 1, role: 1, adminAccess: 1 } });
   }
 
   /** Each member's points dated in `[from, to]`, voided rows left out. */
