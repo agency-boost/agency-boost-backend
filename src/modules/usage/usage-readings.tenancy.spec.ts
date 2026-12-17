@@ -186,6 +186,11 @@ describe('usage per person, read (P19.17-T1 AC-4)', () => {
       })) as never);
       expect(await usageOf(RINA)).toMatchObject({ everUsed: false, daysLoggedLast30: 10, powerUser: true });
       expect(await usageOf(COACH)).toMatchObject({ lastUsedOn: TODAY, daysLoggedLast30: 0, powerUser: false });
+      // The Overview's read, which takes both facts from one read of the days, says the same.
+      const both = await wired.usageReadings.usageOf(leader(), [RINA, COACH], DAY, undefined, { powerHistory: true });
+      expect(both.get(RINA)).toMatchObject({ everUsed: false, daysLoggedLast30: 10, powerStatus: 'now' });
+      expect(both.get(COACH)).toMatchObject({ lastUsedOn: TODAY, daysLoggedLast30: 0, powerStatus: 'never' });
+      expect((await wired.usageReadings.usageOf(leader(KPM_B), [RINA, COACH], DAY, undefined, { powerHistory: true })).get(COACH)!.everUsed).toBe(false);
     });
 
     it('takes the latest of every source', async () => {

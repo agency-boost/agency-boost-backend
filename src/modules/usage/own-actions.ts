@@ -64,10 +64,12 @@ export class OwnActions {
 
   /**
    * Each person's latest office day with an action of their own, up to `to`; nobody without one is in the map.
-   * `timezone` is the office's, which every caller has read with its today.
+   * `timezone` is the office's, which every caller has read with its today. `entered`: the log's part, for a caller whose
+   * own read of the activity days holds it already, so the days are read once.
    */
   async latestOn(
     ctx: RequestContext, membershipIds: readonly string[], { to, timezone }: { to: LocalDate; timezone: string },
+    entered?: Promise<Map<string, LocalDate>>,
   ): Promise<Map<string, LocalDate>> {
     const ids = [...new Set(membershipIds)];
     if (ids.length === 0) return new Map();
@@ -86,7 +88,7 @@ export class OwnActions {
     const act = (by: string, at: string) => ({ by: `$${by}`, at: `$${at}` });
 
     const read = await Promise.all([
-      this.logs.aggregate(ctx, [
+      entered?.then((days) => [...days].map(([_id, last]) => ({ _id, last }))) ?? this.logs.aggregate(ctx, [
         { $match: { enteredByMembershipId: among, localDate: upTo } },
         { $group: { _id: '$enteredByMembershipId', last: { $max: '$localDate' } } },
       ]),

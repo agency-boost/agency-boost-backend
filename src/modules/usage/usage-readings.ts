@@ -44,10 +44,11 @@ export class UsageReadings {
     // A period that runs to today holds an action exactly when the latest one is in it; one that ended needs its own.
     const ended = period !== undefined && period.to < today;
     const window = powerUserWindow(today);
+    const history = powerHistory ? this.activity.powerDaysOf(ctx, ids, window, USAGE.POWER_USER_MIN_DAYS) : null;
     const [last, days, past, inPeriod] = await Promise.all([
-      this.own.latestOn(ctx, ids, { to: today, timezone }),
-      powerHistory ? Promise.resolve(null) : this.activity.daysSavedIn(ctx, ids, window),
-      powerHistory ? this.activity.powerDaysOf(ctx, ids, window, USAGE.POWER_USER_MIN_DAYS) : Promise.resolve(null),
+      this.own.latestOn(ctx, ids, { to: today, timezone }, history?.then((h) => h.lastEntered)),
+      history ? null : this.activity.daysSavedIn(ctx, ids, window),
+      history?.then((h) => h.power) ?? null,
       ended ? this.own.latestOn(ctx, ids, { to: period.to, timezone }) : Promise.resolve(null),
     ]);
     const latestInPeriod = inPeriod ?? last;

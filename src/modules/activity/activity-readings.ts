@@ -182,14 +182,18 @@ export class ActivityReadings {
   /**
    * **`daysSavedIn` with the past** — for *Dulu power user* (R5, 2026-12-17; UI-304): the days saved within the window,
    * and the latest calendar month, up to the window's end, that holds at least `minDays` of them. One aggregate over
-   * the `(kpmId, membershipId, localDate)` index for the whole list; a member who never saved a day is absent.
+   * the activity indexes for the whole list; a member who never saved a day is absent.
+   *
+   * **`lastEntered`, in the same read**: the latest day each of them entered themselves, for anybody — what *Pakai* counts
+   * of the log (UI-301). Two facts, kept apart: a day their leader entered is in the first and never in the second.
    */
   async powerDaysOf(
     ctx: RequestContext, membershipIds: readonly string[], window: { from: LocalDate; to: LocalDate }, minDays: number,
-  ): Promise<Map<string, { inWindow: number; lastMonth: string | null }>> {
-    if (membershipIds.length === 0) return new Map();
-    const rows = await this.logs.aggregate(ctx, [
-      { $match: { membershipId: { $in: [...new Set(membershipIds)] }, localDate: { $lte: window.to } } },
+  ): Promise<{ power: Map<string, { inWindow: number; lastMonth: string | null }>; lastEntered: Map<string, LocalDate> }> {
+    if (membershipIds.length === 0) return { power: new Map(), lastEntered: new Map() };
+    const among = { $in: [...new Set(membershipIds)] };
+    const power = [
+      { $match: { membershipId: among } },
       { $group: { _id: { m: '$membershipId', d: '$localDate' } } },
       {
         $group: {
@@ -205,10 +209,24 @@ export class ActivityReadings {
           lastMonth: { $max: { $cond: [{ $gte: ['$days', minDays] }, '$_id.month', null] } },
         },
       },
-    ]);
-    return new Map(rows.map((r) => [
-      String(r._id), { inWindow: r.inWindow as number, lastMonth: (r.lastMonth as string | null) ?? null },
-    ]));
+    ];
+    const [read] = await this.logs.aggregate(ctx, [
+      { $match: { $or: [{ membershipId: among }, { enteredByMembershipId: among }], localDate: { $lte: window.to } } },
+      { $project: { membershipId: 1, enteredByMembershipId: 1, localDate: 1 } },
+      {
+        $facet: {
+          power,
+          entered: [
+            { $match: { enteredByMembershipId: among } },
+            { $group: { _id: '$enteredByMembershipId', last: { $max: '$localDate' } } },
+          ],
+        },
+      },
+    ]) as { power: { _id: string; inWindow: number; lastMonth: string | null }[]; entered: { _id: string; last: LocalDate }[] }[];
+    return {
+      power: new Map(read.power.map((r) => [String(r._id), { inWindow: r.inWindow, lastMonth: r.lastMonth ?? null }])),
+      lastEntered: new Map(read.entered.map((r) => [String(r._id), r.last])),
+    };
   }
 
   /**
