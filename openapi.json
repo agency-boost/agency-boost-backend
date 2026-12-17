@@ -35285,7 +35285,7 @@
     },
     "/api/v1/kpm/overview": {
       "get": {
-        "description": "Over the KPM, or one informal group (`group`, `none` for *Tanpa group*), test accounts never counted: **1** *Pemakaian AgencyBoost* — who logged an activity in the last 30 days, of everyone, the leaders (AB, AAB) and the agents, and one row per informal group; **2** and **3** — every person in the tree’s order (informal group → AB → AAB → agents) with their usage and coaching status, photo and WhatsApp number; **6** *Produksi 6 bulan* — the month’s APE over the people for the six months ending with this one, `null` for a month without a file. And the filter’s choices, a new KPM’s setup card and what waits on the settings pages. Computed on the read, not paginated. Each person listed is recorded as read.\n\n**Requires `kpm_overview:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "Over the KPM, or one informal group (`group`, `none` for *Tanpa group*), test accounts never counted: **1** *Pemakaian AgencyBoost* — who did anything in it themselves in the last 30 days, of everyone, the leaders (AB, AAB) and the agents, and one row per informal group; **2** and **3** — every person in the tree’s order (informal group → AB → AAB → agents) with their usage and coaching status, photo and WhatsApp number; **6** *Produksi 6 bulan* — the month’s APE over the people for the six months ending with this one, `null` for a month without a file. And the filter’s choices, a new KPM’s setup card and what waits on the settings pages. Computed on the read, not paginated. Each person listed is recorded as read.\n\n**Requires `kpm_overview:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "KpmOverviewController_read_v1",
         "parameters": [
           {
@@ -35571,7 +35571,7 @@
     },
     "/api/v1/admin/members": {
       "get": {
-        "description": "*All members* and a KPM's *Anggota* tab (SA UI-010, SA R1): one row per membership, 50 a page, by name: the person, the company, the KPM, the rung with the *Owner* and *Admin* badges, the leader, the status, the invitation’s state, the join date and the last day an activity was logged. Filtered and searched on the server; `q` matches a name, a phone number or an email address, **neither of which is returned**. A person in two KPMs is two rows. View-only: a row links to its KPM. With every page, *Aktif n · Menunggu n · Keluar n* over the same scope, test accounts never (`chips`); `status=removed` rows carry the day they left (`leftOn`), and `testAccount=include` (*Tampilkan akun tes*) lists test accounts beside the others, tagged. **Audited per read** as `platform_read.members` (ADR-0207 §5): one entry in the platform’s log with the purpose, the filters, the page and the number of rows, and one in each KPM’s whose data it returned, written before the answer is sent. Read-only: nothing in any KPM is written. The entries name the memberships returned.\n\n**Requires `platform_members:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "*All members* and a KPM's *Anggota* tab (SA UI-010, SA R1): one row per membership, 50 a page, by name: the person, the company, the KPM, the rung with the *Owner* and *Admin* badges, the leader, the status, the invitation’s state, the join date and the last day they used the app. Filtered and searched on the server; `q` matches a name, a phone number or an email address, **neither of which is returned**. A person in two KPMs is two rows. View-only: a row links to its KPM. With every page, *Aktif n · Menunggu n · Keluar n* over the same scope, test accounts never (`chips`); `status=removed` rows carry the day they left (`leftOn`), and `testAccount=include` (*Tampilkan akun tes*) lists test accounts beside the others, tagged. **Audited per read** as `platform_read.members` (ADR-0207 §5): one entry in the platform’s log with the purpose, the filters, the page and the number of rows, and one in each KPM’s whose data it returned, written before the answer is sent. Read-only: nothing in any KPM is written. The entries name the memberships returned.\n\n**Requires `platform_members:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "PlatformReadsController_members_v1",
         "parameters": [
           {
@@ -35923,7 +35923,7 @@
     },
     "/api/v1/admin/members/{membershipId}": {
       "get": {
-        "description": "The row as `GET /admin/members` reads it — photo, rung and class, *Owner* and *Admin*, the KPM and its company, the upline, the status, the join date and the last day an activity was logged, and `testAccount` — and the person’s **WhatsApp number and email**, which no row of the list carries. A test account’s detail too: it is how its switch is reached. **Audited per read** as `platform_read.member_detail` (ADR-0207 §5), in the platform’s log and the KPM’s, before the answer is sent.\n\n**Requires `platform_members:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "The row as `GET /admin/members` reads it — photo, rung and class, *Owner* and *Admin*, the KPM and its company, the upline, the status, the join date and the last day they used the app, and `testAccount` — and the person’s **WhatsApp number and email**, which no row of the list carries. A test account’s detail too: it is how its switch is reached. **Audited per read** as `platform_read.member_detail` (ADR-0207 §5), in the platform’s log and the KPM’s, before the answer is sent.\n\n**Requires `platform_members:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "PlatformPeopleController_detail_v1",
         "parameters": [
           {
@@ -36236,7 +36236,7 @@
     },
     "/api/v1/kpm/overview/compliance": {
       "get": {
-        "description": "Seven cards over the KPM, or one informal group (`group`, `none` for *Tanpa group*) — Training (per module), Goal Setting, Activity Mgmt, Leads Mgmt, Activation (of *agent baru*), Events (of *yang diundang*), Campaigns — each done over those it applies to, lowest % first; test accounts are never counted. With `category` (and `item` on Training, Events, Campaigns), every person’s cell on it, for the card’s list. Computed on every read; not paginated. A training, activity or activation card opened records each person listed as read. The KPM’s stewards: the Owner, an Admin, a core leader, the Super Admin inside the KPM.\n\n**Requires `kpm_overview:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "Seven cards over the KPM, or one informal group (`group`, `none` for *Tanpa group*) — Training (per module), Goal Setting, Activity Mgmt, Leads Mgmt, Activation (of *agent baru*), Events (of every member), Campaigns — each done over those it applies to, lowest % first; test accounts are never counted. With `category` (and `item` on Training, Events, Campaigns), every person’s cell on it, for the card’s list. Computed on every read; not paginated. A training, activity or activation card opened records each person listed as read. The KPM’s stewards: the Owner, an Admin, a core leader, the Super Admin inside the KPM.\n\n**Requires `kpm_overview:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "ComplianceController_read_v1",
         "parameters": [
           {
@@ -71805,7 +71805,7 @@
           "used": {
             "type": "number",
             "example": 26,
-            "description": "Logged at least one activity in the last 30 days (*Pakai*)."
+            "description": "Did anything in the app themselves in the last 30 days (*Pakai*)."
           },
           "of": {
             "type": "number",
@@ -71916,11 +71916,11 @@
             "type": "number",
             "nullable": true,
             "example": 18,
-            "description": "Days since the latest day logged; `null`: never."
+            "description": "Days since their latest own action; `null`: never."
           },
           "usedInWindow": {
             "type": "boolean",
-            "description": "Logged in the last 30 days (*Pakai*)."
+            "description": "Did anything themselves in the last 30 days (*Pakai*)."
           }
         },
         "required": [
@@ -72824,7 +72824,7 @@
             "type": "string",
             "nullable": true,
             "example": "2026-11-03",
-            "description": "The last day the member logged an activity (the Overview’s `lastLoggedOn`); `null`, *\"Belum pernah\"*."
+            "description": "The last day the member did anything in the app themselves (*Pakai*); `null`, *\"Belum pernah\"*."
           },
           "lastActive": {
             "description": "*Terakhir pakai*: the days and the bucket.",
@@ -73230,7 +73230,7 @@
             "type": "string",
             "nullable": true,
             "example": "2026-11-03",
-            "description": "The last day the member logged an activity (the Overview’s `lastLoggedOn`); `null`, *\"Belum pernah\"*."
+            "description": "The last day the member did anything in the app themselves (*Pakai*); `null`, *\"Belum pernah\"*."
           },
           "lastActive": {
             "description": "*Terakhir pakai*: the days and the bucket.",
@@ -73443,15 +73443,15 @@
           },
           "everUsed": {
             "type": "number",
-            "description": "*Pernah pakai*: ever logged an activity."
+            "description": "*Pernah pakai*: ever did anything in the app themselves."
           },
           "used14": {
             "type": "number",
-            "description": "*Pakai 14 hari terakhir*: logged within `USAGE.RECENT_MAX_DAYS`."
+            "description": "*Pakai 14 hari terakhir*: did so within `USAGE.RECENT_MAX_DAYS`."
           },
           "powerUsers": {
             "type": "number",
-            "description": "*Power user*: logged on `USAGE.POWER_USER_MIN_DAYS` of the last 30 days."
+            "description": "*Power user*: an activity logged on `USAGE.POWER_USER_MIN_DAYS` of the last 30 days."
           }
         },
         "required": [
@@ -73853,7 +73853,7 @@
           "lastUsedDays": {
             "type": "number",
             "nullable": true,
-            "description": "Days since they last logged; `null`: never."
+            "description": "Days since they last used the app; `null`: never."
           },
           "lastUsedStatus": {
             "type": "string",
@@ -74042,7 +74042,7 @@
           "of": {
             "type": "number",
             "example": 30,
-            "description": "Those the card applies to: *anggota* — the scope’s members; for *Activation* *agent baru*, those with an activation; for *Events* *yang diundang*, those in a listed event’s audience; for *Campaigns* those eligible for a listed campaign. **0 draws *—***."
+            "description": "Those the card applies to: *anggota* — the scope’s members; for *Activation* *agent baru*, those with an activation; for *Events* every member; for *Campaigns* those eligible for a listed campaign. **0 draws *—***."
           },
           "pct": {
             "type": "number",
@@ -74336,6 +74336,10 @@
           "overridable": {
             "type": "boolean",
             "description": "*Campaigns* only: the standing is stored and final, so its result may be overridden."
+          },
+          "filledByOther": {
+            "type": "boolean",
+            "description": "*Goal Setting* only, on a goal set: somebody other than the person saved it (*Diisi oleh leader*)."
           },
           "membershipId": {
             "type": "string",
