@@ -54,7 +54,10 @@ describe('the gamification constants (P19.35)', () => {
   });
 
   it('P19.35-T1 AC-4 R7, R8: month or week; a podium of three; six recognitions; four on the Naik tier card', () => {
-    expect(LEADERBOARD).toEqual({ PERIODS: ['month', 'week'], LIST: 50, PODIUM: 3 });
+    expect(LEADERBOARD).toEqual({
+      PERIODS: ['week', 'month', 'year'], LIST: 50, PODIUM: 3,
+      GRACE_DAYS: 3, FINAL_MINUTE: 5, HISTORY_MONTHS: 12, STARTED_ON: '2026-11-24', STAFF_RANKED: false, CHAMPIONS_UNTIL_DAY: 10,
+    });
     expect(RECOGNITIONS).toEqual([
       'MOST_CLOSINGS', 'MOST_PRESENTATIONS', 'MOST_RECRUITS', 'MOST_RECRUIT_PRESENTATIONS', 'BEST_COACH', 'LONGEST_STREAK',
     ]);

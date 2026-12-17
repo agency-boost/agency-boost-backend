@@ -7,8 +7,24 @@ import { refusals } from '@/common/i18n/sentence';
 export const GAMIFICATION_REFUSALS = refusals('modules/gamification: refusals', {
   VALIDATION_FAILED: {
     period: {
-      en: 'period must be month or week.',
-      id: 'period harus month atau week.',
+      en: 'period must be week, month or year.',
+      id: 'period harus week, month atau year.',
+    },
+    on: {
+      en: 'on must be a day written YYYY-MM-DD.',
+      id: 'on harus tanggal dengan format YYYY-MM-DD.',
+    },
+    membershipId: {
+      en: 'membershipId must be a membership’s id.',
+      id: 'membershipId harus id keanggotaan.',
+    },
+    format: {
+      en: 'format must be pdf or xlsx.',
+      id: 'format harus pdf atau xlsx.',
+    },
+    stars: {
+      en: 'stars must be yes or no.',
+      id: 'stars harus yes atau no.',
     },
     month: {
       en: 'month must be a month written YYYY-MM.',

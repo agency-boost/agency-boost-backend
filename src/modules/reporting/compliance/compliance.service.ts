@@ -13,6 +13,7 @@ import { TenantDay } from '@/modules/tenants/tenant-day.service';
 import { OfficeGroups } from '../office-groups';
 import { overviewTree, scopeOf, type OverviewGroupRef } from '../overview-tree';
 import { REPORTING_REFUSALS } from '../reporting.messages';
+import { ADOPTION_CATEGORIES, AdoptionCategories } from './adoption.categories';
 import { ActivationComplianceCategory } from './activation.category';
 import { ActivityComplianceCategory } from './activity.category';
 import { CampaignsComplianceCategory, type CampaignsComplianceCatalog } from './campaigns.category';
@@ -38,14 +39,14 @@ export interface ComplianceCellRow extends ComplianceCell {
   membershipId: string;
 }
 
-/** `GET /kpm/overview/compliance`: the seven cards, the pickers, and — with `category` — the card's people. */
+/** `GET /kpm/overview/compliance`: the twelve cards, the pickers, and — with `category` — the card's people. */
 export interface ComplianceView {
   today: LocalDate;
   /** Where a card turns yellow and green (`KPM_REPORTING`, 34 / 67), so no screen re-declares them. */
   thresholds: { lowBelowPct: number; highFromPct: number };
   /** The informal group the cards are over (`?group=`), `null` for the whole KPM; `groupId: null` is *Tanpa group*. */
   group: OverviewGroupRef | null;
-  /** The seven cards, **lowest % first**, a card that applies to nobody last, the brief's order within a tie. */
+  /** The twelve cards, **lowest % first**, a card that applies to nobody last, the brief's order within a tie. */
   cards: ComplianceCard[];
   /** What the opened card's picker lists: Training's modules (*Modul: … ⌄*), the events and the campaigns. */
   catalog: {
@@ -86,12 +87,12 @@ export interface ComplianceQuery {
  * - **Who is counted**: the Overview's scope — every active member of the KPM or of one informal group (`?group=`, `none`
  *   for *Tanpa group*), **test accounts never** (`OfficeGroups.partition`, ADR-0267 §1) — so the cards' *"dari 30
  *   anggota"* is section 1's *"dari 30 anggota"*.
- * - **Seven cards** (the brief's §6), each through the module that owns its facts — `training.category.ts` (per module,
+ * - **Twelve cards**: the five of `adoption.categories.ts` (2026-12-17) and seven (the brief's §6), each through the module that owns its facts — `training.category.ts` (per module,
  *   the first when none is asked), `goals.category.ts`, `activity.category.ts`, **`leads.category.ts`** (new),
- *   `activation.category.ts` (of *agent baru*), `events.category.ts` (of *yang diundang*), `campaigns.category.ts` —
+ *   `activation.category.ts` (of *agent baru*), `events.category.ts` (of every member), `campaigns.category.ts` —
  *   lowest % first. Red below 34%, yellow below 67%, green from 67% (`KPM_REPORTING`).
  * - **A card opened** (`?category=`, and `?item=` on Training, Events and Campaigns): that category first, with its cells
- *   — an item it does not list is 404 before any other reads — then the other six in parallel. No per-AB line: the
+ *   — an item it does not list is 404 before any other reads — then the others in parallel. No per-AB line: the
  *   screen draws the Overview's tree with each person's cell.
  * - **The audit** (D-audit-tree): the opened card's disclosure, written once the answer exists, in one insert.
  */
@@ -113,6 +114,8 @@ export class ComplianceService {
     private readonly campaigns: CampaignsComplianceCategory,
     /** *Leads Mgmt* (P19.19-T3). Optional only so a harness built before it still constructs; the app always provides it. */
     @Optional() @Inject(LeadsComplianceCategory) private readonly leads: LeadsComplianceCategory | null = null,
+    /** The five cards of 17 December 2026; optional as *Leads Mgmt* is. */
+    @Optional() @Inject(AdoptionCategories) private readonly adoption: AdoptionCategories | null = null,
   ) {}
 
   async read(ctx: RequestContext, query: ComplianceQuery = {}): Promise<ComplianceView> {
@@ -148,6 +151,8 @@ export class ComplianceService {
       activation: this.activation,
       events: this.events,
       campaigns: this.campaigns,
+      ...Object.fromEntries(ADOPTION_CATEGORIES.map((key) => [key, this.adoption?.reader(key) ?? null])) as
+        Record<(typeof ADOPTION_CATEGORIES)[number], ComplianceCategory<unknown> | null>,
     };
     const readOf = (key: ComplianceCategoryKey, selection: { selected: boolean; item: string | null }) => {
       const reader = readers[key];

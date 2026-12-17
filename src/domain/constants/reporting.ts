@@ -25,5 +25,7 @@ export const KPM_REPORTING = {
    * them (invariant §7). They were 50 and 80 (UI-109) until 2026-11-20.
    */
   COMPLIANCE_LOW_BELOW_PCT: 34,
+  /** *Home screen*: opened from its icon within this many days. An uninstall cannot be seen, so it lapses. */
+  HOMESCREEN_DAYS: 30,
   COMPLIANCE_HIGH_FROM_PCT: 67,
 } as const;

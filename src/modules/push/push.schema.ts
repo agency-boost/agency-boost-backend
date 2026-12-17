@@ -7,8 +7,8 @@ import { PUSH_KINDS, PUSH_SWITCHES, type PushKind, type PushSwitch } from '@/dom
 export const PUSH_PLATFORMS = ['android', 'ios', 'desktop', 'other'] as const;
 export type PushPlatform = (typeof PUSH_PLATFORMS)[number];
 
-/** Why a subscription stopped: the push service said it is gone, the device replaced it, or the member turned it off. */
-export const PUSH_REMOVED_REASONS = ['gone', 'replaced', 'turned_off'] as const;
+/** Why a subscription stopped: the push service said it is gone, the device replaced it, the member turned it off, or the browser blocks it. */
+export const PUSH_REMOVED_REASONS = ['gone', 'replaced', 'turned_off', 'blocked'] as const;
 export type PushRemovedReason = (typeof PUSH_REMOVED_REASONS)[number];
 
 export type PushSubscriptionDocument = HydratedDocument<PushSubscription>;

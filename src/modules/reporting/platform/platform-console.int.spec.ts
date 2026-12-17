@@ -9,6 +9,7 @@ import { RequestContext } from '@/common/context/request-context';
 import { DomainExceptionFilter } from '@/common/errors/error.filter';
 import { NotFoundException } from '@/common/errors/domain.exception';
 import { ActivityReadings } from '@/modules/activity/activity-readings';
+import { UsageReadings } from '@/modules/usage/usage-readings';
 import { ActivityLogRepository } from '@/modules/activity/activity-log.repository';
 import { ActivityLog, ActivityLogSchema } from '@/modules/activity/activity-log.schema';
 import { MembershipRepository } from '@/modules/org/membership.repository';
@@ -164,9 +165,13 @@ describe('P19.23-T1 the console’s Dashboard and a KPM’s page (ADR-0277)', ()
     const leaderLimit = { queue: async () => [{ status: 'pending' }, { status: 'approved' }] };
     const repo = new MembershipRepository(memberships as never);
     const activity = new ActivityReadings(new ActivityLogRepository(logs as never), null as never, null as never);
+    // This office's only own actions are its logged days; every other source is `usage-readings.tenancy.spec.ts`'s.
+    const usage = new UsageReadings(activity, {
+      latestOn: (ctx: RequestContext, ids: readonly string[], { to }: { to: string }) => activity.lastLoggedOnMany(ctx, ids, { to }),
+    } as never);
     const officeGroups = new OfficeGroups(new GroupRepository(groups as never), repo);
     const service = new PlatformConsole(
-      companies as never, users as never, requests as never, tenants as never, reads as never, repo, activity,
+      companies as never, users as never, requests as never, tenants as never, reads as never, repo, usage,
       leaderLimit as never, officeGroups, new FixedClock(NOW),
     );
     const moduleRef = await Test.createTestingModule({

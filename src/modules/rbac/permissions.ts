@@ -1831,6 +1831,12 @@ export const PERMISSIONS = {
     { grantee: AAB, scope: 'own-kpm' },
     { grantee: AGENT, scope: 'own-kpm' },
   ],
+  /** The leaderboard's files, anybody's breakdown and last month's winners on the Overview (UI-302, UI-303): who gives the prizes. */
+  'gamification:export': [
+    { grantee: SUPER_ADMIN, scope: 'all' },
+    { grantee: KPM_OWNER, scope: 'own-kpm' },
+    { grantee: KPM_ADMIN, scope: 'own-kpm' },
+  ],
   'gamification:acknowledge': [
     { grantee: KPM_OWNER, scope: 'own' },
     { grantee: KPM_ADMIN, scope: 'own' },

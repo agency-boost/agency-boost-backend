@@ -4,6 +4,7 @@ import type { FilterQuery, Model } from 'mongoose';
 import { RequestContext } from '@/common/context/request-context';
 import { TenantScopedRepository } from '@/common/tenancy/tenant-scoped.repository';
 import { PointAccount, PointAccountDocument, PointSettlement, PointSettlementDocument } from './point-account.schema';
+import { LeaderboardResult, LeaderboardResultDocument } from './leaderboard-result.schema';
 import { PointEntry, PointEntryDocument } from './point-entry.schema';
 
 /** A row to write if its key is not already there. */
@@ -70,5 +71,26 @@ export class PointAccountRepository extends TenantScopedRepository<PointAccountD
 export class PointSettlementRepository extends TenantScopedRepository<PointSettlementDocument> {
   constructor(@InjectModel(PointSettlement.name) model: Model<PointSettlementDocument>) {
     super(model, 'pointSettlements');
+  }
+}
+
+/** Each final period's result (UI-301). */
+@Injectable()
+export class LeaderboardResultRepository extends TenantScopedRepository<LeaderboardResultDocument> {
+  constructor(@InjectModel(LeaderboardResult.name) model: Model<LeaderboardResultDocument>) {
+    super(model, 'leaderboardResults');
+  }
+
+  /** Written if it is not there, and answered as it is: two first reads at once keep the first one's. */
+  async writeOnce(
+    ctx: RequestContext, key: Pick<LeaderboardResult, 'period' | 'from'>, result: Pick<LeaderboardResult, 'to' | 'finalAt' | 'rows' | 'stars'>,
+  ): Promise<LeaderboardResultDocument> {
+    try {
+      return await this.upsertOne(ctx, key, { $setOnInsert: { ...result } });
+    } catch (err) {
+      const stored = (err as { code?: number }).code === 11000 ? await this.findOne(ctx, key) : null;
+      if (stored) return stored;
+      throw err;
+    }
   }
 }

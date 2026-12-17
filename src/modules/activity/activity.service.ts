@@ -682,7 +682,8 @@ export class ActivityService {
 
     const row = existing
       ? await this.logs.updateById(ctx, String(existing._id), {
-        $set: { entries, totalCount, updatedBy: ctx.userId },
+        // Saved by the member now, whoever made the day: a steward's manual check-in may have (`ActivityCredits`).
+        $set: { entries, totalCount, source: 'self', enteredByMembershipId: me, updatedBy: ctx.userId },
         $inc: { version: 1 },
       })
       : await this.logs.create(ctx, {

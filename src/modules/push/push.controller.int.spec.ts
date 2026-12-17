@@ -50,7 +50,7 @@ describe('P19.41 push over HTTP (ADR-0300 §3)', () => {
   let service: PushService;
 
   async function boot(push: ReturnType<typeof pushOffice>) {
-    const svc = new PushService(push.sender, push.delivery, push.subscriptions, push.settings, push.languages, clock);
+    const svc = new PushService(push.sender, push.delivery, push.subscriptions, push.settings, push.languages, clock, push.devices);
     const moduleRef = await Test.createTestingModule({
       controllers: [PushController],
       providers: [{ provide: PushService, useValue: svc }],
@@ -96,7 +96,41 @@ describe('P19.41 push over HTTP (ADR-0300 §3)', () => {
       state: 'notification:read_inbox',
       saveSettings: 'notification_preference:manage',
       subscribe: 'push_subscription:manage',
+      opened: 'push_subscription:manage',
       unsubscribe: 'push_subscription:manage',
+    });
+  });
+
+  describe('PUT …/opened — the app started (2026-12-17)', () => {
+    const start = (over: Record<string, unknown> = {}) => ({
+      platform: 'android', standalone: true, permission: 'default', askedCount: 1, neverAsk: false, ...over,
+    });
+    const rows = () => office.devices.find(AGENT);
+
+    it('keeps one row per device, and the last opening from the icon when it is later opened in a tab', async () => {
+      await http().put(`${BASE}/devices/device-aaaa/opened`).send(start()).expect(204);
+      const fromIcon = (await rows())[0].lastStandaloneAt;
+      expect(fromIcon).toEqual(clock.now());
+      await http().put(`${BASE}/devices/device-aaaa/opened`).send(start({ standalone: false, askedCount: 2 })).expect(204);
+      const after = await rows();
+      expect(after).toHaveLength(1);
+      expect(after[0]).toMatchObject({ membershipId: 'mem-a', askedCount: 2, lastStandaloneAt: fromIcon });
+    });
+
+    it('a blocked permission ends the device’s subscription, and no other device’s', async () => {
+      for (const id of ['device-aaaa', 'device-bbbb']) await http().put(`${BASE}/devices/${id}`).send(phone().body).expect(200);
+      await http().put(`${BASE}/devices/device-aaaa/opened`).send(start({ permission: 'denied' })).expect(204);
+      expect((await office.subscriptions.find(AGENT)).map((s) => s.deviceId)).toEqual(['device-bbbb']);
+    });
+
+    it('refuses a support session, somebody in no KPM, and a permission the browser has no word for', async () => {
+      session.current = SUPPORT;
+      await http().put(`${BASE}/devices/device-aaaa/opened`).send(start()).expect(403);
+      session.current = NOBODY;
+      await http().put(`${BASE}/devices/device-aaaa/opened`).send(start()).expect(403);
+      session.current = AGENT;
+      await http().put(`${BASE}/devices/device-aaaa/opened`).send(start({ permission: 'maybe' })).expect(400);
+      expect(await rows()).toEqual([]);
     });
   });
 

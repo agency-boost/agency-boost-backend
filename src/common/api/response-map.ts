@@ -12,7 +12,8 @@ import {
 } from '@/modules/reporting/advanced-analytics/advanced-analytics.response.dto';
 import { EventFeedbackDto, KehadiranDto } from '@/modules/events/event-analytics.dto';
 import {
-  AcknowledgedTierDto, LeaderboardDto, MyPointsDto, PointRulesDto, PointsHistoryDto, RecognitionsDto, StreakSheetDto,
+  AcknowledgedTierDto, ChampionsDto, LeaderboardBreakdownDto, LeaderboardDto, MonthStarsDto, MyPointsDto, PointRulesDto, PointsHistoryDto,
+  RecognitionsDto, StreakSheetDto,
 } from '@/modules/gamification/gamification.response.dto';
 import { XLSX_MIME_TYPE } from '@/domain/constants';
 import {
@@ -126,6 +127,7 @@ import {
 /**
  * What one operation answers with: a class, and whether it comes back as an array — or, with no class, **only a file**
  * of the media types in `files` (P19.7-T3: the proposal's PDF, ADR-0222), which is documented as binary and nothing else.
+ * An operation that answers 204 has neither: its entry is `{}`.
  */
 export interface ResponseShape {
   type?: Type<unknown>;
@@ -659,6 +661,11 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   GamificationController_rules: { type: PointRulesDto },
   GamificationController_streak: { type: StreakSheetDto },
   GamificationController_leaderboard: { type: LeaderboardDto },
+  // UI-300 to UI-304: *Rincian poin*, *Juara bulan lalu*, *Unduh* (a file and nothing else), and a month's *Bintang KPM*.
+  GamificationController_breakdown: { type: LeaderboardBreakdownDto },
+  GamificationController_champions: { type: ChampionsDto },
+  GamificationController_file: { files: ['application/pdf', XLSX_MIME_TYPE] },
+  GamificationController_stars: { type: MonthStarsDto },
   GamificationController_recognitions: { type: RecognitionsDto },
 
   // Campaigns, and the carrier rules an office is measured against (P5-T7).
@@ -748,6 +755,8 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   PushController_saveSettings: { type: PushStateDto },
   PushController_subscribe: { type: PushDeviceDto },
   PushController_unsubscribe: { type: PushDeviceDto },
+  // The app started on this device. 204, so it answers with no body.
+  PushController_opened: {},
 
   AdminController_overview: { type: PlatformOverviewDto },
   AdminController_tenantAdmins: { type: PlatformAdminRowDto, isArray: true },

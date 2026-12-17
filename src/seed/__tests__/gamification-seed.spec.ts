@@ -54,7 +54,7 @@ describe('P19.35-T4 AC-1 the gamification seed', () => {
 
   it('the leaderboard has a podium, Bintang KPM a winner for every recognition and Naik tier a list — never a test account', async () => {
     const owner = await as('owner@kpm0417.test');
-    const board = await wired.service.leaderboard(owner, {});
+    const board = await wired.leaderboard.leaderboard(owner, {});
     expect(board.rows.slice(0, 3).every((r) => r.points > 0)).toBe(true);
     const tests = await col('memberships').find({ testAccount: true }).project({ _id: 1 }).toArray();
     const testIds = new Set(tests.map((t) => String(t._id)));

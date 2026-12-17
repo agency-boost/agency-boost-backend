@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { isValidObjectId, type FilterQuery } from 'mongoose';
+import { InjectModel } from '@nestjs/mongoose';
+import { isValidObjectId, type FilterQuery, type Model } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import { NoMembershipException } from '@/common/errors/domain.exception';
 import { addDays, endOfMonth, type LocalDate } from '@/common/time/local-day';
 import {
-  GAMIFICATION_ACTIVITY, LEADERBOARD, POINT_RULES, RECOGNITIONS, STREAK, TIERS, type FlameBand, type LeaderboardPeriod,
+  GAMIFICATION_ACTIVITY, LEADERBOARD, POINT_RULES, RECOGNITIONS, STREAK, TIERS, type FlameBand,
   type PointSource, type Recognition, type StreakState, type TierCode,
 } from '@/domain/constants';
 import { currentStreak, flameBand, hoursLeftToday, longestRun, streakOf } from '@/domain/metrics/streak';
@@ -22,6 +23,8 @@ import { countedMembers } from '@/modules/org/counted-members';
 import { MemberNames } from '@/modules/org/member-names.service';
 import { MembershipRepository } from '@/modules/org/membership.repository';
 import type { MembershipDocument } from '@/modules/org/membership.schema';
+import { Kpm } from '@/modules/tenants/kpm.schema';
+import { ownerUserIdsOf } from '@/modules/tenants/kpm-owners';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
 import { TrainingModuleRepository } from '@/modules/training/training.repository';
 import type { TrainingModuleDocument } from '@/modules/training/training-module.schema';
@@ -67,7 +70,8 @@ export interface PersonView {
   photoUrl: string | null;
 }
 
-export interface LeaderboardRow extends PersonView { rank: number; points: number; me: boolean }
+/** One *Bintang KPM*: who won it, with what. */
+export interface StarView { code: Recognition; value: number; winner: PersonView | null }
 
 const STREAK_WINDOW_DAYS = 62;
 
@@ -78,15 +82,6 @@ const STREAK_WINDOW_DAYS = 62;
  */
 function closingsDatedIn(from: LocalDate, to: LocalDate) {
   return { source: 'closing' as const, voidedAt: null, localDate: { $gte: from, $lte: to } };
-}
-
-/** Competition ranks over rows sorted best first: equal points share a rank (1, 2, 2, 4). */
-function ranked<T extends { points: number }>(rows: readonly T[]): (T & { rank: number })[] {
-  let rank = 0;
-  return rows.map((row, i) => {
-    if (i === 0 || rows[i - 1].points !== row.points) rank = i + 1;
-    return { ...row, rank };
-  });
 }
 
 /**
@@ -111,6 +106,7 @@ export class GamificationService {
     private readonly events: EventRepository,
     private readonly modules: TrainingModuleRepository,
     private readonly sessions: CoachingSessionRepository,
+    @InjectModel(Kpm.name) private readonly kpms: Model<Kpm>,
     private readonly tenantDay: TenantDay,
     private readonly clock: Clock,
   ) {}
@@ -268,7 +264,7 @@ export class GamificationService {
     const teamIds = downline.map((m) => String(m._id));
     const kpmIds = counted.map((m) => String(m._id));
     const streaks = await this.currentStreaks(ctx, [...new Set([...teamIds, ...kpmIds])], today);
-    const people = await this.peopleOf(ctx, counted, [...new Set([...teamIds, ...kpmIds])]);
+    const people = await this.named(ctx, counted, [...new Set([...teamIds, ...kpmIds])]);
     const lineOf = (id: string) => {
       const s = streaks.get(id)!;
       return { ...people.get(id)!, current: s.current, loggedToday: s.loggedToday, state: s.state, flame: s.flame };
@@ -290,36 +286,6 @@ export class GamificationService {
 
   // ---------------------------------------------------------------- the office
 
-  /** `GET /gamification/leaderboard` (R7; UI-242): the office's month or week, the reader's row always given. */
-  async leaderboard(ctx: RequestContext, query: { period?: LeaderboardPeriod }) {
-    if (!ctx.kpmId) throw new NoMembershipException();
-    await this.points.settleOffice(ctx);
-    const period = query.period ?? 'month';
-    const { today, timezone } = await this.tenantDay.for(ctx);
-    const from = period === 'month'
-      ? `${today.slice(0, 7)}-01`
-      : this.clock.localDateFor(timezone, this.clock.weekBounds(timezone).start);
-    const to = period === 'month' ? endOfMonth(today) : addDays(from, 6);
-    const [counted, sums] = await Promise.all([this.countedMembers(ctx), this.sumsBetween(ctx, from, today)]);
-    const everyone = await this.peopleOf(ctx, counted, []);
-    const rows = ranked(counted
-      .map((m) => ({ id: String(m._id), points: sums.get(String(m._id)) ?? 0, name: everyone.get(String(m._id))?.name ?? '' }))
-      .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)));
-    const meAt = ctx.membershipId ? rows.findIndex((r) => r.id === ctx.membershipId) : -1;
-    const shown = rows.slice(0, LEADERBOARD.LIST);
-    const around = meAt < 0 ? [] : rows.slice(Math.max(0, meAt - 1), meAt + 2);
-    const pictured = await this.peopleOf(ctx, counted, [...shown, ...around].map((r) => r.id));
-    const view = (r: (typeof rows)[number]): LeaderboardRow => ({
-      ...pictured.get(r.id)!, rank: r.rank, points: r.points, me: r.id === ctx.membershipId,
-    });
-    return {
-      period, from, to,
-      rows: shown.map(view),
-      me: meAt < 0 ? null : view(rows[meAt]),
-      around: around.map(view),
-    };
-  }
-
   /** `GET /gamification/recognitions` — *Bintang KPM* and *Naik tier* for the running month (R8; UI-243). */
   async recognitions(ctx: RequestContext) {
     if (!ctx.kpmId) throw new NoMembershipException();
@@ -329,22 +295,51 @@ export class GamificationService {
     const monthStart = `${month}-01`;
     const year = Number(today.slice(0, 4));
     const counted = await this.countedMembers(ctx);
-    const ids = new Set(counted.map((m) => String(m._id)));
-    const [bySource, monthPoints, recruitTalks, logged, yearNow, yearBefore] = await Promise.all([
+    const [recognitions, yearNow, yearBefore] = await Promise.all([
+      this.starsBetween(ctx, monthStart, today),
+      this.sumsBetween(ctx, `${year}-01-01`, today),
+      month.endsWith('-01') ? Promise.resolve(new Map<string, number>()) : this.sumsBetween(ctx, `${year}-01-01`, addDays(monthStart, -1)),
+    ]);
+    const everyone = await this.named(ctx, counted, []);
+    const raised = [...everyone.keys()]
+      .map((m) => ({ m, now: tierOf(yearNow.get(m) ?? 0), before: tierOf(yearBefore.get(m) ?? 0) }))
+      .filter((r) => tierRank(r.now.code) > tierRank(r.before.code))
+      .sort((a, b) => tierRank(b.now.code) - tierRank(a.now.code)
+        || (everyone.get(a.m)?.name ?? '').localeCompare(everyone.get(b.m)?.name ?? ''));
+    const pictured = raised.length === 0 ? everyone : await this.named(ctx, counted, raised.map((r) => r.m));
+    return {
+      month,
+      recognitions,
+      naikTier: {
+        total: raised.length,
+        people: raised.map((r) => ({ ...pictured.get(r.m)!, tier: { ...r.now } })),
+      },
+    };
+  }
+
+  /**
+   * The six *Bintang KPM* over `[from, to]` of one month (R8), from the ledger and the logs as they are now. Nobody who
+   * takes no place on the leaderboard wins one (`unranked`): the next best member does.
+   */
+  async starsBetween(ctx: RequestContext, from: LocalDate, until: LocalDate): Promise<StarView[]> {
+    const { today } = await this.tenantDay.for(ctx);
+    const to = until < today ? until : today;
+    const counted = await this.countedMembers(ctx);
+    const unranked = await this.unranked(ctx, counted);
+    const ids = new Set(counted.map((m) => String(m._id)).filter((id) => !unranked.has(id)));
+    const [bySource, monthPoints, recruitTalks, logged] = await Promise.all([
       this.ledger.aggregate(ctx, [
-        { $match: { voidedAt: null, localDate: { $gte: monthStart, $lte: today }, source: { $in: ['closing', 'recruit', 'coaching', 'sales_meeting'] } } },
+        { $match: { voidedAt: null, localDate: { $gte: from, $lte: to }, source: { $in: ['closing', 'recruit', 'coaching', 'sales_meeting'] } } },
         { $group: { _id: { m: '$membershipId', s: '$source', d: '$detail' }, n: { $sum: 1 } } },
       ]) as Promise<{ _id: { m: string; s: PointSource; d: string | null }; n: number }[]>,
-      this.sumsBetween(ctx, monthStart, today),
+      this.sumsBetween(ctx, from, to),
       this.logs.aggregate(ctx, [
-        { $match: { localDate: { $gte: monthStart, $lte: today } } },
+        { $match: { localDate: { $gte: from, $lte: to } } },
         { $unwind: '$entries' },
         { $match: { 'entries.activityTypeCode': GAMIFICATION_ACTIVITY.RECRUIT_PRESENTATION_CODE } },
         { $group: { _id: '$membershipId', n: { $sum: '$entries.count' } } },
       ]) as Promise<{ _id: string; n: number }[]>,
-      this.loggedDays(ctx, undefined, monthStart, today),
-      this.sumsBetween(ctx, `${year}-01-01`, today),
-      month.endsWith('-01') ? Promise.resolve(new Map<string, number>()) : this.sumsBetween(ctx, `${year}-01-01`, addDays(monthStart, -1)),
+      this.loggedDays(ctx, undefined, from, to),
     ]);
     const tally = (pick: (row: { s: PointSource; d: string | null }) => boolean) => {
       const out = new Map<string, number>();
@@ -357,9 +352,9 @@ export class GamificationService {
       MOST_RECRUITS: tally((r) => r.s === 'recruit'),
       MOST_RECRUIT_PRESENTATIONS: new Map(recruitTalks.map((r) => [r._id, r.n])),
       BEST_COACH: tally((r) => r.s === 'coaching' && r.d === 'held'),
-      LONGEST_STREAK: new Map([...logged].map(([m, days]) => [m, longestRun(days, { from: monthStart, to: today })])),
+      LONGEST_STREAK: new Map([...logged].map(([m, days]) => [m, longestRun(days, { from, to })])),
     };
-    const everyone = await this.peopleOf(ctx, counted, []);
+    const everyone = await this.named(ctx, counted, []);
     const winners = RECOGNITIONS.map((code) => {
       const best = [...values[code]]
         .filter(([m, v]) => ids.has(m) && v > 0)
@@ -368,24 +363,17 @@ export class GamificationService {
           || (everyone.get(a)?.name ?? '').localeCompare(everyone.get(b)?.name ?? ''))[0];
       return { code, value: best ? best[1] : 0, winnerId: best ? best[0] : null };
     });
-    const raised = [...ids]
-      .map((m) => ({ m, now: tierOf(yearNow.get(m) ?? 0), before: tierOf(yearBefore.get(m) ?? 0) }))
-      .filter((r) => tierRank(r.now.code) > tierRank(r.before.code))
-      .sort((a, b) => tierRank(b.now.code) - tierRank(a.now.code)
-        || (everyone.get(a.m)?.name ?? '').localeCompare(everyone.get(b.m)?.name ?? ''));
-    const pictured = await this.peopleOf(ctx, counted, [
-      ...winners.map((w) => w.winnerId).filter((id): id is string => id !== null), ...raised.map((r) => r.m),
-    ]);
-    return {
-      month,
-      recognitions: winners.map((w) => ({
-        code: w.code, value: w.value, winner: w.winnerId ? pictured.get(w.winnerId)! : null,
-      })),
-      naikTier: {
-        total: raised.length,
-        people: raised.map((r) => ({ ...pictured.get(r.m)!, tier: { ...r.now } })),
-      },
-    };
+    const won = winners.map((w) => w.winnerId).filter((id): id is string => id !== null);
+    const pictured = won.length === 0 ? everyone : await this.named(ctx, counted, won);
+    return winners.map((w) => ({ code: w.code, value: w.value, winner: w.winnerId ? pictured.get(w.winnerId)! : null }));
+  }
+
+  /** The KPM's Owners and Admins among `members`, who are not ranked and win no *Bintang KPM* (`LEADERBOARD.STAFF_RANKED`). */
+  async unranked(ctx: RequestContext, members: Iterable<MembershipDocument>): Promise<Set<string>> {
+    if (LEADERBOARD.STAFF_RANKED) return new Set();
+    const kpm = await this.kpms.findOne({ _id: ctx.kpmId, deletedAt: null }).select('owners').lean().exec();
+    const owners = new Set(ownerUserIdsOf(kpm));
+    return new Set([...members].filter((m) => owners.has(m.userId) || m.adminAccess?.isKpmAdmin === true).map((m) => String(m._id)));
   }
 
   // ---------------------------------------------------------------- internals
@@ -397,7 +385,7 @@ export class GamificationService {
 
   /** The office's counted members (`COUNTED_MEMBER`): no test account, no staff admin, nobody pending or gone. */
   private countedMembers(ctx: RequestContext): Promise<MembershipDocument[]> {
-    return this.memberships.find(ctx, countedMembers({}), { projection: { userId: 1, orgLevelCode: 1, role: 1 } });
+    return this.memberships.find(ctx, countedMembers({}), { projection: { userId: 1, orgLevelCode: 1, role: 1, adminAccess: 1 } });
   }
 
   /** Each member's points dated in `[from, to]`, voided rows left out. */
@@ -476,7 +464,7 @@ export class GamificationService {
   }
 
   /** NAME, rung and — for `pictured` — the photo of counted members; everybody's name when `pictured` is empty. */
-  private async peopleOf(
+  async named(
     ctx: RequestContext, counted: readonly MembershipDocument[], pictured: readonly string[],
   ): Promise<Map<string, PersonView>> {
     const byId = new Map(counted.map((m) => [String(m._id), m]));

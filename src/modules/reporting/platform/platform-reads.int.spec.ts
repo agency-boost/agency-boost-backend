@@ -97,7 +97,7 @@ describe('P19.4-T3 the Super Admin’s reads across KPMs (ADR-0207)', () => {
 
     reads = new PlatformReads(
       h.wired.kpms as never, h.wired.companies as never, h.wired.users as never, h.wired.memberships,
-      h.wired.orgLevels, h.wired.activityReadings, h.wired.productionReadings, h.wired.officePeople, h.wired.audit,
+      h.wired.orgLevels, h.wired.usageReadings, h.wired.productionReadings, h.wired.officePeople, h.wired.audit,
       h.wired.clock,
     );
     const moduleRef = await Test.createTestingModule({

@@ -3,7 +3,7 @@ import { isValidObjectId, type FilterQuery } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import { addDays, localDayOf, type LocalDate } from '@/common/time/local-day';
-import { CLOSING_COLUMN, POINT_SOURCES, POINTS_LEDGER, type PointSource } from '@/domain/constants';
+import { CLOSING_COLUMN, LEADERBOARD, POINT_SOURCES, POINTS_LEDGER, type PointSource } from '@/domain/constants';
 import { ActivityLogRepository } from '@/modules/activity/activity-log.repository';
 import type { ActivityLogDocument } from '@/modules/activity/activity-log.schema';
 import { CoachingSessionRepository } from '@/modules/coaching/coaching-session.repository';
@@ -60,6 +60,13 @@ function monthsBetween(from: LocalDate, to: LocalDate): string[] {
     if (m > 12) { m = 1; y += 1; }
   }
 }
+
+/**
+ * The earliest day a settle reaches: the year's first (R6), or the first of a month still *Sementara* — December's, in the
+ * first days of January — so an activity logged late still counts in the ranking it can still change (UI-301).
+ */
+const openFrom = (today: LocalDate) => `${addDays(today, -LEADERBOARD.GRACE_DAYS - 1).slice(0, 7)}-01`;
+const floorOf = (today: LocalDate) => [`${today.slice(0, 4)}-01-01`, openFrom(today)].sort()[0];
 
 /** The month before `month`. */
 function previousMonth(month: string): string {
@@ -122,7 +129,7 @@ export class PointsLedger extends PointsEvents implements OnModuleInit {
   async changed(ctx: RequestContext, change: PointsChange): Promise<void> {
     if (!ctx.kpmId) return;
     const { today } = await this.tenantDay.for(ctx);
-    const from = change.from && change.from >= `${today.slice(0, 4)}-01-01` ? change.from : `${today.slice(0, 4)}-01-01`;
+    const from = change.from && change.from >= floorOf(today) ? change.from : floorOf(today);
     const to = change.to && change.to <= today ? change.to : today;
     await this.settle(ctx, { membershipIds: change.membershipIds, sources: change.sources, from, to });
   }
@@ -139,7 +146,7 @@ export class PointsLedger extends PointsEvents implements OnModuleInit {
     const year = Number(today.slice(0, 4));
     const account = await this.accounts.findOne(ctx, { membershipId: me, year });
     if (account?.settledAt && now.getTime() - account.settledAt.getTime() < POINTS_LEDGER.SELF_SETTLE_MINUTES * MINUTE) return;
-    await this.settle(ctx, { membershipIds: [me], from: `${year}-01-01`, to: today });
+    await this.settle(ctx, { membershipIds: [me], from: floorOf(today), to: today });
     await this.accounts.upsertOne(ctx, { membershipId: me, year }, { $set: { settledAt: now } });
   }
 
@@ -154,12 +161,12 @@ export class PointsLedger extends PointsEvents implements OnModuleInit {
     const year = Number(today.slice(0, 4));
     const row = await this.settlements.findOne(ctx, { year });
     if (!row?.backfilledAt) {
-      await this.settle(ctx, { from: `${year}-01-01`, to: today });
+      await this.settle(ctx, { from: floorOf(today), to: today });
       await this.settlements.upsertOne(ctx, { year }, { $set: { backfilledAt: now, settledAt: now } });
       return;
     }
     if (row.settledAt && now.getTime() - row.settledAt.getTime() < POINTS_LEDGER.OFFICE_SETTLE_MINUTES * MINUTE) return;
-    await this.settle(ctx, { from: `${today.slice(0, 7)}-01`, to: today });
+    await this.settle(ctx, { from: openFrom(today), to: today });
     await this.settlements.upsertOne(ctx, { year }, { $set: { settledAt: now } });
   }
 

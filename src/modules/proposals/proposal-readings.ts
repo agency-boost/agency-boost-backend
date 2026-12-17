@@ -116,6 +116,31 @@ export class ProposalReadings {
     return out;
   }
 
+  /**
+   * **Who made a Proposal PDF**, for *Proposal* on the KPM Overview (2026-12-17): each owner's proposals ever finished
+   * (`firstDoneAt`), the latest time one was, and the drafts never finished. One read; counts and a time, no client.
+   */
+  async pdfsOfMany(
+    ctx: RequestContext, ownerMembershipIds: readonly string[],
+  ): Promise<Map<string, { made: number; lastAt: Date | null; drafts: number }>> {
+    if (ownerMembershipIds.length === 0) return new Map();
+    const finished = { $ne: [{ $ifNull: ['$firstDoneAt', null] }, null] };
+    const rows = await this.proposals.aggregate(ctx, [
+      { $match: { ownerMembershipId: { $in: [...ownerMembershipIds] }, ...WITH_A_PRODUCT } },
+      {
+        $group: {
+          _id: '$ownerMembershipId',
+          made: { $sum: { $cond: [finished, 1, 0] } },
+          drafts: { $sum: { $cond: [finished, 0, 1] } },
+          lastAt: { $max: { $max: ['$firstDoneAt', '$doneAt'] } },
+        },
+      },
+    ]);
+    return new Map(rows.map((r) => [
+      String(r._id), { made: r.made as number, drafts: r.drafts as number, lastAt: (r.lastAt as Date | null) ?? null },
+    ]));
+  }
+
   /** **The owner's leads that hold a live proposal** — *Sudah ada proposal* and, by its complement, *Belum ada*. */
   async leadIdsWithProposals(ctx: RequestContext, ownerMembershipId: string): Promise<Set<string>> {
     const rows = await this.proposals.find(ctx, { ownerMembershipId, ...WITH_A_PRODUCT }, { projection: { leadId: 1 } });

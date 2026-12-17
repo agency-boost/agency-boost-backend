@@ -731,7 +731,7 @@ describe('P19.5-T3 the KPM’s Advanced analytics page, on real rows', () => {
     it('P19.22-T5 AC-4 Pemakaian’s sheet: of those who have not used it in 30 days, never first, then the longest since', async () => {
       // Budi last logged on 20 July and Nina on 10 August: both outside the 30 days ending today, 14 September.
       const day = (who: Who, localDate: string) => ({
-        kpmId: KPM_A, membershipId: office.id[who], localDate, entries: [], deletedAt: null, createdAt: REPORTING_NOW, updatedAt: REPORTING_NOW,
+        kpmId: KPM_A, membershipId: office.id[who], enteredByMembershipId: office.id[who], localDate, entries: [], deletedAt: null, createdAt: REPORTING_NOW, updatedAt: REPORTING_NOW,
       });
       const { insertedIds } = await db().collection('activityLogs').insertMany([day('BUDI', '2026-07-20'), day('NINA', '2026-08-10')]);
       try {
@@ -740,9 +740,9 @@ describe('P19.5-T3 the KPM’s Advanced analytics page, on real rows', () => {
         // Nobody who never logged comes after somebody who did; among those who did, the longest since first.
         expect(since.findIndex((d) => d !== null)).toBeGreaterThanOrEqual(since.lastIndexOf(null));
         const seen = usage!.notUsed.filter((r) => r.daysSince !== null);
-        expect(seen.map((r) => [r.person.membershipId, r.lastLoggedOn, r.daysSince]).slice(-2)).toEqual([
-          [office.id.BUDI, '2026-07-20', 56], [office.id.NINA, '2026-08-10', 35],
-        ]);
+        expect(seen.map((r) => [r.person.membershipId, r.lastLoggedOn, r.daysSince])).toEqual([[office.id.NINA, '2026-08-10', 35]]);
+        // Budi received a 1-on-1 on 12 September: his own use, so he is on the sheet no more (UI-301).
+        expect(usage!.notUsed.map((r) => r.person.membershipId)).not.toContain(office.id.BUDI);
       } finally {
         await db().collection('activityLogs').deleteMany({ _id: { $in: Object.values(insertedIds) } });
       }

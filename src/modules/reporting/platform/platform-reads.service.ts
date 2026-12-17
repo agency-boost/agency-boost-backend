@@ -11,7 +11,7 @@ import {
 import { maaCountInUnit } from '@/domain/metrics/maa-count-in-unit';
 import { monthlyActiveAgent } from '@/domain/metrics/monthly-active-agent';
 import { memberAt, officeHeadcount } from '@/domain/metrics/office-headcount';
-import { ActivityReadings } from '@/modules/activity/activity-readings';
+import { UsageReadings } from '@/modules/usage/usage-readings';
 import { AuditService, type AuditEntry } from '@/modules/audit/audit.service';
 import { MembershipRepository, type MembershipListRow } from '@/modules/org/membership.repository';
 import { OfficialApe } from '@/modules/production/official-ape';
@@ -59,7 +59,7 @@ export interface PlatformMemberRow {
   /** ADR-0212 §2's state: `signed_in` once the account has signed in, `invited` once an invitation went, else not. */
   invitation: 'invited' | 'not_invited' | 'signed_in';
   joinedOn: string | null;
-  /** The last day the member logged an activity (the Overview's `lastLoggedOn`), or `null`: *"Belum pernah"*. */
+  /** The last day the member did anything in the app themselves (*Pakai*, UI-301), or `null`: *"Belum pernah"*. */
   lastActiveOn: string | null;
   /**
    * ***Keluar <Mon YYYY>*** (P19.28-T3 AC-5; UI-209): the office day the membership ended (`removedAt`, in the KPM's own
@@ -218,7 +218,7 @@ export class PlatformReads {
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
     private readonly memberships: MembershipRepository,
     private readonly orgLevels: OrgLevelService,
-    private readonly activity: ActivityReadings,
+    private readonly usage: UsageReadings,
     private readonly production: OfficialApe,
     private readonly people: OfficePeople,
     private readonly audit: AuditService,
@@ -353,20 +353,21 @@ export class PlatformReads {
     const kpmIds = [...new Set(slice.map((m) => m.kpmId))];
     const companyIds = [...new Set(kpmIds.map((id) => byOffice.get(id)!.companyId))];
     const leaderIds = [...new Set(slice.flatMap((m) => (m.leaderId ? [m.leaderId] : [])))];
-    const [companies, ladders, leaders, lastLogged] = await Promise.all([
+    const [companies, ladders, leaders, lastUsed] = await Promise.all([
       this.companies.find({ _id: { $in: companyIds } }).select('name').lean().exec() as Promise<{ _id: unknown; name: string }[]>,
       this.orgLevels.laddersByCompany(companyIds),
       leaderIds.length === 0 ? Promise.resolve([] as MembershipListRow[])
         : this.memberships.listMembershipsAcrossTenants(ctx, kpmIds, { _id: { $in: leaderIds } }),
-      // The Overview's `lastLoggedOn`, office by office through each one's own reading (tenant-scoped).
-      Promise.all(kpmIds.map(async (kpmId) => [kpmId, await this.activity.lastLoggedOnMany(
+      // The Overview's own *Pakai* (`UsageReadings`), office by office through each one's own reading (tenant-scoped).
+      Promise.all(kpmIds.map(async (kpmId) => [kpmId, await this.usage.lastUsedOnMany(
         RequestContext.platformRead(ctx, kpmId), slice.filter((m) => m.kpmId === kpmId).map((m) => String(m._id)),
+        { to: this.clock.localDateFor(byOffice.get(kpmId)!.timezone), timezone: byOffice.get(kpmId)!.timezone },
       )] as const)),
     ]);
     const leaderPeople = await this.peopleOf(leaders.map((l) => l.userId));
     const leaderName = new Map(leaders.map((l) => [String(l._id), leaderPeople.get(l.userId)?.fullName ?? null]));
     const companyName = new Map(companies.map((c) => [String(c._id), c.name]));
-    const latest = new Map(lastLogged);
+    const latest = new Map(lastUsed);
     // P19.23-T3 AC-1: each photo as a signed link, signed once per key (`AvatarLinks`); none, the initials.
     const photos = this.avatarLinks
       ? await this.avatarLinks.linksFor(slice.map((m) => people.get(m.userId)?.avatarKey ?? null))

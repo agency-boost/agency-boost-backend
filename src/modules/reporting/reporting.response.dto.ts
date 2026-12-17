@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { USAGE_STATUSES, type UsageStatus } from '@/domain/constants/usage';
 import { COACHING_STATUSES, type CoachingStatus } from '@/domain/constants/coaching-status';
 import type { Rate } from '@/domain/metrics/rate';
+import { POWER_USER_STATUSES, type PowerUserStatus } from '@/domain/metrics/usage';
 import type {
   KpmOverviewView, OverviewPerformanceView, OverviewPersonView, PerformanceActual, PerformanceGroup, PerformanceRow,
   PerformanceTotals, RungCount, UsageCount, UsageCounts,
@@ -60,7 +61,7 @@ class GroupChoiceDto extends GroupRefDto {
 }
 
 class UsageCountDto implements UsageCount {
-  @ApiProperty({ example: 26, description: 'Logged at least one activity in the last 30 days (*Pakai*).' }) used!: number;
+  @ApiProperty({ example: 26, description: 'Did anything in the app themselves in the last 30 days (*Pakai*).' }) used!: number;
   @ApiProperty({ example: 30 }) of!: number;
   @ApiProperty({ type: Number, nullable: true, example: 87, description: 'Whole, rounded half up; `null` over nobody.' }) pct!: number | null;
 }
@@ -83,8 +84,18 @@ class OverviewUsageDto extends UsageCountsDto {
 
 class PersonUsageDto {
   @ApiProperty({ enum: USAGE_STATUSES }) status!: UsageStatus;
-  @ApiProperty({ type: Number, nullable: true, example: 18, description: 'Days since the latest day logged; `null`: never.' }) days!: number | null;
-  @ApiProperty({ description: 'Logged in the last 30 days (*Pakai*).' }) usedInWindow!: boolean;
+  @ApiProperty({ type: Number, nullable: true, example: 18, description: 'Days since their latest own action; `null`: never.' }) days!: number | null;
+  @ApiProperty({ description: 'Did anything themselves in the last 30 days (*Pakai*).' }) usedInWindow!: boolean;
+}
+
+class PersonPowerDto {
+  @ApiProperty({
+    enum: POWER_USER_STATUSES,
+    description: '`now`: activity on at least 10 of the last 30 days; `past`: that many in some calendar month, not now; `never`.',
+  })
+  status!: PowerUserStatus;
+  @ApiProperty({ type: String, nullable: true, example: '2026-10', description: 'On `past`, the latest such month; else `null`.' })
+  lastMonth!: string | null;
 }
 
 class PersonCoachingDto {
@@ -104,6 +115,8 @@ class OverviewPersonDto implements OverviewPersonView {
   @ApiProperty({ enum: [0, 1, 2], description: 'The indent: the AB 0, an AAB or the AB’s own agent 1, an AAB’s agent 2.' }) depth!: 0 | 1 | 2;
   @ApiProperty({ type: [String], description: 'The leaders above them in their AB group, the AB first.' }) leaderIds!: string[];
   @ApiProperty({ type: PersonUsageDto }) usage!: OverviewPersonView['usage'];
+  @ApiProperty({ type: PersonPowerDto }) power!: OverviewPersonView['power'];
+  @ApiProperty({ description: 'They have signed in at least once.' }) signedIn!: boolean;
   @ApiProperty({ type: PersonCoachingDto }) coaching!: OverviewPersonView['coaching'];
 }
 

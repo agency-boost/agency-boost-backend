@@ -25452,7 +25452,7 @@
     },
     "/api/v1/gamification/leaderboard": {
       "get": {
-        "description": "KPM-wide, best first (the first three are the podium), the reader’s own row always given, and the rows around it for Home. Test accounts and staff admins never appear.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "KPM-wide, best first (the first three are the podium), the reader’s own row always given, and the rows around it for Home. Everybody with points, somebody who has left included; never the Owner, an Admin or a test account. *Final* from 00.05 on the fourth day after the period ends: the stored result, which nothing changes.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "GamificationController_leaderboard_v1",
         "parameters": [
           {
@@ -25462,9 +25462,20 @@
             "description": "Omitted: `month`.",
             "schema": {
               "enum": [
+                "week",
                 "month",
-                "week"
+                "year"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "on",
+            "required": false,
+            "in": "query",
+            "description": "Any day of the period. Omitted: today’s.",
+            "schema": {
+              "example": "2026-11-24",
               "type": "string"
             }
           }
@@ -25481,7 +25492,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED` — `period` is not `month` or `week`.",
+            "description": "`VALIDATION_FAILED` — `period` is not `week`, `month` or `year`, or `on` is not a day.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25526,11 +25537,398 @@
             "bearer": []
           }
         ],
-        "summary": "*Leaderboard* — the KPM’s points this month or this week",
+        "summary": "*Leaderboard* — the KPM’s points in a week, a month or a year",
         "tags": [
           "gamification"
         ],
         "x-required-permission": "gamification:read"
+      }
+    },
+    "/api/v1/gamification/leaderboard/breakdown": {
+      "get": {
+        "description": "The reader’s own; anybody’s for the Owner, an Admin and the Super Admin.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "GamificationController_breakdown_v1",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "Omitted: `month`.",
+            "schema": {
+              "enum": [
+                "week",
+                "month",
+                "year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "on",
+            "required": false,
+            "in": "query",
+            "description": "Any day of the period. Omitted: today’s.",
+            "schema": {
+              "example": "2026-11-24",
+              "type": "string"
+            }
+          },
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "66f000000000000000000101",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardBreakdownDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — somebody else’s.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — nobody of this KPM with points in the period: another office’s member answers the same.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "*Rincian poin* — one person’s points in a period, by action",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:read"
+      }
+    },
+    "/api/v1/gamification/leaderboard/champions": {
+      "get": {
+        "description": "Last month’s first three until the 10th, *Sementara* until the month is final; `null` after.\n\n**Requires `gamification:export`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "GamificationController_champions_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChampionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `gamification:export`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "*Juara bulan lalu* — the Overview’s card",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:export"
+      }
+    },
+    "/api/v1/gamification/leaderboard/file": {
+      "get": {
+        "description": "PDF: the podium, every place, *Bintang KPM*. Excel: a row per person, each action’s count and points. `Leaderboard-{period}.pdf|xlsx`, marked SEMENTARA while the period is not final.\n\n**Requires `gamification:export`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "GamificationController_file_v1",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "Omitted: `month`.",
+            "schema": {
+              "enum": [
+                "week",
+                "month",
+                "year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "on",
+            "required": false,
+            "in": "query",
+            "description": "Any day of the period. Omitted: today’s.",
+            "schema": {
+              "example": "2026-11-24",
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pdf",
+                "xlsx"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "stars",
+            "required": false,
+            "in": "query",
+            "description": "*Sertakan Bintang KPM*, a month’s alone. Omitted: `yes`.",
+            "schema": {
+              "enum": [
+                "yes",
+                "no"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `gamification:export`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — nobody of this KPM has points in the period; another office’s are never told.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "*Unduh* — the period as a PDF or an Excel file",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:export"
+      }
+    },
+    "/api/v1/gamification/leaderboard/stars": {
+      "get": {
+        "operationId": "GamificationController_stars_v1",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthStarsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — `month` is not `YYYY-MM`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `gamification:read`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "*Bintang KPM* of a month, frozen with its leaderboard",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:read",
+        "description": "**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`."
       }
     },
     "/api/v1/gamification/recognitions": {
@@ -33805,6 +34203,97 @@
         "x-required-permission": "push_subscription:manage"
       }
     },
+    "/api/v1/notifications/push/devices/{deviceId}/opened": {
+      "put": {
+        "description": "Keeps when the device was last opened, and last opened from the Home Screen icon, and why it has no notifications: what *Home screen* and *Notifikasi* on the KPM Overview count. A blocked permission ends the device’s subscription.\n\n**Requires `push_subscription:manage`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "PushController_opened_v1",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceOpenedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `push_subscription:manage`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — no such resource, **or** it belongs to another office. The two are deliberately indistinguishable: a `403` here would confirm the id exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The app started on this device",
+        "tags": [
+          "notifications"
+        ],
+        "x-required-permission": "push_subscription:manage"
+      }
+    },
     "/api/v1/unit/dashboard": {
       "get": {
         "description": "The leader — you, or with `for` a leader below you — and everybody below them on the current leader edges, grouped as the coaching roster groups them: *Your Unit* (the leader and the agents who answer to them directly and lead nobody), then each unit below, nested. Every row carries the figures that person’s own screens show: the Summary’s goal figures for the period with where the achieved figure came from, the agency’s production for the month, four lead counts, the goal’s three activities against their targets, the last 1:1, the status and the pacing mark for the calendar month, and the next open action item. A total row per unit and four tiles, each the sum of the rows it covers, a percentage from the sums. **Somebody who leads nobody is answered an empty unit**, not an error. Computed on each read, not paginated. Every member shown other than you is recorded as read.\n\n**Requires `unit_dashboard:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
@@ -35285,7 +35774,7 @@
     },
     "/api/v1/kpm/overview": {
       "get": {
-        "description": "Over the KPM, or one informal group (`group`, `none` for *Tanpa group*), test accounts never counted: **1** *Pemakaian AgencyBoost* — who logged an activity in the last 30 days, of everyone, the leaders (AB, AAB) and the agents, and one row per informal group; **2** and **3** — every person in the tree’s order (informal group → AB → AAB → agents) with their usage and coaching status, photo and WhatsApp number; **6** *Produksi 6 bulan* — the month’s APE over the people for the six months ending with this one, `null` for a month without a file. And the filter’s choices, a new KPM’s setup card and what waits on the settings pages. Computed on the read, not paginated. Each person listed is recorded as read.\n\n**Requires `kpm_overview:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "Over the KPM, or one informal group (`group`, `none` for *Tanpa group*), test accounts never counted: **1** *Pemakaian AgencyBoost* — who did anything in it themselves in the last 30 days, of everyone, the leaders (AB, AAB) and the agents, and one row per informal group; **2** and **3** — every person in the tree’s order (informal group → AB → AAB → agents) with their usage and coaching status, photo and WhatsApp number; **6** *Produksi 6 bulan* — the month’s APE over the people for the six months ending with this one, `null` for a month without a file. And the filter’s choices, a new KPM’s setup card and what waits on the settings pages. Computed on the read, not paginated. Each person listed is recorded as read.\n\n**Requires `kpm_overview:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "KpmOverviewController_read_v1",
         "parameters": [
           {
@@ -35571,7 +36060,7 @@
     },
     "/api/v1/admin/members": {
       "get": {
-        "description": "*All members* and a KPM's *Anggota* tab (SA UI-010, SA R1): one row per membership, 50 a page, by name: the person, the company, the KPM, the rung with the *Owner* and *Admin* badges, the leader, the status, the invitation’s state, the join date and the last day an activity was logged. Filtered and searched on the server; `q` matches a name, a phone number or an email address, **neither of which is returned**. A person in two KPMs is two rows. View-only: a row links to its KPM. With every page, *Aktif n · Menunggu n · Keluar n* over the same scope, test accounts never (`chips`); `status=removed` rows carry the day they left (`leftOn`), and `testAccount=include` (*Tampilkan akun tes*) lists test accounts beside the others, tagged. **Audited per read** as `platform_read.members` (ADR-0207 §5): one entry in the platform’s log with the purpose, the filters, the page and the number of rows, and one in each KPM’s whose data it returned, written before the answer is sent. Read-only: nothing in any KPM is written. The entries name the memberships returned.\n\n**Requires `platform_members:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "*All members* and a KPM's *Anggota* tab (SA UI-010, SA R1): one row per membership, 50 a page, by name: the person, the company, the KPM, the rung with the *Owner* and *Admin* badges, the leader, the status, the invitation’s state, the join date and the last day they used the app. Filtered and searched on the server; `q` matches a name, a phone number or an email address, **neither of which is returned**. A person in two KPMs is two rows. View-only: a row links to its KPM. With every page, *Aktif n · Menunggu n · Keluar n* over the same scope, test accounts never (`chips`); `status=removed` rows carry the day they left (`leftOn`), and `testAccount=include` (*Tampilkan akun tes*) lists test accounts beside the others, tagged. **Audited per read** as `platform_read.members` (ADR-0207 §5): one entry in the platform’s log with the purpose, the filters, the page and the number of rows, and one in each KPM’s whose data it returned, written before the answer is sent. Read-only: nothing in any KPM is written. The entries name the memberships returned.\n\n**Requires `platform_members:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "PlatformReadsController_members_v1",
         "parameters": [
           {
@@ -35923,7 +36412,7 @@
     },
     "/api/v1/admin/members/{membershipId}": {
       "get": {
-        "description": "The row as `GET /admin/members` reads it — photo, rung and class, *Owner* and *Admin*, the KPM and its company, the upline, the status, the join date and the last day an activity was logged, and `testAccount` — and the person’s **WhatsApp number and email**, which no row of the list carries. A test account’s detail too: it is how its switch is reached. **Audited per read** as `platform_read.member_detail` (ADR-0207 §5), in the platform’s log and the KPM’s, before the answer is sent.\n\n**Requires `platform_members:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "The row as `GET /admin/members` reads it — photo, rung and class, *Owner* and *Admin*, the KPM and its company, the upline, the status, the join date and the last day they used the app, and `testAccount` — and the person’s **WhatsApp number and email**, which no row of the list carries. A test account’s detail too: it is how its switch is reached. **Audited per read** as `platform_read.member_detail` (ADR-0207 §5), in the platform’s log and the KPM’s, before the answer is sent.\n\n**Requires `platform_members:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "PlatformPeopleController_detail_v1",
         "parameters": [
           {
@@ -36236,14 +36725,14 @@
     },
     "/api/v1/kpm/overview/compliance": {
       "get": {
-        "description": "Seven cards over the KPM, or one informal group (`group`, `none` for *Tanpa group*) — Training (per module), Goal Setting, Activity Mgmt, Leads Mgmt, Activation (of *agent baru*), Events (of *yang diundang*), Campaigns — each done over those it applies to, lowest % first; test accounts are never counted. With `category` (and `item` on Training, Events, Campaigns), every person’s cell on it, for the card’s list. Computed on every read; not paginated. A training, activity or activation card opened records each person listed as read. The KPM’s stewards: the Owner, an Admin, a core leader, the Super Admin inside the KPM.\n\n**Requires `kpm_overview:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "Seven cards over the KPM, or one informal group (`group`, `none` for *Tanpa group*) — Training (per module), Goal Setting, Activity Mgmt, Leads Mgmt, Activation (of *agent baru*), Events (of every member), Campaigns — each done over those it applies to, lowest % first; test accounts are never counted. With `category` (and `item` on Training, Events, Campaigns), every person’s cell on it, for the card’s list. Computed on every read; not paginated. A training, activity or activation card opened records each person listed as read. The KPM’s stewards: the Owner, an Admin, a core leader, the Super Admin inside the KPM.\n\n**Requires `kpm_overview:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "ComplianceController_read_v1",
         "parameters": [
           {
             "name": "category",
             "required": false,
             "in": "query",
-            "description": "The card opened: its people’s cells are read. Absent, the seven cards alone. Every card is computed whatever it is.",
+            "description": "The card opened: its people’s cells are read. Absent, the twelve cards alone. Every card is computed whatever it is.",
             "schema": {
               "enum": [
                 "training",
@@ -36252,7 +36741,12 @@
                 "leads",
                 "activation",
                 "events",
-                "campaigns"
+                "campaigns",
+                "homescreen",
+                "notif",
+                "calendar",
+                "proposal",
+                "fna"
               ],
               "type": "string"
             }
@@ -36261,7 +36755,7 @@
             "name": "item",
             "required": false,
             "in": "query",
-            "description": "The item whose statuses the card shows: a training module’s **code**, an event’s **id**, a campaign’s **code**. Absent: Training’s first module; *Semua event*, *Semua campaign*. Refused on `goals`, `activity`, `leads` and `activation`, which hold one item; an item the office does not list — another office’s, archived, outside this year — is 404.",
+            "description": "The item whose statuses the card shows: a training module’s **code**, an event’s **id**, a campaign’s **code**. Absent: Training’s first module; *Semua event*, *Semua campaign*. Refused on every other card, which holds one item; an item the office does not list — another office’s, archived, outside this year — is 404.",
             "schema": {
               "minLength": 1,
               "maxLength": 100,
@@ -59749,10 +60243,36 @@
             "nullable": true
           },
           "rank": {
-            "type": "number"
+            "type": "number",
+            "description": "1, 2, 3…, never shared."
           },
           "points": {
             "type": "number"
+          },
+          "closings": {
+            "type": "number"
+          },
+          "recruits": {
+            "type": "number"
+          },
+          "tie": {
+            "type": "string",
+            "enum": [
+              "closings",
+              "recruits",
+              "later"
+            ],
+            "nullable": true,
+            "description": "Same points as the row above, and below it for this."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "`false`: they have left (*tidak aktif lagi*)."
+          },
+          "tier": {
+            "type": "string",
+            "nullable": true,
+            "description": "The year’s tier, on a year only."
           },
           "me": {
             "type": "boolean"
@@ -59766,6 +60286,11 @@
           "photoUrl",
           "rank",
           "points",
+          "closings",
+          "recruits",
+          "tie",
+          "active",
+          "tier",
           "me"
         ]
       },
@@ -59775,8 +60300,9 @@
           "period": {
             "type": "string",
             "enum": [
+              "week",
               "month",
-              "week"
+              "year"
             ]
           },
           "from": {
@@ -59784,6 +60310,51 @@
           },
           "to": {
             "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "provisional",
+              "final",
+              "empty"
+            ],
+            "description": "*Berjalan* · *Sementara* · *Final* · *Belum ada data*."
+          },
+          "finalOn": {
+            "type": "string",
+            "example": "2026-12-04",
+            "description": "The day it is locked, at 00.05."
+          },
+          "today": {
+            "type": "string",
+            "description": "The office’s day (*Berjalan · 1–5 Des*)."
+          },
+          "startedOn": {
+            "type": "string",
+            "nullable": true,
+            "description": "The first day points count on this KPM’s leaderboard."
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "description": "A day of the period before, as `on`; `null` at the oldest."
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "A day of the next period; `null` at the running one."
+          },
+          "breakdown": {
+            "type": "string",
+            "enum": [
+              "own",
+              "all"
+            ],
+            "description": "Whose breakdown the reader may open."
+          },
+          "canExport": {
+            "type": "boolean"
           },
           "rows": {
             "description": "Best first, at most 50; the first three are the podium.",
@@ -59813,9 +60384,169 @@
           "period",
           "from",
           "to",
+          "status",
+          "finalOn",
+          "today",
+          "startedOn",
+          "previous",
+          "next",
+          "breakdown",
+          "canExport",
           "rows",
           "me",
           "around"
+        ]
+      },
+      "BreakdownLineDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "activity_day",
+              "lead",
+              "sales_meeting",
+              "coaching",
+              "event_check_in",
+              "training_module",
+              "closing",
+              "recruit"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "each": {
+            "type": "number",
+            "description": "Points for one."
+          },
+          "points": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "source",
+          "count",
+          "each",
+          "points"
+        ]
+      },
+      "LeaderboardBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "provisional",
+              "final",
+              "empty"
+            ],
+            "description": "*Berjalan* · *Sementara* · *Final* · *Belum ada data*."
+          },
+          "finalOn": {
+            "type": "string",
+            "example": "2026-12-04",
+            "description": "The day it is locked, at 00.05."
+          },
+          "person": {
+            "$ref": "#/components/schemas/LeaderboardRowDto"
+          },
+          "lines": {
+            "description": "They add up to the person’s points.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BreakdownLineDto"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "from",
+          "to",
+          "status",
+          "finalOn",
+          "person",
+          "lines"
+        ]
+      },
+      "LeaderboardChampionsDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "provisional",
+              "final",
+              "empty"
+            ],
+            "description": "*Berjalan* · *Sementara* · *Final* · *Belum ada data*."
+          },
+          "finalOn": {
+            "type": "string",
+            "example": "2026-12-04",
+            "description": "The day it is locked, at 00.05."
+          },
+          "rows": {
+            "description": "The first three.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardRowDto"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "from",
+          "to",
+          "status",
+          "finalOn",
+          "rows"
+        ]
+      },
+      "ChampionsDto": {
+        "type": "object",
+        "properties": {
+          "champions": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeaderboardChampionsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "champions"
         ]
       },
       "PersonDto": {
@@ -59879,6 +60610,59 @@
           "code",
           "value",
           "winner"
+        ]
+      },
+      "MonthStarsDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "provisional",
+              "final",
+              "empty"
+            ],
+            "description": "*Berjalan* · *Sementara* · *Final* · *Belum ada data*."
+          },
+          "finalOn": {
+            "type": "string",
+            "example": "2026-12-04",
+            "description": "The day it is locked, at 00.05."
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "recognitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecognitionDto"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "from",
+          "to",
+          "status",
+          "finalOn",
+          "month",
+          "recognitions"
         ]
       },
       "RaisedPersonDto": {
@@ -68120,6 +68904,51 @@
           "standalone"
         ]
       },
+      "DeviceOpenedDto": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "desktop",
+              "other"
+            ]
+          },
+          "standalone": {
+            "type": "boolean",
+            "description": "Opened from the Home Screen icon (R11)."
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "default",
+              "granted",
+              "denied",
+              "unsupported"
+            ],
+            "description": "What the browser says of notifications."
+          },
+          "askedCount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "How many times *Nanti saja* was chosen."
+          },
+          "neverAsk": {
+            "type": "boolean",
+            "description": "*Jangan tanya lagi* was chosen."
+          }
+        },
+        "required": [
+          "platform",
+          "standalone",
+          "permission",
+          "askedCount",
+          "neverAsk"
+        ]
+      },
       "WindowDto": {
         "type": "object",
         "properties": {
@@ -71805,7 +72634,7 @@
           "used": {
             "type": "number",
             "example": 26,
-            "description": "Logged at least one activity in the last 30 days (*Pakai*)."
+            "description": "Did anything in the app themselves in the last 30 days (*Pakai*)."
           },
           "of": {
             "type": "number",
@@ -71916,17 +72745,41 @@
             "type": "number",
             "nullable": true,
             "example": 18,
-            "description": "Days since the latest day logged; `null`: never."
+            "description": "Days since their latest own action; `null`: never."
           },
           "usedInWindow": {
             "type": "boolean",
-            "description": "Logged in the last 30 days (*Pakai*)."
+            "description": "Did anything themselves in the last 30 days (*Pakai*)."
           }
         },
         "required": [
           "status",
           "days",
           "usedInWindow"
+        ]
+      },
+      "PersonPowerDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "never",
+              "past",
+              "now"
+            ],
+            "description": "`now`: activity on at least 10 of the last 30 days; `past`: that many in some calendar month, not now; `never`."
+          },
+          "lastMonth": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-10",
+            "description": "On `past`, the latest such month; else `null`."
+          }
+        },
+        "required": [
+          "status",
+          "lastMonth"
         ]
       },
       "PersonCoachingDto": {
@@ -72012,6 +72865,13 @@
           "usage": {
             "$ref": "#/components/schemas/PersonUsageDto"
           },
+          "power": {
+            "$ref": "#/components/schemas/PersonPowerDto"
+          },
+          "signedIn": {
+            "type": "boolean",
+            "description": "They have signed in at least once."
+          },
           "coaching": {
             "$ref": "#/components/schemas/PersonCoachingDto"
           }
@@ -72027,6 +72887,8 @@
           "depth",
           "leaderIds",
           "usage",
+          "power",
+          "signedIn",
           "coaching"
         ]
       },
@@ -72824,7 +73686,7 @@
             "type": "string",
             "nullable": true,
             "example": "2026-11-03",
-            "description": "The last day the member logged an activity (the Overview’s `lastLoggedOn`); `null`, *\"Belum pernah\"*."
+            "description": "The last day the member did anything in the app themselves (*Pakai*); `null`, *\"Belum pernah\"*."
           },
           "lastActive": {
             "description": "*Terakhir pakai*: the days and the bucket.",
@@ -73230,7 +74092,7 @@
             "type": "string",
             "nullable": true,
             "example": "2026-11-03",
-            "description": "The last day the member logged an activity (the Overview’s `lastLoggedOn`); `null`, *\"Belum pernah\"*."
+            "description": "The last day the member did anything in the app themselves (*Pakai*); `null`, *\"Belum pernah\"*."
           },
           "lastActive": {
             "description": "*Terakhir pakai*: the days and the bucket.",
@@ -73443,15 +74305,15 @@
           },
           "everUsed": {
             "type": "number",
-            "description": "*Pernah pakai*: ever logged an activity."
+            "description": "*Pernah pakai*: ever did anything in the app themselves."
           },
           "used14": {
             "type": "number",
-            "description": "*Pakai 14 hari terakhir*: logged within `USAGE.RECENT_MAX_DAYS`."
+            "description": "*Pakai 14 hari terakhir*: did so within `USAGE.RECENT_MAX_DAYS`."
           },
           "powerUsers": {
             "type": "number",
-            "description": "*Power user*: logged on `USAGE.POWER_USER_MIN_DAYS` of the last 30 days."
+            "description": "*Power user*: an activity logged on `USAGE.POWER_USER_MIN_DAYS` of the last 30 days."
           }
         },
         "required": [
@@ -73853,7 +74715,7 @@
           "lastUsedDays": {
             "type": "number",
             "nullable": true,
-            "description": "Days since they last logged; `null`: never."
+            "description": "Days since they last used the app; `null`: never."
           },
           "lastUsedStatus": {
             "type": "string",
@@ -74031,7 +74893,12 @@
               "leads",
               "activation",
               "events",
-              "campaigns"
+              "campaigns",
+              "homescreen",
+              "notif",
+              "calendar",
+              "proposal",
+              "fna"
             ]
           },
           "count": {
@@ -74042,7 +74909,7 @@
           "of": {
             "type": "number",
             "example": 30,
-            "description": "Those the card applies to: *anggota* — the scope’s members; for *Activation* *agent baru*, those with an activation; for *Events* *yang diundang*, those in a listed event’s audience; for *Campaigns* those eligible for a listed campaign. **0 draws *—***."
+            "description": "Those the card applies to: *anggota* — the scope’s members; for *Activation* *agent baru*, those with an activation; for *Events* every member; for *Campaigns* those eligible for a listed campaign. **0 draws *—***."
           },
           "pct": {
             "type": "number",
@@ -74301,7 +75168,7 @@
           "status": {
             "type": "string",
             "nullable": true,
-            "description": "A code, never a word: *training* `done` · `in_progress` · `not_started`; *goals* `set` · `not_set`; *activity* `logged` · `missed`; *leads* `managed` · `needs_next_action` · `no_leads`; *activation* `completed` · `in_progress` · `overdue`; *events* `registered` · `not_registered` · `attended` · `no_show` · `unconfirmed`, and over *Semua event* `done` · `not_done`; *campaigns* `chasing` · `not_chasing`. `null` draws *—*: the item does not apply to them."
+            "description": "A code, never a word: *training* `done` · `in_progress` · `not_started`; *goals* `set` · `not_set`; *activity* `logged` · `missed`; *leads* `managed` · `needs_next_action` · `no_leads`; *activation* `completed` · `in_progress` · `overdue`; *events* `registered` · `not_registered` · `attended` · `no_show` · `unconfirmed`, and over *Semua event* `done` · `not_done`; *campaigns* `chasing` · `not_chasing`; *homescreen* `opened` · `lapsed` · `ios_not_installed` · `never`; *notif* `active` · `blocked` · `never_ask` · `later` · `ios_not_installed` · `turned_off` · `not_asked`; *calendar* `added` · `none`; *proposal* `made` · `draft` · `none`; *fna* `finished` · `not_saved` · `started` · `none`. `null` draws *—*: the item does not apply to them."
           },
           "done": {
             "type": "boolean",
@@ -74337,6 +75204,14 @@
             "type": "boolean",
             "description": "*Campaigns* only: the standing is stored and final, so its result may be overridden."
           },
+          "count": {
+            "type": "number",
+            "description": "*homescreen*, *notif*, *calendar*, *proposal*, *fna*: how many — items, proposals, analyses, devices, or the times *Nanti saja* was chosen."
+          },
+          "filledByOther": {
+            "type": "boolean",
+            "description": "*Goal Setting* only, on a goal set: somebody other than the person saved it (*Diisi oleh leader*)."
+          },
           "membershipId": {
             "type": "string",
             "description": "The person, by membership: the Overview’s tree (`GET /kpm/overview`’s `people`) draws the row."
@@ -74361,7 +75236,12 @@
               "leads",
               "activation",
               "events",
-              "campaigns"
+              "campaigns",
+              "homescreen",
+              "notif",
+              "calendar",
+              "proposal",
+              "fna"
             ]
           },
           "item": {
@@ -74428,7 +75308,7 @@
             ]
           },
           "cards": {
-            "description": "Seven, lowest % first, a card that applies to nobody last.",
+            "description": "Twelve, lowest % first, a card that applies to nobody last.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ComplianceCardDto"

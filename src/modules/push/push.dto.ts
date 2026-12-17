@@ -4,6 +4,7 @@ import {
   IsBoolean, IsDateString, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
 import { PUSH_ASK } from '@/domain/constants';
+import { DEVICE_PERMISSIONS, type DevicePermission } from './device-session.schema';
 import { PUSH_PLATFORMS, type PushPlatform } from './push.schema';
 
 /** A device's own id, made once by `lib/push.ts`: 8 to 64 letters, digits, `-` and `_`. */
@@ -95,4 +96,29 @@ export class PushSubscribeDto {
   @IsOptional()
   @IsBoolean()
   confirm?: boolean;
+}
+
+/** `PUT /notifications/push/devices/:deviceId/opened` — **the app started on this device**. */
+export class DeviceOpenedDto {
+  @ApiProperty({ enum: PUSH_PLATFORMS })
+  @IsIn(PUSH_PLATFORMS)
+  platform!: PushPlatform;
+
+  @ApiProperty({ type: Boolean, description: 'Opened from the Home Screen icon (R11).' })
+  @IsBoolean()
+  standalone!: boolean;
+
+  @ApiProperty({ enum: DEVICE_PERMISSIONS, description: 'What the browser says of notifications.' })
+  @IsIn(DEVICE_PERMISSIONS)
+  permission!: DevicePermission;
+
+  @ApiProperty({ type: Number, minimum: 0, maximum: PUSH_ASK.MAX_ASKS, description: 'How many times *Nanti saja* was chosen.' })
+  @IsInt()
+  @Min(0)
+  @Max(PUSH_ASK.MAX_ASKS)
+  askedCount!: number;
+
+  @ApiProperty({ type: Boolean, description: '*Jangan tanya lagi* was chosen.' })
+  @IsBoolean()
+  neverAsk!: boolean;
 }
