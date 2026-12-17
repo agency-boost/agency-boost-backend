@@ -46,6 +46,8 @@ import { ProductionCorrections } from '@/modules/production/production-correctio
 import { ProductionReadings } from '@/modules/production/production-readings';
 import { OfficialApe } from '@/modules/production/official-ape';
 import { ActivityReadings } from '@/modules/activity/activity-readings';
+import { OwnActions } from '@/modules/usage/own-actions';
+import { UsageReadings } from '@/modules/usage/usage-readings';
 import { SummaryController } from '@/modules/summary/summary.controller';
 import { SummaryService } from '@/modules/summary/summary.service';
 import { MemberPerformanceController } from '@/modules/summary/member-performance.controller';
@@ -1024,6 +1026,9 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     GamificationService,
     ActivityService,
     ActivityReadings,
+    // UI-301: *Pakai* as any action of the person's own, one reading for every page.
+    OwnActions,
+    UsageReadings,
     // UI V1 (Phase 18.11 T4): the ratios over sets of members — the Ratio page's and the Unit Dashboard's.
     ActivityRatioReadings,
     SummaryService,

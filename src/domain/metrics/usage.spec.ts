@@ -41,40 +41,40 @@ describe('usage per person (P19.17-T1 AC-4, ADR-0267 §4)', () => {
   });
 
   it('reads somebody who never logged as Belum pernah: no day, no use, no power user', () => {
-    expect(usageOf({ lastLoggedOn: null, daysLoggedLast30: 0 }, TODAY)).toEqual({
-      lastLoggedOn: null, everLogged: false, daysSinceLastLogged: null, usedLast14Days: false,
+    expect(usageOf({ lastUsedOn: null, daysLoggedLast30: 0 }, TODAY)).toEqual({
+      lastUsedOn: null, everUsed: false, daysSinceLastUsed: null, usedLast14Days: false,
       daysLoggedLast30: 0, powerUser: false, status: 'never', usedInPeriod: null,
     });
   });
 
   it('reads the 14th day back as within, and the 15th as > 14 hari', () => {
-    expect(usageOf({ lastLoggedOn: '2026-11-06', daysLoggedLast30: 1 }, TODAY)).toMatchObject({
-      everLogged: true, daysSinceLastLogged: 14, usedLast14Days: true, status: 'recent',
+    expect(usageOf({ lastUsedOn: '2026-11-06', daysLoggedLast30: 1 }, TODAY)).toMatchObject({
+      everUsed: true, daysSinceLastUsed: 14, usedLast14Days: true, status: 'recent',
     });
-    expect(usageOf({ lastLoggedOn: '2026-11-05', daysLoggedLast30: 1 }, TODAY)).toMatchObject({
-      everLogged: true, daysSinceLastLogged: 15, usedLast14Days: false, status: 'lapsed',
+    expect(usageOf({ lastUsedOn: '2026-11-05', daysLoggedLast30: 1 }, TODAY)).toMatchObject({
+      everUsed: true, daysSinceLastUsed: 15, usedLast14Days: false, status: 'lapsed',
     });
   });
 
   it('makes a power user at 10 days of the last 30, not at 9', () => {
-    expect(usageOf({ lastLoggedOn: TODAY, daysLoggedLast30: 10 }, TODAY).powerUser).toBe(true);
-    expect(usageOf({ lastLoggedOn: TODAY, daysLoggedLast30: 9 }, TODAY).powerUser).toBe(false);
+    expect(usageOf({ lastUsedOn: TODAY, daysLoggedLast30: 10 }, TODAY).powerUser).toBe(true);
+    expect(usageOf({ lastUsedOn: TODAY, daysLoggedLast30: 9 }, TODAY).powerUser).toBe(false);
   });
 
   it('answers Pakai only for a period asked about', () => {
-    expect(usageOf({ lastLoggedOn: TODAY, daysLoggedLast30: 1, loggedInPeriod: true }, TODAY).usedInPeriod).toBe(true);
-    expect(usageOf({ lastLoggedOn: TODAY, daysLoggedLast30: 1, loggedInPeriod: false }, TODAY).usedInPeriod).toBe(false);
-    expect(usageOf({ lastLoggedOn: TODAY, daysLoggedLast30: 1 }, TODAY).usedInPeriod).toBeNull();
+    expect(usageOf({ lastUsedOn: TODAY, daysLoggedLast30: 1, usedInPeriod: true }, TODAY).usedInPeriod).toBe(true);
+    expect(usageOf({ lastUsedOn: TODAY, daysLoggedLast30: 1, usedInPeriod: false }, TODAY).usedInPeriod).toBe(false);
+    expect(usageOf({ lastUsedOn: TODAY, daysLoggedLast30: 1 }, TODAY).usedInPeriod).toBeNull();
   });
 
   it('reads a latest day after today — a clock moved back — as today', () => {
-    expect(usageOf({ lastLoggedOn: '2026-11-21', daysLoggedLast30: 1 }, TODAY)).toMatchObject({
-      daysSinceLastLogged: 0, status: 'recent',
+    expect(usageOf({ lastUsedOn: '2026-11-21', daysLoggedLast30: 1 }, TODAY)).toMatchObject({
+      daysSinceLastUsed: 0, status: 'recent',
     });
   });
 
   it('counts Pakai over the people read', () => {
-    const read = (used: boolean | null) => usageOf({ lastLoggedOn: TODAY, daysLoggedLast30: 1, loggedInPeriod: used }, TODAY);
+    const read = (used: boolean | null) => usageOf({ lastUsedOn: TODAY, daysLoggedLast30: 1, usedInPeriod: used }, TODAY);
     expect(usedCount([read(true), read(false), read(true), read(null)])).toBe(2);
     expect(usedCount([])).toBe(0);
   });

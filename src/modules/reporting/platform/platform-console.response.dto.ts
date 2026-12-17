@@ -12,9 +12,9 @@ import type {
 
 class UsageCountsDto implements UsageCounts {
   @ApiProperty({ description: 'Counted members of the class: active, test accounts never (ADR-0267 §1).' }) members!: number;
-  @ApiProperty({ description: '*Pernah pakai*: ever logged an activity.' }) everUsed!: number;
-  @ApiProperty({ description: '*Pakai 14 hari terakhir*: logged within `USAGE.RECENT_MAX_DAYS`.' }) used14!: number;
-  @ApiProperty({ description: '*Power user*: logged on `USAGE.POWER_USER_MIN_DAYS` of the last 30 days.' }) powerUsers!: number;
+  @ApiProperty({ description: '*Pernah pakai*: ever did anything in the app themselves.' }) everUsed!: number;
+  @ApiProperty({ description: '*Pakai 14 hari terakhir*: did so within `USAGE.RECENT_MAX_DAYS`.' }) used14!: number;
+  @ApiProperty({ description: '*Power user*: an activity logged on `USAGE.POWER_USER_MIN_DAYS` of the last 30 days.' }) powerUsers!: number;
 }
 
 class KpmUsageDto {
@@ -114,7 +114,7 @@ class ConsolePersonDto implements ConsolePerson {
 class FirstMemberDto extends ConsolePersonDto {
   @ApiProperty({ type: String, nullable: true, description: 'Their informal group; `null`: *Tanpa group*.' })
   groupName!: string | null;
-  @ApiProperty({ type: Number, nullable: true, description: 'Days since they last logged; `null`: never.' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Days since they last used the app; `null`: never.' })
   lastUsedDays!: number | null;
   @ApiProperty({ enum: ['recent', 'lapsed', 'never'], description: 'The pill: `recent` within 14 days, `lapsed` past it.' })
   lastUsedStatus!: 'recent' | 'lapsed' | 'never';

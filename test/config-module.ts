@@ -110,6 +110,10 @@ import { EventCheckInHooks } from '@/modules/events/event-check-in.port';
 /** The check-in code's signing secret in the harness (P19.34-T2): a spec signs its own codes with it. */
 export const CHECK_IN_TEST_SECRET = 'a-test-secret-that-is-long-enough-for-hmac';
 import { ActivityReadings } from '@/modules/activity/activity-readings';
+import { FnaRepository } from '@/modules/fna/fna.repository';
+import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
+import { OwnActions } from '@/modules/usage/own-actions';
+import { UsageReadings } from '@/modules/usage/usage-readings';
 import { SummaryService } from '@/modules/summary/summary.service';
 import {
   Campaign, CampaignSchema, QualificationRule, QualificationRuleSchema,
@@ -1065,8 +1069,16 @@ export function configModule(
   );
   // P19.19 (ADR-0272): the Overview's second version over the partition, the targets and the 19 November readings.
   // KPM analytics and the office's recruitment target are gone with it.
+  // UI-301: *Pakai* as any action of the person's own, one reading for every page that says it.
+  const usageReadings = new UsageReadings(activityReadings, new OwnActions(
+    new ActivityLogRepository(model(ActivityLog.name, ActivityLogSchema) as never),
+    new LeadRepository(model(Lead.name, LeadSchema) as never), new GoalRepository(model(Goal.name, GoalSchema) as never),
+    trainingProgressRows, eventRsvps, campaignChases, proposalRows,
+    new FnaRepository(model(FnaRecord.name, FnaRecordSchema) as never), calendarEntries, coachingSessions,
+    clock,
+  ));
   const kpmOverview = new KpmOverviewService(
-    officePeople, new TenantDay(kpms as never, clock), activityReadings, coachingReadings,
+    officePeople, new TenantDay(kpms as never, clock), usageReadings, coachingReadings,
     productionReadings, subjectReads, kpmSetup, officeGroups, abGroupTargets,
     new MemberNames(memberships, users as never, avatarLinks), memberships,
   );
@@ -1074,7 +1086,7 @@ export function configModule(
   const analyticsTargets = new AnalyticsTargetRepository(model(AnalyticsTarget.name, AnalyticsTargetSchema) as never);
   const advancedAnalytics = new AdvancedAnalyticsService(
     analyticsConfig, new TenantDay(kpms as never, clock), officePeople, memberships,
-    new MemberNames(memberships, users as never), users as never, eventReadings, activityReadings, coachingReadings,
+    new MemberNames(memberships, users as never), users as never, eventReadings, usageReadings, coachingReadings,
     monthRows, productionReadings, uploadCompleteness,
     new LeaderScorecardService(
       officePeople, productionReadings, monthRows, memberships, clock,
@@ -1100,7 +1112,7 @@ export function configModule(
     goals, production, productionMonths, productionImport, productionCorrections, productionReadings, summary,
     unregisteredRows, uploadCompleteness, heldRows,
     sentNotifications, coach, subjectReads,
-    coachingSessions, coachingReadings, paceStatus, coachingRoster, activityReadings, coachee,
+    coachingSessions, coachingReadings, paceStatus, coachingRoster, activityReadings, usageReadings, coachee,
     coachingSnapshots, coachingSession, releasedNotifications,
     coachingProfiles, coachingProfile, leaderNoteRows, leaderNotes,
     coachingRecord, coachingActionDone,

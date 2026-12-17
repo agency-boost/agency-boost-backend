@@ -52,11 +52,11 @@ describe('P19.26-T1 one count of members on the console, on the demo seed', () =
     // Whether a month was uploaded moves *Perlu tindakan*'s rows, never a count of members: read as none uploaded.
     const production = { officeMonths: async () => new Map() };
     reads = new PlatformReads(
-      wired.kpms as never, wired.companies as never, users, wired.memberships, wired.orgLevels, wired.activityReadings,
+      wired.kpms as never, wired.companies as never, users, wired.memberships, wired.orgLevels, wired.usageReadings,
       production as never, wired.officePeople, wired.audit, clock,
     );
     const platform = new PlatformConsole(
-      wired.companies as never, users, kpmRequests, tenants, reads, wired.memberships, wired.activityReadings,
+      wired.companies as never, users, kpmRequests, tenants, reads, wired.memberships, wired.usageReadings,
       { queue: async () => [] } as never, wired.officeGroups, clock,
     );
     dashboard = await platform.dashboard(ctx);

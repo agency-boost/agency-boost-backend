@@ -51,7 +51,7 @@ export class PlatformReadsController {
     description:
       `*All members* and a KPM's *Anggota* tab (SA UI-010, SA R1): one row per membership, ${PLATFORM_READ.PAGE_SIZE} a `
       + 'page, by name: the person, the company, the KPM, the rung with the *Owner* and *Admin* badges, the leader, the '
-      + 'status, the invitation’s state, the join date and the last day an activity was logged. Filtered and searched on '
+      + 'status, the invitation’s state, the join date and the last day they used the app. Filtered and searched on '
       + 'the server; `q` matches a name, a phone number or an email address, **neither of which is returned**. A person in '
       + 'two KPMs is two rows. View-only: a row links to its KPM. With every page, *Aktif n · Menunggu n · Keluar n* over the '
       + 'same scope, test accounts never (`chips`); `status=removed` rows carry the day they left '

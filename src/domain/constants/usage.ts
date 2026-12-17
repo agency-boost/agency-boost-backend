@@ -8,7 +8,7 @@
  */
 export const USAGE = {
   /**
-   * *Pakai 14 hari terakhir* / *≤ 14 hari*: the latest day logged is **at most this many days** before the office's
+   * *Pakai 14 hari terakhir* / *≤ 14 hari*: the latest day used is **at most this many days** before the office's
    * today — today counting 0, so 15 dates, as `COACHED_7D`'s `≤ 7` spans 8. More than this is *> 14 hari*.
    */
   RECENT_MAX_DAYS: 14,
@@ -19,7 +19,7 @@ export const USAGE = {
 } as const;
 
 /**
- * A person's usage bucket, in the order the pages draw it: *Belum pernah* (never logged), *> 14 hari*, *≤ 14 hari*.
+ * A person's usage bucket, in the order the pages draw it: *Belum pernah* (never used), *> 14 hari*, *≤ 14 hari*.
  * Codes, never the words: a page writes them in its reader's language.
  */
 export const USAGE_STATUSES = ['never', 'lapsed', 'recent'] as const;

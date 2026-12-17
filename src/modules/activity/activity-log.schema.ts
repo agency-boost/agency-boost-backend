@@ -127,3 +127,6 @@ ActivityLogSchema.index(
 
 /** The compliance and summary reads: one office, a range of days, optionally one person. */
 ActivityLogSchema.index({ kpmId: 1, localDate: 1, membershipId: 1 });
+
+/** Each person's latest day saved by themselves: *Pakai* (`OwnActions`, UI-301). */
+ActivityLogSchema.index({ kpmId: 1, enteredByMembershipId: 1, localDate: 1 });

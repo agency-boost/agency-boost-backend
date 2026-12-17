@@ -4,6 +4,7 @@ import { RequestContext } from '@/common/context/request-context';
 import { NotFoundException } from '@/common/errors/domain.exception';
 import { calendarMonth, endOfMonth, type LocalDate } from '@/common/time/local-day';
 import { ActivityReadings } from '@/modules/activity/activity-readings';
+import { UsageReadings } from '@/modules/usage/usage-readings';
 import { CoachingReadings } from '@/modules/coaching/coaching-readings';
 import { EventAnalytics } from '@/modules/events/event-analytics.service';
 import { GoalService } from '@/modules/goals/goal.service';
@@ -84,6 +85,7 @@ export class KpmReportReadings {
     private readonly names: MemberNames,
     private readonly memberships: MembershipRepository,
     private readonly activity: ActivityReadings,
+    private readonly usage: UsageReadings,
     private readonly coaching: CoachingReadings,
     private readonly leads: LeadReadings,
     private readonly production: OfficialApe,
@@ -130,11 +132,14 @@ export class KpmReportReadings {
     const roleById = (id: string) => partition.members.get(id)?.role;
 
     const [
-      usage, usageBefore, coaching, active, activeBefore, recruitsYear, recruitsBefore, potensi, potensiBefore,
+      usage, usageBefore, loggedNow, loggedBefore, coaching, active, activeBefore, recruitsYear, recruitsBefore, potensi, potensiBefore,
       leadsNow, leadsBefore, countsNow, countsBefore, ledgers, performance,
     ] = await Promise.all([
-      this.activity.usageOf(ctx, ids, asOf, { from: monthFrom, to: asOf }),
-      this.activity.usageOf(ctx, ids, comparedWith, { from: previousFrom, to: comparedWith }),
+      this.usage.usageOf(ctx, ids, { today: asOf, timezone }, { from: monthFrom, to: asOf }),
+      this.usage.usageOf(ctx, ids, { today: comparedWith, timezone }, { from: previousFrom, to: comparedWith }),
+      // *Tanpa aktivitas* asks for a day logged, not for use of the app.
+      this.activity.lastLoggedOnMany(ctx, ids, { from: monthFrom, to: asOf }),
+      this.activity.lastLoggedOnMany(ctx, ids, { from: previousFrom, to: comparedWith }),
       this.coachingAsOf(ctx, ids, asOf, timezone, current),
       activeAgentsIn(this.months, ctx, ids, month),
       activeAgentsIn(this.months, ctx, ids, previousMonth),
@@ -220,9 +225,9 @@ export class KpmReportReadings {
         // Set below, once the units are drawn (`reportGroups`): the unit decides, not the row.
         unitHeadId: null,
         usage: {
-          ever: u?.everLogged ?? false,
+          ever: u?.everUsed ?? false,
           recent14: u?.usedLast14Days ?? false,
-          days: u?.daysSinceLastLogged ?? null,
+          days: u?.daysSinceLastUsed ?? null,
           powerUser: u?.powerUser ?? false,
           usedInMonth: u?.usedInPeriod === true,
         },
@@ -254,7 +259,7 @@ export class KpmReportReadings {
     const leaders = people.filter((p) => isLeader(p.role)).length;
 
     // ---- Pemakaian AgencyBoost, now and as of last month's day, over the same people.
-    const step = (key: 'everLogged' | 'usedLast14Days' | 'powerUser'): ReportStep => {
+    const step = (key: 'everUsed' | 'usedLast14Days' | 'powerUser'): ReportStep => {
       const now = ids.filter((id) => usage.get(id)?.[key] === true).length;
       const before = ids.filter((id) => usageBefore.get(id)?.[key] === true).length;
       return { count: now, pct: pctOf(now, ids.length), previousCount: before, previousPct: pctOf(before, ids.length) };
@@ -319,7 +324,7 @@ export class KpmReportReadings {
       people,
       members: { total: people.length, leaders, agents: people.length - leaders },
       newMembers: recruitsMonth.length,
-      funnel: { everUsed: step('everLogged'), used14: step('usedLast14Days'), powerUsers: step('powerUser') },
+      funnel: { everUsed: step('everUsed'), used14: step('usedLast14Days'), powerUsers: step('powerUser') },
       performance: {
         held: performance.held,
         rows,
@@ -332,8 +337,8 @@ export class KpmReportReadings {
         leadsSales: ids.reduce((s, id) => s + (leadsNow.get(id)?.salesOpen ?? 0), 0),
         leadsRecruit: ids.reduce((s, id) => s + (leadsNow.get(id)?.recruitOpen ?? 0), 0),
         previousLeads: sumLeads(leadsBefore),
-        withoutActivity: ids.filter((id) => usage.get(id)?.usedInPeriod !== true).length,
-        previousWithout: ids.filter((id) => usageBefore.get(id)?.usedInPeriod !== true).length,
+        withoutActivity: ids.filter((id) => !loggedNow.has(id)).length,
+        previousWithout: ids.filter((id) => !loggedBefore.has(id)).length,
       },
       activeAgents: {
         held: active.held,

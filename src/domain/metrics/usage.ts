@@ -3,29 +3,29 @@ import { USAGE, type UsageStatus } from '@/domain/constants/usage';
 
 /**
  * **One person's use of AgencyBoost** (`APP_USE_IN_PERIOD`, `APP_EVER_USED`, `APP_USED_LAST_14D`, `POWER_USER`;
- * the metric registry §A.20; ADR-0267 §4). Pure: the reading behind it is `ActivityReadings.usageOf`.
+ * the metric registry §A.20; ADR-0267 §4). Pure: the reading behind it is `UsageReadings.usageOf`.
  *
- * **One fact, the family's own** (ADR-0042, ADR-0200 §3): a day counts as *logged* when the person saved an entry for
- * it, an all-zero day included — *did this person report* — exactly as *Pengguna aktif* and `POWER_USER_COUNT` read it.
- * Every day is an **office day** (`YYYY-MM-DD` in `kpms.timezone`, invariant §9): the caller passes the office's today
- * from `TenantDay`, never the server's.
+ * **Two facts** (the owner's rules R1 and R5, 2026-12-17; UI-301): a person **used** the app on a day they did anything
+ * in it themselves (`OwnActions`); they are a **power user** by the days with a saved activity, an all-zero one included
+ * (ADR-0042). Every day is an **office day** (`YYYY-MM-DD` in `kpms.timezone`, invariant §9): the caller passes the
+ * office's today from `TenantDay`, never the server's.
  */
 export interface UsageReading {
-  /** The latest office day the person saved, ever; `null`: never. */
-  lastLoggedOn: LocalDate | null;
-  /** *Pernah pakai*: at least one day saved, ever. */
-  everLogged: boolean;
-  /** Whole days from `lastLoggedOn` to today (today is 0); `null` with none. */
-  daysSinceLastLogged: number | null;
-  /** *Pakai 14 hari terakhir*: `daysSinceLastLogged ≤ USAGE.RECENT_MAX_DAYS`. */
+  /** The latest office day the person did anything themselves, ever; `null`: never. */
+  lastUsedOn: LocalDate | null;
+  /** *Pernah pakai*: at least one such day, ever. */
+  everUsed: boolean;
+  /** Whole days from `lastUsedOn` to today (today is 0); `null` with none. */
+  daysSinceLastUsed: number | null;
+  /** *Pakai 14 hari terakhir*: `daysSinceLastUsed ≤ USAGE.RECENT_MAX_DAYS`. */
   usedLast14Days: boolean;
-  /** Days saved in the last `USAGE.POWER_USER_WINDOW_DAYS`, today included. */
+  /** Days with a saved activity in the last `USAGE.POWER_USER_WINDOW_DAYS`, today included. */
   daysLoggedLast30: number;
   /** *Power user ★*: `daysLoggedLast30 ≥ USAGE.POWER_USER_MIN_DAYS`. */
   powerUser: boolean;
   /** `never` *Belum pernah* · `lapsed` *> 14 hari* · `recent` *≤ 14 hari*. */
   status: UsageStatus;
-  /** *Pakai*: at least one day saved in the period asked about; `null` when no period was asked about. */
+  /** *Pakai*: at least one action of their own in the period asked about; `null` when no period was asked about. */
   usedInPeriod: boolean | null;
 }
 
@@ -40,32 +40,32 @@ export function powerUserWindow(today: LocalDate): { from: LocalDate; to: LocalD
   return { from: addDays(today, -(USAGE.POWER_USER_WINDOW_DAYS - 1)), to: today };
 }
 
-/** The usage bucket from the days since the latest day logged: `null` is *Belum pernah*. */
-export function usageStatus(daysSinceLastLogged: number | null): UsageStatus {
-  if (daysSinceLastLogged === null) return 'never';
-  return daysSinceLastLogged <= USAGE.RECENT_MAX_DAYS ? 'recent' : 'lapsed';
+/** The usage bucket from the days since the latest day used: `null` is *Belum pernah*. */
+export function usageStatus(daysSinceLastUsed: number | null): UsageStatus {
+  if (daysSinceLastUsed === null) return 'never';
+  return daysSinceLastUsed <= USAGE.RECENT_MAX_DAYS ? 'recent' : 'lapsed';
 }
 
 /**
- * **A person's usage, from three facts read once**: the latest day ever saved, how many of the power-user window's days
- * were saved, and — for *Pakai* — whether any day of the period was. A latest day after today (a clock that moved back)
+ * **A person's usage, from three facts read once**: the latest day they did anything, how many of the power-user
+ * window's days hold a saved activity, and — for *Pakai* — whether they did anything in the period. A latest day after today (a clock that moved back)
  * reads as today.
  */
 export function usageOf(
-  facts: { lastLoggedOn: LocalDate | null; daysLoggedLast30: number; loggedInPeriod?: boolean | null },
+  facts: { lastUsedOn: LocalDate | null; daysLoggedLast30: number; usedInPeriod?: boolean | null },
   today: LocalDate,
 ): UsageReading {
-  const last = facts.lastLoggedOn;
+  const last = facts.lastUsedOn;
   const days = last === null ? null : Math.max(0, daysFrom(last, today));
   return {
-    lastLoggedOn: last,
-    everLogged: last !== null,
-    daysSinceLastLogged: days,
+    lastUsedOn: last,
+    everUsed: last !== null,
+    daysSinceLastUsed: days,
     usedLast14Days: days !== null && days <= USAGE.RECENT_MAX_DAYS,
     daysLoggedLast30: facts.daysLoggedLast30,
     powerUser: facts.daysLoggedLast30 >= USAGE.POWER_USER_MIN_DAYS,
     status: usageStatus(days),
-    usedInPeriod: facts.loggedInPeriod ?? null,
+    usedInPeriod: facts.usedInPeriod ?? null,
   };
 }
 

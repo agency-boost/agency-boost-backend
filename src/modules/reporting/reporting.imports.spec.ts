@@ -40,7 +40,7 @@ function reached(entries: readonly string[]): Set<string> {
  * `compliance/` with an imports spec of its own (`compliance/compliance.imports.spec.ts`), allowing exactly the readers
  * it calls; nothing at this level imports it.
  */
-describe('P18-T1 AC-12, P18-T2 AC-5 the reporting module reads no training, event or campaign', () => {
+describe('P18-T1 AC-12, P18-T2 AC-5 the reporting module reports no training, event or campaign', () => {
   const MODULE = __dirname;
   const code = readdirSync(MODULE).filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts')).map((f) => join(MODULE, f));
 
@@ -58,7 +58,7 @@ describe('P18-T1 AC-12, P18-T2 AC-5 the reporting module reads no training, even
     ]);
   });
 
-  it('P18-T1 AC-12, P18-T2 AC-5, P19.19-T4 AC-1 reaches nothing of those three modules — the carrier rules went with KPM Analytics', () => {
+  it('P18-T1 AC-12, P18-T2 AC-5, P19.19-T4 AC-1 UI-301 reaches of those three modules only the rows *Pakai* is read from — the carrier rules went with KPM Analytics', () => {
     const files = reached(code);
     // The walk reaches the readings the reports are built on: proof that it walks at all.
     expect([...files].some((f) => f.endsWith('modules/coaching/coaching-readings.ts'))).toBe(true);
@@ -67,7 +67,14 @@ describe('P18-T1 AC-12, P18-T2 AC-5 the reporting module reads no training, even
       .filter((f) => /^modules\/(training|events|campaigns)\//.test(f))
       .sort();
     // KPM Analytics' MOC and clubs read the carrier rules until P19.19 (ADR-0272 §1): with it gone, nothing does here.
-    expect(touched).toEqual([]);
+    // *UI-301 (2026-12-17):* *Pakai* is any action of the person's own, so `OwnActions` reads when they finished a module,
+    // checked in by QR and joined a campaign: those rows' repositories and schemas, no service and no reading of theirs.
+    expect(touched).toEqual([
+      'modules/campaigns/campaign-chase.repository.ts', 'modules/campaigns/campaign-chase.schema.ts',
+      'modules/events/event-feedback.schema.ts', 'modules/events/event-rsvp.schema.ts',
+      'modules/events/event.repository.ts', 'modules/events/event.schema.ts',
+      'modules/training/training-progress.repository.ts', 'modules/training/training-progress.schema.ts',
+    ]);
   });
 
   it('P18-T2 AC-5 the carrier rules’ reader injects the rules’ model and the office’s own row: no campaign, chase or standing', () => {

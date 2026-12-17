@@ -26,7 +26,7 @@ import {
   eventNpsForPeriod, oneOnOnesPerWeek, oneOnOneTarget, progressPct, progressTone, usagePct, type ProgressTone,
 } from '@/domain/metrics/subgroup';
 import { plusMonths } from '@/domain/metrics/quant';
-import { ActivityReadings } from '@/modules/activity/activity-readings';
+import { UsageReadings } from '@/modules/usage/usage-readings';
 import { AuditService } from '@/modules/audit/audit.service';
 import { CoachingReadings } from '@/modules/coaching/coaching-readings';
 import type { AdvancedAnalyticsConfig } from '@/modules/config/analytics-config';
@@ -287,7 +287,7 @@ export class AdvancedAnalyticsService {
     /** Global (invariant §2): a person's birth date and gender, ADR-0158's fields, by the memberships' `userId`. */
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
     private readonly events: EventReadings,
-    private readonly activity: ActivityReadings,
+    private readonly usage: UsageReadings,
     private readonly coaching: CoachingReadings,
     /*
      * Unread since P19.22 (ADR-0275 §3, §5): MAPA reads the forum's scorecard and *Informal group* `activeAgentsIn`.
@@ -811,10 +811,10 @@ export class AdvancedAnalyticsService {
       const rows = ids.map((id) => ({ id, u: read.usage.get(id) }));
       view.usage = {
         notUsed: rows.filter((r) => r.u?.usedInPeriod !== true)
-          .map((r) => ({ person: person(r.id), lastLoggedOn: r.u?.lastLoggedOn ?? null, daysSince: r.u?.daysSinceLastLogged ?? null }))
+          .map((r) => ({ person: person(r.id), lastLoggedOn: r.u?.lastUsedOn ?? null, daysSince: r.u?.daysSinceLastUsed ?? null }))
           .sort((a, b) => (a.daysSince === null ? -1 : 0) - (b.daysSince === null ? -1 : 0) || (b.daysSince ?? 0) - (a.daysSince ?? 0) || byName(a, b)),
         used: rows.filter((r) => r.u?.usedInPeriod === true)
-          .map((r) => ({ person: person(r.id), powerUser: r.u!.powerUser, daysLogged: r.u!.daysLoggedLast30, daysSince: r.u!.daysSinceLastLogged }))
+          .map((r) => ({ person: person(r.id), powerUser: r.u!.powerUser, daysLogged: r.u!.daysLoggedLast30, daysSince: r.u!.daysSinceLastUsed }))
           .sort((a, b) => Number(b.powerUser) - Number(a.powerUser) || b.daysLogged - a.daysLogged || byName(a, b)),
       };
     } else if (query.driver === 'coaching') {
@@ -936,7 +936,7 @@ export class AdvancedAnalyticsService {
     const abIds = [...partition.abGroups.keys()];
     const [maa, usage, sessions, recruits, targets] = await Promise.all([
       activeAgentsIn(this.production, ctx, ids, month),
-      this.activity.usageOf(ctx, ids, end, { from, to: end }),
+      this.usage.usageOf(ctx, ids, { today: end, timezone: office.timezone }, { from, to: end }),
       this.coaching.countedSince(ctx, ids, from),
       recruitsJoined(this.memberships, ctx, { from: `${month.slice(0, 4)}-01-01`, to: end }),
       this.abGroupTargets && month >= AB_GROUP_TARGETS.EARLIEST_MONTH

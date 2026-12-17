@@ -60,7 +60,7 @@ class GroupChoiceDto extends GroupRefDto {
 }
 
 class UsageCountDto implements UsageCount {
-  @ApiProperty({ example: 26, description: 'Logged at least one activity in the last 30 days (*Pakai*).' }) used!: number;
+  @ApiProperty({ example: 26, description: 'Did anything in the app themselves in the last 30 days (*Pakai*).' }) used!: number;
   @ApiProperty({ example: 30 }) of!: number;
   @ApiProperty({ type: Number, nullable: true, example: 87, description: 'Whole, rounded half up; `null` over nobody.' }) pct!: number | null;
 }
@@ -83,8 +83,8 @@ class OverviewUsageDto extends UsageCountsDto {
 
 class PersonUsageDto {
   @ApiProperty({ enum: USAGE_STATUSES }) status!: UsageStatus;
-  @ApiProperty({ type: Number, nullable: true, example: 18, description: 'Days since the latest day logged; `null`: never.' }) days!: number | null;
-  @ApiProperty({ description: 'Logged in the last 30 days (*Pakai*).' }) usedInWindow!: boolean;
+  @ApiProperty({ type: Number, nullable: true, example: 18, description: 'Days since their latest own action; `null`: never.' }) days!: number | null;
+  @ApiProperty({ description: 'Did anything themselves in the last 30 days (*Pakai*).' }) usedInWindow!: boolean;
 }
 
 class PersonCoachingDto {

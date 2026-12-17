@@ -80,7 +80,7 @@ export class PlatformMemberRowDto implements PlatformMemberRow {
   joinedOn!: string | null;
   @ApiProperty({
     type: String, nullable: true, example: '2026-11-03',
-    description: 'The last day the member logged an activity (the Overview’s `lastLoggedOn`); `null`, *"Belum pernah"*.',
+    description: 'The last day the member did anything in the app themselves (*Pakai*); `null`, *"Belum pernah"*.',
   })
   lastActiveOn!: string | null;
   @ApiProperty({ type: MemberLastActiveDto, description: '*Terakhir pakai*: the days and the bucket.' })
