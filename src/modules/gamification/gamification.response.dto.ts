@@ -123,18 +123,53 @@ export class StreakSheetDto {
 }
 
 export class LeaderboardRowDto extends PersonDto {
-  @ApiProperty({ type: Number }) rank!: number;
+  @ApiProperty({ type: Number, description: '1, 2, 3…, never shared.' }) rank!: number;
   @ApiProperty({ type: Number }) points!: number;
+  @ApiProperty({ type: Number }) closings!: number;
+  @ApiProperty({ type: Number }) recruits!: number;
+  @ApiProperty({ enum: ['closings', 'recruits', 'later'], nullable: true, description: 'Same points as the row above, and below it for this.' }) tie!: string | null;
+  @ApiProperty({ type: Boolean, description: '`false`: they have left (*tidak aktif lagi*).' }) active!: boolean;
+  @ApiProperty({ type: String, nullable: true, description: 'The year’s tier, on a year only.' }) tier!: string | null;
   @ApiProperty({ type: Boolean }) me!: boolean;
 }
 
-export class LeaderboardDto {
-  @ApiProperty({ enum: ['month', 'week'] }) period!: string;
+export class LeaderboardPeriodDto {
+  @ApiProperty({ enum: ['week', 'month', 'year'] }) period!: string;
   @ApiProperty({ type: String }) from!: string;
   @ApiProperty({ type: String }) to!: string;
+  @ApiProperty({ enum: ['running', 'provisional', 'final', 'empty'], description: '*Berjalan* · *Sementara* · *Final* · *Belum ada data*.' }) status!: string;
+  @ApiProperty({ type: String, example: '2026-12-04', description: 'The day it is locked, at 00.05.' }) finalOn!: string;
+}
+
+export class LeaderboardDto extends LeaderboardPeriodDto {
+  @ApiProperty({ type: String, nullable: true, description: 'The first day points count on this KPM’s leaderboard.' }) startedOn!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'A day of the period before, as `on`; `null` at the oldest.' }) previous!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'A day of the next period; `null` at the running one.' }) next!: string | null;
+  @ApiProperty({ enum: ['own', 'all'], description: 'Whose breakdown the reader may open.' }) breakdown!: string;
+  @ApiProperty({ type: Boolean }) canExport!: boolean;
   @ApiProperty({ type: [LeaderboardRowDto], description: 'Best first, at most 50; the first three are the podium.' }) rows!: LeaderboardRowDto[];
   @ApiProperty({ type: LeaderboardRowDto, nullable: true, description: 'The reader’s own row, wherever it is.' }) me!: LeaderboardRowDto | null;
   @ApiProperty({ type: [LeaderboardRowDto], description: 'The row above the reader’s, theirs, and the one below (Home).' }) around!: LeaderboardRowDto[];
+}
+
+export class BreakdownLineDto {
+  @ApiProperty({ enum: POINT_SOURCES }) source!: string;
+  @ApiProperty({ type: Number }) count!: number;
+  @ApiProperty({ type: Number, description: 'Points for one.' }) each!: number;
+  @ApiProperty({ type: Number }) points!: number;
+}
+
+export class LeaderboardBreakdownDto extends LeaderboardPeriodDto {
+  @ApiProperty({ type: LeaderboardRowDto }) person!: LeaderboardRowDto;
+  @ApiProperty({ type: [BreakdownLineDto], description: 'They add up to the person’s points.' }) lines!: BreakdownLineDto[];
+}
+
+export class LeaderboardChampionsDto extends LeaderboardPeriodDto {
+  @ApiProperty({ type: [LeaderboardRowDto], description: 'The first three.' }) rows!: LeaderboardRowDto[];
+}
+
+export class ChampionsDto {
+  @ApiProperty({ type: LeaderboardChampionsDto, nullable: true }) champions!: LeaderboardChampionsDto | null;
 }
 
 export class RecognitionDto {
@@ -156,4 +191,9 @@ export class RecognitionsDto {
   @ApiProperty({ type: String, example: '2026-11' }) month!: string;
   @ApiProperty({ type: [RecognitionDto] }) recognitions!: RecognitionDto[];
   @ApiProperty({ type: NaikTierDto }) naikTier!: NaikTierDto;
+}
+
+export class MonthStarsDto extends LeaderboardPeriodDto {
+  @ApiProperty({ type: String, example: '2026-11' }) month!: string;
+  @ApiProperty({ type: [RecognitionDto] }) recognitions!: RecognitionDto[];
 }

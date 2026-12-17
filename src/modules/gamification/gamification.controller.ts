@@ -1,13 +1,21 @@
-import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Ctx, RequirePermission } from '@/common/auth/auth.decorators';
 import { RequestContext } from '@/common/context/request-context';
 import { ApiErrorEnvelope } from '@/common/errors/error-envelope.dto';
-import { AcknowledgeTierDto, HistoryQueryDto, LeaderboardQueryDto, NoGamificationQueryDto, StreakQueryDto } from './gamification.dto';
+import { Clock } from '@/common/clock/clock.port';
+import { dispositionOf } from '@/modules/proposals/proposal-pdf.layout';
+import { renderPdf } from '@/modules/proposals/proposal-pdf.builder';
 import {
-  AcknowledgedTierDto, LeaderboardDto, MyPointsDto, PointRulesDto, PointsHistoryDto, RecognitionsDto, StreakSheetDto,
+  AcknowledgeTierDto, BreakdownQueryDto, HistoryQueryDto, LeaderboardFileQueryDto, LeaderboardQueryDto, NoGamificationQueryDto,
+  StarsQueryDto, StreakQueryDto,
+} from './gamification.dto';
+import {
+  AcknowledgedTierDto, ChampionsDto, LeaderboardBreakdownDto, LeaderboardDto, MonthStarsDto, MyPointsDto, PointRulesDto, PointsHistoryDto, RecognitionsDto, StreakSheetDto,
 } from './gamification.response.dto';
 import { GamificationService } from './gamification.service';
+import { leaderboardDocument, leaderboardFileName, leaderboardWorkbook } from './leaderboard-file';
+import { LeaderboardService } from './leaderboard.service';
 
 const refusal = (status: number, description: string) => ({ status, description, type: ApiErrorEnvelope });
 
@@ -21,7 +29,11 @@ const refusal = (status: number, description: string) => ({ status, description,
 @ApiBearerAuth()
 @Controller('gamification')
 export class GamificationController {
-  constructor(private readonly gamification: GamificationService) {}
+  constructor(
+    private readonly gamification: GamificationService,
+    private readonly board: LeaderboardService,
+    private readonly clock: Clock,
+  ) {}
 
   @Get('me')
   @RequirePermission('gamification:read')
@@ -91,15 +103,72 @@ export class GamificationController {
   @Get('leaderboard')
   @RequirePermission('gamification:read')
   @ApiOperation({
-    summary: '*Leaderboard* — the KPM’s points this month or this week',
+    summary: '*Leaderboard* — the KPM’s points in a week, a month or a year',
     description:
       'KPM-wide, best first (the first three are the podium), the reader’s own row always given, and the rows around it '
-      + 'for Home. Test accounts and staff admins never appear.',
+      + 'for Home. Everybody with points, somebody who has left included; never the Owner, an Admin or a test account. '
+      + '*Final* from 00.05 on the fourth day after the period ends: the stored result, which nothing changes.',
   })
   @ApiResponse({ status: 200, type: LeaderboardDto })
-  @ApiResponse(refusal(400, '`VALIDATION_FAILED` — `period` is not `month` or `week`.'))
+  @ApiResponse(refusal(400, '`VALIDATION_FAILED` — `period` is not `week`, `month` or `year`, or `on` is not a day.'))
   async leaderboard(@Ctx() ctx: RequestContext, @Query() query: LeaderboardQueryDto) {
-    return this.gamification.leaderboard(ctx, query);
+    return this.board.leaderboard(ctx, query);
+  }
+
+  @Get('leaderboard/breakdown')
+  @RequirePermission('gamification:read')
+  @ApiOperation({
+    summary: '*Rincian poin* — one person’s points in a period, by action',
+    description: 'The reader’s own; anybody’s for the Owner, an Admin and the Super Admin.',
+  })
+  @ApiResponse({ status: 200, type: LeaderboardBreakdownDto })
+  @ApiResponse(refusal(403, '`PERM_DENIED` — somebody else’s.'))
+  @ApiResponse(refusal(404, '`NOT_FOUND` — no points in the period.'))
+  async breakdown(@Ctx() ctx: RequestContext, @Query() query: BreakdownQueryDto) {
+    return this.board.breakdown(ctx, query);
+  }
+
+  @Get('leaderboard/champions')
+  @RequirePermission('gamification:export')
+  @ApiOperation({
+    summary: '*Juara bulan lalu* — the Overview’s card',
+    description: 'Last month’s first three until the 10th, *Sementara* until the month is final; `null` after.',
+  })
+  @ApiResponse({ status: 200, type: ChampionsDto })
+  async champions(@Ctx() ctx: RequestContext, @Query() _query: NoGamificationQueryDto) {
+    return this.board.champions(ctx);
+  }
+
+  @Get('leaderboard/file')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermission('gamification:export')
+  @ApiOperation({
+    summary: '*Unduh* — the period as a PDF or an Excel file',
+    description: 'PDF: the podium, every place, *Bintang KPM*. Excel: a row per person, each action’s count and points. '
+      + '`Leaderboard-{period}.pdf|xlsx`, marked SEMENTARA while the period is not final.',
+  })
+  @ApiResponse({ status: 200, description: 'The file.' })
+  @ApiResponse(refusal(404, '`NOT_FOUND` — nobody has points in the period.'))
+  async file(@Ctx() ctx: RequestContext, @Query() query: LeaderboardFileQueryDto): Promise<StreamableFile> {
+    const sheet = await this.board.sheet(ctx, { ...query, stars: query.stars !== 'no' });
+    const bytes = query.format === 'pdf'
+      ? (await renderPdf(leaderboardDocument(sheet, this.clock.now()))).bytes
+      : await leaderboardWorkbook(sheet);
+    const name = leaderboardFileName(sheet.span, query.format);
+    return new StreamableFile(bytes, {
+      type: query.format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      disposition: dispositionOf({ name, ascii: name }),
+      length: bytes.length,
+    });
+  }
+
+  @Get('leaderboard/stars')
+  @RequirePermission('gamification:read')
+  @ApiOperation({ summary: '*Bintang KPM* of a month, frozen with its leaderboard' })
+  @ApiResponse({ status: 200, type: MonthStarsDto })
+  @ApiResponse(refusal(400, '`VALIDATION_FAILED` — `month` is not `YYYY-MM`.'))
+  async stars(@Ctx() ctx: RequestContext, @Query() query: StarsQueryDto) {
+    return this.board.stars(ctx, query.month);
   }
 
   @Get('recognitions')

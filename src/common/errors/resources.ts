@@ -37,6 +37,7 @@ export const RESOURCE_NAMES = {
   Kpm: 'KPM',
   'KPM analytics': 'KPM analytics',
   'KPM request': 'Permintaan KPM',
+  Leaderboard: 'Leaderboard',
   Lead: 'Lead',
   'Lead status': 'Status lead',
   'Leader-limit request': 'Permintaan batas leader',

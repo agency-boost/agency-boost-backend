@@ -117,12 +117,24 @@ export type StreakState = (typeof STREAK_STATES)[number];
 
 /**
  * **The leaderboard** (R7): KPM-wide, the points of the office's current month — or its current week, Monday to Sunday
- * (`Minggu ini`). `LIST` is how many rows the page lists; the reader's own row is always given besides.
+ * (`Minggu ini`), or the calendar year. `LIST` is how many rows the page lists; the reader's own row is always given besides.
+ *
+ * **Its history** (2026-12-17, UI-300 to UI-303; the spec's defaults, the owner's to change here):
+ * - `GRACE_DAYS` — after a period ends it is *Sementara* this many days, then *Final* on the next at 00.0`FINAL_MINUTE`.
+ * - `HISTORY_MONTHS` — how far back it can be read. `STARTED_ON` — no period that ended before points existed is shown.
+ * - `STAFF_RANKED` — whether the Owner and the KPM's Admins take a place.
+ * - `CHAMPIONS_UNTIL_DAY` — the last day of the month the Overview shows last month's winners.
  */
 export const LEADERBOARD = {
-  PERIODS: ['month', 'week'] as const,
+  PERIODS: ['week', 'month', 'year'] as const,
   LIST: 50,
   PODIUM: 3,
+  GRACE_DAYS: 3,
+  FINAL_MINUTE: 5,
+  HISTORY_MONTHS: 12,
+  STARTED_ON: '2026-11-24',
+  STAFF_RANKED: false,
+  CHAMPIONS_UNTIL_DAY: 10,
 } as const;
 export type LeaderboardPeriod = (typeof LEADERBOARD.PERIODS)[number];
 

@@ -300,12 +300,14 @@ import { ActivityCredits } from '@/modules/activity/activity-credits';
 // P19.35 (ADR-0294): the points ledger, the streak, tiers, the leaderboard and Bintang KPM.
 import { GamificationController } from '@/modules/gamification/gamification.controller';
 import { GamificationService } from '@/modules/gamification/gamification.service';
+import { LeaderboardResult, LeaderboardResultSchema } from '@/modules/gamification/leaderboard-result.schema';
+import { LeaderboardService } from '@/modules/gamification/leaderboard.service';
 import { PointEntry, PointEntrySchema } from '@/modules/gamification/point-entry.schema';
 import {
   PointAccount, PointAccountSchema, PointSettlement, PointSettlementSchema,
 } from '@/modules/gamification/point-account.schema';
 import {
-  PointAccountRepository, PointLedgerRepository, PointSettlementRepository,
+  LeaderboardResultRepository, PointAccountRepository, PointLedgerRepository, PointSettlementRepository,
 } from '@/modules/gamification/point-ledger.repository';
 import { PointsLedger } from '@/modules/gamification/points-ledger.service';
 import { PointsEvents } from '@/modules/gamification/points-events.port';
@@ -692,6 +694,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
       { name: PointEntry.name, schema: PointEntrySchema },
       { name: PointAccount.name, schema: PointAccountSchema },
       { name: PointSettlement.name, schema: PointSettlementSchema },
+      { name: LeaderboardResult.name, schema: LeaderboardResultSchema },
       { name: Campaign.name, schema: CampaignSchema },
       { name: QualificationRule.name, schema: QualificationRuleSchema },
       // Phase 18.2: a member's chase of a campaign, and a final standing once its window is final.
@@ -1029,9 +1032,11 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     PointLedgerRepository,
     PointAccountRepository,
     PointSettlementRepository,
+    LeaderboardResultRepository,
     PointsLedger,
     { provide: PointsEvents, useExisting: PointsLedger },
     GamificationService,
+    LeaderboardService,
     ActivityService,
     ActivityReadings,
     // UI-301: *Pakai* as any action of the person's own, one reading for every page.

@@ -59,6 +59,7 @@ import { EventRsvpSchema } from '@/modules/events/event-rsvp.schema';
 import { EventFeedbackSchema } from '@/modules/events/event-feedback.schema';
 import { ActivityCreditSchema } from '@/modules/activity/activity-credit.schema';
 import { PointEntrySchema } from '@/modules/gamification/point-entry.schema';
+import { LeaderboardResultSchema } from '@/modules/gamification/leaderboard-result.schema';
 import { PointAccountSchema, PointSettlementSchema } from '@/modules/gamification/point-account.schema';
 import { MemberTourSchema } from '@/modules/home/member-tour.schema';
 import {
@@ -190,6 +191,7 @@ const SOFT_DELETABLE: ReadonlyArray<[string, Schema]> = [
   ['pointLedger', PointEntrySchema],
   ['pointAccounts', PointAccountSchema],
   ['pointSettlements', PointSettlementSchema],
+  ['leaderboardResults', LeaderboardResultSchema],
   // P19.36-T2 (ADR-0295 §5): the welcome tour, one per membership.
   ['memberTours', MemberTourSchema],
   ['leads', LeadSchema],
@@ -596,6 +598,7 @@ const EXPORT_NAMES = new Map<Schema, string>([
   [PointEntrySchema, 'PointEntrySchema'],
   [PointAccountSchema, 'PointAccountSchema'],
   [PointSettlementSchema, 'PointSettlementSchema'],
+  [LeaderboardResultSchema, 'LeaderboardResultSchema'],
   [MemberTourSchema, 'MemberTourSchema'],
   [LeadSchema, 'LeadSchema'],
   [LeadContactSchema, 'LeadContactSchema'],
