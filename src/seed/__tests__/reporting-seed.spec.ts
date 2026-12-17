@@ -74,9 +74,10 @@ describe('the Owner’s reporting seed — a run at 10:00 on 9 October 2026 in J
     expect(overview.usage.byGroup.reduce((sum, g) => sum + g.total.of, 0)).toBe(overview.usage.total.of);
   });
 
-  it('P19.19-T1 AC-3 seed: every usage bucket holds somebody — Raka and Agus never; somebody > 14 days; most ≤ 14', () => {
-    expect(person('Raka Aditama').usage.status).toBe('never');
-    expect(person('Agus Prasetyo').usage.status).toBe('never');
+  it('P19.19-T1 AC-3 seed: every usage bucket holds somebody — by any action of their own (UI-301)', () => {
+    // Neither ever logged a day. Raka closed his one lead himself on 30 June; Agus added a Calendar item today.
+    expect(person('Raka Aditama').usage).toEqual({ status: 'lapsed', days: 101, usedInWindow: false });
+    expect(person('Agus Prasetyo').usage).toEqual({ status: 'recent', days: 0, usedInWindow: true });
     expect(person('Pandu Wirawan').usage).toEqual({ status: 'lapsed', days: 20, usedInWindow: true });
     for (const status of ['never', 'lapsed', 'recent'] as const) {
       expect([status, overview.people.some((p) => p.usage.status === status)]).toEqual([status, true]);
@@ -120,7 +121,7 @@ describe('the Owner’s reporting seed — a run at 10:00 on 9 October 2026 in J
     ]);
   });
 
-  it('P19.19-T3 AC-2 seed: seven compliance cards over the same people, Leads Mgmt among them with a figure', async () => {
+  it('P19.19-T3 AC-2 seed: twelve compliance cards over the same people, Leads Mgmt among them with a figure', async () => {
     const names = new MemberNames(wired.memberships, wired.users as never);
     const compliance = new ComplianceService(
       new TenantDay(wired.kpms as never, wired.clock), wired.clock, wired.subjectReads, wired.officeGroups, names,
@@ -134,7 +135,7 @@ describe('the Owner’s reporting seed — a run at 10:00 on 9 October 2026 in J
       wired.adoption,
     );
     const view = await compliance.read(owner, { category: 'leads' });
-    expect(view.cards).toHaveLength(7);
+    expect(view.cards).toHaveLength(12);
     const leads = view.cards.find((c) => c.category === 'leads')!;
     expect(leads.of).toBe(overview.usage.total.of);
     expect(leads.count).toBeGreaterThan(0);
@@ -147,7 +148,8 @@ describe('the Owner’s reporting seed — a run at 10:00 on 9 October 2026 in J
     const people = (await wired.directoryColumns.decorate(owner, await directory.list(owner, { limit: 200 }))).members;
     expect(people.find((m) => m.fullName === 'Maya Halim')).toMatchObject({ lastActivityDays: 13 });
     expect(people.find((m) => m.fullName === 'Wilson Tanoto')).toMatchObject({ lastActivityDays: 11 });
-    expect(person('Maya Halim').usage).toMatchObject({ status: 'recent', days: 13 });
+    // She finished a training module three days ago: her use of the app, and no activity day (UI-301).
+    expect(person('Maya Halim').usage).toMatchObject({ status: 'recent', days: 3 });
     const gilang = (await col('memberships').findOne({ agentCode: '87015' }))!;
     expect(gilang).toMatchObject({ status: 'removed' });
     expect((gilang.removedAt as Date).toISOString().slice(0, 7)).toBe('2026-09');
