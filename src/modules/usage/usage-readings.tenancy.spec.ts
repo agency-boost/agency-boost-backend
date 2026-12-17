@@ -64,11 +64,11 @@ describe('usage per person, read (P19.17-T1 AC-4)', () => {
 
     expect(usage.get(RINA)).toEqual({
       lastUsedOn: TODAY, everUsed: true, daysSinceLastUsed: 0, usedLast14Days: true,
-      daysLoggedLast30: 10, powerUser: true, status: 'recent', usedInPeriod: true,
+      daysLoggedLast30: 10, powerUser: true, status: 'recent', usedInPeriod: true, powerStatus: null, powerUserLastMonth: null,
     });
     expect(usage.get(BUDI)).toEqual({
       lastUsedOn: '2026-11-06', everUsed: true, daysSinceLastUsed: 14, usedLast14Days: true,
-      daysLoggedLast30: 1, powerUser: false, status: 'recent', usedInPeriod: true,
+      daysLoggedLast30: 1, powerUser: false, status: 'recent', usedInPeriod: true, powerStatus: null, powerUserLastMonth: null,
     });
     expect(usage.get(DEWI)).toMatchObject({
       lastUsedOn: '2026-08-15', daysSinceLastUsed: 97, usedLast14Days: false, daysLoggedLast30: 0,
@@ -76,6 +76,21 @@ describe('usage per person, read (P19.17-T1 AC-4)', () => {
     });
     // Siti logged only in another office: nothing here, Belum pernah.
     expect(usage.get(SITI)).toMatchObject({ everUsed: false, status: 'never', daysLoggedLast30: 0, usedInPeriod: false });
+  });
+
+  it('UI-304 Power user: now, once (the latest month with ten days) and never — within the office', async () => {
+    const tenDays = (id: string, month: string, n = 10) =>
+      Array.from({ length: n }, (_, i) => day(KPM_A, id, `${month}-${String(i + 1).padStart(2, '0')}`, 1));
+    await mongoose.connection.db!.collection('activityLogs').insertMany([
+      ...tenDays(BUDI, '2026-07'), ...tenDays(BUDI, '2026-08', 12), ...tenDays(BUDI, '2026-09', 9),
+    ] as never);
+    const usage = await wired.usageReadings.usageOf(leader(), [RINA, BUDI, DEWI, SITI], DAY, undefined, { powerHistory: true });
+    const power = (id: string) => [usage.get(id)?.powerStatus, usage.get(id)?.powerUserLastMonth, usage.get(id)?.daysLoggedLast30];
+    expect(power(RINA)).toEqual(['now', null, 10]);
+    expect(power(BUDI)).toEqual(['past', '2026-08', 1]);
+    expect(power(DEWI)).toEqual(['never', null, 0]);
+    // Twelve days in another office make nobody a power user here.
+    expect(power(SITI)).toEqual(['never', null, 0]);
   });
 
   it('P19.17-T1 AC-4 reads a period outside the last 30 days with its own read: Pakai in October', async () => {
@@ -139,7 +154,7 @@ describe('usage per person, read (P19.17-T1 AC-4)', () => {
       expect(await usageOf(RINA, TODAY, { from: ON, to: TODAY })).toEqual({
         lastUsedOn: ON, everUsed: true, daysSinceLastUsed: 2, usedLast14Days: true, usedInPeriod: true, status: 'recent',
         // Power user stays activity days: no other action is one.
-        daysLoggedLast30: 0, powerUser: false,
+        daysLoggedLast30: 0, powerUser: false, powerStatus: null, powerUserLastMonth: null,
       });
       // The day before it, nothing yet; another office reads nothing of it.
       expect(await usageOf(RINA, '2026-11-17')).toMatchObject({ everUsed: false, status: 'never' });

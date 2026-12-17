@@ -238,10 +238,16 @@ import { IntentBoostAnswerer } from '@/modules/tanya-boost/intent-answerer';
 import { TanyaBoostController } from '@/modules/tanya-boost/tanya-boost.controller';
 import { TanyaBoostService } from '@/modules/tanya-boost/tanya-boost.service';
 // P19.41 (ADR-0300): web push — subscriptions, *Profil › Notifikasi*, N1–N12, quiet hours and the daily cap.
+import { DeviceReadings } from '@/modules/push/device-readings';
+import { DeviceSession, DeviceSessionSchema } from '@/modules/push/device-session.schema';
+import { CalendarReadings } from '@/modules/calendar/calendar-readings';
+import { FnaCounts } from '@/modules/fna/fna-counts';
 import { PushController } from '@/modules/push/push.controller';
 import { PushDelivery, PushLanguages } from '@/modules/push/push-delivery';
 import { PushNotices, PushOffices } from '@/modules/push/push-notices';
-import { PushNoticeRepository, PushSettingRepository, PushSubscriptionRepository } from '@/modules/push/push.repositories';
+import {
+  DeviceSessionRepository, PushNoticeRepository, PushSettingRepository, PushSubscriptionRepository,
+} from '@/modules/push/push.repositories';
 import {
   PushNotice, PushNoticeSchema, PushSetting, PushSettingSchema, PushSubscription, PushSubscriptionSchema,
 } from '@/modules/push/push.schema';
@@ -561,6 +567,7 @@ import { ActivityComplianceCategory } from '@/modules/reporting/compliance/activ
 import { ActivationComplianceCategory } from '@/modules/reporting/compliance/activation.category';
 import { EventsComplianceCategory } from '@/modules/reporting/compliance/events.category';
 import { CampaignsComplianceCategory } from '@/modules/reporting/compliance/campaigns.category';
+import { AdoptionCategories } from '@/modules/reporting/compliance/adoption.categories';
 import { LeadsComplianceCategory } from '@/modules/reporting/compliance/leads.category';
 import { ActivationReadings } from '@/modules/activation/activation-readings';
 import { CarrierRules } from '@/modules/campaigns/carrier-rules';
@@ -730,6 +737,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
       { name: AgencyUpdate.name, schema: AgencyUpdateSchema },
       // P19.41 (ADR-0300 §3, §5): a device's push subscription, a member's switches, and the push notice ledger.
       { name: PushSubscription.name, schema: PushSubscriptionSchema },
+      { name: DeviceSession.name, schema: DeviceSessionSchema },
       { name: PushSetting.name, schema: PushSettingSchema },
       { name: PushNotice.name, schema: PushNoticeSchema },
       // P19.15-T1 (ADR-0258): a product's premium table versions and their rows, company data like `products`.
@@ -1158,6 +1166,10 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     },
     PushSubscriptionRepository,
     PushSettingRepository,
+    DeviceSessionRepository,
+    DeviceReadings,
+    CalendarReadings,
+    FnaCounts,
     PushNoticeRepository,
     PushLanguages,
     PushOffices,
@@ -1319,6 +1331,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     CampaignsComplianceCategory,
     // P19.19-T3 (ADR-0272 §6): the KPM Overview's *Leads Mgmt* card.
     LeadsComplianceCategory,
+    AdoptionCategories,
     ComplianceService,
     /*
      * Phase 18.1: the Strategic Leader Forum — the meetings' and the links' tenant repositories, who reads and edits

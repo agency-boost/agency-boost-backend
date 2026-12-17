@@ -33805,6 +33805,97 @@
         "x-required-permission": "push_subscription:manage"
       }
     },
+    "/api/v1/notifications/push/devices/{deviceId}/opened": {
+      "put": {
+        "description": "Keeps when the device was last opened, and last opened from the Home Screen icon, and why it has no notifications: what *Home screen* and *Notifikasi* on the KPM Overview count. A blocked permission ends the device’s subscription.\n\n**Requires `push_subscription:manage`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "PushController_opened_v1",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceOpenedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `push_subscription:manage`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — no such resource, **or** it belongs to another office. The two are deliberately indistinguishable: a `403` here would confirm the id exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The app started on this device",
+        "tags": [
+          "notifications"
+        ],
+        "x-required-permission": "push_subscription:manage"
+      }
+    },
     "/api/v1/unit/dashboard": {
       "get": {
         "description": "The leader — you, or with `for` a leader below you — and everybody below them on the current leader edges, grouped as the coaching roster groups them: *Your Unit* (the leader and the agents who answer to them directly and lead nobody), then each unit below, nested. Every row carries the figures that person’s own screens show: the Summary’s goal figures for the period with where the achieved figure came from, the agency’s production for the month, four lead counts, the goal’s three activities against their targets, the last 1:1, the status and the pacing mark for the calendar month, and the next open action item. A total row per unit and four tiles, each the sum of the rows it covers, a percentage from the sums. **Somebody who leads nobody is answered an empty unit**, not an error. Computed on each read, not paginated. Every member shown other than you is recorded as read.\n\n**Requires `unit_dashboard:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
@@ -36243,7 +36334,7 @@
             "name": "category",
             "required": false,
             "in": "query",
-            "description": "The card opened: its people’s cells are read. Absent, the seven cards alone. Every card is computed whatever it is.",
+            "description": "The card opened: its people’s cells are read. Absent, the twelve cards alone. Every card is computed whatever it is.",
             "schema": {
               "enum": [
                 "training",
@@ -36252,7 +36343,12 @@
                 "leads",
                 "activation",
                 "events",
-                "campaigns"
+                "campaigns",
+                "homescreen",
+                "notif",
+                "calendar",
+                "proposal",
+                "fna"
               ],
               "type": "string"
             }
@@ -36261,7 +36357,7 @@
             "name": "item",
             "required": false,
             "in": "query",
-            "description": "The item whose statuses the card shows: a training module’s **code**, an event’s **id**, a campaign’s **code**. Absent: Training’s first module; *Semua event*, *Semua campaign*. Refused on `goals`, `activity`, `leads` and `activation`, which hold one item; an item the office does not list — another office’s, archived, outside this year — is 404.",
+            "description": "The item whose statuses the card shows: a training module’s **code**, an event’s **id**, a campaign’s **code**. Absent: Training’s first module; *Semua event*, *Semua campaign*. Refused on every other card, which holds one item; an item the office does not list — another office’s, archived, outside this year — is 404.",
             "schema": {
               "minLength": 1,
               "maxLength": 100,
@@ -68120,6 +68216,51 @@
           "standalone"
         ]
       },
+      "DeviceOpenedDto": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "desktop",
+              "other"
+            ]
+          },
+          "standalone": {
+            "type": "boolean",
+            "description": "Opened from the Home Screen icon (R11)."
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "default",
+              "granted",
+              "denied",
+              "unsupported"
+            ],
+            "description": "What the browser says of notifications."
+          },
+          "askedCount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "How many times *Nanti saja* was chosen."
+          },
+          "neverAsk": {
+            "type": "boolean",
+            "description": "*Jangan tanya lagi* was chosen."
+          }
+        },
+        "required": [
+          "platform",
+          "standalone",
+          "permission",
+          "askedCount",
+          "neverAsk"
+        ]
+      },
       "WindowDto": {
         "type": "object",
         "properties": {
@@ -71929,6 +72070,30 @@
           "usedInWindow"
         ]
       },
+      "PersonPowerDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "never",
+              "past",
+              "now"
+            ],
+            "description": "`now`: activity on at least 10 of the last 30 days; `past`: that many in some calendar month, not now; `never`."
+          },
+          "lastMonth": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-10",
+            "description": "On `past`, the latest such month; else `null`."
+          }
+        },
+        "required": [
+          "status",
+          "lastMonth"
+        ]
+      },
       "PersonCoachingDto": {
         "type": "object",
         "properties": {
@@ -72012,6 +72177,13 @@
           "usage": {
             "$ref": "#/components/schemas/PersonUsageDto"
           },
+          "power": {
+            "$ref": "#/components/schemas/PersonPowerDto"
+          },
+          "signedIn": {
+            "type": "boolean",
+            "description": "They have signed in at least once."
+          },
           "coaching": {
             "$ref": "#/components/schemas/PersonCoachingDto"
           }
@@ -72027,6 +72199,8 @@
           "depth",
           "leaderIds",
           "usage",
+          "power",
+          "signedIn",
           "coaching"
         ]
       },
@@ -74031,7 +74205,12 @@
               "leads",
               "activation",
               "events",
-              "campaigns"
+              "campaigns",
+              "homescreen",
+              "notif",
+              "calendar",
+              "proposal",
+              "fna"
             ]
           },
           "count": {
@@ -74301,7 +74480,7 @@
           "status": {
             "type": "string",
             "nullable": true,
-            "description": "A code, never a word: *training* `done` · `in_progress` · `not_started`; *goals* `set` · `not_set`; *activity* `logged` · `missed`; *leads* `managed` · `needs_next_action` · `no_leads`; *activation* `completed` · `in_progress` · `overdue`; *events* `registered` · `not_registered` · `attended` · `no_show` · `unconfirmed`, and over *Semua event* `done` · `not_done`; *campaigns* `chasing` · `not_chasing`. `null` draws *—*: the item does not apply to them."
+            "description": "A code, never a word: *training* `done` · `in_progress` · `not_started`; *goals* `set` · `not_set`; *activity* `logged` · `missed`; *leads* `managed` · `needs_next_action` · `no_leads`; *activation* `completed` · `in_progress` · `overdue`; *events* `registered` · `not_registered` · `attended` · `no_show` · `unconfirmed`, and over *Semua event* `done` · `not_done`; *campaigns* `chasing` · `not_chasing`; *homescreen* `opened` · `lapsed` · `ios_not_installed` · `never`; *notif* `active` · `blocked` · `never_ask` · `later` · `ios_not_installed` · `turned_off` · `not_asked`; *calendar* `added` · `none`; *proposal* `made` · `draft` · `none`; *fna* `finished` · `not_saved` · `started` · `none`. `null` draws *—*: the item does not apply to them."
           },
           "done": {
             "type": "boolean",
@@ -74337,6 +74516,10 @@
             "type": "boolean",
             "description": "*Campaigns* only: the standing is stored and final, so its result may be overridden."
           },
+          "count": {
+            "type": "number",
+            "description": "*homescreen*, *notif*, *calendar*, *proposal*, *fna*: how many — items, proposals, analyses, devices, or the times *Nanti saja* was chosen."
+          },
           "filledByOther": {
             "type": "boolean",
             "description": "*Goal Setting* only, on a goal set: somebody other than the person saved it (*Diisi oleh leader*)."
@@ -74365,7 +74548,12 @@
               "leads",
               "activation",
               "events",
-              "campaigns"
+              "campaigns",
+              "homescreen",
+              "notif",
+              "calendar",
+              "proposal",
+              "fna"
             ]
           },
           "item": {
@@ -74432,7 +74620,7 @@
             ]
           },
           "cards": {
-            "description": "Seven, lowest % first, a card that applies to nobody last.",
+            "description": "Twelve, lowest % first, a card that applies to nobody last.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ComplianceCardDto"

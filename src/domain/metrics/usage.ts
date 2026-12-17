@@ -23,11 +23,22 @@ export interface UsageReading {
   daysLoggedLast30: number;
   /** *Power user ★*: `daysLoggedLast30 ≥ USAGE.POWER_USER_MIN_DAYS`. */
   powerUser: boolean;
+  /**
+   * *Power user*'s three groups (R5, UI-304): `now`; `past`, at least `POWER_USER_MIN_DAYS` days in some calendar month
+   * but not now; `never`. `null` when the past was not read.
+   */
+  powerStatus: PowerUserStatus | null;
+  /** The latest calendar month (`YYYY-MM`) with that many days; `null` with none, or when the past was not read. */
+  powerUserLastMonth: string | null;
   /** `never` *Belum pernah* · `lapsed` *> 14 hari* · `recent` *≤ 14 hari*. */
   status: UsageStatus;
   /** *Pakai*: at least one action of their own in the period asked about; `null` when no period was asked about. */
   usedInPeriod: boolean | null;
 }
+
+/** *Belum pernah* · *Dulu power user* · *Power user*. */
+export const POWER_USER_STATUSES = ['never', 'past', 'now'] as const;
+export type PowerUserStatus = (typeof POWER_USER_STATUSES)[number];
 
 /** Whole calendar days from `from` to `to` — office dates, so no zone moves them (`local-day.ts`, UTC arithmetic). */
 export function daysFrom(from: LocalDate, to: LocalDate): number {
@@ -52,18 +63,26 @@ export function usageStatus(daysSinceLastUsed: number | null): UsageStatus {
  * reads as today.
  */
 export function usageOf(
-  facts: { lastUsedOn: LocalDate | null; daysLoggedLast30: number; usedInPeriod?: boolean | null },
+  facts: {
+    lastUsedOn: LocalDate | null; daysLoggedLast30: number; usedInPeriod?: boolean | null;
+    /** Present when the past was read: the latest month with enough days, or `null` for none. */
+    powerUserLastMonth?: string | null;
+  },
   today: LocalDate,
 ): UsageReading {
   const last = facts.lastUsedOn;
   const days = last === null ? null : Math.max(0, daysFrom(last, today));
+  const powerUser = facts.daysLoggedLast30 >= USAGE.POWER_USER_MIN_DAYS;
+  const month = facts.powerUserLastMonth;
   return {
     lastUsedOn: last,
     everUsed: last !== null,
     daysSinceLastUsed: days,
     usedLast14Days: days !== null && days <= USAGE.RECENT_MAX_DAYS,
     daysLoggedLast30: facts.daysLoggedLast30,
-    powerUser: facts.daysLoggedLast30 >= USAGE.POWER_USER_MIN_DAYS,
+    powerUser,
+    powerStatus: month === undefined ? null : powerUser ? 'now' : month === null ? 'never' : 'past',
+    powerUserLastMonth: month ?? null,
     status: usageStatus(days),
     usedInPeriod: facts.usedInPeriod ?? null,
   };

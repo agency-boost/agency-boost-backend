@@ -252,13 +252,15 @@ describe('the KPM Overview, second version, over HTTP (P19.19)', () => {
   });
 
   describe('GET /kpm/overview/compliance (T3)', () => {
-    it('P19.19-T3 AC-2 seven cards, lowest first, with the 34 / 67 splits; no card opened, nothing listed', async () => {
+    it('P19.19-T3 AC-2 twelve cards, lowest first, with the 34 / 67 splits; no card opened, nothing listed', async () => {
       as('OWNER');
       const view = (await http().get('/kpm/overview/compliance').expect(200)).body;
       expect(view.thresholds).toEqual({ lowBelowPct: KPM_REPORTING.COMPLIANCE_LOW_BELOW_PCT, highFromPct: KPM_REPORTING.COMPLIANCE_HIGH_FROM_PCT });
       expect(view.thresholds).toEqual({ lowBelowPct: 34, highFromPct: 67 });
       expect(view.cards.map((c: { category: string }) => c.category).sort())
-        .toEqual(['activation', 'activity', 'campaigns', 'events', 'goals', 'leads', 'training']);
+        .toEqual([
+          'activation', 'activity', 'calendar', 'campaigns', 'events', 'fna', 'goals', 'homescreen', 'leads', 'notif', 'proposal', 'training',
+        ]);
       const pcts = view.cards.map((c: { pct: number | null }) => c.pct).filter((p: number | null) => p !== null);
       expect(pcts).toEqual([...pcts].sort((a: number, b: number) => a - b));
       // Goal Setting over the seventeen: Indah, Dimas, Rina and Oscar hold a goal (Sari's is zero).

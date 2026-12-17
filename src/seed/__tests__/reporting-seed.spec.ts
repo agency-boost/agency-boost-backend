@@ -131,6 +131,7 @@ describe('the Owner’s reporting seed — a run at 10:00 on 9 October 2026 in J
       new EventsComplianceCategory(wired.eventReadings),
       new CampaignsComplianceCategory(wired.campaignStandingsReader, names),
       new LeadsComplianceCategory(wired.leadReadings),
+      wired.adoption,
     );
     const view = await compliance.read(owner, { category: 'leads' });
     expect(view.cards).toHaveLength(7);

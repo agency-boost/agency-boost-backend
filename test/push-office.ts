@@ -1,3 +1,4 @@
+import { DeviceSession, DeviceSessionSchema } from '@/modules/push/device-session.schema';
 import { createDecipheriv, createECDH, generateKeyPairSync, randomBytes } from 'node:crypto';
 import mongoose, { Model, Schema } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
@@ -22,7 +23,7 @@ import { PushDelivery, PushLanguages } from '@/modules/push/push-delivery';
 import { PushNotices, PushOffices } from '@/modules/push/push-notices';
 import { PushScheduler } from '@/modules/push/push-scheduler';
 import {
-  PushNoticeRepository, PushSettingRepository, PushSubscriptionRepository,
+  PushNoticeRepository, DeviceSessionRepository, PushSettingRepository, PushSubscriptionRepository,
 } from '@/modules/push/push.repositories';
 import {
   PushNotice, PushNoticeSchema, PushSetting, PushSettingSchema, PushSubscription, PushSubscriptionSchema,
@@ -146,6 +147,7 @@ export function pushModels() {
     rateTables: modelOf<RateTable>(RateTable.name, RateTableSchema),
     products: modelOf<Product>(Product.name, ProductSchema),
     subscriptions: modelOf(PushSubscription.name, PushSubscriptionSchema),
+    devices: modelOf(DeviceSession.name, DeviceSessionSchema),
     settings: modelOf(PushSetting.name, PushSettingSchema),
     notices: modelOf(PushNotice.name, PushNoticeSchema),
   };
@@ -158,6 +160,7 @@ export function pushOffice(clock: Clock, keys: VapidKeys | null = vapidKeys()) {
   const sender = new WebPushSender(keys, service, clock);
   const repos = {
     subscriptions: new PushSubscriptionRepository(m.subscriptions as never),
+    devices: new DeviceSessionRepository(m.devices as never),
     settings: new PushSettingRepository(m.settings as never),
     ledger: new PushNoticeRepository(m.notices as never),
     members: new MembershipRepository(m.memberships as never),

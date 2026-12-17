@@ -117,6 +117,7 @@ import { FnaDraftSchema } from '@/modules/fna/fna-draft.schema';
 import { KpmBrandingSchema } from '@/modules/branding/kpm-branding.schema';
 import { AnnouncementSchema } from '@/modules/announcements/announcement.schema';
 import { AgencyUpdateFileSchema, AgencyUpdateSchema } from '@/modules/agency-updates/agency-update.schema';
+import { DeviceSessionSchema } from '@/modules/push/device-session.schema';
 import { PushNoticeSchema, PushSettingSchema, PushSubscriptionSchema } from '@/modules/push/push.schema';
 import { PlatformSettingsSchema } from '@/modules/platform-settings/platform-settings.schema';
 import { KpmRecruitTargetSchema } from '@/modules/reporting/kpm-recruit-target.schema';
@@ -222,6 +223,7 @@ const SOFT_DELETABLE: ReadonlyArray<[string, Schema]> = [
   ['agencyUpdates', AgencyUpdateSchema],
   // P19.41 (ADR-0300 §3, §5): a device's push subscription, a member's switches, the push notice ledger — `kpmId`-led.
   ['pushSubscriptions', PushSubscriptionSchema],
+  ['deviceSessions', DeviceSessionSchema],
   ['pushSettings', PushSettingSchema],
   ['pushNotices', PushNoticeSchema],
   // Phase 18 (D-recruit): an office's recruitment target per month, unique per (office, month), `kpmId`-led.
@@ -694,6 +696,7 @@ const EXPORT_NAMES = new Map<Schema, string>([
   [AnnouncementSchema, 'AnnouncementSchema'],
   [AgencyUpdateSchema, 'AgencyUpdateSchema'],
   [AgencyUpdateFileSchema, 'AgencyUpdateFileSchema'],
+  [DeviceSessionSchema, 'DeviceSessionSchema'],
   [PushSubscriptionSchema, 'PushSubscriptionSchema'],
   [PushSettingSchema, 'PushSettingSchema'],
   [PushNoticeSchema, 'PushNoticeSchema'],

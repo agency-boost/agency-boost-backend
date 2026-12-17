@@ -32,6 +32,8 @@ export interface PicturedPerson extends NamedPerson {
    * only names. Absent unless asked: no other reader carries a number it does not show.
    */
   phone?: string | null;
+  /** Whether the account has ever signed in, asked for (`pictured`'s `signIns`); absent otherwise. */
+  signedIn?: boolean;
 }
 
 /**
@@ -112,13 +114,13 @@ export class MemberNames {
    */
   async pictured(
     ctx: RequestContext, membershipIds: readonly string[], drawnIds: readonly string[] = membershipIds,
-    { phones = false }: { phones?: boolean } = {},
+    { phones = false, signIns = false }: { phones?: boolean; signIns?: boolean } = {},
   ): Promise<Map<string, PicturedPerson>> {
     const unique = [...new Set(membershipIds)].filter((id) => Boolean(id) && isValidObjectId(id));
     if (unique.length === 0) return new Map();
 
     const members = await this.memberships.find(ctx, { _id: { $in: unique } });
-    const people = await this.peopleOf(members, true, phones);
+    const people = await this.peopleOf(members, true, phones, signIns);
     const drawn = new Set(drawnIds);
     const active = new Set(members.filter((m) => m.status === 'active').map((m) => String(m._id)));
     const links = this.avatarLinks
@@ -126,11 +128,12 @@ export class MemberNames {
       : new Map<string, string>();
 
     const out = new Map<string, PicturedPerson>();
-    for (const [id, { photoKey, phone, ...person }] of people) {
+    for (const [id, { photoKey, phone, signedIn, ...person }] of people) {
       out.set(id, {
         ...person,
         photoUrl: drawn.has(id) && photoKey ? links.get(photoKey) ?? null : null,
         ...(phones ? { phone: drawn.has(id) && active.has(id) ? phone ?? null : null } : {}),
+        ...(signIns ? { signedIn: signedIn ?? false } : {}),
       });
     }
     return out;
@@ -157,19 +160,20 @@ export class MemberNames {
    */
   private async peopleOf(members: readonly ReadMembership[]): Promise<Map<string, NamedPerson>>;
   private async peopleOf(
-    members: readonly ReadMembership[], photos: true, phones?: boolean,
-  ): Promise<Map<string, NamedPerson & { photoKey: string | null; phone?: string | null }>>;
+    members: readonly ReadMembership[], photos: true, phones?: boolean, signIns?: boolean,
+  ): Promise<Map<string, NamedPerson & { photoKey: string | null; phone?: string | null; signedIn?: boolean }>>;
   private async peopleOf(
-    members: readonly ReadMembership[], photos = false, phones = false,
-  ): Promise<Map<string, NamedPerson & { photoKey?: string | null; phone?: string | null }>> {
+    members: readonly ReadMembership[], photos = false, phones = false, signIns = false,
+  ): Promise<Map<string, NamedPerson & { photoKey?: string | null; phone?: string | null; signedIn?: boolean }>> {
     const userIds = [...new Set(members.map((m) => String(m.userId)))];
     if (userIds.length === 0) return new Map();
 
-    const fields = ['fullName', 'pronoun', ...(photos ? ['avatarUrl'] : []), ...(phones ? ['phone'] : [])];
+    const fields = ['fullName', 'pronoun', ...(photos ? ['avatarUrl'] : []), ...(phones ? ['phone'] : []), ...(signIns ? ['lastLoginAt'] : [])];
     const users = await this.users.find({ _id: { $in: userIds } }).select(fields.join(' ')).lean().exec();
     const named = new Map(
       (users as unknown as {
         _id: unknown; fullName?: string; pronoun?: NamedPerson['pronoun']; avatarUrl?: string | null; phone?: string | null;
+        lastLoginAt?: Date | null;
       }[])
         // A row older than the field reads as the schema's default, which `lean()` does not apply.
         .map((u) => [String(u._id), {
@@ -177,10 +181,11 @@ export class MemberNames {
           pronoun: u.pronoun ?? 'they',
           ...(photos ? { photoKey: u.avatarUrl ?? null } : {}),
           ...(phones ? { phone: u.phone ?? null } : {}),
+          ...(signIns ? { signedIn: Boolean(u.lastLoginAt) } : {}),
         }]),
     );
 
-    const out = new Map<string, NamedPerson & { photoKey?: string | null; phone?: string | null }>();
+    const out = new Map<string, NamedPerson & { photoKey?: string | null; phone?: string | null; signedIn?: boolean }>();
     for (const member of members) {
       const person = named.get(String(member.userId));
       if (person?.name) out.set(String(member._id), person);

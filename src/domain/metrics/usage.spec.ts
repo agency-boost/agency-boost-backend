@@ -44,6 +44,7 @@ describe('usage per person (P19.17-T1 AC-4, ADR-0267 §4)', () => {
     expect(usageOf({ lastUsedOn: null, daysLoggedLast30: 0 }, TODAY)).toEqual({
       lastUsedOn: null, everUsed: false, daysSinceLastUsed: null, usedLast14Days: false,
       daysLoggedLast30: 0, powerUser: false, status: 'never', usedInPeriod: null,
+      powerStatus: null, powerUserLastMonth: null,
     });
   });
 
@@ -59,6 +60,16 @@ describe('usage per person (P19.17-T1 AC-4, ADR-0267 §4)', () => {
   it('makes a power user at 10 days of the last 30, not at 9', () => {
     expect(usageOf({ lastUsedOn: TODAY, daysLoggedLast30: 10 }, TODAY).powerUser).toBe(true);
     expect(usageOf({ lastUsedOn: TODAY, daysLoggedLast30: 9 }, TODAY).powerUser).toBe(false);
+  });
+
+  it('UI-304 now at 10 days; once with an earlier month; never without one; unread without the history', () => {
+    const power = (daysLoggedLast30: number, powerUserLastMonth?: string | null) =>
+      usageOf({ lastUsedOn: TODAY, daysLoggedLast30, powerUserLastMonth }, TODAY).powerStatus;
+    expect(power(10, null)).toBe('now');
+    expect(power(10, '2026-08')).toBe('now');
+    expect(power(9, '2026-08')).toBe('past');
+    expect(power(9, null)).toBe('never');
+    expect(power(9)).toBeNull();
   });
 
   it('answers Pakai only for a period asked about', () => {

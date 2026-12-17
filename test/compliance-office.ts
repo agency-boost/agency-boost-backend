@@ -137,6 +137,7 @@ export async function startComplianceHarness(): Promise<ComplianceHarness> {
     new CampaignsComplianceCategory(wired.campaignStandingsReader, new MemberNames(wired.memberships, wired.users as never)),
     // P19.19-T3: *Leads Mgmt*.
     new LeadsComplianceCategory(wired.leadReadings),
+    wired.adoption,
   );
 
   const moduleRef = await Test.createTestingModule({

@@ -180,6 +180,38 @@ export class ActivityReadings {
   }
 
   /**
+   * **`daysSavedIn` with the past** — for *Dulu power user* (R5, 2026-12-17; UI-304): the days saved within the window,
+   * and the latest calendar month, up to the window's end, that holds at least `minDays` of them. One aggregate over
+   * the `(kpmId, membershipId, localDate)` index for the whole list; a member who never saved a day is absent.
+   */
+  async powerDaysOf(
+    ctx: RequestContext, membershipIds: readonly string[], window: { from: LocalDate; to: LocalDate }, minDays: number,
+  ): Promise<Map<string, { inWindow: number; lastMonth: string | null }>> {
+    if (membershipIds.length === 0) return new Map();
+    const rows = await this.logs.aggregate(ctx, [
+      { $match: { membershipId: { $in: [...new Set(membershipIds)] }, localDate: { $lte: window.to } } },
+      { $group: { _id: { m: '$membershipId', d: '$localDate' } } },
+      {
+        $group: {
+          _id: { m: '$_id.m', month: { $substrBytes: ['$_id.d', 0, 7] } },
+          days: { $sum: 1 },
+          inWindow: { $sum: { $cond: [{ $gte: ['$_id.d', window.from] }, 1, 0] } },
+        },
+      },
+      {
+        $group: {
+          _id: '$_id.m',
+          inWindow: { $sum: '$inWindow' },
+          lastMonth: { $max: { $cond: [{ $gte: ['$days', minDays] }, '$_id.month', null] } },
+        },
+      },
+    ]);
+    return new Map(rows.map((r) => [
+      String(r._id), { inWindow: r.inWindow as number, lastMonth: (r.lastMonth as string | null) ?? null },
+    ]));
+  }
+
+  /**
    * **The sections a rung is shown**, in the office's order, each with every type it holds — archived ones
    * included, so a reader can keep what was logged against them (P10-T5).
    *
