@@ -46,6 +46,13 @@ export function eventCell(row: EventAttendance['rows'][number] | undefined, even
   };
 }
 
+/** *Semua event*: every member has a cell — done when they attended or registered for one, else not done (UI-302). */
+function everyEventCells(memberIds: readonly string[], done: ReadonlySet<string>): Map<string, ComplianceCell> {
+  return new Map(memberIds.map((id): [string, ComplianceCell] => [
+    id, { status: done.has(id) ? 'done' : 'not_done', done: done.has(id), on: null, second: null },
+  ]));
+}
+
 /** The picker's order: not past soonest first (a running one leads), then past latest first (`Owner:3577-3580`). */
 export function eventOrder(a: Pick<EventFacts, 'phase' | 'startsAt' | 'id'>, b: Pick<EventFacts, 'phase' | 'startsAt' | 'id'>): number {
   const pastA = a.phase === 'past';
@@ -62,9 +69,12 @@ export function eventOrder(a: Pick<EventFacts, 'phase' | 'startsAt' | 'id'>, b: 
  *   its year** (the exit review, round 2: members RSVP before an event starts, so the Owner sees it from then) —
  *   archived ones never (D-window) — in the picker's order; the screen groups them *Upcoming* (a running one among
  *   them) and *Past*. *Changed 2026-11-20 (P19.19-T3; ADR-0272 §6):* **without an `item`, every event at once** —
- *   *Semua event*, the KPM Overview card's own *"x dari y yang diundang"* — where it was the first event.
- * - **The chip**: of the tree's members in at least one listed event's audience as at its start, those who
- *   attended (confirmed) one that has ended, or are registered for one that has not.
+ *   *Semua event*, the KPM Overview card's own figure — where it was the first event.
+ * - **The chip**: of **every member of the tree** (UI-302, 2026-12-17: the owner expects everybody at the KPM's events,
+ *   so nobody is *tidak diundang* and the card reads *"x dari 32 anggota"* beside the other cards' 32), those who
+ *   attended (confirmed) a listed event that has ended, or are registered for one that has not. A member who joined after
+ *   every event, or was in no audience, counts and is *Belum*. With no event listed the card reads *0 dari n*.
+ * - **One event picked** still counts its own audience as at its start: the roll call's people, never more.
  * - **The cells**: the selected event's, through `EventReadings.attendanceOfMany` — the roll call's own computation.
  * - **404** for an `item` the catalog does not list: another office's event, an archived one, one outside the year,
  *   or no id at all. Nothing here is audited (D-audit-tree: attendance is no activity row).
@@ -96,12 +106,11 @@ export class EventsComplianceCategory implements ComplianceCategory<EventsCompli
     // *Since P19.19-T3 (ADR-0272 §6):* no item is *Semua event* — the card's own figure — never the first event.
     const item = selection.item;
     if (listed.length === 0) {
-      return { catalog, chip: { count: 0, of: 0 }, item, cells: selection.selected ? new Map() : null };
+      return { catalog, chip: { count: 0, of: scope.memberIds.length }, item, cells: selection.selected ? everyEventCells(scope.memberIds, new Set()) : null };
     }
 
     const attendance = await this.readings.attendanceOfMany(scope.ctx, listed.map((event) => event.id));
     const members = new Set(scope.memberIds);
-    const inAudience = new Set<string>();
     const done = new Set<string>();
     // Each cell reads the attendance's own event — the same clock read as its rows' statuses (the exit review's L3),
     // so an event ending between the two reads cannot be *ended* for one and not the other.
@@ -109,23 +118,18 @@ export class EventsComplianceCategory implements ComplianceCategory<EventsCompli
       const reading = attendance.get(event.id);
       if (!reading) continue;
       for (const row of reading.rows) {
-        if (!members.has(row.membershipId)) continue;
-        inAudience.add(row.membershipId);
-        if (eventCell(row, reading.event).done) done.add(row.membershipId);
+        if (members.has(row.membershipId) && eventCell(row, reading.event).done) done.add(row.membershipId);
       }
     }
 
     let cells: Map<string, ComplianceCell> | null = null;
     if (selection.selected && item === null) {
-      // *Semua event*: whoever was in at least one listed event's audience, done when they attended or registered for one.
-      cells = new Map(scope.memberIds.map((id): [string, ComplianceCell] => [
-        id, inAudience.has(id) ? { status: done.has(id) ? 'done' : 'not_done', done: done.has(id), on: null, second: null } : OUTSIDE,
-      ]));
+      cells = everyEventCells(scope.memberIds, done);
     } else if (selection.selected) {
       const reading = attendance.get(item!);
       const rows = new Map((reading?.rows ?? []).map((row) => [row.membershipId, row]));
       cells = new Map(scope.memberIds.map((id) => [id, reading ? eventCell(rows.get(id), reading.event) : OUTSIDE]));
     }
-    return { catalog, chip: { count: done.size, of: inAudience.size }, item, cells };
+    return { catalog, chip: { count: done.size, of: scope.memberIds.length }, item, cells };
   }
 }
