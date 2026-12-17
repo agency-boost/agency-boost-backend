@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  Allow, ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsMongoId, IsOptional, IsString, MaxLength, Min,
+  Allow, ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsMongoId, IsOptional, IsString, Max, MaxLength, Min,
 } from 'class-validator';
 import { LEAD_GENDERS } from '@/domain/constants';
 import { LEAD_FLAGS, type LeadFlag } from './lead-attention';
@@ -167,6 +167,22 @@ export class SetLeadClientAnswersDto {
   @ApiPropertyOptional({ type: Boolean, nullable: true })
   @IsOptional() @IsBoolean()
   smoker?: boolean | null;
+
+  @ApiPropertyOptional({ type: Boolean, nullable: true, description: '*Tentang klien › Status* Menikah (R2, 14 Dec).' })
+  @IsOptional() @IsBoolean()
+  married?: boolean | null;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: 10, description: '*Anak*.' })
+  @IsOptional() @IsInt() @Min(0) @Max(10)
+  children?: number | null;
+
+  @ApiPropertyOptional({ enum: ['employee', 'self_employed', 'retired'], nullable: true, description: '*Pekerjaan*.' })
+  @IsOptional() @IsIn(['employee', 'self_employed', 'retired'])
+  job?: 'employee' | 'self_employed' | 'retired' | null;
+
+  @ApiPropertyOptional({ type: Boolean, nullable: true, description: '*Ada tanggungan?*' })
+  @IsOptional() @IsBoolean()
+  dependants?: boolean | null;
 }
 
 /**

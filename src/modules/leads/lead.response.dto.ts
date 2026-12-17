@@ -308,6 +308,18 @@ export class LeadClientAnswersDto {
   @ApiProperty({ type: Boolean, nullable: true })
   smoker!: boolean | null;
 
+  @ApiProperty({ type: Boolean, nullable: true, description: '*Tentang klien › Status* Menikah (R2, 14 Dec); `null` unanswered.' })
+  married!: boolean | null;
+
+  @ApiProperty({ type: Number, nullable: true, description: '*Anak*.' })
+  children!: number | null;
+
+  @ApiProperty({ enum: ['employee', 'self_employed', 'retired'], nullable: true, description: '*Pekerjaan*.' })
+  job!: 'employee' | 'self_employed' | 'retired' | null;
+
+  @ApiProperty({ type: Boolean, nullable: true, description: '*Ada tanggungan?*' })
+  dependants!: boolean | null;
+
   @ApiProperty({ type: String, format: 'date-time', description: 'When the latest answer was given: the latest wins.' })
   setAt!: string;
 

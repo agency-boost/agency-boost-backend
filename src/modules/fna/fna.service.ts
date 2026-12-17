@@ -1,7 +1,9 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { Clock } from '@/common/clock/clock.port';
+import type { Language } from '@/domain/constants/language';
 import { RequestContext } from '@/common/context/request-context';
 import {
   InvalidRequestException, NoMembershipException, NotFoundException, PermissionDeniedException,
@@ -10,8 +12,8 @@ import { FNA, FNA_LIMITS, type FnaLimits, type FnaPatokan } from '@/domain/const
 import { AuditService } from '@/modules/audit/audit.service';
 import { LeadRepository } from '@/modules/leads/lead.repository';
 import { MembershipRepository } from '@/modules/org/membership.repository';
-import { ProductOffer } from '@/modules/products/product-offer';
 import { can, type Permission } from '@/modules/rbac/permissions';
+import { Company, type CompanyDocument } from '@/modules/tenants/company.schema';
 import { Kpm, type KpmDocument } from '@/modules/tenants/kpm.schema';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
 import { User, type UserDocument } from '@/modules/users/user.schema';
@@ -19,7 +21,8 @@ import { FnaPatokanService } from './fna-patokan.service';
 import { FnaPdfBuilder } from './fna-pdf.builder';
 import { fnaFileName } from './fna-pdf.layout';
 import { FnaRatesService } from './fna-rates.service';
-import { explain, explainAllocation, renderWhy } from './fna-explain';
+import { explain, explainAllocation, type FnaWhys } from './fna-explain';
+import { conclusionWords, type FnaSegment } from './fna-words';
 import {
   allocationOf, analyse, DEFAULT_PLAN, NO_RATES, normaliseAnswers, normalisePlan,
   type FnaAllocation, type FnaAnalysis, type FnaAnswers, type FnaPlan,
@@ -27,6 +30,8 @@ import {
 import { readerIn } from '@/common/i18n/reader';
 import { FNA_REFUSALS } from './fna.messages';
 import { FnaRepository } from './fna.repository';
+import { FnaDraftRepository } from './fna-draft.repository';
+import { FNA_DRAFT_TTL_DAYS } from './fna-draft.schema';
 import type { FnaRecordDocument } from './fna.schema';
 
 /** **`POST /fna/calculate`**'s answer. */
@@ -38,19 +43,43 @@ export interface FnaCalculation {
    * **Every calculated number's *Cara hitung*** (P0-8; ADR-0304 §7), by key (`fna-explain.ts`), written for the request's
    * reader: the formula in words with the client's numbers and the patokan in force, then the table it came from.
    */
-  why: Record<string, string>;
+  why: FnaWhys;
   /**
    * **What the screens' controls are bounded by** (`FNA_LIMITS`): the jt guard (*"Maksud Anda Rp 1,4 M?"* above
    * `confirmAboveJt`, P0-10 point 7), the ages, years, tenors and rates, *Penuh dalam*'s choices, the starting values.
    */
   limits: FnaLimits;
+  /**
+   * ***Kesimpulan*** (R16, 14 Dec): its three sentences for the reader, each a list of pieces (numbers bold, the gap
+   * red) — the PDF prints the same words. Empty for the Kalkulator alone.
+   */
+  conclusion: FnaSegment[][];
+  /** The agent's company's name: *Belum ada produk dana pensiun di katalog {company}* (R13). */
+  companyName: string | null;
 }
 
 /** **A saved analysis**: what reopening restores, worked out again with today's patokan and tables. */
 export interface FnaSaved extends FnaCalculation {
+  /**
+   * **The report as it was saved** (owner, 16 Dec): its stored numbers and patokan, shown until it is edited. For one
+   * saved since the 14 Dec flow, `analysis` **is** these numbers and `before` is false. For an older one `before` is true:
+   * its stored result has no *Kesimpulan* or ideal fill, so the screen shows `stored`'s numbers, and `analysis` — today's
+   * rules — only once the agent edits.
+   */
+  before: boolean;
+  stored: { result: Record<string, unknown>; patokan: Record<string, number> };
   leadId: string;
   version: number;
   savedAt: string;
+  answers: FnaAnswers;
+  plan: FnaPlan;
+}
+
+/** **A draft** (R1): the answers and the plan as left, worked out again; `savedAt` is *Tersimpan otomatis*. */
+export interface FnaDraftView extends FnaCalculation {
+  leadId: string;
+  savedAt: string;
+  step: 'pertanyaan' | 'hasil';
   answers: FnaAnswers;
   plan: FnaPlan;
 }
@@ -80,7 +109,6 @@ export class FnaService {
     private readonly leads: LeadRepository,
     private readonly patokan: FnaPatokanService,
     private readonly rates: FnaRatesService,
-    private readonly offer: ProductOffer,
     private readonly days: TenantDay,
     private readonly builder: FnaPdfBuilder,
     private readonly memberships: MembershipRepository,
@@ -89,7 +117,50 @@ export class FnaService {
     // Global identity and the office: read for a few words on the PDF, never written.
     @InjectModel(User.name) private readonly users: Model<UserDocument>,
     @InjectModel(Kpm.name) private readonly kpms: Model<KpmDocument>,
+    @InjectModel(Company.name) private readonly companies: Model<CompanyDocument>,
+    private readonly drafts: FnaDraftRepository,
   ) {}
+
+  /** **`GET /fna/leads/:leadId/draft`** (R1): the draft on one of the caller's leads, or `404`. */
+  async readDraft(ctx: RequestContext, leadId: string): Promise<FnaDraftView> {
+    this.require(ctx, 'fna:read');
+    const me = this.member(ctx);
+    await this.ownLead(ctx, me, leadId);
+    const row = await this.drafts.findOne(ctx, { leadId });
+    if (!row) throw new NotFoundException('Financial Needs Analysis');
+    const answers = normaliseAnswers(row.answers);
+    const plan = normalisePlan(row.plan);
+    // A draft may be half filled (no income yet, a retirement age before the client's): then no analysis, only the answers.
+    const { client, pension, cashflow } = answers;
+    const ready = cashflow.incomeMinor > 0
+      && (client.job === 'retired' || (pension.retireAge >= client.age && pension.retireAge <= FNA.RETIRE_AGE_MAX));
+    const worked = await this.work(ctx, ready ? answers : null, plan);
+    return { ...worked, leadId, savedAt: row.savedAt.toISOString(), step: row.step ?? 'pertanyaan', answers, plan };
+  }
+
+  /**
+   * **`PUT /fna/leads/:leadId/draft`** (R1, UI-271): saved as the agent goes — one per lead, replacing the last, kept 30
+   * days after this change. Not audited (it is not the report); `fna:save`, so a view-only session writes none.
+   */
+  async saveDraft(ctx: RequestContext, leadId: string, answers: FnaAnswers, plan: FnaPlan, step: 'pertanyaan' | 'hasil'): Promise<{ leadId: string; savedAt: string }> {
+    this.require(ctx, 'fna:save');
+    const me = this.member(ctx);
+    await this.ownLead(ctx, me, leadId);
+    const now = this.clock.now();
+    const expiresAt = new Date(now.getTime() + FNA_DRAFT_TTL_DAYS * 24 * 3600 * 1000);
+    const row = await this.drafts.upsertOne(ctx, { leadId }, {
+      $set: { ownerMembershipId: me, answers: normaliseAnswers(answers), plan: normalisePlan(plan), step, savedAt: now, expiresAt },
+    } as never);
+    return { leadId, savedAt: row.savedAt.toISOString() };
+  }
+
+  /** **`DELETE /fna/leads/:leadId/draft`**: erase it (*Buang draft*). */
+  async eraseDraft(ctx: RequestContext, leadId: string): Promise<void> {
+    this.require(ctx, 'fna:save');
+    const me = this.member(ctx);
+    await this.ownLead(ctx, me, leadId);
+    await this.drafts.erase(ctx, leadId);
+  }
 
   /** **`POST /fna/calculate`**: the analysis of the answers (none: the Kalkulator alone) and the plan. */
   async calculate(ctx: RequestContext, answers: FnaAnswers | null, plan: FnaPlan = DEFAULT_PLAN): Promise<FnaCalculation> {
@@ -115,7 +186,7 @@ export class FnaService {
     this.require(ctx, 'fna:save');
     const me = this.member(ctx);
     await this.ownLead(ctx, me, leadId);
-    this.check(answers);
+    this.check(answers, true);
     answers = normaliseAnswers(answers);
     plan = normalisePlan(plan);
     const worked = await this.work(ctx, answers, plan);
@@ -142,7 +213,8 @@ export class FnaService {
       after: { leadId, version: row.version, ladder: worked.analysis?.ladder.reached ?? 0 },
     });
     await this.leads.addNote(ctx, leadId, { kind: 'fna_saved', at: now, byMembershipId: me }); // P19.43-T3 AC-4: Riwayat
-    return { ...worked, leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers: normaliseAnswers(row.answers), plan: normalisePlan(row.plan) };
+    await this.drafts.erase(ctx, leadId); // R1: the report replaces the draft; the draft's personal data goes
+    return this.savedView(ctx, row);
   }
 
   /** **`POST /fna/pdf`**: the three pages for one of the caller's leads. */
@@ -150,19 +222,23 @@ export class FnaService {
     this.require(ctx, 'fna:download');
     const me = this.member(ctx);
     const lead = await this.ownLead(ctx, me, leadId);
-    this.check(answers);
+    this.check(answers, true);
     answers = normaliseAnswers(answers);
     // The file is the client's copy, in Bahasa Indonesia: its *Hitungan ·* lines are the ⓘ texts in Indonesian (P0-8).
-    const [worked, day, agent, kpm, education] = await Promise.all([
-      this.work(ctx, answers, normalisePlan(plan), readerIn('id')),
+    plan = normalisePlan(plan);
+    const [fresh, row, day, agent, kpm] = await Promise.all([
+      this.work(ctx, answers, plan, readerIn('id')),
+      this.records.findOne(ctx, { leadId }),
       this.days.for(ctx),
       this.agentOf(ctx, me),
       this.kpms.findOne({ _id: ctx.kpmId }, { branchName: 1 }).lean().exec(),
-      this.educationProduct(ctx),
     ]);
+    // The report as saved prints its own numbers; anything edited since is worked out with today's rules.
+    const unedited = row && isDeepStrictEqual([normaliseAnswers(row.answers), normalisePlan(row.plan)], [answers, plan]);
+    const worked = (unedited ? this.asSaved(row, answers, fresh, 'id') : null) ?? fresh;
     const built = await this.builder.build({
       kpmName: kpm?.branchName ?? '', day: day.today, clientName: lead.name, agent, answers,
-      analysis: worked.analysis as FnaAnalysis, patokan: worked.patokan, educationProduct: education, why: worked.why,
+      analysis: worked.analysis as FnaAnalysis, patokan: worked.patokan, companyName: worked.companyName, conclusion: worked.conclusion, why: worked.why,
     }, this.clock.now());
     await this.audit.record(ctx, {
       action: 'fna.pdf_built', targetCollection: 'leads', targetId: leadId, before: null,
@@ -179,20 +255,26 @@ export class FnaService {
       ? await this.rates.ratesFor(office.companyId, { age: answers.client.age, gender: answers.client.gender, smoker: answers.client.smoker }, office.today)
       : NO_RATES;
     const limits: FnaLimits = FNA_LIMITS;
+    const lang = reader.language;
+    const company = office.companyId ? await this.companies.findOne({ _id: office.companyId }, { name: 1 }).lean().exec() : null;
+    const companyName = company?.name ?? null;
     if (!answers) {
       const allocation = allocationOf(null, plan.allocation, rates, patokan);
-      return { patokan, analysis: null, allocation, why: renderWhy(explainAllocation(allocation, patokan), reader), limits };
+      return { patokan, analysis: null, allocation, why: explainAllocation(allocation, patokan, lang), limits, conclusion: [], companyName };
     }
     const analysis = analyse(answers, plan, rates, patokan);
-    const why = renderWhy({ ...explain(answers, analysis, patokan), ...explainAllocation(analysis.allocation, patokan) }, reader);
-    return { patokan, analysis, allocation: analysis.allocation, why, limits };
+    const why = { ...explain(answers, analysis, patokan, lang), ...explainAllocation(analysis.allocation, patokan, lang) };
+    const conclusion = conclusionWords(analysis.conclusion, lang);
+    return { patokan, analysis, allocation: analysis.allocation, why, limits, conclusion, companyName };
   }
 
   /**
    * What the shape check cannot see: a retirement age from the client's *Umur* (`usia pensiun − umur + 1` ≥ 1 year,
-   * P0-1) — not asked on the retired path (P0-3); an income to analyse.
+   * P0-1) — not asked on the retired path (P0-3); an income to analyse. **A report** (saved or a PDF) also needs the
+   * living costs above 0 (UI-288, 14 Dec): with 0 the dana darurat and the pension read *Cukup*. The questions' live
+   * *Bisa disisihkan* is still worked out while the box is empty.
    */
-  private check(answers: FnaAnswers): void {
+  private check(answers: FnaAnswers, report = false): void {
     const { client, pension, cashflow } = answers;
     const retired = client.job === 'retired';
     if (!retired && (pension.retireAge < client.age || pension.retireAge > FNA.RETIRE_AGE_MAX)) {
@@ -200,6 +282,9 @@ export class FnaService {
     }
     if (cashflow.incomeMinor <= 0) {
       throw new InvalidRequestException(FNA_REFUSALS.VALIDATION_FAILED.income, { field: 'answers.cashflow.incomeMinor' });
+    }
+    if (report && cashflow.livingMinor <= 0) {
+      throw new InvalidRequestException(FNA_REFUSALS.VALIDATION_FAILED.living, { field: 'answers.cashflow.livingMinor' });
     }
   }
 
@@ -224,7 +309,26 @@ export class FnaService {
     const answers = normaliseAnswers(row.answers);
     const plan = normalisePlan(row.plan ?? DEFAULT_PLAN);
     const worked = await this.work(ctx, answers, plan);
-    return { ...worked, leadId: row.leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers, plan };
+    const asSaved = this.asSaved(row, answers, worked, ctx.reader.language);
+    return {
+      ...(asSaved ?? worked), leadId: row.leadId, version: row.version, savedAt: row.savedAt.toISOString(), answers, plan,
+      before: asSaved === null, stored: { result: row.result as unknown as Record<string, unknown>, patokan: row.patokan },
+    };
+  }
+
+  /**
+   * **A saved report's own numbers** (owner, 16 Dec): the numbers the client was told, with the patokan of that day, never
+   * worked out again. `null` for a report saved before the 14 Dec flow: its result has no *Kesimpulan* or ideal fill.
+   */
+  private asSaved(row: FnaRecordDocument, answers: FnaAnswers, worked: FnaCalculation, lang: Language): FnaCalculation | null {
+    const analysis = row.result;
+    if (!analysis || !('conclusion' in analysis) || !('ideal' in analysis)) return null;
+    const patokan = { ...worked.patokan, ...row.patokan };
+    return {
+      ...worked, patokan, analysis, allocation: analysis.allocation,
+      why: { ...explain(answers, analysis, patokan, lang), ...explainAllocation(analysis.allocation, patokan, lang) },
+      conclusion: conclusionWords(analysis.conclusion, lang),
+    };
   }
 
   /** The agent, as their profile holds them now: the name and phone the PDF's page 3 prints. */
@@ -233,12 +337,5 @@ export class FnaService {
     const userId = membership?.userId ?? ctx.userId;
     const user = isValidObjectId(userId) ? await this.users.findOne({ _id: userId }, { fullName: 1, phone: 1 }).lean().exec() : null;
     return { name: user?.fullName?.trim() || null, phone: user?.phone?.trim() || null };
-  }
-
-  /** The company's first offered education product, for Tujuan's saran (*"mis. PRUFuture untuk dana pendidikan"*). */
-  private async educationProduct(ctx: RequestContext): Promise<string | null> {
-    const office = await this.days.office(ctx);
-    if (!office.companyId) return null;
-    return (await this.offer.offeredProducts(office.companyId)).find((p) => p.category === 'education')?.name ?? null;
   }
 }

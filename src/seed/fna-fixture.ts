@@ -17,9 +17,10 @@ const client = (c: Partial<FnaClient> & Pick<FnaClient, 'age' | 'gender'>): FnaC
   smoker: false, married: true, children: 0, job: 'employee', dependants: true, ...c,
 });
 const jtOrNull = (x: number | null) => (x === null ? null : x * JT);
+/** Each row as `[per bulan, years left]`; the years become *Sisa utang* = per bulan × 12 × years (R4, 14 Dec). */
 const installments = (rows: Partial<Record<'mortgage' | 'vehicle' | 'card' | 'other', [number, number | null]>>): FnaAnswers['cashflow']['installments'] => ({
   ...NO_INSTALLMENTS,
-  ...Object.fromEntries(Object.entries(rows).map(([k, [amount, years]]) => [k, { amountMinor: amount * JT, yearsLeft: years }])),
+  ...Object.fromEntries(Object.entries(rows).map(([k, [amount, years]]) => [k, { amountMinor: amount * JT, debtMinor: years === null ? null : amount * years * 12 * JT }])),
 });
 
 /**

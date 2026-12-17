@@ -1,7 +1,7 @@
 import {
-  FNA, FNA_INSTALLMENT_TYPES, FNA_PENSION_ASSET_TYPES, FNA_TANGGA,
+  FNA, FNA_INSTALLMENT_TYPES, FNA_PENSION_ASSET_TYPES, FNA_PRIORITIES, FNA_PRIORITY_TANGGA, FNA_TANGGA,
   type FnaAssetType, type FnaCreditCover, type FnaGoalType, type FnaInstallmentType, type FnaJob, type FnaLifeStage,
-  type FnaMoveTarget, type FnaPatokan, type FnaTangga,
+  type FnaMoveTarget, type FnaPatokan, type FnaPriority, type FnaTangga,
 } from '@/domain/constants/fna';
 import { estimateFromColumns } from '@/modules/product-data/premium-quote';
 
@@ -39,10 +39,13 @@ export interface FnaClient {
   dependants: boolean;
 }
 
-/** One ***− Cicilan*** row (P0-10 point 1): its amount a month (`null`, *opsional*, counts 0) and *sisa __ th*. */
+/**
+ * One ***− Cicilan*** row (R4, 14 Dec): *Per bulan* and *Sisa utang*, each empty (`null`, counts 0). The years left are
+ * worked out, never asked: sisa utang ÷ (per bulan × 12).
+ */
 export interface FnaInstallment {
   amountMinor: number | null;
-  yearsLeft: number | null;
+  debtMinor: number | null;
 }
 
 /** ***Pakai KPR?*** on a goal (P0-10 point 6): *Pinjaman*, *Tenor*, *bunga %* (`null` = the patokan's, 8%). */
@@ -99,9 +102,24 @@ export interface FnaAnswers {
 }
 
 /** **What the agent changes on the result**, saved with it. */
+export type FnaStrategyTargetN = 2 | 3 | 4 | 5;
+
+/**
+ * **The pencil amounts in *Alur uang · ideal per bulan*** (R12, 14 Dec), per tangga in minor units; `null` = the
+ * automatic fill. Kept when other numbers change, until the agent presses *Reset* (owner, 16 Dec).
+ */
+export type FnaOverrides = Record<FnaTangga, number | null>;
+export const NO_OVERRIDES: FnaOverrides = { emergency: null, protection: null, goals: null, pension: null, legacy: null };
+
 export interface FnaPlan {
+  /** ***Ubah prioritas*** (R11): the order of steps 2–4; default `[proteksi, tujuan, pensiun]`. */
+  priorityOrder: FnaPriority[];
+  overrides: FnaOverrides;
+  /** ***+ Tambah*** on c Jiwa without tanggungan (R14): it counts everywhere, as *Opsional*. */
+  jiwaOptional: boolean;
   strategy: {
-    target: 2 | 3 | 4;
+    /** `null` = `FNA.STRATEGY_TARGET_DEFAULT`, so a screen never writes the default itself (P19.44 invariant §7). */
+    target: FnaStrategyTargetN | null;
     /** *Ubah biaya hidup*; `null` = the answer. It moves the pension's need too (P0-3). */
     livingMinor: number | null;
     /** *Pensiun di usia* (Tangga 4 only); `null` = the answer. */
@@ -156,13 +174,23 @@ export interface FnaLayerRate {
   maxCoverMinor: number | null;
 }
 
+/** **The pension's product** (R13): a premium-first product tagged DANA PENSIUN — no table, its *penyisihan* the pension's ideal. */
+export interface FnaPensionProduct {
+  productId: string;
+  productName: string;
+  /** It pays in up to this age (*PRUMapan … sampai usia 55*); `null` no limit known. */
+  payUntilAge: number | null;
+}
+
 export interface FnaRates {
   health: FnaLayerRate | null;
   income: FnaLayerRate | null;
   life: FnaLayerRate | null;
+  /** *Since the 14 Dec flow fixes (R13).* Absent: none. */
+  pension?: FnaPensionProduct | null;
 }
 
-export const NO_RATES: FnaRates = { health: null, income: null, life: null };
+export const NO_RATES: FnaRates = { health: null, income: null, life: null, pension: null };
 
 export const EMPTY_ALLOCATION: FnaAllocationInput = {
   incomeMinor: null, livingMinor: null, installmentMinor: null, emergencyFillMonths: null, healthPremiumMinor: null,
@@ -171,15 +199,24 @@ export const EMPTY_ALLOCATION: FnaAllocationInput = {
 };
 
 export const DEFAULT_PLAN: FnaPlan = {
-  strategy: { target: FNA.STRATEGY_TARGET_DEFAULT as 2, livingMinor: null, retireAge: null },
+  priorityOrder: [...FNA_PRIORITIES],
+  overrides: NO_OVERRIDES,
+  jiwaOptional: false,
+  strategy: { target: FNA.STRATEGY_TARGET_DEFAULT, livingMinor: null, retireAge: null },
   allocation: EMPTY_ALLOCATION,
   emergencyMove: null,
 };
 
 export const NO_INSTALLMENTS: Record<FnaInstallmentType, FnaInstallment> = {
-  mortgage: { amountMinor: null, yearsLeft: null }, vehicle: { amountMinor: null, yearsLeft: null },
-  card: { amountMinor: null, yearsLeft: null }, other: { amountMinor: null, yearsLeft: null },
+  mortgage: { amountMinor: null, debtMinor: null }, vehicle: { amountMinor: null, debtMinor: null },
+  card: { amountMinor: null, debtMinor: null }, other: { amountMinor: null, debtMinor: null },
 };
+
+/** **Years left on a cicilan** (R4): sisa utang ÷ (per bulan × 12), no interest; `null` without both. */
+export function installmentYearsLeft(x: FnaInstallment | undefined): number | null {
+  if (!x || !x.amountMinor || x.amountMinor <= 0 || !x.debtMinor || x.debtMinor <= 0) return null;
+  return x.debtMinor / (x.amountMinor * 12);
+}
 
 // ------------------------------------------------------------------------------------------------ an analysis saved before P0
 
@@ -205,9 +242,13 @@ export function normaliseAnswers(raw: FnaAnswers | Legacy): FnaAnswers {
   const married = !!c.married;
   const children = c.children ?? 0;
   const legacyInstallment = (a.cashflow as { installmentMinor?: number }).installmentMinor;
+  // R4 (14 Dec): a saved *sisa __ th* is dropped (it was optional); *sisa utang* starts empty.
+  const row = (x: Partial<FnaInstallment> & { yearsLeft?: unknown } | undefined): FnaInstallment => ({
+    amountMinor: x?.amountMinor ?? null, debtMinor: x?.debtMinor ?? null,
+  });
   const installments = a.cashflow.installments
-    ? { ...NO_INSTALLMENTS, ...a.cashflow.installments }
-    : { ...NO_INSTALLMENTS, other: { amountMinor: legacyInstallment ? legacyInstallment : null, yearsLeft: null } };
+    ? Object.fromEntries(FNA_INSTALLMENT_TYPES.map((t) => [t, row(a.cashflow.installments[t])])) as Record<FnaInstallmentType, FnaInstallment>
+    : { ...NO_INSTALLMENTS, other: { amountMinor: legacyInstallment ? legacyInstallment : null, debtMinor: null } };
   return {
     client: {
       age: c.age, gender: c.gender, smoker: !!c.smoker, married, children, job,
@@ -233,9 +274,15 @@ export function normaliseAnswers(raw: FnaAnswers | Legacy): FnaAnswers {
  * analysis' start) is Tangga 2 on the answers — the default is the server's, never the app's (invariant §7).
  */
 export function normalisePlan(
-  raw: (Omit<Partial<FnaPlan>, 'strategy'> & { strategy?: FnaPlan['strategy'] | null }) | null | undefined,
+  raw: (Omit<Partial<FnaPlan>, 'strategy' | 'overrides'> & { strategy?: FnaPlan['strategy'] | null; overrides?: Partial<FnaOverrides> | null }) | null | undefined,
 ): FnaPlan {
+  // *Since the 14 Dec flow fixes:* an order that is not the three priorities, once each, is the default.
+  const order = raw?.priorityOrder;
+  const valid = Array.isArray(order) && order.length === FNA_PRIORITIES.length && FNA_PRIORITIES.every((k) => order.includes(k));
   return {
+    priorityOrder: valid ? [...order] : [...FNA_PRIORITIES],
+    overrides: { ...NO_OVERRIDES, ...(raw?.overrides ?? {}) },
+    jiwaOptional: !!raw?.jiwaOptional,
     strategy: raw?.strategy ?? DEFAULT_PLAN.strategy,
     allocation: { ...EMPTY_ALLOCATION, ...(raw?.allocation ?? {}) },
     emergencyMove: raw?.emergencyMove ?? null,
@@ -279,8 +326,8 @@ export function lifeStageOf(client: FnaClient, retireAge: number): FnaLifeStage 
 }
 
 /**
- * **The emergency fund's target months** (P0-5): the *Pekerjaan* rows first — *Wiraswasta* 9, *Sudah pensiun* 6 — then
- * the household's: *keluarga / tanggungan* 6 (married, or someone depends on the income), *lajang, no tanggungan* 3.
+ * **Which profile the client is** (P0-5's rows, kept on the result for the copy). *Since the 14 Dec flow fixes (R5):* it no
+ * longer sets the months — every profile reads the one `emergencyMonths`.
  */
 export function emergencyBasisOf(client: FnaClient): 'self_employed' | 'retired' | 'family' | 'single' {
   if (client.job === 'self_employed') return 'self_employed';
@@ -288,11 +335,9 @@ export function emergencyBasisOf(client: FnaClient): 'self_employed' | 'retired'
   return client.married || client.dependants ? 'family' : 'single';
 }
 
-export function emergencyMonthsOf(client: FnaClient, p: FnaPatokan): number {
-  return {
-    self_employed: p.emergencyMonthsSelfEmployed, retired: p.emergencyMonthsRetired, family: p.emergencyMonthsFamily,
-    single: p.emergencyMonthsSingle,
-  }[emergencyBasisOf(client)];
+/** **The emergency fund's target months** (R5, 14 Dec): 3 for everyone, one Super Admin value. */
+export function emergencyMonthsOf(_client: FnaClient, p: FnaPatokan): number {
+  return p.emergencyMonths;
 }
 
 /**
@@ -369,7 +414,9 @@ export interface FnaCashflow {
   installmentOver: boolean;
   livingOver: boolean;
   /** The cicilan rows typed, in the card's order. */
-  installments: { type: FnaInstallmentType; amountJt: number; yearsLeft: number | null }[];
+  installments: { type: FnaInstallmentType; amountJt: number; debtJt: number | null; yearsLeft: number | null }[];
+  /** **Sisa utang**, every row (R4): what c Jiwa pays off first (R6). */
+  debtJt: number;
   /**
    * **Langkah 0** (P0-4): when *sisa ≤ 0* or cicilan > `installmentMaxPct` — the red header, the strip, the first row and
    * its options; `null` otherwise.
@@ -416,8 +463,15 @@ export interface FnaLayer {
   /** Target santunan (b, c) — capped at the company's maximum; `null` for a Kesehatan (rawat inap). */
   coverJt: number | null;
   coverMaxJt: number | null;
-  /** c's *+ sisa utang KPR* (P0-10 point 2), else 0. */
+  /**
+   * c's ***sisa utang*** (R6, 14 Dec): every cicilan's, the KPR left out when *Ada asuransi jiwa kredit?* is *Sudah*; else
+   * 0. (Named for P0's *sisa utang KPR*.)
+   */
   mortgageJt: number;
+  /** c's *biaya hidup setahun* the fund keeps paying (R6); 0 for a and b, and 0 for a c *Opsional* added (R14). */
+  livingYearJt: number;
+  /** ***+ Tambah*** (R14): c without tanggungan, added by the agent — *Opsional*, counted everywhere. */
+  added: boolean;
   /** The santunan before the cap, where the company's maximum cut it; `null` otherwise. */
   cappedFromJt: number | null;
   /** Its monthly premium at the target, from the table; `null` where no product prices the client. */
@@ -476,6 +530,11 @@ export interface FnaPension {
   later: { retireAge: number; monthlyJt: number } | null;
   leaner: { livingJt: number; monthlyJt: number; laterMonthlyJt: number | null } | null;
   useAssets: { assetsJt: number; monthlyJt: number } | null;
+  /**
+   * ***Produk dana pensiun*** (R13): the catalogue's DANA PENSIUN product, its *penyisihan* the monthly saving — `null`
+   * where there is none, or the retirement age is past what it pays into (*Belum ada produk dana pensiun di katalog …*).
+   */
+  product: FnaPensionProduct | null;
   /** The retired path's Temuan 4: covered, or *Cukup sampai usia ±n*. */
   retiredView: { incomeJt: number; livingJt: number; covered: boolean; shortYearJt: number; savingsJt: number; lastsToAge: number | null } | null;
 }
@@ -492,9 +551,28 @@ export interface FnaFlow {
   idealLeftJt: number;
 }
 
+/** One rung of ***Butuh penghasilan*** (UI-294): step 0 is hidup + cicilan, then each tangga in the client's order. */
+export interface FnaStrategyRung {
+  key: 'cashflow' | FnaTangga;
+  /** Hidup + cicilan + the ideals of every step up to this one (R12). */
+  incomeJt: number;
+  /** What it lacks over today's income; ≤ 0 is *✓*. */
+  addJt: number;
+  ok: boolean;
+}
+
 export interface FnaStrategyTarget {
-  target: 2 | 3 | 4; livingJt: number; retireAge: number;
+  target: FnaStrategyTargetN; livingJt: number; retireAge: number;
+  /** The tangga up to the target, in the client's order, each with its ideal a month. */
   rows: { key: 'living' | 'installment' | FnaTangga; jt: number }[];
+  /** The six rungs, 0 → 5 in the client's order. */
+  ladder: FnaStrategyRung[];
+  /** The tangga the target names, in the client's order (*Sampai tangga 4 · Pensiun*). */
+  targetKey: FnaTangga;
+  /** The highest rung today's income reaches, counting from 0 and never skipping one (R16). */
+  reachedKey: 'cashflow' | FnaTangga | null;
+  /** *Investasi pensiun {x} jt / bln* at this retirement age. */
+  pensionMonthlyJt: number;
   requiredJt: number; addJt: number;
   /** *"Atau hemat biaya hidup Rp x jt, jadi Rp z jt"* — `null` when *"Hemat biaya hidup saja tidak cukup"*. */
   saveTo: number | null;
@@ -546,6 +624,13 @@ export interface FnaStep {
   kind: FnaStepKind;
   /** What fits for this tangga in the ideal split (*Muat Rp x / bulan*). */
   fitsJt: number;
+  /**
+   * ***Aman*** (R3, 14 Dec; UI-273): the split already covers this step's need — after *Pakai saran ini* too — so the row
+   * reads *"Pensiun usia 45: aman · Investasikan ±Rp 35,4 jt / bulan"*, never an action.
+   */
+  safe: boolean;
+  /** This step's need a month, the moved extra already applied (*Butuh Rp x jt/bln*, UI-275). */
+  needJt: number;
 }
 
 /**
@@ -566,10 +651,76 @@ export interface FnaMove {
   chosen: FnaMoveTarget | null;
 }
 
+/** One row of ***Alur uang · ideal per bulan*** (R12, UI-293), steps 1–5 in the fill order. */
+export interface FnaIdealRow {
+  key: FnaTangga;
+  /** The step's ideal a month (1 Dana darurat 0 when *Cukup*; 5 Warisan 0 for now). */
+  idealJt: number;
+  /** What it gets: min(ideal, money left), or the pencil amount. */
+  amountJt: number;
+  /** A pencil amount (kept until *Reset*). */
+  manual: boolean;
+  /** *Kurang x jt*: the ideal not reached. */
+  shortJt: number;
+}
+
+export interface FnaIdeal {
+  incomeJt: number;
+  livingJt: number; livingPct: number; livingMaxJt: number; livingOver: boolean;
+  installmentJt: number; installmentPct: number; installmentMaxJt: number; installmentOver: boolean;
+  /** *Bisa disisihkan*: penghasilan − hidup − cicilan. */
+  spareJt: number;
+  rows: FnaIdealRow[];
+  /** *= Sisa* after step 5: negative only through pencil amounts. */
+  leftJt: number;
+  leftPct: number;
+}
+
+/** One row of ***Langkah berikutnya*** (UI-290), in the client's order. */
+export interface FnaNextRow {
+  kind: 'cashflow' | 'starter' | 'emergency' | 'extra' | 'health' | 'income' | 'life' | 'goal' | 'pension' | 'legacy';
+  /** The tangga it belongs to: 0 Alur uang … 5 Warisan. */
+  tangga: 0 | 1 | 2 | 3 | 4 | 5;
+  /** R10: *Foundation* (0–2, red) or *Growth / Freedom* (3–5, yellow), by the kind of step, never its position. */
+  group: 'foundation' | 'growth';
+  /** The goal's index for a `goal` row; else `null`. */
+  goal: number | null;
+  /** Its amount a month (premium, goal, pension), or `null`. */
+  monthlyJt: number | null;
+  /** The split already covers it: *aman*. */
+  safe: boolean;
+}
+
+/** ***Kesimpulan*** (R16): which of the four situations, and the numbers its three sentences fill in. */
+export interface FnaConclusion {
+  kind: 'over' | 'enough' | 'short_pension' | 'short';
+  incomeJt: number;
+  /** Hidup + cicilan (*over*). */
+  costJt: number;
+  targetKey: FnaTangga;
+  reachedKey: 'cashflow' | FnaTangga | null;
+  /** The target includes the pension (*"termasuk pensiun di usia 55"*). */
+  withPension: boolean;
+  retireAge: number;
+  gapJt: number;
+  /** *Masih ada sisa Rp x jt / bln* (*enough*). */
+  leftJt: number;
+  /** *Atau pensiun di usia …* (*short_pension*): the first later age that fits, else +5 (max 70) with its gap. */
+  later: { retireAge: number; enough: boolean; gapJt: number } | null;
+  inflationPct: number;
+}
+
 export interface FnaAnalysis {
+  /** ***Ubah prioritas*** (R11): the order in force, and whether it is not the default. */
+  priorityOrder: FnaPriority[];
+  priorityChanged: boolean;
   lifeStage: FnaLifeStage;
-  /** **Kept stable for the lead's sheet** (19.43 reads `focus` and `reached`): 1–5, `null` all done. */
-  ladder: { done: boolean[]; reached: number; focus: number | null };
+  /**
+   * **Kept stable for the lead's sheet** (19.43 reads `focus` and `reached`): 1–5, `null` all done. *Since the 14 Dec flow
+   * fixes (R11):* `order` is the tangga in the client's order; a step counts as done when every step before it **in that
+   * order** is, and `focus` is the first not done in it. `done` stays indexed by tangga 1–5.
+   */
+  ladder: { done: boolean[]; reached: number; focus: number | null; order: FnaTangga[] };
   cashflow: FnaCashflow;
   emergency: FnaEmergency;
   protection: FnaProtection;
@@ -582,6 +733,11 @@ export interface FnaAnalysis {
   flow: FnaFlow;
   strategy: FnaStrategy;
   steps: FnaStep[];
+  /** ***Alur uang · ideal per bulan*** (R12). */
+  ideal: FnaIdeal;
+  /** ***Langkah berikutnya***, every row (the screen shows 5, the PDF all). */
+  next: FnaNextRow[];
+  conclusion: FnaConclusion;
   move: FnaMove | null;
   allocation: FnaAllocation;
 }
@@ -596,8 +752,15 @@ function cashflowOf(a: FnaAnswers, p: FnaPatokan): FnaCashflow {
   const spareShare = incomeJt > 0 ? (spareJt / incomeJt) * 100 : 0;
   const installmentOver = incomeJt > 0 ? (installmentJt / incomeJt) * 100 > p.installmentMaxPct + 1e-9 : installmentJt > 0;
   const installments = FNA_INSTALLMENT_TYPES
-    .map((type) => ({ type, amountJt: r1(jtOf(a.cashflow.installments[type]?.amountMinor ?? 0)), yearsLeft: a.cashflow.installments[type]?.yearsLeft ?? null }))
-    .filter((x) => x.amountJt > 0);
+    .map((type) => {
+      const x = a.cashflow.installments[type];
+      const years = installmentYearsLeft(x);
+      return {
+        type, amountJt: r1(jtOf(x?.amountMinor ?? 0)), debtJt: x?.debtMinor != null ? r1(jtOf(x.debtMinor)) : null,
+        yearsLeft: years === null ? null : r1(years),
+      };
+    })
+    .filter((x) => x.amountJt > 0 || (x.debtJt ?? 0) > 0);
   const maxInstallmentJt = r1((incomeJt * p.installmentMaxPct) / 100);
   const minSpareJt = r1((incomeJt * p.savingMinPct) / 100);
   let fix: FnaCashflow['fix'] = null;
@@ -626,6 +789,7 @@ function cashflowOf(a: FnaAnswers, p: FnaPatokan): FnaCashflow {
     installmentOver,
     livingOver: incomeJt > 0 && (livingJt / incomeJt) * 100 > p.livingMaxPct + 1e-9,
     installments,
+    debtJt: r1(sum(installments.map((x) => x.debtJt ?? 0))),
     fix,
   };
 }
@@ -660,39 +824,57 @@ function emergencyOf(a: FnaAnswers, cash: FnaCashflow, p: FnaPatokan): FnaEmerge
   };
 }
 
-/** The sisa utang of every *Properti* — what c Jiwa adds when the KPR has no credit life cover (P0-10 point 2). */
-const mortgageDebtJt = (a: FnaAnswers): number => r1(sum(a.assets.filter((x) => x.type === 'property').map((x) => jtOf(x.debtMinor ?? 0))));
+/**
+ * **The debts c Jiwa pays off first** (R6, 14 Dec): the *Sisa utang* of every cicilan row; the KPR's left out when the
+ * bank's credit life cover pays it (*Ada asuransi jiwa kredit?* = *Sudah*).
+ */
+export const lifeDebtJt = (a: FnaAnswers): number => r1(sum(FNA_INSTALLMENT_TYPES
+  .filter((t) => !(t === 'mortgage' && a.cashflow.creditCover === 'yes'))
+  .map((t) => jtOf(a.cashflow.installments[t]?.debtMinor ?? 0))));
 
-function protectionOf(a: FnaAnswers, rates: FnaRates, p: FnaPatokan): FnaProtection {
+/**
+ * **c Jiwa's santunan** (R6, 14 Dec; supersedes P0-6's 10× gaji): sisa utang + biaya hidup setahun ÷ (hasil − inflasi) —
+ * the debts paid first, then the family lives on what the fund earns above inflation, so it never runs out.
+ */
+export function lifeCoverJt(debtJt: number, livingYearJt: number, p: FnaPatokan): number {
+  const real = (p.investReturnPct - p.inflationPct) / 100;
+  return r1(debtJt + (real > 0 ? livingYearJt / real : livingYearJt * p.pensionYears));
+}
+
+function protectionOf(a: FnaAnswers, rates: FnaRates, p: FnaPatokan, jiwaOptional = false): FnaProtection {
   const incomeJt = jtOf(a.cashflow.incomeMinor);
   const yearlyIncomeJt = r1(incomeJt * 12);
   const retired = a.client.job === 'retired';
-  const mortgageJt = a.client.dependants && a.cashflow.creditCover === 'no' ? mortgageDebtJt(a) : 0;
+  const mortgageJt = lifeDebtJt(a);
+  // R14: c added without tanggungan keeps the formula with no living cost (VICTOR: 1,2 M + 0 ÷ 4% = 1,2 M).
+  const added = jiwaOptional && !retired && !a.client.dependants && !a.protection.life;
+  const livingYearJt = added ? 0 : r1(jtOf(a.cashflow.livingMinor) * 12);
   const rateOf = (r: FnaLayerRate | null) => (r ? { productId: r.productId, productName: r.productName, plan: r.plan, payTermYears: r.payTermYears } : null);
   const layerOf = (key: FnaLayer['key'], has: boolean, rate: FnaLayerRate | null, target: number | null, coverMaxJt: number | null): FnaLayer => {
     const state: FnaLayerState = has ? 'covered'
       : key === 'income' && retired ? 'not_needed'
         : key === 'life' && retired ? 'optional'
-          : key === 'life' && !a.client.dependants ? 'not_needed'
+          : key === 'life' && !a.client.dependants && !added ? 'not_needed'
             : 'missing';
     const reason = state === 'not_needed' || state === 'optional' ? (retired ? 'retired' : 'no_dependants') : null;
     const cap = rate?.maxCoverMinor != null && rate.maxCoverMinor > 0 ? jtOf(rate.maxCoverMinor) : null;
     const coverJt = target === null ? null : cap !== null && target > cap ? r1(cap) : target;
     if (key === 'health') {
       const premium = rate?.monthlyMinor != null ? r1(jtOf(rate.monthlyMinor)) : null;
-      return { key, has, state, reason, coverJt: null, coverMaxJt: null, mortgageJt: 0, cappedFromJt: null, premiumJt: premium, aboveTable: false, rate: rateOf(rate) };
+      return { key, has, state, reason, coverJt: null, coverMaxJt: null, mortgageJt: 0, livingYearJt: 0, added: false, cappedFromJt: null, premiumJt: premium, aboveTable: false, rate: rateOf(rate) };
     }
     const priced = coverJt === null ? null : priceCover(rate, coverJt);
     return {
       key, has, state, reason, coverJt, coverMaxJt, mortgageJt: key === 'life' ? mortgageJt : 0,
+      livingYearJt: key === 'life' ? livingYearJt : 0, added: key === 'life' && added,
       cappedFromJt: coverJt !== target ? target : null,
       premiumJt: priced === null ? null : r1(priced.premiumJt), aboveTable: priced?.aboveTable ?? false, rate: rateOf(rate),
     };
   };
   const layers: FnaLayer[] = [
     layerOf('health', a.protection.health, rates.health, null, null),
-    layerOf('income', a.protection.income, rates.income, r1(yearlyIncomeJt * p.ciCoverYears), r1(yearlyIncomeJt * p.ciCoverYearsMax)),
-    layerOf('life', a.protection.life, rates.life, r1(yearlyIncomeJt * p.lifeCoverYears + mortgageJt), null),
+    layerOf('income', a.protection.income, rates.income, r1(yearlyIncomeJt * p.ciCoverYears), null),
+    layerOf('life', a.protection.life, rates.life, lifeCoverJt(mortgageJt, livingYearJt, p), null),
   ];
   const missing = layers.filter((l) => l.state === 'missing');
   const covered = layers.filter((l) => l.state === 'covered').length;
@@ -767,11 +949,14 @@ export function pensionAssetsJt(a: FnaAnswers, depositUsed: boolean): number {
     .map((x) => jtOf(x.amountMinor ?? 0))));
 }
 
-/** The cicilan still running at the retirement age (P0-10 point 1): their *sisa* past the years to the pension. */
+/**
+ * The cicilan still running at the retirement age (P0-10 point 1; R4): those whose years left — sisa utang ÷ (per bulan ×
+ * 12) — run past the years to the pension.
+ */
 function installmentsAfterJt(a: FnaAnswers, retireAge: number): number {
   const years = yearsToRetire(a.client.age, retireAge);
   return r1(sum(FNA_INSTALLMENT_TYPES.map((t) => a.cashflow.installments[t])
-    .filter((x) => x && x.yearsLeft !== null && x.yearsLeft > years)
+    .filter((x) => { const left = installmentYearsLeft(x); return left !== null && left > years; })
     .map((x) => jtOf(x.amountMinor ?? 0))));
 }
 
@@ -794,7 +979,8 @@ function pensionAt(a: FnaAnswers, livingJt: number, retireAge: number, hasJt: nu
   };
 }
 
-function pensionOf(a: FnaAnswers, em: FnaEmergency, movedJt: number, p: FnaPatokan): FnaPension {
+function pensionOf(a: FnaAnswers, em: FnaEmergency, movedJt: number, p: FnaPatokan, rates: FnaRates = NO_RATES): FnaPension {
+  const product = rates.pension && (rates.pension.payUntilAge === null || a.pension.retireAge <= rates.pension.payUntilAge) ? rates.pension : null;
   const incomeJt = r1(jtOf(a.cashflow.incomeMinor));
   const livingJt = r1(jtOf(a.cashflow.livingMinor));
   const fundJt = r1(jtOf(a.pension.fundMinor));
@@ -810,7 +996,7 @@ function pensionOf(a: FnaAnswers, em: FnaEmergency, movedJt: number, p: FnaPatok
       retired: true, retireAge: a.client.age, yearsLeft: 0, months: 0, incomeJt, livingJt, capJt: livingJt, capped: false,
       installmentsAfterJt: 0, needMonthlyJt: livingJt, yearlyJt: r1(livingJt * 12), fundNeededJt: 0, fundJt, assetsJt, movedJt,
       hasJt, gapJt: 0, flatMonthlyJt: 0, monthlyJt: 0, progressPct: covered ? 100 : 0, done: covered, tone: covered ? 'ok' : 'warn',
-      later: null, leaner: null, useAssets: null,
+      later: null, leaner: null, useAssets: null, product: null,
       retiredView: {
         incomeJt: pensionIncomeJt, livingJt, covered, shortYearJt, savingsJt: hasJt,
         lastsToAge: covered || shortYearJt <= 0 ? null : a.client.age + Math.round(hasJt / shortYearJt),
@@ -839,7 +1025,7 @@ function pensionOf(a: FnaAnswers, em: FnaEmergency, movedJt: number, p: FnaPatok
     yearlyJt: r1(at.needMonthlyJt * 12), fundNeededJt: at.fundNeededJt, fundJt, assetsJt, movedJt, hasJt, gapJt,
     flatMonthlyJt: r1(gapJt / at.months), monthlyJt: at.monthlyJt,
     progressPct: at.fundNeededJt > 0 ? clampPct(pct(hasJt, at.fundNeededJt)) : 100,
-    done, tone: done ? 'ok' : hasJt > 0 ? 'warn' : 'bad', later, leaner, useAssets, retiredView: null,
+    done, tone: done ? 'ok' : hasJt > 0 ? 'warn' : 'bad', later, leaner, useAssets, product, retiredView: null,
   };
 }
 
@@ -867,24 +1053,66 @@ function flowOf(a: FnaAnswers, cash: FnaCashflow, needsJt: number[], p: FnaPatok
 }
 
 function strategyTarget(
-  target: 2 | 3 | 4, livingJt: number, retireAge: number, a: FnaAnswers, cash: FnaCashflow, needs: readonly number[],
-  hasJt: number, p: FnaPatokan,
+  target: FnaStrategyTargetN, livingJt: number, retireAge: number, a: FnaAnswers, cash: FnaCashflow,
+  needs: Readonly<Record<'emergency' | 'protection' | 'goals', number>>, hasJt: number, p: FnaPatokan, order: readonly FnaTangga[],
 ): FnaStrategyTarget {
   // *Ubah biaya hidup* moves the pension's need too (P0-3): it follows the living cost.
-  const pension = a.client.job === 'retired' ? 0 : pensionAt(a, livingJt, retireAge, hasJt, p).monthlyJt;
-  const tangga = [needs[0], needs[1], needs[2], pension].slice(0, target);
-  const total = r1(sum(tangga));
-  const requiredJt = r1(livingJt + cash.installmentJt + total);
+  const pensionMonthly = a.client.job === 'retired' ? 0 : pensionAt(a, livingJt, retireAge, hasJt, p).monthlyJt;
+  const need: Record<FnaTangga, number> = { ...needs, pension: pensionMonthly, legacy: 0 };
+  // **Butuh penghasilan** (UI-294): hidup + cicilan, then each tangga's ideal added in the client's order.
+  let cumulative = r1(livingJt + cash.installmentJt);
+  const ladder: FnaStrategyRung[] = [{ key: 'cashflow', incomeJt: cumulative, addJt: r1(cumulative - cash.incomeJt), ok: cumulative <= cash.incomeJt + 1e-9 }];
+  for (const key of order) {
+    cumulative = r1(cumulative + need[key]);
+    ladder.push({ key, incomeJt: cumulative, addJt: r1(cumulative - cash.incomeJt), ok: cumulative <= cash.incomeJt + 1e-9 });
+  }
+  let reachedKey: FnaStrategyTarget['reachedKey'] = null;
+  for (const rung of ladder) {
+    if (!rung.ok) break;
+    reachedKey = rung.key;
+  }
+  const picked = order.slice(0, target);
+  const total = r1(sum(picked.map((k) => need[k])));
+  const requiredJt = ladder[target].incomeJt;
   const addJt = r1(requiredJt - cash.incomeJt);
   const fitLiving = r1(cash.incomeJt - cash.installmentJt - total);
   return {
     target, livingJt: r1(livingJt), retireAge,
     rows: [
       { key: 'living', jt: r1(livingJt) }, { key: 'installment', jt: cash.installmentJt },
-      ...tangga.map((jt, i) => ({ key: FNA_TANGGA[i], jt })),
+      ...picked.map((key) => ({ key, jt: need[key] })),
     ],
+    ladder, targetKey: order[target - 1], reachedKey, pensionMonthlyJt: pensionMonthly,
     requiredJt, addJt,
     saveTo: addJt > 0 && fitLiving >= FNA.STRATEGY_MIN_LIVING_JT ? fitLiving : null,
+  };
+}
+
+/** **The tangga in the client's order** (R11): 1 Dana darurat, steps 2–4 as chosen, 5 Warisan. */
+export function tanggaOrder(priorityOrder: readonly FnaPriority[]): FnaTangga[] {
+  return ['emergency', ...priorityOrder.map((k) => FNA_PRIORITY_TANGGA[k]), 'legacy'];
+}
+
+/**
+ * **Alur uang · ideal per bulan** (R12, 14 Dec): *Bisa disisihkan* fills step 1, then 2–4 in the client's order, then 5;
+ * each gets min(ideal, money left) — or its pencil amount, kept, the fill going on below it with what is left.
+ */
+function idealOf(cash: FnaCashflow, ideals: Readonly<Record<FnaTangga, number>>, order: readonly FnaTangga[], overrides: FnaOverrides, p: FnaPatokan): FnaIdeal {
+  let left = cash.spareJt;
+  const rows: FnaIdealRow[] = order.map((key) => {
+    const idealJt = r1(ideals[key]);
+    const manual = overrides[key] !== null && overrides[key] !== undefined;
+    const amountJt = manual ? r1(jtOf(overrides[key]!)) : r1(Math.max(0, Math.min(idealJt, left)));
+    left = r1(left - amountJt);
+    return { key, idealJt, amountJt, manual, shortJt: r1(Math.max(0, idealJt - amountJt)) };
+  });
+  const income = cash.incomeJt;
+  return {
+    incomeJt: income,
+    livingJt: cash.livingJt, livingPct: cash.livingPct, livingMaxJt: r1((income * p.livingMaxPct) / 100), livingOver: cash.livingOver,
+    installmentJt: cash.installmentJt, installmentPct: cash.installmentPct, installmentMaxJt: r1((income * p.installmentMaxPct) / 100),
+    installmentOver: cash.installmentOver,
+    spareJt: cash.spareJt, rows, leftJt: r1(left), leftPct: pct(left, income),
   };
 }
 
@@ -943,7 +1171,8 @@ export function allocationOf(
   // 2 Proteksi: the santunan start from the client's own income (the answers'), as the stop motion's boxes do.
   const yearly = (a ? jtOf(a.cashflow.incomeMinor) : incomeJt) * 12;
   const states = (key: FnaLayer['key']): FnaLayerState => ctx.layers?.find((l) => l.key === key)?.state ?? 'missing';
-  const lifeTarget = ctx.layers?.find((l) => l.key === 'life')?.coverJt ?? r1(yearly * p.lifeCoverYears);
+  const lifeTarget = ctx.layers?.find((l) => l.key === 'life')?.coverJt
+    ?? lifeCoverJt(a ? lifeDebtJt(a) : 0, r1(livingJt * 12), p);
   const incomeTarget = ctx.layers?.find((l) => l.key === 'income')?.coverJt ?? r1(yearly * p.ciCoverYears);
   const incomeCover = input.incomeCoverMinor !== null ? jtOf(input.incomeCoverMinor) : incomeTarget;
   const lifeCover = input.lifeCoverMinor !== null ? jtOf(input.lifeCoverMinor) : lifeTarget;
@@ -1022,10 +1251,10 @@ export function analyse(raw: FnaAnswers, rawPlan: FnaPlan, rates: FnaRates, p: F
   const plan = normalisePlan(rawPlan);
   const cashflow = cashflowOf(a, p);
   const emergency = emergencyOf(a, cashflow, p);
-  const protection = protectionOf(a, rates, p);
+  const protection = protectionOf(a, rates, p, plan.jiwaOptional);
   // **The extra, and what the choice applied moves** (P0-5): nothing until *Pakai saran ini*.
   const plainGoals = goalsOf(a, cashflow, [], p);
-  const plainPension = pensionOf(a, emergency, 0, p);
+  const plainPension = pensionOf(a, emergency, 0, p, rates);
   let move: FnaMove | null = null;
   let moves = NONE(a);
   if (emergency.extraJt > 0) {
@@ -1034,7 +1263,7 @@ export function analyse(raw: FnaAnswers, rawPlan: FnaPlan, rates: FnaRates, p: F
     const anyShort = plainGoals.goals.some((g) => g.targetJt > g.savedJt);
     const afterOf = (m: Moves) => ({
       goals: goalsOf(a, cashflow, m.goals, p).monthlyJt,
-      pension: pensionOf(a, emergency, m.pension, p).monthlyJt,
+      pension: pensionOf(a, emergency, m.pension, p, rates).monthlyJt,
     });
     if (anyShort) {
       const m = movesFor(a, 'goals', y, protection.needJt);
@@ -1053,13 +1282,20 @@ export function analyse(raw: FnaAnswers, rawPlan: FnaPlan, rates: FnaRates, p: F
     move = { amountJt: y, options, chosen };
   }
   const goals = goalsOf(a, cashflow, moves.goals, p);
-  const pension = pensionOf(a, emergency, moves.pension, p);
+  const pension = pensionOf(a, emergency, moves.pension, p, rates);
   const protectionNeedJt = protectionAfter(protection.needJt, moves.protection);
   const legacy = { prepared: a.legacy.prepared, tone: (a.legacy.prepared ? 'ok' : 'none') as FnaTone };
-  // **The ladder** (R8): a step counts as done only when every step below it is done; the focus is the first not done.
-  const raw5 = [emergency.done, protection.done, goals.done, pension.done, legacy.prepared];
-  const done = raw5.map((_, i) => raw5.slice(0, i + 1).every(Boolean));
+  // **The ladder** (R8; R11): a step counts as done only when every step before it **in the client's order** is done;
+  // the focus is the first not done in that order.
+  const order = tanggaOrder(plan.priorityOrder);
+  const own: Record<FnaTangga, boolean> = {
+    emergency: emergency.done, protection: protection.done, goals: goals.done, pension: pension.done, legacy: legacy.prepared,
+  };
+  const doneBy: Partial<Record<FnaTangga, boolean>> = {};
+  order.forEach((k, i) => { doneBy[k] = order.slice(0, i + 1).every((x) => own[x]); });
+  const done = FNA_TANGGA.map((k) => !!doneBy[k]);
   const reached = done.filter(Boolean).length;
+  const firstOpen = order.find((k) => !doneBy[k]);
   const needsJt = [emergency.monthlyJt, protectionNeedJt, goals.monthlyJt, pension.monthlyJt, 0];
   const flow = flowOf(a, cashflow, needsJt, p);
   const items = a.assets.map((x) => ({ type: x.type, amountJt: x.amountMinor === null ? null : r1(jtOf(x.amountMinor)), debtJt: x.debtMinor === null ? null : r1(jtOf(x.debtMinor)) }));
@@ -1076,28 +1312,76 @@ export function analyse(raw: FnaAnswers, rawPlan: FnaPlan, rates: FnaRates, p: F
   if (items.length > 0) good.push('assets');
   // **Langkah berikutnya** (P0-4, P0-5): 0 first when money runs short; 1 the dana darurat (*awal 1 bulan* while 0 is
   // shown), or the extra's move; 2 Proteksi; 3 Tujuan; 4 *Atur rencana pensiun* — never on the retired path.
+  // *Since the 14 Dec flow fixes (R3):* once *Pakai saran ini* moved the extra, its row goes (Temuan says where it went);
+  // a goal or pension step the split already covers reads *aman*.
   const steps: FnaStep[] = [];
-  if (cashflow.fix) steps.push({ tangga: 0, kind: 'cashflow', fitsJt: 0 });
-  if (!emergency.done) steps.push({ tangga: 1, kind: emergency.starter ? 'starter' : 'emergency', fitsJt: flow.rows[2].idealJt });
-  else if (move) steps.push({ tangga: 1, kind: 'extra', fitsJt: 0 });
-  if (!protection.done) steps.push({ tangga: 2, kind: 'protection', fitsJt: flow.rows[3].idealJt });
-  if (goals.goals.length > 0 && !goals.done) steps.push({ tangga: 3, kind: 'goals', fitsJt: flow.rows[4].idealJt });
-  if (!pension.done && !pension.retired) steps.push({ tangga: 4, kind: 'pension', fitsJt: flow.rows[5].idealJt });
+  const step = (tangga: FnaStep['tangga'], kind: FnaStepKind, fitsJt: number, needJt: number) =>
+    steps.push({ tangga, kind, fitsJt, needJt, safe: needJt > 0 && fitsJt + 1e-9 >= needJt });
+  if (cashflow.fix) step(0, 'cashflow', 0, 0);
+  if (!emergency.done) step(1, emergency.starter ? 'starter' : 'emergency', flow.rows[2].idealJt, emergency.monthlyJt);
+  else if (move && !move.chosen) step(1, 'extra', 0, 0);
+  if (!protection.done) step(2, 'protection', flow.rows[3].idealJt, protectionNeedJt);
+  if (goals.goals.length > 0 && (!goals.done || moves.goals.some((x) => x > 0)) && goals.monthlyJt > 0) step(3, 'goals', flow.rows[4].idealJt, goals.monthlyJt);
+  if (!pension.done && !pension.retired) step(4, 'pension', flow.rows[5].idealJt, pension.monthlyJt);
   const livingJt = plan.strategy.livingMinor === null ? cashflow.livingJt : jtOf(plan.strategy.livingMinor);
   const retireAge = plan.strategy.retireAge ?? a.pension.retireAge;
-  const strategyNeeds = [emergency.monthlyJt, protectionNeedJt, goals.monthlyJt];
-  const pick = strategyTarget(plan.strategy.target, livingJt, retireAge, a, cashflow, strategyNeeds, pension.hasJt, p);
+  const strategyNeeds = { emergency: emergency.monthlyJt, protection: protectionNeedJt, goals: goals.monthlyJt };
+  const target = plan.strategy.target !== null && (FNA.STRATEGY_TARGETS as readonly number[]).includes(plan.strategy.target) ? plan.strategy.target : FNA.STRATEGY_TARGET_DEFAULT;
+  const pick = strategyTarget(target, livingJt, retireAge, a, cashflow, strategyNeeds, pension.hasJt, p, order);
+  const ideal = idealOf(cashflow, { ...strategyNeeds, pension: pension.retired ? 0 : pension.monthlyJt, legacy: 0 }, order, plan.overrides, p);
+  const fills = (key: FnaTangga) => ideal.rows.find((r) => r.key === key)!;
+  // **Langkah berikutnya** (UI-290): Alur uang's fix, Dana darurat, then steps 2–4 in the client's order — one row per
+  // protection layer needed, one per goal — then Warisan. A step the split covers reads *aman*.
+  const next: FnaNextRow[] = [];
+  const row = (r: Omit<FnaNextRow, 'group' | 'goal'> & { goal?: number | null }) =>
+    next.push({ ...r, goal: r.goal ?? null, group: r.tangga <= 2 ? 'foundation' : 'growth' });
+  if (cashflow.livingOver || cashflow.installmentOver || cashflow.spareJt < 0) row({ kind: 'cashflow', tangga: 0, monthlyJt: null, safe: false });
+  if (!emergency.done) row({ kind: emergency.starter ? 'starter' : 'emergency', tangga: 1, monthlyJt: emergency.monthlyJt, safe: false });
+  else if (move && !move.chosen) row({ kind: 'extra', tangga: 1, monthlyJt: null, safe: false });
+  for (const k of plan.priorityOrder) {
+    const t = FNA_PRIORITY_TANGGA[k];
+    if (t === 'protection') {
+      for (const l of protection.layers.filter((x) => x.state === 'missing')) row({ kind: l.key, tangga: 2, monthlyJt: l.premiumJt, safe: false });
+    } else if (t === 'goals') {
+      const covered = fills('goals').shortJt <= 0;
+      goals.goals.forEach((g, i) => { if (g.monthlyJt > 0) row({ kind: 'goal', tangga: 3, goal: i, monthlyJt: g.monthlyJt, safe: covered }); });
+    } else if (!pension.retired && pension.monthlyJt > 0) {
+      row({ kind: 'pension', tangga: 4, monthlyJt: pension.monthlyJt, safe: fills('pension').shortJt <= 0 });
+    }
+  }
+  if (!legacy.prepared) row({ kind: 'legacy', tangga: 5, monthlyJt: null, safe: false });
+  // **Kesimpulan** (R16): which situation, and its numbers.
+  const cost = r1(cashflow.livingJt + cashflow.installmentJt);
+  // A client already retired has no retirement age to reach: the conclusion names the tangga instead.
+  const withPension = order.slice(0, pick.target).includes('pension') && !pension.retired;
+  let later: FnaConclusion['later'] = null;
+  if (pick.addJt > 0 && withPension && !pension.retired && retireAge < FNA.CONCLUSION_RETIRE_AGE_MAX) {
+    const maxAge = Math.min(FNA.CONCLUSION_RETIRE_AGE_MAX, retireAge + FNA.RETIRE_LATER_YEARS);
+    for (let age = retireAge + 1; age <= maxAge && !later; age += 1) {
+      const t = strategyTarget(pick.target, livingJt, age, a, cashflow, strategyNeeds, pension.hasJt, p, order);
+      if (t.addJt <= 0) later = { retireAge: age, enough: true, gapJt: 0 };
+    }
+    if (!later) later = { retireAge: maxAge, enough: false, gapJt: strategyTarget(pick.target, livingJt, maxAge, a, cashflow, strategyNeeds, pension.hasJt, p, order).addJt };
+  }
+  const conclusion: FnaConclusion = {
+    kind: cost > cashflow.incomeJt + 1e-9 ? 'over' : pick.addJt <= 0 ? 'enough' : withPension ? 'short_pension' : 'short',
+    incomeJt: cashflow.incomeJt, costJt: cost, targetKey: pick.targetKey, reachedKey: pick.reachedKey, withPension, retireAge,
+    gapJt: Math.max(0, pick.addJt), leftJt: r1(Math.max(0, -pick.addJt)), later, inflationPct: p.inflationPct,
+  };
+  const changed = plan.priorityOrder.some((k, i) => k !== FNA_PRIORITIES[i]);
   return {
+    priorityOrder: plan.priorityOrder, priorityChanged: changed,
     lifeStage: lifeStageOf(a.client, a.pension.retireAge),
-    ladder: { done, reached, focus: reached >= 5 ? null : reached + 1 },
+    ladder: { done, reached, focus: firstOpen ? FNA_TANGGA.indexOf(firstOpen) + 1 : null, order },
     cashflow, emergency, protection, goals, pension, legacy,
     assets: { items, totalJt: r1(sum(items.map((x) => x.amountJt ?? 0))) },
     good, flow,
     strategy: {
       ...pick,
-      all: FNA.STRATEGY_TARGETS.map((t) => strategyTarget(t as 2 | 3 | 4, livingJt, retireAge, a, cashflow, strategyNeeds, pension.hasJt, p)),
+      all: FNA.STRATEGY_TARGETS.map((t) => strategyTarget(t, livingJt, retireAge, a, cashflow, strategyNeeds, pension.hasJt, p, order)),
     },
     steps: steps.slice(0, FNA.NEXT_STEPS_MAX),
+    ideal, next, conclusion,
     move,
     allocation: allocationOf(a, plan.allocation, rates, p, { layers: protection.layers, moves, hasJt: pension.hasJt }),
   };

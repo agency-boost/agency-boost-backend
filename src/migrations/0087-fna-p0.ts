@@ -12,7 +12,7 @@ export interface FnaP0Result {
 
 /** The patokan P19.44 retired (ADR-0304 §4): the *anggaran premi 10%* (P0-6) and the self-employed's *…12×* (P0-5). */
 const RETIRED = ['premiumBudgetPct', 'emergencyMonthsSelfEmployedMax'] as const;
-const NO_ROW = { amountMinor: null, yearsLeft: null };
+const NO_ROW = { amountMinor: null, debtMinor: null };
 
 /**
  * **The Financial Needs Analysis in P0's shape** (P19.44; ADR-0304
@@ -66,7 +66,7 @@ export async function up(db: mongoose.mongo.Db): Promise<FnaP0Result> {
           $set: {
             'answers.client.job': client.selfEmployed ? 'self_employed' : 'employee',
             'answers.client.dependants': !!client.married || (client.children ?? 0) > 0,
-            'answers.cashflow.installments': { mortgage: NO_ROW, vehicle: NO_ROW, card: NO_ROW, other: { amountMinor: installment, yearsLeft: null } },
+            'answers.cashflow.installments': { mortgage: NO_ROW, vehicle: NO_ROW, card: NO_ROW, other: { amountMinor: installment, debtMinor: null } },
             'answers.cashflow.creditCover': null,
             'answers.goals': goals.map((g) => ({ ...g, loan: g.loan ?? null })),
             'answers.assets': assets.map((x) => ({ ...x, debtMinor: x.debtMinor ?? null })),

@@ -32,9 +32,9 @@ describe('P19.44-T7 AC-1 the Financial Needs Analysis seed', () => {
     const row = await col('fnaAnalyses').findOne({ kpmId: KPM, leadId });
     expect(row).toMatchObject({ ownerMembershipId: RINA, version: 1, deletedAt: null, answers: KARTIKA_FNA_ANSWERS });
     expect(row?.answers.client).toMatchObject({ age: 43, job: 'employee', dependants: true });
-    expect(row?.answers.cashflow.installments.mortgage).toEqual({ amountMinor: 3 * 100_000_000, yearsLeft: 12 });
+    expect(row?.answers.cashflow.installments.mortgage).toEqual({ amountMinor: 3 * 100_000_000, debtMinor: 432 * 100_000_000 });
     expect(row?.savedAt).toEqual(new Date('2026-12-02T03:00:00Z'));
-    expect(row?.result).toMatchObject({ ladder: { focus: 1 }, emergency: { gapJt: 38 }, protection: { needJt: 3.5 }, pension: { monthlyJt: 15.3 }, strategy: { addJt: 4.7 } });
+    expect(row?.result).toMatchObject({ ladder: { focus: 2 }, emergency: { gapJt: 0 }, protection: { needJt: 5.9 }, pension: { monthlyJt: 13.8 }, strategy: { target: 4, addJt: 28.9 } });
   });
 
   it('the six acceptance profiles and Stefan Kurniawan: a lead of Rina’s each, with a saved analysis', async () => {
@@ -47,7 +47,7 @@ describe('P19.44-T7 AC-1 the Financial Needs Analysis seed', () => {
     const budi = await col('fnaAnalyses').findOne({ leadId: seedObjectId('fna-fixture', 'lead', KPM, 'budi') });
     expect(budi?.result.cashflow).toMatchObject({ spareJt: -1, fix: { minus: true } });
     const dewi = await col('fnaAnalyses').findOne({ leadId: seedObjectId('fna-fixture', 'lead', KPM, 'dewi') });
-    expect(dewi?.result.emergency).toMatchObject({ extraJt: 72 });
+    expect(dewi?.result.emergency).toMatchObject({ extraJt: 111 });
     const stefan = await col('fnaAnalyses').findOne({ leadId: seedObjectId('fna-fixture', 'lead', KPM, 'stefan') });
     expect(stefan?.plan.emergencyMove).toBe('goals');
   });

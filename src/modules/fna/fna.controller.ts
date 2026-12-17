@@ -1,13 +1,13 @@
-import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, Post, Put, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, Param, Post, Put, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Ctx, RequirePermission } from '@/common/auth/auth.decorators';
 import { RequestContext } from '@/common/context/request-context';
 import { ApiErrorEnvelope } from '@/common/errors/error-envelope.dto';
 import { dispositionOf } from '@/modules/proposals/proposal-pdf.layout';
 import { FnaPatokanService } from './fna-patokan.service';
-import { CalculateFnaDto, FnaPdfDto, SaveFnaDto, UpdateFnaPatokanDto } from './fna.dto';
+import { CalculateFnaDto, FnaPdfDto, SaveFnaDraftDto, SaveFnaDto, UpdateFnaPatokanDto } from './fna.dto';
 import type { FnaAnswers, FnaPlan } from './fna.formulas';
-import { FnaCalculationDto, FnaPatokanDto, FnaSavedDto } from './fna.response.dto';
+import { FnaCalculationDto, FnaDraftDto, FnaDraftSavedDto, FnaPatokanDto, FnaSavedDto } from './fna.response.dto';
 import { FnaService } from './fna.service';
 
 const refusal = (status: number, description: string) => ({ status, description, type: ApiErrorEnvelope });
@@ -43,7 +43,7 @@ export class FnaController {
   @RequirePermission('fna:read')
   @ApiOperation({
     summary: 'The Financial Needs Analysis saved on a lead',
-    description: 'Reopening it: the answers and the plan as saved, worked out again with today’s patokan and tables.',
+    description: 'Reopening it: the answers, the plan and the numbers as they were saved. They change only when the agent edits and saves again.',
   })
   @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s), or none saved.'))
   @ApiResponse({ status: 200, type: FnaSavedDto })
@@ -64,6 +64,38 @@ export class FnaController {
   @ApiResponse({ status: 200, type: FnaSavedDto })
   async save(@Ctx() ctx: RequestContext, @Param('leadId') leadId: string, @Body() dto: SaveFnaDto) {
     return this.fna.save(ctx, leadId, dto.answers as FnaAnswers, dto.plan as FnaPlan);
+  }
+
+  @Get('leads/:leadId/draft')
+  @RequirePermission('fna:read')
+  @ApiOperation({
+    summary: 'The Financial Needs Analysis draft on a lead',
+    description: 'R1 (14 Dec): the answers and the plan as the agent left them, worked out again. One per lead, the lead’s owner’s alone; erased 30 days after its last change and when the report is saved.',
+  })
+  @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s), or no draft.'))
+  @ApiResponse({ status: 200, type: FnaDraftDto })
+  async readDraft(@Ctx() ctx: RequestContext, @Param('leadId') leadId: string) {
+    return this.fna.readDraft(ctx, leadId);
+  }
+
+  @Put('leads/:leadId/draft')
+  @RequirePermission('fna:save')
+  @ApiOperation({ summary: 'Autosave the draft', description: 'R1: replaces the lead’s draft; kept 30 days from now. Not audited.' })
+  @ApiResponse(refusal(400, '`VALIDATION_FAILED`.'))
+  @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s).'))
+  @ApiResponse({ status: 200, type: FnaDraftSavedDto })
+  async saveDraft(@Ctx() ctx: RequestContext, @Param('leadId') leadId: string, @Body() dto: SaveFnaDraftDto) {
+    return this.fna.saveDraft(ctx, leadId, dto.answers as FnaAnswers, dto.plan as FnaPlan, dto.step ?? 'pertanyaan');
+  }
+
+  @Delete('leads/:leadId/draft')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('fna:save')
+  @ApiOperation({ summary: 'Erase the draft', description: 'Gone, not soft-deleted.' })
+  @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s).'))
+  @ApiResponse({ status: 204, description: 'Erased (or there was none).' })
+  async eraseDraft(@Ctx() ctx: RequestContext, @Param('leadId') leadId: string) {
+    await this.fna.eraseDraft(ctx, leadId);
   }
 
   @Post('pdf')

@@ -22,5 +22,9 @@ export const FNA_REFUSALS = refusals('modules/fna: refusals', {
       en: 'Enter the family income per month.',
       id: 'Isi penghasilan keluarga per bulan.',
     },
+    living: {
+      en: 'Enter the living costs per month.',
+      id: 'Isi pengeluaran hidup per bulan.',
+    },
   },
 });

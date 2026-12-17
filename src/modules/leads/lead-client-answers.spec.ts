@@ -9,7 +9,8 @@ const TODAY = '2026-12-04';
  */
 describe('P19.42-T4 the client’s answers kept on the lead', () => {
   const stored: LeadClientAnswers = {
-    age: 36, ageSetOn: '2025-12-04', birthDate: null, gender: 'male', smoker: false, setAt: new Date('2025-12-04T03:00:00Z'), from: 'proposal',
+    age: 36, ageSetOn: '2025-12-04', birthDate: null, gender: 'male', smoker: false,
+    married: null, children: null, job: null, dependants: null, setAt: new Date('2025-12-04T03:00:00Z'), from: 'proposal',
   };
 
   it('P19.42-T4 AC-1 the age at the next birthday from a date of birth, on the office’s day', () => {
@@ -51,5 +52,15 @@ describe('P19.42-T4 the client’s answers kept on the lead', () => {
     expect(sameClientAnswers(stored, { ...stored, setAt: NOW, from: 'fna' })).toBe(true);
     expect(sameClientAnswers(stored, { ...stored, smoker: true })).toBe(false);
     expect(sameClientAnswers(null, stored)).toBe(false);
+  });
+
+  it('R2 (14 Dec) Tentang klien keeps all seven: Status, Anak, Pekerjaan and Ada tanggungan too, and a later write keeps them', () => {
+    const now = new Date('2026-12-16T03:00:00Z');
+    const after = clientAnswersAfter(stored, { married: false, children: 0, job: 'self_employed', dependants: false }, '2026-12-16', 'fna', now);
+    expect(after).toMatchObject({ married: false, children: 0, job: 'self_employed', dependants: false, age: 36, smoker: false });
+    expect(clientAnswersAfter(after, { smoker: true }, '2026-12-16', 'fna', now)).toMatchObject({ married: false, job: 'self_employed', dependants: false });
+    expect(clientAnswersView(after, '2026-12-16')).toMatchObject({ married: false, children: 0, job: 'self_employed', dependants: false });
+    expect(sameClientAnswers(after, { ...after, dependants: true })).toBe(false);
+    expect(() => clientAnswersAfter(stored, { children: 11 }, '2026-12-16', 'fna', now)).toThrow();
   });
 });

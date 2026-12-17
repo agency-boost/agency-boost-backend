@@ -2,11 +2,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsMongoId, IsNumber, IsOptional, IsString, Max, MaxLength,
-  Min, ValidateNested,
+  Min, ValidateIf, ValidateNested,
 } from 'class-validator';
 import {
-  FNA, FNA_ASSET_TYPES, FNA_CREDIT_COVER, FNA_GOAL_TYPES, FNA_JOBS, FNA_MOVE_TARGETS, FNA_PATOKAN_BOUNDS,
-  type FnaAssetType, type FnaCreditCover, type FnaGoalType, type FnaJob, type FnaMoveTarget,
+  FNA, FNA_ASSET_TYPES, FNA_CREDIT_COVER, FNA_GOAL_TYPES, FNA_JOBS, FNA_MOVE_TARGETS, FNA_PATOKAN_BOUNDS, FNA_PRIORITIES,
+  type FnaAssetType, type FnaCreditCover, type FnaGoalType, type FnaJob, type FnaMoveTarget, type FnaPriority,
 } from '@/domain/constants/fna';
 
 /**
@@ -47,21 +47,18 @@ export class FnaClientDto {
   dependants!: boolean;
 }
 
-/** One *− Cicilan* row (P0-10 point 1): its jt and *sisa __ th*, each *opsional*. */
+/** One *− Cicilan* row (R4, 14 Dec): *Per bulan* and *Sisa utang*, each empty or jt; the years left are worked out. */
 export class FnaInstallmentDto {
-  @ApiPropertyOptional({ ...AMOUNT, nullable: true }) @IsOptional() @Amount() amountMinor!: number | null;
-
-  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: FNA.GOAL_YEARS_MAX, description: '*sisa __ th*.' })
-  @IsOptional() @IsInt() @Min(0) @Max(FNA.GOAL_YEARS_MAX)
-  yearsLeft!: number | null;
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Per bulan*.' }) @IsOptional() @Amount() amountMinor!: number | null;
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Sisa utang*.' }) @IsOptional() @Amount() debtMinor!: number | null;
 }
 
-/** *KPR · Kendaraan · Kartu kredit & paylater · Lainnya*. */
+/** *KPR · Kendaraan · Kartu kredit & paylater* (`other`: only an analysis saved with P0's *Lainnya*). */
 export class FnaInstallmentsDto {
   @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) mortgage!: FnaInstallmentDto;
   @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) vehicle!: FnaInstallmentDto;
   @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) card!: FnaInstallmentDto;
-  @ApiProperty({ type: () => FnaInstallmentDto }) @IsDefined() @ValidateNested() @Type(() => FnaInstallmentDto) other!: FnaInstallmentDto;
+  @ApiPropertyOptional({ type: () => FnaInstallmentDto }) @IsOptional() @ValidateNested() @Type(() => FnaInstallmentDto) other?: FnaInstallmentDto;
 }
 
 export class FnaCashflowDto {
@@ -166,9 +163,9 @@ export class FnaAnswersDto {
 }
 
 export class FnaStrategyDto {
-  @ApiProperty({ enum: FNA.STRATEGY_TARGETS, description: '*Mau sampai tangga mana?*' })
-  @IsIn(FNA.STRATEGY_TARGETS as unknown as number[])
-  target!: 2 | 3 | 4;
+  @ApiProperty({ enum: FNA.STRATEGY_TARGETS, nullable: true, description: '*Mau sampai tangga mana?*; null = the default (Tangga 4).' })
+  @ValidateIf((_, v) => v !== null) @IsIn(FNA.STRATEGY_TARGETS as unknown as number[])
+  target!: 2 | 3 | 4 | 5 | null;
 
   @ApiPropertyOptional({ ...AMOUNT, nullable: true, description: '*Ubah biaya hidup*; null = the answer.' })
   @IsOptional() @Amount()
@@ -224,7 +221,28 @@ export class FnaAllocationDto {
   amountsMinor!: number[] | null;
 }
 
+/** ***Alur uang · ideal per bulan***'s pencil amounts (R12): per tangga, minor units; null = the automatic fill. */
+export class FnaOverridesDto {
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true }) @IsOptional() @Amount() emergency!: number | null;
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true }) @IsOptional() @Amount() protection!: number | null;
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true }) @IsOptional() @Amount() goals!: number | null;
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true }) @IsOptional() @Amount() pension!: number | null;
+  @ApiPropertyOptional({ ...AMOUNT, nullable: true }) @IsOptional() @Amount() legacy!: number | null;
+}
+
 export class FnaPlanDto {
+  @ApiPropertyOptional({ enum: FNA_PRIORITIES, isArray: true, minItems: 3, maxItems: 3, description: '*Ubah prioritas* (R11): steps 2–4 in the client’s order; absent = proteksi, tujuan, pensiun.' })
+  @IsOptional() @IsArray() @ArrayMinSize(3) @ArrayMaxSize(3) @IsIn(FNA_PRIORITIES as unknown as string[], { each: true })
+  priorityOrder?: FnaPriority[];
+
+  @ApiPropertyOptional({ type: () => FnaOverridesDto, description: 'Alur uang’s pencil amounts (R12).' })
+  @IsOptional() @ValidateNested() @Type(() => FnaOverridesDto)
+  overrides?: FnaOverridesDto;
+
+  @ApiPropertyOptional({ type: Boolean, description: '*+ Tambah* on c Jiwa without tanggungan (R14).' })
+  @IsOptional() @IsBoolean()
+  jiwaOptional?: boolean;
+
   @ApiPropertyOptional({
     type: () => FnaStrategyDto, nullable: true,
     description: 'Null: Tangga 2, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.',
@@ -253,6 +271,13 @@ export class CalculateFnaDto {
 export class SaveFnaDto {
   @ApiProperty({ type: () => FnaAnswersDto }) @IsDefined() @ValidateNested() @Type(() => FnaAnswersDto) answers!: FnaAnswersDto;
   @ApiProperty({ type: () => FnaPlanDto }) @IsDefined() @ValidateNested() @Type(() => FnaPlanDto) plan!: FnaPlanDto;
+}
+
+/** **`PUT /fna/leads/:leadId/draft`** — the autosave (R1). */
+export class SaveFnaDraftDto extends SaveFnaDto {
+  @ApiPropertyOptional({ enum: ['pertanyaan', 'hasil'], description: 'The step the agent is on.' })
+  @IsOptional() @IsIn(['pertanyaan', 'hasil'])
+  step?: 'pertanyaan' | 'hasil';
 }
 
 /** **`POST /fna/pdf`** — the three pages, for one of the caller's leads. */

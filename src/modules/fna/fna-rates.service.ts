@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
-import { FNA, FNA_LAYER_PRODUCTS } from '@/domain/constants/fna';
+import { FNA, FNA_LAYER_NEEDS, FNA_LAYER_PRODUCTS, FNA_PENSION_PAY_UNTIL } from '@/domain/constants/fna';
 import { termOf } from '@/modules/product-data/package-table';
 import type { QuoteRequest } from '@/modules/product-data/premium-quote';
 import { PremiumQuoteService, type PremiumQuoteView } from '@/modules/product-data/premium-quote.service';
@@ -53,29 +53,38 @@ export class FnaRatesService {
   ) {}
 
   async ratesFor(companyId: string | null, client: RateClient, day: string): Promise<FnaRates> {
-    if (!companyId) return { health: null, income: null, life: null };
+    if (!companyId) return { health: null, income: null, life: null, pension: null };
     const key = `${companyId}|${day}|${client.age}|${client.gender}|${client.smoker}`;
     const now = this.clock.now().getTime();
     const held = this.cache.get(key);
     if (held && now - held.at < FNA.RATE_CACHE_MS) return held.rates;
     const products = await this.offer.offeredProducts(companyId);
-    const rates: FnaRates = { health: null, income: null, life: null };
+    const rates: FnaRates = { health: null, income: null, life: null, pension: null };
+    const tagged = (need: string) => products.filter((p) => ((p as { primaryNeeds?: string[] }).primaryNeeds ?? []).includes(need));
     for (const [layer, category] of LAYERS) {
       const wanted = FNA_LAYER_PRODUCTS[layer];
-      const own = products.find((p) => p.code === wanted.code);
       const ask = (p: (typeof products)[number], prefer: Preference) => this.layerRate(
         companyId, String(p._id), p.name, layer === 'health', client, day, prefer, (p as { upMax?: number | null }).upMax ?? null,
       );
-      if (own) {
+      // *Since the 14 Dec flow fixes (R13):* the need tag picks the product — the layer's own first where it carries the
+      // tag (its plan and pay term kept), then the catalogue's order; the category only where no product is tagged.
+      const withTag = tagged(FNA_LAYER_NEEDS[layer]);
+      const own = products.find((p) => p.code === wanted.code);
+      if (own && (withTag.length === 0 || withTag.includes(own))) {
         // The layer's own product is offered: it prices this client, or the layer has none (P0-2).
         rates[layer] = await ask(own, wanted);
         continue;
       }
-      for (const product of products.filter((p) => p.category === category)) {
+      for (const product of withTag.length > 0 ? withTag : products.filter((p) => p.category === category)) {
         const found = await ask(product, { plan: null, option: null, payTermYears: null });
         if (found) { rates[layer] = found; break; }
       }
     }
+    // R13: the pension's product — the first DANA PENSIUN product; premium-first, so no table is read.
+    const pension = tagged(FNA_LAYER_NEEDS.pension)[0];
+    rates.pension = pension
+      ? { productId: String(pension._id), productName: pension.name, payUntilAge: FNA_PENSION_PAY_UNTIL[pension.code ?? ''] ?? null }
+      : null;
     if (this.cache.size >= FNA.RATE_CACHE_SIZE) this.cache.delete(this.cache.keys().next().value as string);
     this.cache.set(key, { at: now, rates });
     return rates;

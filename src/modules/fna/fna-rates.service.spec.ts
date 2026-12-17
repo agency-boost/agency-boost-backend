@@ -86,9 +86,9 @@ describe('P19.39-T2 AC-3 FnaRatesService', () => {
     // P19.42-T1 AC-1: the calculation's estimate mode, half up to Rp 1.000 (Rp 2.217.600 → Rp 2.218.000; OD-612).
     expect(premiumForCover(rates.life, 1800)).toBeCloseTo(2.218, 4);
     const r = analyse(KARTIKA, DEFAULT_PLAN, rates, FNA_PATOKAN_DEFAULTS);
-    expect(r.protection.layers.map((l) => l.premiumJt)).toEqual([1.1, 1.3, 2.2]);
-    // P19.44-T2 AC-6: one need — the layers needed and not yet *Sudah* (a is): b 1,3 + c 2,2.
-    expect(r.protection.needJt).toBe(3.5);
+    expect(r.protection.layers.map((l) => l.premiumJt)).toEqual([1.1, 2.2, 3.2]);
+    // P19.44-T2 AC-6: one need — the layers needed and not yet *Sudah* (a is): b 2,2 + c 3,2.
+    expect(r.protection.needJt).toBe(5.4);
   });
 
   it('keeps a client’s rates five minutes: the questions recalculate without reading the tables again', async () => {
@@ -118,8 +118,8 @@ describe('P19.39-T2 AC-3 FnaRatesService', () => {
 
   it('an office with no company, or a company with nothing offered, has no rates (no 10% budget stands in since P0-6)', async () => {
     const none = { offeredProducts: jest.fn(async () => []) } as unknown as ProductOffer;
-    expect(await new FnaRatesService(none, quotes, clock).ratesFor('co', client, '2026-11-27')).toEqual({ health: null, income: null, life: null });
-    expect(await new FnaRatesService(offer, quotes, clock).ratesFor(null, client, '2026-11-27')).toEqual({ health: null, income: null, life: null });
+    expect(await new FnaRatesService(none, quotes, clock).ratesFor('co', client, '2026-11-27')).toEqual({ health: null, income: null, life: null, pension: null });
+    expect(await new FnaRatesService(offer, quotes, clock).ratesFor(null, client, '2026-11-27')).toEqual({ health: null, income: null, life: null, pension: null });
   });
 });
 

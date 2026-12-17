@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext } from '@/common/context/request-context';
+import { FNA_TANGGA } from '@/domain/constants/fna';
 import { FnaRepository } from './fna.repository';
 
 /**
@@ -15,9 +16,12 @@ export interface LeadFna {
 
 /** The stored result's ladder, as far as it is one: `reached` 0–5 and `focus` 1–5 or `null`; anything else `null`. */
 export function ladderOf(result: unknown): LeadFna['ladder'] {
-  const ladder = (result as { ladder?: { reached?: unknown; focus?: unknown } } | null | undefined)?.ladder;
+  const ladder = (result as { ladder?: { reached?: unknown; focus?: unknown; order?: unknown } } | null | undefined)?.ladder;
   if (!ladder || typeof ladder.reached !== 'number') return null;
-  const focus = typeof ladder.focus === 'number' ? ladder.focus : null;
+  const tangga = typeof ladder.focus === 'number' ? ladder.focus : null;
+  // R11: the stored `focus` names the tangga; the lead shows its place in the client's order, as the Hasil does.
+  const place = tangga !== null && Array.isArray(ladder.order) ? ladder.order.indexOf(FNA_TANGGA[tangga - 1]) + 1 : 0;
+  const focus = place || tangga;
   return { reached: ladder.reached, focus };
 }
 

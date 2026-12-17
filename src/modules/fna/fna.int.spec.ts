@@ -64,26 +64,26 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
   });
 
   describe('POST /fna/calculate', () => {
-    it('P19.39-T1 AC-2 answers KARTIKA’s numbers: Bisa disisihkan 2 jt (13%), kurang 38 jt, Tangga 1 the focus', async () => {
+    it('P19.39-T1 AC-2 answers KARTIKA’s numbers: Bisa disisihkan 2 jt (13%), 3 bulan penuh, Tangga 2 the focus', async () => {
       const res = await as(agent()).post('/fna/calculate').send(body).expect(200);
       expect(res.body.analysis.cashflow).toMatchObject({ spareJt: 2, sparePct: 13, spareTone: 'ok' });
-      expect(res.body.analysis.emergency).toMatchObject({ gapJt: 38, targetMonths: 6 });
-      expect(res.body.analysis.ladder).toMatchObject({ focus: 1 });
-      expect(res.body.patokan).toMatchObject({ livingMaxPct: 50, installmentMaxPct: 30, mortgageRatePct: 8, emergencyMonthsRetired: 6 });
+      expect(res.body.analysis.emergency).toMatchObject({ gapJt: 0, targetMonths: 3 });
+      expect(res.body.analysis.ladder).toMatchObject({ focus: 2 });
+      expect(res.body.patokan).toMatchObject({ livingMaxPct: 50, installmentMaxPct: 30, mortgageRatePct: 8, emergencyMonths: 3 });
       // P19.44 (P0-6): no 10% premium budget anywhere.
       expect(res.body.patokan.premiumBudgetPct).toBeUndefined();
     });
 
     it('P19.44-T5 AC-3 answers each number’s Cara hitung for the reader — in Indonesian or English as the app asks — and the jt guard’s threshold', async () => {
       const id = await as(agent()).post('/fna/calculate').set('Accept-Language', 'id').send(body).expect(200);
-      expect(id.body.why['finding.pension']).toBe('Biaya hidup Rp 10 jt × 12 × 25 th = Rp 3,0 M (maks 70% gaji). Dikurangi dana pensiun + aset investasi Rp 60 jt.');
-      expect(id.body.why['calc.goals']).toBe('Tiap tujuan: (butuh − sudah ada) ÷ (tahun × 12). Dijumlah.');
+      expect(id.body.why['finding.pension']).toMatchObject({ result: 'Kurang Rp 2,9 M', words: 'Biaya hidup × 12 × 25 − sudah punya', numbers: '10 jt × 12 × 25 − 110 jt = 2,9 M' });
+      expect(id.body.why['calc.goals'].words).toBe('(Butuh − sudah ada) ÷ bulan');
       // Every control's bound comes from here (invariant §7): the frontend declares none.
       expect(id.body.limits).toMatchObject({ confirmAboveJt: 1000, retireAgeMax: 75, loanYearsDefault: 15, emergencyFillOptions: [12, 18, 24] });
       const en = await as(agent()).post('/fna/calculate').set('Accept-Language', 'en').send(body).expect(200);
-      expect(en.body.why['finding.pension']).toMatch(/^Living costs Rp 10 jt × 12 × 25 yrs/);
+      expect(en.body.why['finding.pension'].words).toBe('Living costs × 12 × 25 − already have');
       const alone = await as(agent()).post('/fna/calculate').set('Accept-Language', 'id').send({ answers: null, plan: { ...DEFAULT_PLAN, allocation: { ...DEFAULT_PLAN.allocation, incomeMinor: 20 * JT, livingMinor: 10 * JT } } }).expect(200);
-      expect(alone.body.why['calc.emergency']).toMatch(/Kurang dana darurat/);
+      expect(alone.body.why['calc.emergency'].words).toBe('Kurang ÷ 12 bulan');
     });
 
     it('P19.44-T2 AC-5 the retired path takes no retirement age: one before the client’s Umur is not refused', async () => {
@@ -95,14 +95,14 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
     it('P19.44-T3 AC-3 Pakai saran ini: the plan keeps where the extra went', async () => {
       const rich = { ...KARTIKA, emergency: { savedMinor: 150 * JT } };
       const res = await as(agent()).post('/fna/calculate').send({ answers: rich, plan: { ...DEFAULT_PLAN, emergencyMove: 'goals' } }).expect(200);
-      expect(res.body.analysis.move).toMatchObject({ amountJt: 72, chosen: 'goals' });
+      expect(res.body.analysis.move).toMatchObject({ amountJt: 111, chosen: 'goals' });
       await as(agent()).post('/fna/calculate').send({ answers: rich, plan: { ...DEFAULT_PLAN, emergencyMove: 'holiday' } }).expect(400);
     });
 
-    it('P19.44 invariant §7 a plan with no strategy (a new analysis’ start) is the server’s Tangga 2; the targets come in `limits`', async () => {
+    it('P19.44 invariant §7 a plan with no strategy (a new analysis’ start) is the server’s Tangga 4; the targets come in `limits`', async () => {
       const res = await as(agent()).post('/fna/calculate').send({ answers: KARTIKA, plan: { ...DEFAULT_PLAN, strategy: null } }).expect(200);
       expect(res.body.analysis.strategy.target).toBe(FNA.STRATEGY_TARGET_DEFAULT);
-      expect(res.body.limits.strategyTargets).toEqual([2, 3, 4]);
+      expect(res.body.limits.strategyTargets).toEqual([2, 3, 4, 5]);
     });
 
     it('the Kalkulator alone: answers null, the allocation from the typed values', async () => {
@@ -135,8 +135,8 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
     });
 
-    it('400 for a strategy target that is not 2, 3 or 4, and typed amounts that are not five', async () => {
-      await as(agent()).post('/fna/calculate').send({ ...body, plan: { ...DEFAULT_PLAN, strategy: { ...DEFAULT_PLAN.strategy, target: 5 } } }).expect(400);
+    it('400 for a strategy target that is not 2 to 5, and typed amounts that are not five', async () => {
+      await as(agent()).post('/fna/calculate').send({ ...body, plan: { ...DEFAULT_PLAN, strategy: { ...DEFAULT_PLAN.strategy, target: 6 } } }).expect(400);
       await as(agent()).post('/fna/calculate').send({ ...body, plan: { ...DEFAULT_PLAN, allocation: { ...DEFAULT_PLAN.allocation, amountsMinor: [1, 2] } } }).expect(400);
     });
 
@@ -182,7 +182,7 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
       });
       const read = await as(me).get(`/fna/leads/${leads.budi}`).expect(200);
       expect(read.body.answers.client).toEqual({ age: 42, gender: 'female', smoker: false, married: true, children: 2, job: 'employee', dependants: true });
-      expect(read.body.answers.cashflow.installments.other).toEqual({ amountMinor: 3 * JT, yearsLeft: null });
+      expect(read.body.answers.cashflow.installments.other).toEqual({ amountMinor: 3 * JT, debtMinor: null });
       expect(read.body.plan.emergencyMove).toBeNull();
       expect(read.body.analysis.cashflow).toMatchObject({ installmentJt: 3, spareJt: 2 });
       // Saving it again stores P0's shape.
@@ -230,6 +230,49 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
     });
   });
 
+  describe('R1 the draft (14 Dec)', () => {
+    const url = () => `/fna/leads/${leads.budi}/draft`;
+    const put = (who: Parameters<typeof as>[0], extra: object = {}) => as(who).put(url()).send({ answers: KARTIKA, plan: DEFAULT_PLAN, ...extra });
+    const inDb = () => mongoose.connection.db!.collection('fnaDrafts').find({ leadId: leads.budi }).toArray();
+
+    it('one per lead, replaced as the agent goes, kept 30 days; gone once the report is saved', async () => {
+      await as(agent()).get(url()).expect(404);
+      await put(agent()).expect(200);
+      await put(agent(), { step: 'hasil' }).expect(200);
+      const rows = await inDb();
+      expect(rows).toHaveLength(1);
+      expect(rows[0].expiresAt.getTime() - rows[0].savedAt.getTime()).toBe(30 * 24 * 3600 * 1000);
+      const read = await as(agent()).get(url()).expect(200);
+      expect(read.body).toMatchObject({ leadId: leads.budi, step: 'hasil', answers: KARTIKA });
+      expect(read.body.analysis).not.toBeNull();
+      await as(agent()).put(`/fna/leads/${leads.budi}`).send(body).expect(200);
+      expect(await inDb()).toHaveLength(0);
+    });
+
+    it('half filled: kept, with no analysis', async () => {
+      await put(agent(), { answers: { ...KARTIKA, cashflow: { ...KARTIKA.cashflow, incomeMinor: 0 } } }).expect(200);
+      expect((await as(agent()).get(url()).expect(200)).body.analysis).toBeNull();
+      await as(agent()).delete(url()).expect(204);
+      expect(await inDb()).toHaveLength(0);
+    });
+
+    it('only the lead’s owner: a sibling is 404, a view-only session writes none', async () => {
+      await put(agent()).expect(200);
+      await as(sibling()).get(url()).expect(404);
+      await put(sibling()).expect(404);
+      await put(viewAsAgent()).expect(403);
+    });
+
+    it('a saved report keeps its stored numbers after the patokan changes (owner, 16 Dec)', async () => {
+      const saved = await as(agent()).put(`/fna/leads/${leads.budi}`).send(body).expect(200);
+      await as(SUPER_ADMIN).put('/admin/platform/fna-patokan').send({ values: { investReturnPct: 6 } }).expect(200);
+      const read = await as(agent()).get(`/fna/leads/${leads.budi}`).expect(200);
+      expect(read.body.before).toBe(false);
+      expect(read.body.patokan.investReturnPct).toBe(7);
+      expect(read.body.analysis).toEqual(saved.body.analysis);
+    });
+  });
+
   describe('POST /fna/pdf', () => {
     it('P19.39-T3 AC-2 answers the file: application/pdf, attachment, no-store', async () => {
       const res = await as(agent()).post('/fna/pdf').send({ ...body, leadId: leads.budi }).buffer(true)
@@ -252,8 +295,8 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
     it('ADR-0298 §4 the Super Admin reads R8’s defaults, saves a change, and the next calculation uses it; audited', async () => {
       const read = await as(SUPER_ADMIN).get('/admin/platform/fna-patokan').expect(200);
       expect(read.body.values).toMatchObject({
-        livingMaxPct: 50, installmentMaxPct: 30, emergencyFillMonths: 12, emergencyMonthsSelfEmployed: 9, emergencyMonthsRetired: 6,
-        emergencyStarterMonths: 1, pensionIncomePct: 70, pensionYears: 25, investReturnPct: 7, inflationPct: 4, mortgageRatePct: 8,
+        livingMaxPct: 50, installmentMaxPct: 30, emergencyFillMonths: 12, emergencyMonths: 3, ciCoverYears: 5,
+        emergencyStarterMonths: 1, pensionIncomePct: 70, pensionYears: 25, investReturnPct: 7, inflationPct: 3, mortgageRatePct: 8,
       });
       expect(read.body.values.premiumBudgetPct).toBeUndefined();
       expect(read.body.updatedAt).toBeNull();

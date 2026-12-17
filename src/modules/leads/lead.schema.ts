@@ -53,6 +53,19 @@ export class LeadClientAnswersDoc {
   @Prop({ type: Boolean, default: null })
   smoker!: boolean | null;
 
+  /** *Tentang klien*'s other four (R2, 14 Dec: the sheet is one unit): *Status*, *Anak*, *Pekerjaan*, *Ada tanggungan*. */
+  @Prop({ type: Boolean, default: null })
+  married!: boolean | null;
+
+  @Prop({ type: Number, default: null })
+  children!: number | null;
+
+  @Prop({ type: String, enum: ['employee', 'self_employed', 'retired', null], default: null })
+  job!: 'employee' | 'self_employed' | 'retired' | null;
+
+  @Prop({ type: Boolean, default: null })
+  dependants!: boolean | null;
+
   @Prop({ type: Date, required: true })
   setAt!: Date;
 
