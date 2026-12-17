@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import { DomainException, InvalidRequestException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
 import { LEAD_AGE, LEAD_GENDERS, type LeadGender } from '@/domain/constants';
+import { FNA, FNA_JOBS, type FnaJob } from '@/domain/constants/fna';
 import { ageToday, wholeYearsBetween } from './lead-age';
 import { LEAD_REFUSALS } from './leads.messages';
 
@@ -31,6 +32,11 @@ export interface LeadClientAnswers {
   birthDate: string | null;
   gender: LeadGender | null;
   smoker: boolean | null;
+  /** *Tentang klien*'s *Status*, *Anak*, *Pekerjaan*, *Ada tanggungan* (R2, 14 Dec): the analysis' alone; `null` unanswered. */
+  married: boolean | null;
+  children: number | null;
+  job: FnaJob | null;
+  dependants: boolean | null;
   /** When the latest answer was given — what *"the latest wins"* compares. */
   setAt: Date;
   /** Which flow gave it. */
@@ -44,16 +50,24 @@ export interface LeadClientAnswersView {
   birthDate: string | null;
   gender: LeadGender | null;
   smoker: boolean | null;
+  married: boolean | null;
+  children: number | null;
+  job: FnaJob | null;
+  dependants: boolean | null;
   setAt: string;
   from: LeadClientAnswerSource;
 }
 
-/** What a write may send: any of the three; the rest stays as stored. */
+/** What a write may send: any of them; the rest stays as stored. */
 export interface LeadClientAnswersInput {
   age?: number | null;
   birthDate?: string | null;
   gender?: LeadGender | null;
   smoker?: boolean | null;
+  married?: boolean | null;
+  children?: number | null;
+  job?: FnaJob | null;
+  dependants?: boolean | null;
 }
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -128,7 +142,22 @@ export function clientAnswersAfter(
   if (smoker !== null && typeof smoker !== 'boolean') {
     throw new InvalidRequestException(LEAD_REFUSALS.VALIDATION_FAILED.smokerShape, { field: 'smoker' });
   }
-  return { age, ageSetOn, birthDate, gender, smoker, setAt: now, from };
+  const flag = (key: 'married' | 'dependants'): boolean | null => {
+    const v = input[key] === undefined ? stored?.[key] ?? null : input[key];
+    if (v !== null && typeof v !== 'boolean') throw new InvalidRequestException(LEAD_REFUSALS.VALIDATION_FAILED.fnaClientShape, { field: key });
+    return v;
+  };
+  const married = flag('married');
+  const dependants = flag('dependants');
+  const children = input.children === undefined ? stored?.children ?? null : input.children;
+  if (children !== null && (typeof children !== 'number' || !Number.isInteger(children) || children < 0 || children > FNA.CHILDREN_MAX)) {
+    throw new InvalidRequestException(LEAD_REFUSALS.VALIDATION_FAILED.fnaClientShape, { field: 'children' });
+  }
+  const job = input.job === undefined ? stored?.job ?? null : input.job;
+  if (job !== null && !(FNA_JOBS as readonly unknown[]).includes(job)) {
+    throw new InvalidRequestException(LEAD_REFUSALS.VALIDATION_FAILED.fnaClientShape, { field: 'job' });
+  }
+  return { age, ageSetOn, birthDate, gender, smoker, married, children, job, dependants, setAt: now, from };
 }
 
 /** **The answers as both flows read them today** — `null` where the lead holds none. */
@@ -140,6 +169,10 @@ export function clientAnswersView(stored: LeadClientAnswers | null | undefined, 
     birthDate: stored.birthDate ?? null,
     gender: stored.gender ?? null,
     smoker: stored.smoker ?? null,
+    married: stored.married ?? null,
+    children: stored.children ?? null,
+    job: stored.job ?? null,
+    dependants: stored.dependants ?? null,
     setAt: new Date(stored.setAt).toISOString(),
     from: stored.from,
   };
@@ -148,5 +181,7 @@ export function clientAnswersView(stored: LeadClientAnswers | null | undefined, 
 /** Two answers the same, `setAt` and `from` aside: a write that changes nothing writes nothing. */
 export function sameClientAnswers(a: LeadClientAnswers | null, b: LeadClientAnswers): boolean {
   return !!a && a.age === b.age && a.ageSetOn === b.ageSetOn && (a.birthDate ?? null) === b.birthDate
-    && (a.gender ?? null) === b.gender && (a.smoker ?? null) === b.smoker;
+    && (a.gender ?? null) === b.gender && (a.smoker ?? null) === b.smoker
+    && (a.married ?? null) === (b.married ?? null) && (a.children ?? null) === (b.children ?? null)
+    && (a.job ?? null) === (b.job ?? null) && (a.dependants ?? null) === (b.dependants ?? null);
 }

@@ -32,14 +32,8 @@ export interface FnaPatokan {
   savingMaxPct: number;
   /** *Kurang ÷ 12 bulan*: the emergency fund's shortfall is spread over this many months. */
   emergencyFillMonths: number;
-  /** *Lajang, no tanggungan*: 3 months of (living + instalments) (P0-5). */
-  emergencyMonthsSingle: number;
-  /** *Keluarga / tanggungan*: 6. */
-  emergencyMonthsFamily: number;
-  /** ***Wiraswasta***: 9 — the *Pekerjaan* rows come before the household's (P0-5). */
-  emergencyMonthsSelfEmployed: number;
-  /** ***Sudah pensiun***: 6 (P0-5). */
-  emergencyMonthsRetired: number;
+  /** ***Dana darurat 3 bulan*** of (living + instalments) for every client (R5, 14 Dec: one value, supersedes P0-5's table). */
+  emergencyMonths: number;
   /** ***Dana darurat awal***: while Langkah 0 is shown, Langkah 1 is this many months of (living + instalments) (P0-4). */
   emergencyStarterMonths: number;
   /** *Pensiun 70%*: the cap on the monthly need in retirement, a share of today's income (P0-3: *maks 70% gaji*). */
@@ -48,13 +42,10 @@ export interface FnaPatokan {
   pensionYears: number;
   /** *Hasil investasi 7% per tahun*. */
   investReturnPct: number;
-  /** *Inflasi 4%*: the real return is `investReturnPct − inflationPct`. */
+  /** *Inflasi 3%* (R8, 14 Dec): the real return is `investReturnPct − inflationPct`. */
   inflationPct: number;
-  /** *Santunan jiwa ≈ 10× penghasilan setahun*. */
-  lifeCoverYears: number;
-  /** *Sakit kritis 3–5× penghasilan setahun*: the target is the lower end, for everyone (P0-10 point 4). */
+  /** ***Proteksi penghasilan 5× penghasilan setahun*** (owner, 16 Dec): target and premium, one number (no range). */
   ciCoverYears: number;
-  ciCoverYearsMax: number;
   /** ***Pakai KPR?***: the yearly interest a new KPR for a goal is worked out at, 8% (P0-10 point 6). */
   mortgageRatePct: number;
 }
@@ -65,13 +56,19 @@ export interface FnaPatokan {
  */
 export const FNA_PATOKAN_KEYS = [
   'livingMaxPct', 'installmentMaxPct', 'savingMinPct', 'savingMaxPct',
-  'emergencyFillMonths', 'emergencyMonthsSingle', 'emergencyMonthsFamily', 'emergencyMonthsSelfEmployed',
-  'emergencyMonthsRetired', 'emergencyStarterMonths', 'ciCoverYears', 'ciCoverYearsMax', 'lifeCoverYears',
+  'emergencyFillMonths', 'emergencyMonths', 'emergencyStarterMonths', 'ciCoverYears',
   'pensionIncomePct', 'pensionYears', 'investReturnPct', 'inflationPct', 'mortgageRatePct',
 ] as const satisfies readonly (keyof FnaPatokan)[];
 
-/** The keys P19.44 retired (ADR-0304 §4): migration 0087 removes them from `platformSettings.fnaPatokan`. */
-export const FNA_PATOKAN_RETIRED_KEYS = ['premiumBudgetPct', 'emergencyMonthsSelfEmployedMax'] as const;
+/**
+ * The keys retired: P19.44's two (ADR-0304 §4, migration 0087), and the 14 Dec flow fixes' five — the four per-profile
+ * emergency months (R5: one value) and the critical-illness range's upper end (owner, 16 Dec: one number). A stored value
+ * under a retired key is never read.
+ */
+export const FNA_PATOKAN_RETIRED_KEYS = [
+  'premiumBudgetPct', 'emergencyMonthsSelfEmployedMax', 'emergencyMonthsSingle', 'emergencyMonthsFamily',
+  'emergencyMonthsSelfEmployed', 'emergencyMonthsRetired', 'ciCoverYearsMax', 'lifeCoverYears',
+] as const;
 
 /** **R8's values, as P0 (2 Dec) changes them** — the platform's until the Super Admin changes one. */
 export const FNA_PATOKAN_DEFAULTS: Readonly<FnaPatokan> = Object.freeze({
@@ -80,18 +77,13 @@ export const FNA_PATOKAN_DEFAULTS: Readonly<FnaPatokan> = Object.freeze({
   savingMinPct: 10,
   savingMaxPct: 20,
   emergencyFillMonths: 12,
-  emergencyMonthsSingle: 3,
-  emergencyMonthsFamily: 6,
-  emergencyMonthsSelfEmployed: 9,
-  emergencyMonthsRetired: 6,
+  emergencyMonths: 3,
   emergencyStarterMonths: 1,
   pensionIncomePct: 70,
   pensionYears: 25,
   investReturnPct: 7,
-  inflationPct: 4,
-  lifeCoverYears: 10,
-  ciCoverYears: 3,
-  ciCoverYearsMax: 5,
+  inflationPct: 3,
+  ciCoverYears: 5,
   mortgageRatePct: 8,
 });
 
@@ -105,18 +97,13 @@ export const FNA_PATOKAN_BOUNDS: Readonly<Record<keyof FnaPatokan, { min: number
   savingMinPct: { min: 1, max: 80, step: 1 },
   savingMaxPct: { min: 1, max: 90, step: 1 },
   emergencyFillMonths: { min: 1, max: 60, step: 1 },
-  emergencyMonthsSingle: { min: 1, max: 36, step: 1 },
-  emergencyMonthsFamily: { min: 1, max: 36, step: 1 },
-  emergencyMonthsSelfEmployed: { min: 1, max: 36, step: 1 },
-  emergencyMonthsRetired: { min: 1, max: 36, step: 1 },
+  emergencyMonths: { min: 1, max: 36, step: 1 },
   emergencyStarterMonths: { min: 1, max: 12, step: 1 },
   pensionIncomePct: { min: 10, max: 150, step: 1 },
   pensionYears: { min: 5, max: 50, step: 1 },
   investReturnPct: { min: 0, max: 30, step: 0.5 },
   inflationPct: { min: 0, max: 20, step: 0.5 },
-  lifeCoverYears: { min: 1, max: 30, step: 1 },
   ciCoverYears: { min: 1, max: 20, step: 1 },
-  ciCoverYearsMax: { min: 1, max: 20, step: 1 },
   mortgageRatePct: { min: 0, max: 30, step: 0.5 },
 });
 
@@ -127,7 +114,10 @@ export const FNA_PATOKAN_BOUNDS: Readonly<Record<keyof FnaPatokan, { min: number
 export const FNA_JOBS = ['employee', 'self_employed', 'retired'] as const;
 export type FnaJob = (typeof FNA_JOBS)[number];
 
-/** ***− Cicilan*** by type, in the card's order (P0-10 point 1): *KPR · Kendaraan · Kartu kredit & paylater · Lainnya*. */
+/**
+ * ***− Cicilan*** by type, in the card's order: *KPR · Kendaraan · Kartu kredit & paylater* (R4, 14 Dec: no *Lainnya*
+ * row). `other` stays only so an analysis saved with P0's *Lainnya* keeps its amount; the screen does not ask it.
+ */
 export const FNA_INSTALLMENT_TYPES = ['mortgage', 'vehicle', 'card', 'other'] as const;
 export type FnaInstallmentType = (typeof FNA_INSTALLMENT_TYPES)[number];
 
@@ -162,6 +152,21 @@ export const FNA_LAYER_PRODUCTS = Object.freeze({
   life: { code: 'PRUCINTA', plan: null, option: null, payTermYears: null },
 } as const);
 
+/**
+ * **Which need tag answers which layer** (R13, 14 Dec): a product's `primaryNeeds` in the company's catalogue — a
+ * KESEHATAN, b PENYAKIT KRITIS, c JIWA, Langkah 4 DANA PENSIUN. The first offered product with the tag that prices the
+ * client, in the catalogue's order; the layer's own product (`FNA_LAYER_PRODUCTS`) first where it carries the tag, so its
+ * plan and pay term stay (owner, 16 Dec).
+ */
+export const FNA_LAYER_NEEDS = Object.freeze({ health: 'health', income: 'ci', life: 'life-protection', pension: 'retirement' } as const);
+
+/**
+ * **How long a premium-first pension product pays into** (R13: *"PRUMapan pays only to age 55"*): by the product's
+ * stable code. The catalogue holds no such field yet; a retirement age past it hides the product (*Belum ada produk dana
+ * pensiun di katalog …*).
+ */
+export const FNA_PENSION_PAY_UNTIL: Readonly<Record<string, number>> = Object.freeze({ PRUMAPAN: 55 });
+
 /** **Ubah tujuan**'s 4×2 grid, in its order (R8 *Update 27 Nov (3)*). */
 export const FNA_GOAL_TYPES = ['education', 'house', 'vehicle', 'wedding', 'worship', 'holiday', 'business', 'other'] as const;
 export type FnaGoalType = (typeof FNA_GOAL_TYPES)[number];
@@ -175,6 +180,17 @@ export type FnaAssetType = (typeof FNA_ASSET_TYPES)[number];
 /** **The ladder** (R8 *Update 27 Nov (2)*): 1 Dana darurat → 2 Proteksi → 3 Tujuan → 4 Pensiun → 5 Warisan. */
 export const FNA_TANGGA = ['emergency', 'protection', 'goals', 'pension', 'legacy'] as const;
 export type FnaTangga = (typeof FNA_TANGGA)[number];
+
+/**
+ * ***Ubah prioritas*** (R11, 14 Dec): only steps 2–4 move — *proteksi · tujuan · pensiun* — the default order; 0, 1 and 5
+ * stay. Saved with the plan as `priorityOrder`.
+ */
+export const FNA_PRIORITIES = ['proteksi', 'tujuan', 'pensiun'] as const;
+export type FnaPriority = (typeof FNA_PRIORITIES)[number];
+/** Each priority's tangga. */
+export const FNA_PRIORITY_TANGGA: Readonly<Record<FnaPriority, 'protection' | 'goals' | 'pension'>> = Object.freeze({
+  proteksi: 'protection', tujuan: 'goals', pensiun: 'pension',
+});
 
 /** **The life stages**, in their rule order — first match wins (R8 *Tahap hidup*); never shown on screen. */
 export const FNA_LIFE_STAGES = ['retired', 'pre_retirement', 'family', 'peak', 'early_career'] as const;
@@ -199,6 +215,10 @@ export const FNA = {
   RETIRE_AGE_DEFAULT: 55,
   /** ***Atur rencana pensiun*** (P0-3): *Pensiun lebih lambat (usia + 5)*. */
   RETIRE_LATER_YEARS: 5,
+  /** ***Kesimpulan*** (R16): *"Atau pensiun di usia {usia + 5}"*, never past 70. */
+  CONCLUSION_RETIRE_AGE_MAX: 70,
+  /** ***Usia pensiun*** pencil in Strategi (UI-294): 28–70. */
+  STRATEGY_RETIRE_AGE_MIN: 28,
   /** *Hidup pensiun lebih hemat*: the need at most this share of today's income (the stop motion's *hidup Rp 9 jt* of 15). */
   PENSION_LEANER_PCT: 60,
   /** *Anak* in *Tentang klien*: 0 to 10. */
@@ -216,9 +236,9 @@ export const FNA = {
   AMOUNT_MAX_MINOR: 100_000 * 100_000_000,
   /** *Penuh dalam 12 · 18 · 24 bln* (the Dana darurat sheet and the Kalkulator's setting). */
   EMERGENCY_FILL_OPTIONS: [12, 18, 24] as const,
-  /** *Mau sampai tangga mana?*: Tangga 2 Proteksi · 3 Tujuan · 4 Pensiun, 2 the default. */
-  STRATEGY_TARGETS: [2, 3, 4] as const,
-  STRATEGY_TARGET_DEFAULT: 2,
+  /** *Mau sampai tangga mana?*: Tangga 2 · 3 · 4 · 5, named in the client's order; 4 the default (14 Dec, UI-294). */
+  STRATEGY_TARGETS: [2, 3, 4, 5] as const,
+  STRATEGY_TARGET_DEFAULT: 4,
   /** *"Hemat biaya hidup saja tidak cukup"* when living would have to fall below this (5 jt; U3's change is P1). */
   STRATEGY_MIN_LIVING_JT: 5,
   /** **Langkah berikutnya**: at most five rows — Langkah 0 when money runs short, then one per tangga 1–4 not ok. */

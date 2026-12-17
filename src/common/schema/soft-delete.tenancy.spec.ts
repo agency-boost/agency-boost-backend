@@ -113,6 +113,7 @@ import { QuantRunSchema } from '@/modules/reporting/advanced-analytics/quant-run
 import { AbGroupTargetSchema } from '@/modules/reporting/ab-group-targets/ab-group-target.schema';
 import { ProposalSchema } from '@/modules/proposals/proposal.schema';
 import { FnaRecordSchema } from '@/modules/fna/fna.schema';
+import { FnaDraftSchema } from '@/modules/fna/fna-draft.schema';
 import { KpmBrandingSchema } from '@/modules/branding/kpm-branding.schema';
 import { AnnouncementSchema } from '@/modules/announcements/announcement.schema';
 import { AgencyUpdateFileSchema, AgencyUpdateSchema } from '@/modules/agency-updates/agency-update.schema';
@@ -257,6 +258,9 @@ const SOFT_DELETABLE: ReadonlyArray<[string, Schema]> = [
   ['proposals', ProposalSchema],
   // P19.39 (ADR-0298 §6): a Financial Needs Analysis saved on a lead, one live per lead; every index `kpmId`-led.
   ['fnaAnalyses', FnaRecordSchema],
+  // R1 (14 Dec): its draft carries `deletedAt` for the scoped reads, but is erased outright, on save and after 30 days:
+  // a third party's finances kept only while the report is being made (PDP).
+  ['fnaDrafts', FnaDraftSchema],
   // P19.6-T1 (ADR-0218 §1, §12): a KPM's own branding, one live row; `kpmId`-led; *Kembalikan ke default* soft-deletes it.
   ['kpmBranding', KpmBrandingSchema],
   // P19.23-T6 (ADR-0279): the platform's settings document and the announcements sent; neither is hard-deleted.
@@ -684,6 +688,7 @@ const EXPORT_NAMES = new Map<Schema, string>([
   [AbGroupTargetSchema, 'AbGroupTargetSchema'],
   [ProposalSchema, 'ProposalSchema'],
   [FnaRecordSchema, 'FnaRecordSchema'],
+  [FnaDraftSchema, 'FnaDraftSchema'],
   [KpmBrandingSchema, 'KpmBrandingSchema'],
   [PlatformSettingsSchema, 'PlatformSettingsSchema'],
   [AnnouncementSchema, 'AnnouncementSchema'],

@@ -1,20 +1,28 @@
 import { formatNumber } from '@/common/format/format';
-import { messages, render, type Sentence } from '@/common/i18n/sentence';
-import type { Reader } from '@/common/i18n/reader';
 import type { Language } from '@/domain/constants/language';
 import { FNA_PENSION_ASSET_TYPES, type FnaPatokan } from '@/domain/constants/fna';
-import { jtOf, type FnaAllocation, type FnaAnalysis, type FnaAnswers, type FnaLayer } from './fna.formulas';
-import { GOAL_WORDS_BY_LANGUAGE, ASSET_WORDS_BY_LANGUAGE } from './fna-words';
+import { jtOf, type FnaAllocation, type FnaAnalysis, type FnaAnswers, type FnaGoalView, type FnaLayer } from './fna.formulas';
+import { ASSET_WORDS_BY_LANGUAGE, GOAL_WORDS_BY_LANGUAGE, inSentence } from './fna-words';
 
 /**
- * **ⓘ *Cara hitung* — every calculated number's explanation, written by the server beside the number** (P19.44-T5
- * AC-1, AC-3; P0-8 (2 Dec); E1; ADR-0304 §7; invariant §7). *"The formula in words with the client's own numbers, then the
- * source when it is a table"*; **a patokan in the words carries its current value** (`FnaPatokan`), so a changed setting
- * changes the explanation. The screens show them in the popover (`analysis.why`, `allocation.why`, rendered for the
- * request's reader); **the PDF prints the same Indonesian** as its grey *Hitungan ·* and *Kenapa ·* lines. Never on a
- * number the client typed. The spec's three texts (Temuan 4 Pensiun, Premi b, Alur uang Proteksi) are pinned word for word
- * (`fna-explain.spec.ts`).
+ * **Every calculated number explains itself the same way** (R7 and Appendix D, 14 Dec; UI-287) — four parts, always in
+ * this order, written by the server beside the number (invariant §7):
+ *
+ * 1. **Result** — the number itself; 2. **Story** — one short sentence, plain words; 3. **Formula in words** — no
+ * numbers; 4. **Formula with numbers** — the same order as 3, ends in *= result*.
+ *
+ * The ⓘ popover, the sheets (which have no ⓘ, R15) and the PDF's grey lines read the same parts. **A patokan in the words
+ * carries its current value** (`FnaPatokan`), so a changed setting changes the explanation. Money from 1.000 jt is
+ * written **M** with one decimal, below it jt; *maks 70% gaji* only where the cap changed the result.
  */
+export interface FnaWhy {
+  result: string;
+  story: string;
+  /** `null` where the number has no formula (a Kesehatan). */
+  words: string | null;
+  numbers: string | null;
+}
+export type FnaWhys = Record<string, FnaWhy>;
 
 // ------------------------------------------------------------------------------------------------ figures
 
@@ -25,376 +33,278 @@ export function fig(x: number, f: Language): string {
   const s = formatNumber(Math.abs(v), Number.isInteger(v) ? 0 : 1, f);
   return v < 0 ? `−${s}` : s;
 }
-const jt = (x: number, f: Language) => `${fig(x, f)} jt`;
-/** `Rp 3,2 jt`, `−Rp 1 jt`. */
-const rp = (x: number, f: Language) => (r1(x) < 0 ? `−Rp ${jt(-x, f)}` : `Rp ${jt(x, f)}`);
-/** A whole number with the minus sign the figures use (`−8`). */
-const signed = (x: number) => (x < 0 ? `−${-x}` : String(x));
-/** `Rp 3,0 M` · `Rp 2,94 M` from 1.000 jt (one or two decimals), else `Rp x jt`. */
-export function rpM(x: number, f: Language): string {
-  if (Math.abs(x) < 1000) return rp(x, f);
-  const v = Math.round(x / 10) / 100;
-  const two = Math.round(v * 100) % 10 !== 0;
-  return `Rp ${formatNumber(v, two ? 2 : 1, f)} M`;
-}
+/** `40 jt` · `1,2 M` (R7: M from 1.000 jt, one decimal). */
+export const money = (x: number, f: Language): string => (Math.abs(r1(x)) >= 1000 ? `${fig(x / 1000, f)} M` : `${fig(x, f)} jt`);
+/** A number inside a formula of jt: bare below 1.000 (`140 − 40`), with its M above. */
+const inner = (x: number, f: Language): string => (Math.abs(r1(x)) >= 1000 ? `${fig(x / 1000, f)} M` : fig(x, f));
+const rp = (x: number, f: Language): string => (r1(x) < 0 ? `−Rp ${money(-x, f)}` : `Rp ${money(x, f)}`);
 
 // ------------------------------------------------------------------------------------------------ words
 
-type Lang = { id: string; en: string };
-const both = (id: string, en: string): Lang => ({ id, en });
-const L = {
-  female: both('wanita', 'female'), male: both('pria', 'male'),
-  smoker: both('merokok', 'smoker'), nonSmoker: both('tidak merokok', 'non-smoker'),
-  family: both('keluarga, karyawan', 'family, employee'), single: both('lajang, karyawan', 'single, employee'),
-  self_employed: both('wiraswasta, penghasilan tidak tetap', 'own business, irregular income'),
-  retired: both('sudah pensiun', 'retired'),
-  income: both('b Penghasilan', 'b Income'), life: both('c Jiwa', 'c Life'), health: both('a Kesehatan', 'a Health'),
+const LAYER: Record<Language, Record<FnaLayer['key'], string>> = {
+  id: { health: 'a Kesehatan', income: 'b Penghasilan', life: 'c Jiwa' },
+  en: { health: 'a Health', income: 'b Income', life: 'c Life' },
 };
-const w = (x: Lang, f: Language) => x[f];
-type Words = (f: Language) => string;
-
-// ------------------------------------------------------------------------------------------------ the catalogue
-
-/** A sentence whose figures and names are written in the reader's language: `t(id, en)` of the values. */
-const say = (id: (f: Language) => string, en: (f: Language) => string) => ({ id: (_: Language) => id('id'), en: (_: Language) => en('en') });
-
-export const FNA_WHY = messages('modules/fna: cara hitung', {
-  cashflow: (v: { income: number; living: number; installment: number; spare: number; sparePct: number; min: number; max: number }) => say(
-    (f) => `Penghasilan ${rp(v.income, f)} − hidup ${rp(v.living, f)} − cicilan ${rp(v.installment, f)} = ${rp(v.spare, f)} (${signed(v.sparePct)}%). Patokan ${v.min}–${v.max}%.`,
-    (f) => `Income ${rp(v.income, f)} − living ${rp(v.living, f)} − instalments ${rp(v.installment, f)} = ${rp(v.spare, f)} (${signed(v.sparePct)}%). Rule of thumb ${v.min}–${v.max}%.`,
-  ),
-  emergencyShort: (v: { months: number; basis: Words; cost: number; living: number; installment: number; target: number; saved: number }) => say(
-    (f) => `Target ${v.months} bulan (${v.basis(f)}) × biaya ${rp(v.cost, f)} (hidup ${fig(v.living, f)} + cicilan ${fig(v.installment, f)}) = ${rp(v.target, f)}. Ada ${rp(v.saved, f)}.`,
-    (f) => `Target ${v.months} months (${v.basis(f)}) × cost ${rp(v.cost, f)} (living ${fig(v.living, f)} + instalments ${fig(v.installment, f)}) = ${rp(v.target, f)}. Has ${rp(v.saved, f)}.`,
-  ),
-  emergencyOver: (v: { months: number; cost: number; living: number; installment: number; target: number; saved: number }) => say(
-    (f) => `Ada ${rp(v.saved, f)} − target ${v.months} bulan × ${rp(v.cost, f)} (hidup ${fig(v.living, f)} + cicilan ${fig(v.installment, f)}) = ${rp(v.target, f)}.`,
-    (f) => `Has ${rp(v.saved, f)} − target ${v.months} months × ${rp(v.cost, f)} (living ${fig(v.living, f)} + instalments ${fig(v.installment, f)}) = ${rp(v.target, f)}.`,
-  ),
-  protection: (v: { missing: Words; why: Words }) => say(
-    (f) => `${v.missing(f)}${v.why(f)}`,
-    (f) => `${v.missing(f)}${v.why(f)}`,
-  ),
-  goals: (v: { parts: Words; total: number; able: number }) => say(
-    (f) => `${v.parts(f)} → ${rp(v.total, f)}/bln. Bisa disisihkan ${rp(v.able, f)}.`,
-    (f) => `${v.parts(f)} → ${rp(v.total, f)}/mo. Can set aside ${rp(v.able, f)}.`,
-  ),
-  pension: (v: { basis: Words; years: number; fund: number; capPct: number; has: Words }) => say(
-    (f) => `${v.basis(f)} × 12 × ${v.years} th = ${rpM(v.fund, f)} (maks ${v.capPct}% gaji). Dikurangi ${v.has(f)}.`,
-    (f) => `${v.basis(f)} × 12 × ${v.years} yrs = ${rpM(v.fund, f)} (max ${v.capPct}% of pay). Less ${v.has(f)}.`,
-  ),
-  pensionRetiredCovered: (v: { income: number; living: number }) => say(
-    (f) => `Penghasilan pensiun ${rp(v.income, f)} ≥ biaya hidup ${rp(v.living, f)}.`,
-    (f) => `Retirement income ${rp(v.income, f)} ≥ living costs ${rp(v.living, f)}.`,
-  ),
-  pensionRetiredShort: (v: { income: number; living: number; year: number; savings: number; years: number; age: number }) => say(
-    (f) => `Biaya hidup ${rp(v.living, f)} − penghasilan pensiun ${rp(v.income, f)}, × 12 = kurang ${rp(v.year, f)} setahun. Tabungan + aset investasi ${rpM(v.savings, f)} ÷ ${rp(v.year, f)} ≈ ${v.years} tahun → sampai usia ±${v.age}.`,
-    (f) => `Living costs ${rp(v.living, f)} − retirement income ${rp(v.income, f)}, × 12 = short ${rp(v.year, f)} a year. Savings + investment assets ${rpM(v.savings, f)} ÷ ${rp(v.year, f)} ≈ ${v.years} years → to age ±${v.age}.`,
-  ),
-  pensionNeed: (v: { living: number; capPct: number; cap: number; after: number }) => say(
-    (f) => `Biaya hidup sekarang ${rp(v.living, f)}, maks ${v.capPct}% gaji (${rp(v.cap, f)})${v.after > 0 ? ` + cicilan yang masih berjalan saat pensiun ${rp(v.after, f)}` : ''}.`,
-    (f) => `Living costs now ${rp(v.living, f)}, at most ${v.capPct}% of pay (${rp(v.cap, f)})${v.after > 0 ? ` + instalments still running at retirement ${rp(v.after, f)}` : ''}.`,
-  ),
-  pensionFund: (v: { years: number; drawPct: Words }) => say(
-    (f) => `×${v.years} = aman diambil ${v.drawPct(f)}% per tahun. Pensiun lebih awal butuh dana lebih besar.`,
-    (f) => `×${v.years} = safe to draw ${v.drawPct(f)}% a year. Retiring earlier needs a bigger fund.`,
-  ),
-  pensionHas: (v: { parts: Words }) => say(
-    (f) => `${v.parts(f)}. Properti dan dana darurat tidak dihitung.`,
-    (f) => `${v.parts(f)}. Property and the emergency fund are not counted.`,
-  ),
-  pensionInvest: (v: { gap: number; months: number; ret: Words; inf: Words; real: Words }) => say(
-    (f) => `Kurang ${rpM(v.gap, f)} dikumpulkan selama ${v.months} bulan dengan hasil ${v.ret(f)}% − inflasi ${v.inf(f)}% = ${v.real(f)}% per tahun di atas inflasi. Angka nilai hari ini.`,
-    (f) => `Short ${rpM(v.gap, f)} gathered over ${v.months} months at a return of ${v.ret(f)}% − inflation ${v.inf(f)}% = ${v.real(f)}% a year above inflation. Today’s money.`,
-  ),
-  flowLiving: (v: { pct: number; income: number; ideal: number; retired: boolean }) => say(
-    (f) => (v.retired ? 'Sudah pensiun: biaya hidup ideal = biaya hidup sekarang.' : `Ideal: hidup maks ${v.pct}% × penghasilan ${rp(v.income, f)} = ${rp(v.ideal, f)}.`),
-    (f) => (v.retired ? 'Retired: the ideal living cost is today’s.' : `Ideal: living at most ${v.pct}% × income ${rp(v.income, f)} = ${rp(v.ideal, f)}.`),
-  ),
-  flowEmergency: (v: { gap: number; months: number; now: number; spare: number; done: boolean }) => say(
-    (f) => (v.done ? 'Dana darurat sudah cukup: tidak perlu menyisihkan.'
-      : `Kurang ${rp(v.gap, f)} dicicil ${v.months} bulan. ${v.spare <= 0 ? 'Sekarang belum ada sisa.' : v.now >= v.spare ? `Sekarang: seluruh sisa ${rp(v.spare, f)} masuk sini.` : `Sekarang: ${rp(v.now, f)} dari sisa ${rp(v.spare, f)}.`}`),
-    (f) => (v.done ? 'The emergency fund is enough: nothing to set aside.'
-      : `Short ${rp(v.gap, f)} spread over ${v.months} months. ${v.spare <= 0 ? 'Nothing is left now.' : v.now >= v.spare ? `Now: all of the ${rp(v.spare, f)} left goes here.` : `Now: ${rp(v.now, f)} of ${rp(v.spare, f)} left.`}`),
-  ),
-  flowProtection: (v: { parts: Words; need: number; left: number; emergency: number; got: number; none: boolean; moved: boolean }) => say(
-    (f) => (v.none ? 'Semua lapisan yang perlu sudah ada: premi tidak dihitung.'
-      : `Butuh = premi lapisan yang belum ada: ${v.parts(f)} = ${rp(v.need, f)}. Ideal: sisa ${rp(v.left, f)} − dana darurat ${fig(v.emergency, f)} = ${rp(v.got, f)} untuk proteksi.${v.moved ? ' Tahun pertama dibayar dari kelebihan dana darurat.' : ''}`),
-    (f) => (v.none ? 'Every layer needed is in place: no premium counted.'
-      : `Needs = premiums of the layers not yet in place: ${v.parts(f)} = ${rp(v.need, f)}. Ideal: ${rp(v.left, f)} left − emergency fund ${fig(v.emergency, f)} = ${rp(v.got, f)} for protection.${v.moved ? ' The first year is paid from the extra emergency fund.' : ''}`),
-  ),
-  flowGoals: (v: { parts: Words; got: number }) => say(
-    (f) => `${v.parts(f)} per bulan. ${v.got > 0 ? `Ideal: dapat ${rp(v.got, f)} dari sisa.` : 'Belum ada sisa untuk tujuan.'}`,
-    (f) => `${v.parts(f)} a month. ${v.got > 0 ? `Ideal: gets ${rp(v.got, f)} of what is left.` : 'Nothing left for the goals yet.'}`,
-  ),
-  flowPension: (v: { basis: Words; years: number; fund: number; has: number; left: number; ret: Words; inf: Words; retired: boolean }) => say(
-    (f) => (v.retired ? 'Sudah pensiun: tidak perlu menabung untuk pensiun.'
-      : `${v.basis(f)} × 12 × ${v.years} = ${rpM(v.fund, f)} − ${rpM(v.has, f)}, dicicil ${v.left} tahun, hasil ${v.ret(f)}% − inflasi ${v.inf(f)}%.`),
-    (f) => (v.retired ? 'Retired: nothing to save for retirement.'
-      : `${v.basis(f)} × 12 × ${v.years} = ${rpM(v.fund, f)} − ${rpM(v.has, f)}, over ${v.left} years, return ${v.ret(f)}% − inflation ${v.inf(f)}%.`),
-  ),
-  strategy: (v: { income: number }) => say(
-    (f) => `Biaya hidup + cicilan + kebutuhan tangga 1 sampai tangga yang dipilih − penghasilan sekarang ${rp(v.income, f)}. Ketuk kotak untuk rincian.`,
-    (f) => `Living costs + instalments + the needs of steps 1 to the step chosen − income now ${rp(v.income, f)}. Tap the box for the breakdown.`,
-  ),
-  strategyPension: (v: { basis: Words; years: number; fund: number; age: number; monthly: number }) => say(
-    (f) => `${v.basis(f)} × 12 × ${v.years} = ${rpM(v.fund, f)}, pensiun usia ${v.age} → ±${rp(v.monthly, f)} per bulan.`,
-    (f) => `${v.basis(f)} × 12 × ${v.years} = ${rpM(v.fund, f)}, retiring at ${v.age} → ±${rp(v.monthly, f)} a month.`,
-  ),
-  stepCashflow: (v: { installment: number; income: number; pct: number; max: number; maxJt: number; spare: number; minPct: number; minJt: number; minus: boolean }) => say(
-    (f) => `Cicilan ${rp(v.installment, f)} ÷ penghasilan ${rp(v.income, f)} = ${v.pct}%. Batas aman ${v.max}% = ${rp(v.maxJt, f)}.${v.minus || v.spare <= 0 ? ` Sisa ${rp(v.spare, f)}; target sisa ≥ ${v.minPct}% = ${rp(v.minJt, f)}.` : ''}`,
-    (f) => `Instalments ${rp(v.installment, f)} ÷ income ${rp(v.income, f)} = ${v.pct}%. Safe limit ${v.max}% = ${rp(v.maxJt, f)}.${v.minus || v.spare <= 0 ? ` Left ${rp(v.spare, f)}; target ≥ ${v.minPct}% = ${rp(v.minJt, f)}.` : ''}`,
-  ),
-  stepStarter: (v: { months: number; living: number; installment: number; target: number; full: number; fullJt: number }) => say(
-    (f) => `${v.months} bulan biaya (hidup ${fig(v.living, f)} + cicilan ${fig(v.installment, f)}) = ${rp(v.target, f)}. Setelah proteksi aman, lanjut sampai ${v.full} bulan = ${rp(v.fullJt, f)}.`,
-    (f) => `${v.months} month’s cost (living ${fig(v.living, f)} + instalments ${fig(v.installment, f)}) = ${rp(v.target, f)}. Once protection is safe, go on to ${v.full} months = ${rp(v.fullJt, f)}.`,
-  ),
-  stepEmergency: (v: { gap: number; months: number; monthly: number; deposit: number; covers: boolean }) => say(
-    (f) => (v.covers ? `Kurang ${rp(v.gap, f)}; deposito ${rp(v.deposit, f)} cukup untuk menutupnya.` : `Kurang ${rp(v.gap, f)} ÷ ${v.months} bulan = ${rp(v.monthly, f)} per bulan.`),
-    (f) => (v.covers ? `Short ${rp(v.gap, f)}; the ${rp(v.deposit, f)} time deposit covers it.` : `Short ${rp(v.gap, f)} ÷ ${v.months} months = ${rp(v.monthly, f)} a month.`),
-  ),
-  stepExtra: (v: { saved: number; target: number; extra: number; months: number; then: Words }) => say(
-    (f) => `Ada ${rp(v.saved, f)} − target ${v.months} bulan ${rp(v.target, f)} = lebih ${rp(v.extra, f)}. ${v.then(f)}`,
-    (f) => `Has ${rp(v.saved, f)} − target ${v.months} months ${rp(v.target, f)} = ${rp(v.extra, f)} over. ${v.then(f)}`,
-  ),
-  stepProtection: (v: { parts: Words; need: number }) => say(
-    (f) => `Premi lapisan yang belum ada: ${v.parts(f)} = ${rp(v.need, f)} per bulan. Dari tabel premi, perkiraan.`,
-    (f) => `Premiums of the layers not yet in place: ${v.parts(f)} = ${rp(v.need, f)} a month. From the premium tables, estimates.`,
-  ),
-  stepPension: (v: { age: number; fund: number; has: number; years: number; monthly: number; ret: Words; inf: Words }) => say(
-    (f) => `Pensiun di usia ${v.age}: ${rpM(v.fund, f)} − ${rpM(v.has, f)} dicicil ${v.years} tahun, hasil ${v.ret(f)}% − inflasi ${v.inf(f)}% = ±${rp(v.monthly, f)} per bulan.`,
-    (f) => `Retiring at ${v.age}: ${rpM(v.fund, f)} − ${rpM(v.has, f)} over ${v.years} years, return ${v.ret(f)}% − inflation ${v.inf(f)}% = ±${rp(v.monthly, f)} a month.`,
-  ),
-  coverIncome: (v: { years: number; monthly: number; yearly: number; cover: number; cap: number | null }) => say(
-    (f) => `Santunan ${v.years} × penghasilan setahun (${fig(v.monthly, f)} jt × 12 = ${jt(v.yearly, f)}) = ${rpM(v.cover, f)}.${v.cap !== null ? ` Dibatasi maksimum perusahaan ${rpM(v.cap, f)}.` : ''}`,
-    (f) => `Payout ${v.years} × a year’s income (${fig(v.monthly, f)} jt × 12 = ${jt(v.yearly, f)}) = ${rpM(v.cover, f)}.${v.cap !== null ? ` Capped at the company’s maximum ${rpM(v.cap, f)}.` : ''}`,
-  ),
-  coverLife: (v: { years: number; yearly: number; mortgage: number; cover: number; cap: number | null }) => say(
-    (f) => `Santunan ${v.years} × penghasilan setahun (${jt(v.yearly, f)})${v.mortgage > 0 ? ` + sisa utang KPR ${rpM(v.mortgage, f)}` : ''} = ${rpM(v.cover, f)}.${v.cap !== null ? ` Dibatasi maksimum perusahaan ${rpM(v.cap, f)}.` : ''}`,
-    (f) => `Payout ${v.years} × a year’s income (${jt(v.yearly, f)})${v.mortgage > 0 ? ` + the mortgage still owed ${rpM(v.mortgage, f)}` : ''} = ${rpM(v.cover, f)}.${v.cap !== null ? ` Capped at the company’s maximum ${rpM(v.cap, f)}.` : ''}`,
-  ),
-  premium: (v: { product: string; plan: string | null; gender: Words; age: number; smoker: Words; term: number | null; cover: Words; above: Words | null }) => say(
-    (f) => `Tabel premi ${v.product}${v.plan ? ` · ${v.plan}` : ''} · ${v.gender(f)} ${v.age} th (ulang tahun berikut) · ${v.smoker(f)}${v.term ? ` · bayar ${v.term} th` : ''} · ${v.cover(f)}.${v.above ? ` ${v.above(f)}` : ''} Perkiraan, bukan penawaran.`,
-    (f) => `Premium table ${v.product}${v.plan ? ` · ${v.plan}` : ''} · ${v.gender(f)} ${v.age} (next birthday) · ${v.smoker(f)}${v.term ? ` · ${v.term}-year term` : ''} · ${v.cover(f)}.${v.above ? ` ${v.above(f)}` : ''} An estimate, not an offer.`,
-  ),
-  noProduct: (v: { age: number }) => say(
-    () => `Tidak ada tabel premi untuk umur ${v.age} th (ulang tahun berikut) di produk perusahaan.`,
-    () => `No premium table of the company’s products covers age ${v.age} (next birthday).`,
-  ),
-  calcEmergency: (v: { gap: number; months: number }) => say(
-    (f) => `Kurang dana darurat ${rp(v.gap, f)} ÷ ${v.months} bulan.`,
-    (f) => `Emergency fund short ${rp(v.gap, f)} ÷ ${v.months} months.`,
-  ),
-  calcProtection: (v: { missing: Words; covered: Words }) => say(
-    (f) => `Premi lapisan yang belum ada (${v.missing(f)}).${v.covered(f)}`,
-    (f) => `Premiums of the layers not yet in place (${v.missing(f)}).${v.covered(f)}`,
-  ),
-  calcGoals: say(
-    () => 'Tiap tujuan: (butuh − sudah ada) ÷ (tahun × 12). Dijumlah.',
-    () => 'Each goal: (needs − already have) ÷ (years × 12). Added up.',
-  ),
-  calcPension: (v: { years: number; capPct: number; age: number; ret: Words; inf: Words }) => say(
-    (f) => `Biaya hidup × 12 × ${v.years} (maks ${v.capPct}% gaji) − dana pensiun & aset investasi, dicicil sampai usia ${v.age}, hasil ${v.ret(f)}% − inflasi ${v.inf(f)}%.`,
-    (f) => `Living costs × 12 × ${v.years} (max ${v.capPct}% of pay) − retirement fund & investment assets, saved until age ${v.age}, return ${v.ret(f)}% − inflation ${v.inf(f)}%.`,
-  ),
-});
-
-// ------------------------------------------------------------------------------------------------ the explanations
-
-const letter = { health: 'a', income: 'b', life: 'c' } as const;
-/** `a, b dan c` · `a, b and c`. */
-const listOf = (items: string[], f: Language) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} ${f === 'id' ? 'dan' : 'and'} ${items[items.length - 1]}`);
-const rate = (x: number): Words => (f) => formatNumber(x, Number.isInteger(x) ? 0 : 1, f);
-
-/** The *b 1,3 + c 2,2* of the layers a total adds. */
-const partsOf = (layers: readonly FnaLayer[]): Words => (f) => layers
-  .map((l) => `${letter[l.key]} ${l.premiumJt === null ? (f === 'id' ? 'tidak ada produk' : 'no product') : fig(l.premiumJt, f)}`).join(' + ');
-
-/** The pension's basis words: *Biaya hidup Rp 10 jt* — or *70% gaji Rp 10,5 jt* where capped — and the cicilan after. */
-function basisWords(living: number, cap: number, capPct: number, after: number, withRp = true): Words {
-  return (f) => {
-    const money = withRp ? rp : jt;
-    const lead = living > cap + 1e-9
-      ? (f === 'id' ? `${capPct}% gaji ${money(cap, f)}` : `${capPct}% of pay ${money(cap, f)}`)
-      : (f === 'id' ? `Biaya hidup ${money(living, f)}` : `Living costs ${money(living, f)}`);
-    if (after <= 0) return lead;
-    return f === 'id' ? `(${lead} + cicilan setelah pensiun ${money(after, f)})` : `(${lead} + instalments after retirement ${money(after, f)})`;
-  };
-}
+const LETTER = { health: 'a', income: 'b', life: 'c' } as const;
 
 /**
- * **Every ⓘ of one analysis**, by the key the screens and the PDF ask for. Keys: `finding.<section>`, `flow.<row>`,
- * `strategy`, `strategy.pension`, `step.<kind>`, `cover.<layer>`, `premium.<layer>`, `pension.<line>`, and the
- * Kalkulator's `calc.<tangga>` (`explainAllocation`).
+ * **Every explanation of one analysis**, by the key the screens and the PDF ask for: `finding.<section>`, `flow.<row>`,
+ * `strategy`, `strategy.pension`, `step.<kind>`, `cover.<layer>`, `premium.<layer>`, `pension.<line>`, `sheet.<step>`,
+ * and the Kalkulator's `calc.<tangga>` (`explainAllocation`).
  */
-export function explain(a: FnaAnswers, an: FnaAnalysis, p: FnaPatokan): Record<string, Sentence> {
-  const out: Record<string, Sentence> = {};
+export function explain(a: FnaAnswers, an: FnaAnalysis, p: FnaPatokan, f: Language): FnaWhys {
+  const id = f === 'id';
+  const t = (idText: string, enText: string) => (id ? idText : enText);
+  const out: FnaWhys = {};
+  const set = (key: string, result: string, story: string, words: string | null = null, numbers: string | null = null) => {
+    out[key] = { result, story, words, numbers };
+  };
+  const mo = t('/bln', '/mo');
+  const n = (x: number) => inner(x, f);
+  const m = (x: number) => money(x, f);
   const cf = an.cashflow;
   const em = an.emergency;
   const pr = an.protection;
   const pe = an.pension;
-  const c = a.client;
-  const ret = rate(p.investReturnPct);
-  const inf = rate(p.inflationPct);
+  const rate = (x: number) => formatNumber(x, Number.isInteger(x) ? 0 : 1, f);
+  const growth = t(`tumbuh ${rate(p.investReturnPct)}%, inflasi ${rate(p.inflationPct)}%`, `grows ${rate(p.investReturnPct)}%, inflation ${rate(p.inflationPct)}%`);
 
-  out['finding.cashflow'] = FNA_WHY.cashflow({ income: cf.incomeJt, living: cf.livingJt, installment: cf.installmentJt, spare: cf.spareJt, sparePct: cf.sparePct, min: p.savingMinPct, max: p.savingMaxPct });
-  const emBasis: Words = (f) => w(L[em.basis], f);
-  const emergencyText = em.extraJt > 0 || (em.done && em.savedJt > em.targetJt)
-    ? FNA_WHY.emergencyOver({ months: em.targetMonths, cost: em.monthlyCostJt, living: cf.livingJt, installment: cf.installmentJt, target: em.targetJt, saved: em.savedJt })
-    : FNA_WHY.emergencyShort({ months: em.targetMonths, basis: emBasis, cost: em.monthlyCostJt, living: cf.livingJt, installment: cf.installmentJt, target: em.targetJt, saved: em.savedJt });
-  out['finding.emergency'] = emergencyText;
+  // 0 Alur uang.
+  set('finding.cashflow', `${t('Sisa', 'Left')} ${rp(cf.spareJt, f)}${mo}`, t('Uang yang bisa disisihkan.', 'Money that can be set aside.'),
+    t('Penghasilan − biaya hidup − cicilan', 'Income − living costs − instalments'),
+    `${n(cf.incomeJt)} − ${n(cf.livingJt)} − ${n(cf.installmentJt)} = ${m(cf.spareJt)}`);
+  set('flow.living', `${m(cf.livingJt)} (${cf.livingPct}%)`, t(`Batas aman ${p.livingMaxPct}% penghasilan.`, `Safe up to ${p.livingMaxPct}% of income.`),
+    t('Biaya hidup ÷ penghasilan', 'Living costs ÷ income'), `${n(cf.livingJt)} ÷ ${n(cf.incomeJt)} = ${cf.livingPct}%`);
+  set('flow.installment', `${m(cf.installmentJt)} (${cf.installmentPct}%)`, t(`Batas aman ${p.installmentMaxPct}% penghasilan.`, `Safe up to ${p.installmentMaxPct}% of income.`),
+    t('Cicilan ÷ penghasilan', 'Instalments ÷ income'), `${n(cf.installmentJt)} ÷ ${n(cf.incomeJt)} = ${cf.installmentPct}%`);
+  if (cf.fix) out['step.cashflow'] = cf.fix.minus ? out['finding.cashflow'] : out['flow.installment'];
 
-  // 2 Proteksi: what is missing, and why c is or is not needed.
+  // 1 Dana darurat.
+  const reserve = t(`Cadangan ${em.targetMonths} bulan untuk musibah.`, `A ${em.targetMonths}-month reserve for emergencies.`);
+  const cost = t('biaya hidup + cicilan', 'living costs + instalments');
+  // The month's cost written as its two parts — *(50 + 20) × 3* — never their sum alone (owner, 16 Dec).
+  const costNums = `(${n(cf.livingJt)} + ${n(cf.installmentJt)})`;
+  if (em.savedJt > em.targetJt) {
+    set('finding.emergency', `${t('Lebih', 'Over by')} ${rp(em.savedJt - em.targetJt, f)}`, reserve,
+      `${t('Sudah punya', 'Already have')} − (${cost}) × ${em.targetMonths}`, `${n(em.savedJt)} − ${costNums} × ${em.targetMonths} = ${m(em.savedJt - em.targetJt)}`);
+  } else {
+    set('finding.emergency', em.done ? t('Cukup', 'Enough') : `${t('Kurang', 'Short')} ${rp(em.gapJt, f)}`, reserve,
+      `(${t('Biaya hidup', 'Living costs')} + ${t('cicilan', 'instalments')}) × ${em.targetMonths} − ${t('sudah punya', 'already have')}`,
+      `${costNums} × ${em.targetMonths} − ${n(em.savedJt)} = ${m(em.gapJt)}`);
+  }
+  if (em.done) out['flow.emergency'] = out['finding.emergency'];
+  else {
+    set('flow.emergency', `${rp(em.monthlyJt, f)}${mo}`, t(`Cadangan terkumpul dalam ${em.fillMonths} bulan.`, `The reserve is full in ${em.fillMonths} months.`),
+      t(`Kurang ÷ ${em.fillMonths} bulan`, `Short ÷ ${em.fillMonths} months`), `${n(em.gapJt)} ÷ ${em.fillMonths} = ${m(em.monthlyJt)}`);
+  }
+  out['step.emergency'] = out['flow.emergency'];
+  if (em.starter) {
+    set('step.starter', rp(em.starter.targetJt, f), t(`Cadangan awal ${em.starter.months} bulan dulu.`, `Start with a ${em.starter.months}-month reserve.`),
+      `(${id ? 'Biaya hidup + cicilan' : 'Living costs + instalments'}) × ${em.starter.months}`, `${costNums} × ${em.starter.months} = ${m(em.starter.targetJt)}`);
+  }
+
+  // 2 Proteksi: which layers are missing, their premiums, and each layer's target.
   const missing = pr.layers.filter((l) => l.state === 'missing');
   const lifeLayer = pr.layers.find((l) => l.key === 'life')!;
-  const dependWords = (f: Language) => {
-    const who = [c.married ? (f === 'id' ? 'pasangan' : 'a spouse') : null, c.children > 0 ? (f === 'id' ? `${c.children} anak` : `${c.children} ${c.children === 1 ? 'child' : 'children'}`) : null].filter(Boolean).join(', ');
-    return who ? ` (${who})` : '';
-  };
-  out['finding.protection'] = FNA_WHY.protection({
-    missing: (f) => (missing.length === 0
-      ? (f === 'id' ? 'Semua lapisan yang perlu sudah ada.' : 'Every layer needed is in place.')
-      : `${listOf(missing.map((l) => w(L[l.key], f)), f)} ${f === 'id' ? 'belum ada.' : (missing.length > 1 ? 'are not in place yet.' : 'is not in place yet.')}`),
-    why: (f) => {
-      if (lifeLayer.reason === 'retired') return f === 'id' ? ' Sudah pensiun: b tidak perlu, c opsional.' : ' Retired: b not needed, c optional.';
-      if (lifeLayer.reason === 'no_dependants') return f === 'id' ? ' c Jiwa belum perlu: belum ada yang bergantung pada penghasilan.' : ' c Life not needed yet: nobody depends on the income.';
-      if (lifeLayer.state === 'missing') return f === 'id' ? ` Jiwa perlu karena ada yang bergantung pada penghasilan${dependWords(f)}.` : ` Life is needed because someone depends on the income${dependWords(f)}.`;
-      return '';
-    },
-  });
+  const notNeeded = lifeLayer.state === 'not_needed' ? t(' (c belum perlu)', ' (c not needed yet)') : '';
+  if (missing.length === 0) {
+    set('finding.protection', t('Sudah ada', 'In place'), t('Semua lapisan yang perlu sudah ada.', 'Every layer needed is in place.'));
+  } else {
+    const short = missing.map((l) => LAYER[f][l.key].slice(2).toLowerCase());
+    const names = short.length === 1 ? short[0] : `${short.slice(0, -1).join(', ')} ${t('dan', 'and')} ${short[short.length - 1]}`;
+    set('finding.protection', t('Belum ada', 'Not in place'), `${names.charAt(0).toUpperCase()}${names.slice(1)} ${t('belum terlindungi.', 'not protected yet.')}`,
+      t('Lapisan yang belum ada', 'The layers not in place yet'), `${missing.map((l) => LAYER[f][l.key]).join(' + ')}${notNeeded}`);
+  }
+  set('flow.protection', missing.length === 0 ? t('Cukup', 'Enough') : `±${rp(pr.needJt, f)}${mo}`,
+    missing.length === 0 ? t('Semua lapisan yang perlu sudah ada.', 'Every layer needed is in place.') : t('Premi lapisan yang belum ada.', 'Premiums of the layers not in place.'),
+    missing.length === 0 ? null : missing.map((l) => `${t('premi', 'premium')} ${LETTER[l.key]}`).join(' + ').replace(/^./, (c) => c.toUpperCase()),
+    missing.length === 0 ? null : `${missing.map((l) => n(l.premiumJt ?? 0)).join(' + ')} = ${m(pr.needJt)}`);
+  if (missing.length > 0) out['step.protection'] = out['flow.protection'];
+  const yearly = pr.yearlyIncomeJt;
+  set('cover.health', t('Rawat inap selain BPJS', 'Inpatient beyond BPJS'), t('Biaya rumah sakit tanpa pakai tabungan.', 'Hospital bills without using savings.'));
+  for (const l of pr.layers) {
+    const cap = l.cappedFromJt !== null && l.coverJt !== null
+      ? t(` · maksimum perusahaan ${m(l.coverJt)}`, ` · the company’s maximum ${m(l.coverJt)}`) : '';
+    if (l.key === 'income' && l.coverJt !== null) {
+      set('cover.income', rp(l.coverJt, f), t(`Sakit kritis: ${p.ciCoverYears} tahun tidak bisa kerja.`, `Critical illness: ${p.ciCoverYears} years unable to work.`),
+        t(`Gaji setahun × ${p.ciCoverYears}`, `A year’s pay × ${p.ciCoverYears}`), `${m(yearly)} × ${p.ciCoverYears} = ${m(l.cappedFromJt ?? l.coverJt)}${cap}`);
+    }
+    if (l.key === 'life' && l.coverJt !== null) {
+      const debt = l.mortgageJt > 0;
+      const real = `(${t('hasil', 'return')} − ${t('inflasi', 'inflation')})`;
+      set('cover.life', `± ${rp(l.coverJt, f)}`,
+        debt ? t('Lunasi utang dulu, keluarga hidup dari hasil investasi.', 'Pay off the debts, then the family lives on the returns.')
+          : t('Keluarga hidup dari hasil investasi.', 'The family lives on the investment returns.'),
+        `${debt ? `${t('Sisa utang', 'Debt left')} + ` : ''}${debt ? t('biaya hidup setahun', 'a year’s living costs') : t('Biaya hidup setahun', 'A year’s living costs')} ÷ ${real}`,
+        `${debt ? `${m(l.mortgageJt)} + ` : ''}${l.livingYearJt > 0 ? m(l.livingYearJt) : '0'} ÷ (${rate(p.investReturnPct)}% − ${rate(p.inflationPct)}%) = ${m(l.cappedFromJt ?? l.coverJt)}${cap}`);
+    }
+    if (l.premiumJt === null || !l.rate) {
+      set(`premium.${l.key}`, t('Belum ada produk', 'No product yet'), t(`Tidak ada tabel premi untuk umur ${a.client.age} th.`, `No premium table covers age ${a.client.age}.`));
+      continue;
+    }
+    const who = `${a.client.gender === 'female' ? t('wanita', 'female') : t('pria', 'male')} ${a.client.age}`;
+    const smoker = a.client.smoker ? t('merokok', 'smoker') : t('tidak merokok', 'non-smoker');
+    set(`premium.${l.key}`, `±${rp(l.premiumJt, f)}${mo}`,
+      l.aboveTable ? t('Di atas tabel, perlu cek underwriting.', 'Above the table, needs an underwriting check.') : t('Perkiraan dari tabel premi.', 'An estimate from the premium table.'),
+      l.coverJt === null ? t('Tarif tabel ÷ 11', 'Table rate ÷ 11') : t('Santunan × tarif tabel ÷ 11', 'Payout × table rate ÷ 11'),
+      [l.coverJt === null ? null : m(l.coverJt), l.rate.productName, l.key === 'health' ? l.rate.plan : null, who, smoker].filter(Boolean).join(' · ') + ` = ${m(l.premiumJt)}`);
+  }
 
-  // 3 Tujuan: each goal's sum, as the stop motion writes it.
-  const goalParts: Words = (f) => an.goals.goals.map((g, i) => {
-    const name = (g.label?.trim() || GOAL_WORDS_BY_LANGUAGE[f][g.type]);
-    const named = i === 0 ? name : name.toLowerCase();
-    const months = g.years * 12;
-    const saved = g.savedJt > 0 ? `(${fig(g.targetJt, f)} − ${fig(g.savedJt, f)})` : fig(g.targetJt, f);
-    return `${named} ${saved} ÷ ${months} ${f === 'id' ? 'bln' : 'mo'} = ${fig(g.monthlyJt, f)}`;
-  }).join(' + ');
-  if (an.goals.goals.length > 0) out['finding.goals'] = FNA_WHY.goals({ parts: goalParts, total: an.goals.monthlyJt, able: an.goals.ableJt });
+  // 3 Tujuan.
+  const goalName = (g: FnaGoalView) => g.label?.trim() || GOAL_WORDS_BY_LANGUAGE[f][g.type];
+  /** Inside a sentence: what was typed, as typed; a kind in lower case. */
+  const goalInner = (g: FnaGoalView) => g.label?.trim() || inSentence(GOAL_WORDS_BY_LANGUAGE[f][g.type]);
+  if (an.goals.goals.length > 0) {
+    const gs = an.goals.goals;
+    const one = gs.length === 1 ? gs[0] : null;
+    set('finding.goals', `${rp(an.goals.monthlyJt, f)}${mo}`,
+      one ? t(`${goalName(one)} siap ${one.years} tahun lagi.`, `${goalName(one)} ready in ${one.years} years.`) : t('Semua tujuan siap tepat waktu.', 'Every goal ready on time.'),
+      `(${t('Butuh', 'Needs')} − ${t('sudah ada', 'already have')}) ÷ ${t('bulan', 'months')}`,
+      `${gs.map((g) => `(${n(g.targetJt)} − ${n(g.savedJt)}) ÷ ${g.years * 12}`).join(' + ')} = ${m(an.goals.monthlyJt)}`);
+    gs.forEach((g, i) => set(`goal.${i}`, `${rp(g.monthlyJt, f)}${mo}`, t(`${goalName(g)} siap ${g.years} tahun lagi.`, `${goalName(g)} ready in ${g.years} years.`),
+      `(${t('Butuh', 'Needs')} − ${t('sudah ada', 'already have')}) ÷ ${t('bulan', 'months')}`, `(${n(g.targetJt)} − ${n(g.savedJt)}) ÷ ${g.years * 12} = ${m(g.monthlyJt)}`));
+    out['flow.goals'] = out['finding.goals'];
+    out['sheet.goals'] = out['finding.goals'];
+  }
+  if (an.move) {
+    // *Pindahkan kelebihan dana darurat*: the option applied, else the first.
+    for (const o of an.move.options) {
+      const change = `${n(o.beforeJt)} → ${m(o.afterJt)}${mo}`;
+      const extra = m(o.amountJt);
+      if (o.to === 'goals') {
+        const g = o.goal === null ? undefined : an.goals.goals[o.goal];
+        const saved = g ? g.savedJt - g.movedJt : 0;
+        // One goal with nothing saved: Appendix D's own formula; otherwise what is there plus the extra.
+        const simple = g !== undefined && an.goals.goals.length === 1 && saved <= 0;
+        set('move.goals', change, t(`Kelebihan dana darurat untuk ${g ? goalInner(g) : 'tujuan'}.`, `Extra emergency fund for ${g ? goalInner(g) : 'the goals'}.`),
+          simple ? t('(Butuh − kelebihan) ÷ bulan', '(Needs − extra) ÷ months') : t('Sudah ada + kelebihan', 'Already have + extra'),
+          simple ? `(${n(g.targetJt)} − ${n(o.amountJt)}) ÷ ${g.years * 12} = ${m(o.afterJt)}`
+            : `${m(saved)} + ${extra} = ${m(saved + o.amountJt)} → ${m(o.afterJt)}`);
+      } else if (o.to === 'pension') {
+        const had = pe.hasJt - pe.movedJt;
+        set('move.pension', change, t('Kelebihan dana darurat untuk pensiun.', 'Extra emergency fund for retirement.'),
+          t('Sudah punya + kelebihan', 'Already have + extra'), `${m(had)} + ${extra} = ${m(had + o.amountJt)} → ${m(o.afterJt)}`);
+      } else {
+        set('move.protection', change, t('Kelebihan dana darurat untuk premi.', 'Extra emergency fund for premiums.'),
+          t('Premi tahun pertama', 'The first year’s premium'), `${n(o.beforeJt)} × 12 = ${m(o.beforeJt * 12)}`);
+      }
+    }
+    const shown = an.move.options.find((o) => o.to === an.move!.chosen) ?? an.move.options[0];
+    if (shown) out['step.extra'] = out[`move.${shown.to}`];
+  }
 
   // 4 Pensiun.
   if (pe.retiredView) {
     const rv = pe.retiredView;
-    out['finding.pension'] = rv.covered
-      ? FNA_WHY.pensionRetiredCovered({ income: rv.incomeJt, living: rv.livingJt })
-      : FNA_WHY.pensionRetiredShort({ income: rv.incomeJt, living: rv.livingJt, year: rv.shortYearJt, savings: rv.savingsJt, years: (rv.lastsToAge ?? c.age) - c.age, age: rv.lastsToAge ?? c.age });
+    if (rv.covered) {
+      set('finding.pension', t('Cukup', 'Enough'), t('Penghasilan pensiun menutup biaya hidup.', 'Retirement income covers the living costs.'),
+        t('Penghasilan pensiun − biaya hidup', 'Retirement income − living costs'), `${n(rv.incomeJt)} − ${n(rv.livingJt)} = ${m(rv.incomeJt - rv.livingJt)}`);
+    } else {
+      const age = rv.lastsToAge ?? a.client.age;
+      set('finding.pension', `${t('Kurang', 'Short')} ${rp(rv.livingJt - rv.incomeJt, f)}${mo}`, t(`Cukup sampai usia ±${age}.`, `Lasts to age ±${age}.`),
+        t('Tabungan ÷ kekurangan setahun + umur', 'Savings ÷ a year’s shortfall + age'), `${n(rv.savingsJt)} ÷ ${n(rv.shortYearJt)} + ${a.client.age} = ±${age}`);
+    }
+    out['flow.pension'] = out['finding.pension'];
   } else {
-    const hasWords: Words = (f) => `${f === 'id' ? 'dana pensiun + aset investasi' : 'retirement fund + investment assets'} ${rpM(pe.hasJt, f)}`;
-    out['finding.pension'] = FNA_WHY.pension({ basis: basisWords(pe.livingJt, pe.capJt, p.pensionIncomePct, pe.installmentsAfterJt), years: p.pensionYears, fund: pe.fundNeededJt, capPct: p.pensionIncomePct, has: hasWords });
-    out['pension.need'] = FNA_WHY.pensionNeed({ living: pe.livingJt, capPct: p.pensionIncomePct, cap: pe.capJt, after: pe.installmentsAfterJt });
-    out['pension.fund'] = FNA_WHY.pensionFund({ years: p.pensionYears, drawPct: rate(Math.round((100 / p.pensionYears) * 10) / 10) });
-    out['pension.has'] = FNA_WHY.pensionHas({
-      parts: (f) => {
-        const counted = a.assets.filter((x) => x.amountMinor && x.amountMinor > 0 && (FNA_PENSION_ASSET_TYPES as readonly string[]).includes(x.type)
-          && !(em.depositCovers && x.type === 'deposit'));
-        const list = [`${f === 'id' ? 'Dana pensiun' : 'Retirement fund'} ${rpM(pe.fundJt, f)}`,
-          ...counted.map((x) => `${ASSET_WORDS_BY_LANGUAGE[f][x.type].toLowerCase()} ${fig(jtOf(x.amountMinor!), f)}`),
-          ...(pe.movedJt > 0 ? [`${f === 'id' ? 'kelebihan dana darurat' : 'extra emergency fund'} ${fig(pe.movedJt, f)}`] : [])];
-        return `${list.join(' + ')}${em.depositCovers && em.depositJt > 0 ? (f === 'id' ? ' (deposito dipakai untuk dana darurat)' : ' (the time deposit goes to the emergency fund)') : ''}`;
-      },
+    // The basis: biaya hidup, or the cap where it cut it, plus the cicilan still running then (P0-10 point 1).
+    const base = pe.capped ? t(`Biaya hidup (maks ${p.pensionIncomePct}% gaji)`, `Living costs (max ${p.pensionIncomePct}% of pay)`) : t('Biaya hidup', 'Living costs');
+    const after = pe.installmentsAfterJt > 0;
+    const words = after ? `(${base} + ${t('cicilan saat pensiun', 'instalments at retirement')})` : base;
+    const living = pe.capped ? pe.capJt : pe.livingJt;
+    const sumNow = after ? `(${n(living)} + ${m(pe.installmentsAfterJt)})` : m(living);
+    const has = t('sudah punya', 'already have');
+    set('finding.pension', pe.gapJt > 0 ? `${t('Kurang', 'Short')} ${rp(pe.gapJt, f)}` : t('Cukup', 'Enough'),
+      t('Dana hidup setelah pensiun, tidak habis.', 'A fund to live on that never runs out.'),
+      `${words} × 12 × ${p.pensionYears} − ${has}`,
+      `${sumNow} × 12 × ${p.pensionYears} − ${pe.hasJt > 0 ? m(pe.hasJt) : '0'} = ${m(pe.fundNeededJt - pe.hasJt)}`);
+    const saving = (age: number, months: number, monthly: number) => ({
+      result: `± ${rp(monthly, f)}${mo}`,
+      words: `${t('Kurang ÷ bulan', 'Short ÷ months')} · ${growth}`,
+      numbers: `${m(pe.gapJt)} ÷ ${months} ${t('bulan', 'months')} · ${growth} = ${m(monthly)}`,
+      story: t(`Ditabung sampai usia ${age}, naik ${rate(p.inflationPct)}% tiap tahun.`, `Saved until age ${age}, rising ${rate(p.inflationPct)}% a year.`),
     });
-    out['pension.invest'] = FNA_WHY.pensionInvest({ gap: pe.gapJt, months: pe.months, ret, inf, real: rate(p.investReturnPct - p.inflationPct) });
-  }
-
-  // Alur uang's rows.
-  const ideal = (key: string) => an.flow.rows.find((r) => r.key === key)!;
-  out['flow.living'] = FNA_WHY.flowLiving({ pct: p.livingMaxPct, income: cf.incomeJt, ideal: an.flow.idealLivingJt, retired: pe.retired });
-  out['flow.emergency'] = FNA_WHY.flowEmergency({ gap: em.gapJt, months: em.fillMonths, now: ideal('emergency').nowJt, spare: cf.spareJt, done: em.done });
-  out['flow.protection'] = FNA_WHY.flowProtection({
-    parts: partsOf(missing), need: pr.needJt, left: an.flow.idealLeftJt, emergency: ideal('emergency').idealJt, got: ideal('protection').idealJt,
-    none: missing.length === 0, moved: (an.move?.chosen ?? null) === 'protection',
-  });
-  if (an.goals.goals.length > 0) {
-    out['flow.goals'] = FNA_WHY.flowGoals({
-      parts: (f) => an.goals.goals.map((g, i) => `${i === 0 ? (g.label?.trim() || GOAL_WORDS_BY_LANGUAGE[f][g.type]) : (g.label?.trim() || GOAL_WORDS_BY_LANGUAGE[f][g.type]).toLowerCase()} ${fig(g.monthlyJt, f)}`).join(' + ') + ' jt',
-      got: ideal('goals').idealJt,
-    });
-  }
-  out['flow.pension'] = FNA_WHY.flowPension({
-    basis: basisWords(pe.livingJt, pe.capJt, p.pensionIncomePct, pe.installmentsAfterJt, false), years: p.pensionYears, fund: pe.fundNeededJt,
-    has: pe.hasJt, left: pe.yearsLeft, ret, inf, retired: pe.retired,
-  });
-
-  // Strategi and its Rincian.
-  out.strategy = FNA_WHY.strategy({ income: cf.incomeJt });
-  const st = an.strategy.all.find((t) => t.target === 4) ?? an.strategy;
-  const stPension = st.rows.find((r) => r.key === 'pension');
-  if (stPension && !pe.retired) {
-    const cap = Math.round(cf.incomeJt * p.pensionIncomePct) / 100;
-    const basisLiving = Math.min(st.livingJt, cap);
-    out['strategy.pension'] = FNA_WHY.strategyPension({
-      basis: basisWords(st.livingJt, r1(cap), p.pensionIncomePct, 0, false), years: p.pensionYears,
-      fund: r1(basisLiving * 12 * p.pensionYears), age: st.retireAge, monthly: stPension.jt,
-    });
-  }
-
-  // Langkah berikutnya's amounts.
-  if (cf.fix) {
-    out['step.cashflow'] = FNA_WHY.stepCashflow({
-      installment: cf.installmentJt, income: cf.incomeJt, pct: cf.installmentPct, max: p.installmentMaxPct, maxJt: cf.fix.maxInstallmentJt,
-      spare: cf.spareJt, minPct: p.savingMinPct, minJt: cf.fix.minSpareJt, minus: cf.fix.minus,
-    });
-  }
-  if (em.starter) {
-    out['step.starter'] = FNA_WHY.stepStarter({ months: em.starter.months, living: cf.livingJt, installment: cf.installmentJt, target: em.starter.targetJt, full: em.targetMonths, fullJt: em.targetJt });
-  }
-  if (!em.done) out['step.emergency'] = FNA_WHY.stepEmergency({ gap: em.gapJt, months: em.fillMonths, monthly: em.monthlyJt, deposit: em.depositJt, covers: em.depositCovers });
-  if (an.move) {
-    const first = an.move.options[0];
-    out['step.extra'] = FNA_WHY.stepExtra({
-      saved: em.savedJt, target: em.targetJt, extra: an.move.amountJt, months: em.targetMonths,
-      then: (f) => (first ? `${f === 'id' ? 'Per bulan' : 'A month'}: ${rp(first.beforeJt, f)} → ${rp(first.afterJt, f)}.` : ''),
-    });
-  }
-  if (missing.length > 0) out['step.protection'] = FNA_WHY.stepProtection({ parts: partsOf(missing), need: pr.needJt });
-  if (pe.later) {
-    out['step.pension'] = FNA_WHY.stepPension({
-      age: pe.later.retireAge, fund: pe.fundNeededJt, has: pe.hasJt, years: pe.later.retireAge - c.age + 1, monthly: pe.later.monthlyJt, ret, inf,
-    });
-  }
-
-  // Proteksi: each layer's santunan and premium, with the table it came from.
-  const genderW: Words = (f) => w(c.gender === 'female' ? L.female : L.male, f);
-  const smokerW: Words = (f) => w(c.smoker ? L.smoker : L.nonSmoker, f);
-  for (const l of pr.layers) {
-    if (l.key === 'income' && l.coverJt !== null) {
-      out['cover.income'] = FNA_WHY.coverIncome({ years: p.ciCoverYears, monthly: cf.incomeJt, yearly: pr.yearlyIncomeJt, cover: l.coverJt, cap: l.cappedFromJt !== null ? l.coverJt : null });
+    out['flow.pension'] = saving(pe.retireAge, pe.months, pe.monthlyJt);
+    out['pension.invest'] = out['flow.pension'];
+    out['sheet.pension'] = {
+      ...out['flow.pension'],
+      words: `${words} × 12 × ${p.pensionYears} − ${has} · ${growth}`,
+      numbers: `${sumNow} × 12 × ${p.pensionYears} − ${pe.hasJt > 0 ? m(pe.hasJt) : '0'} = ${m(pe.fundNeededJt - pe.hasJt)} → ${m(pe.monthlyJt)}${t(' / bln', ' / mo')}`,
+    };
+    if (pe.later) {
+      const months = (pe.later.retireAge - a.client.age + 1) * 12;
+      out['step.pension'] = {
+        ...saving(pe.later.retireAge, months, pe.later.monthlyJt),
+        story: t(`Pensiun ${pe.later.retireAge - pe.retireAge} tahun lebih lambat.`, `Retire ${pe.later.retireAge - pe.retireAge} years later.`),
+        words: t(`Sama, ditabung sampai usia ${pe.later.retireAge}`, `The same, saved until age ${pe.later.retireAge}`),
+      };
     }
-    if (l.key === 'life' && l.coverJt !== null) {
-      out['cover.life'] = FNA_WHY.coverLife({ years: p.lifeCoverYears, yearly: pr.yearlyIncomeJt, mortgage: l.mortgageJt, cover: l.coverJt, cap: l.cappedFromJt !== null ? l.coverJt : null });
-    }
-    if (l.premiumJt === null || !l.rate) {
-      out[`premium.${l.key}`] = FNA_WHY.noProduct({ age: c.age });
-      continue;
-    }
-    out[`premium.${l.key}`] = FNA_WHY.premium({
-      product: l.rate.productName, plan: l.key === 'health' ? l.rate.plan : null, gender: genderW, age: c.age, smoker: smokerW,
-      term: l.key === 'health' ? null : l.rate.payTermYears,
-      cover: (f) => (l.coverJt === null ? (f === 'id' ? 'rawat inap' : 'inpatient') : rpM(l.coverJt, f)),
-      above: l.aboveTable ? (f) => (f === 'id' ? 'Di atas tabel: ± perkiraan, perlu cek underwriting.' : 'Above the table: ± an estimate, needs an underwriting check.') : null,
-    });
+    const st = an.strategy;
+    const strategyMonths = (st.retireAge - a.client.age + 1) * 12;
+    out['strategy.pension'] = saving(st.retireAge, strategyMonths, st.pensionMonthlyJt);
+    set('pension.need', `${rp(pe.needMonthlyJt, f)}${mo}`, t('Biaya hidup per bulan saat pensiun.', 'Living costs a month in retirement.'), words, `${after ? `${n(living)} + ${n(pe.installmentsAfterJt)} = ` : ''}${m(pe.needMonthlyJt)}`);
+    set('pension.fund', rp(pe.fundNeededJt, f), t('Dana hidup setelah pensiun, tidak habis.', 'A fund to live on that never runs out.'), `${words} × 12 × ${p.pensionYears}`, `${sumNow} × 12 × ${p.pensionYears} = ${m(pe.fundNeededJt)}`);
+    const counted = a.assets.filter((x) => x.amountMinor && x.amountMinor > 0 && (FNA_PENSION_ASSET_TYPES as readonly string[]).includes(x.type)
+      && !(em.depositCovers && x.type === 'deposit'));
+    set('pension.has', rp(pe.hasJt, f), t('Yang sudah terkumpul untuk pensiun.', 'What is already saved for retirement.'),
+      [t('Dana pensiun', 'Retirement fund'), ...counted.map((x) => inSentence(ASSET_WORDS_BY_LANGUAGE[f][x.type])), ...(pe.movedJt > 0 ? [t('kelebihan dana darurat', 'extra emergency fund')] : [])].join(' + '),
+      `${[pe.fundJt, ...counted.map((x) => jtOf(x.amountMinor!)), ...(pe.movedJt > 0 ? [pe.movedJt] : [])].map(n).join(' + ')} = ${m(pe.hasJt)}`);
   }
+
+  // 5 Warisan: what is written down, no amount a month.
+  const owned = an.assets.items.filter((x) => (x.amountJt ?? 0) > 0);
+  set('sheet.legacy', an.legacy.prepared ? t('Sudah disiapkan', 'Prepared') : t('Belum ada rencana', 'No plan yet'), t('Harta sampai ke orang yang tepat, tanpa ribut.', 'Assets reach the right people, without disputes.'),
+    owned.length === 0 ? null : `${t('Harta tercatat', 'Assets on record')}: ${owned.map((x) => inSentence(ASSET_WORDS_BY_LANGUAGE[f][x.type])).join(' + ')}`,
+    owned.length === 0 ? null : `${owned.map((x) => m(x.amountJt!)).join(' + ')} = ${m(an.assets.totalJt)}`);
+
+  // Strategi.
+  const st = an.strategy;
+  const needs = r1(st.requiredJt - st.livingJt - cf.installmentJt);
+  set('strategy', st.addJt > 0 ? `${t('Tambah', 'Add')} ${rp(st.addJt, f)}${mo}` : t('Sudah cukup', 'Already enough'),
+    t('Penghasilan untuk sampai tangga ini.', 'The income that reaches this step.'), t('Biaya hidup + cicilan + kebutuhan − penghasilan', 'Living costs + instalments + needs − income'),
+    `${n(st.livingJt)} + ${n(cf.installmentJt)} + ${n(needs)} − ${n(cf.incomeJt)} = ${st.addJt > 0 ? m(st.addJt) : `${fig(r1(st.requiredJt - cf.incomeJt), f)} → ${t('cukup', 'enough')}`}`);
   return out;
 }
 
-/** **The Kalkulator's *butuh x jt* ⓘ** (P0-8 *Where*): the same words with or without a client. */
-export function explainAllocation(k: FnaAllocation, p: FnaPatokan): Record<string, Sentence> {
+/** **The Kalkulator's *butuh x jt* ⓘ**: the same four parts, with or without a client. */
+export function explainAllocation(k: FnaAllocation, p: FnaPatokan, f: Language): FnaWhys {
+  const id = f === 'id';
+  const t = (idText: string, enText: string) => (id ? idText : enText);
+  const mo = t('/bln', '/mo');
+  const n = (x: number) => inner(x, f);
+  const m = (x: number) => money(x, f);
+  const row = (key: string) => k.rows.find((r) => r.tangga === key)?.needJt ?? 0;
+  const pct = (x: number) => formatNumber(x, Number.isInteger(x) ? 0 : 1, f);
+  const growth = t(`tumbuh ${pct(k.pension.returnPct)}%, inflasi ${pct(p.inflationPct)}%`, `grows ${pct(k.pension.returnPct)}%, inflation ${pct(p.inflationPct)}%`);
   const missing = k.layers.filter((l) => l.state === 'missing');
-  const covered = k.layers.filter((l) => l.state === 'covered');
+  const needs = r1(k.rows.reduce((s, r) => s + r.needJt, 0));
+  const gap = Math.max(0, k.pension.targetJt - k.pension.fundJt);
   return {
-    'calc.emergency': FNA_WHY.calcEmergency({ gap: k.emergencyGapJt, months: k.fillMonths }),
-    'calc.protection': FNA_WHY.calcProtection({
-      missing: (f) => missing.map((l) => w(L[l.key], f)).join(' + ') || '—',
-      covered: (f) => (covered.length === 0 ? '' : ` ${listOf(covered.map((l) => w(L[l.key], f).replace(/^[abc] /, '')), f)} ${f === 'id' ? 'sudah ada, tidak dihitung.' : 'already in place, not counted.'}`),
-    }),
-    'calc.goals': FNA_WHY.calcGoals,
-    'calc.pension': FNA_WHY.calcPension({ years: p.pensionYears, capPct: p.pensionIncomePct, age: k.pension.retireAge, ret: rate(k.pension.returnPct), inf: rate(p.inflationPct) }),
+    'calc.emergency': {
+      result: `${rp(row('emergency'), f)}${mo}`, story: t(`Cadangan terkumpul dalam ${k.fillMonths} bulan.`, `The reserve is full in ${k.fillMonths} months.`),
+      words: t(`Kurang ÷ ${k.fillMonths} bulan`, `Short ÷ ${k.fillMonths} months`), numbers: `${n(k.emergencyGapJt)} ÷ ${k.fillMonths} = ${m(row('emergency'))}`,
+    },
+    'calc.protection': {
+      result: `±${rp(row('protection'), f)}${mo}`, story: t('Premi lapisan yang belum ada.', 'Premiums of the layers not in place.'),
+      words: missing.length === 0 ? null : missing.map((l) => `${t('premi', 'premium')} ${LETTER[l.key]}`).join(' + ').replace(/^./, (c) => c.toUpperCase()),
+      numbers: missing.length === 0 ? null : `${missing.map((l) => n(l.costJt)).join(' + ')} = ${m(row('protection'))}`,
+    },
+    'calc.goals': {
+      result: `${rp(row('goals'), f)}${mo}`, story: t('Semua tujuan siap tepat waktu.', 'Every goal ready on time.'),
+      words: t('(Butuh − sudah ada) ÷ bulan', '(Needs − already have) ÷ months'),
+      numbers: k.goals.length === 0 ? null : `${k.goals.map((g) => `${n(g.needJt)} ÷ ${g.years * 12}`).join(' + ')} = ${m(row('goals'))}`,
+    },
+    'calc.pension': {
+      result: `± ${rp(row('pension'), f)}${mo}`,
+      story: t(`Ditabung sampai usia ${k.pension.retireAge}, naik ${pct(p.inflationPct)}% tiap tahun.`, `Saved until age ${k.pension.retireAge}, rising ${pct(p.inflationPct)}% a year.`),
+      words: `${t('Kurang ÷ bulan', 'Short ÷ months')} · ${growth}`,
+      numbers: `${m(gap)} ÷ ${k.pension.yearsLeft * 12} ${t('bulan', 'months')} · ${growth} = ${m(row('pension'))}`,
+    },
+    'calc.left': {
+      result: `${t('Sisa', 'Left')} ${rp(k.spareJt - needs, f)}`, story: t('Sisa setelah semua kebutuhan.', 'What is left after every need.'),
+      words: t('Sisa − semua kebutuhan', 'Left − every need'), numbers: `${n(k.spareJt)} − ${n(needs)} = ${m(k.spareJt - needs)}`,
+    },
   };
 }
 
-/** Each sentence written for its reader — the response's `why`. */
-export function renderWhy(why: Record<string, Sentence>, reader: Reader): Record<string, string> {
-  return Object.fromEntries(Object.entries(why).map(([key, s]) => [key, render(s, reader)]));
-}
-
+/** Parts 2–4 on one line: the PDF's grey line under a number (part 1 is the number itself). */
+export const whyText = (w: FnaWhy | undefined): string => (w ? [w.story, w.words, w.numbers].filter(Boolean).join(' · ').replace('. ·', ' ·') : '');

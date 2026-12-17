@@ -917,6 +917,8 @@ export class ProposalService {
       birthDate: ageChanged ? insured.birthDate ?? null : stored!.birthDate,
       gender: genderChanged ? insured.gender : stored!.gender,
       smoker: smokerChanged ? insured.smoker : stored!.smoker,
+      // *Tentang klien*'s other four are the analysis' alone (R2, 14 Dec): ② keeps what is stored.
+      married: stored?.married ?? null, children: stored?.children ?? null, job: stored?.job ?? null, dependants: stored?.dependants ?? null,
       setAt: this.clock.now(), from: 'proposal',
     };
     if (sameClientAnswers(stored, next)) return;

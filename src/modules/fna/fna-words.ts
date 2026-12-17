@@ -13,12 +13,10 @@ export function num(x: number): string {
   return `${v < 0 ? '−' : ''}${dotted}${frac === '0' ? '' : `,${frac}`}`;
 }
 
-/** `3,2 jt`. */
-export const jt = (x: number): string => `${num(x)} jt`;
+/** `3,2 jt` · `1,2 M` — **M** from 1.000 jt, one decimal (R7, 14 Dec). */
+export const jt = (x: number): string => (Math.abs(Math.round(x * 10) / 10) >= 1000 ? `${num(x / 1000)} M` : `${num(x)} jt`);
 /** `Rp 3,2 jt`. */
 export const rp = (x: number): string => `Rp ${jt(x)}`;
-/** `3,1 M` from 1.000 jt, else `x jt`. */
-export const jtOrM = (x: number): string => (Math.abs(x) >= 1000 ? `${num(x / 1000)} M` : jt(x));
 
 export const GOAL_WORDS: Readonly<Record<FnaGoalType, string>> = {
   education: 'Pendidikan', house: 'Rumah', vehicle: 'Kendaraan', wedding: 'Menikah', worship: 'Ibadah',
@@ -85,4 +83,95 @@ export const INSTALLMENT_WORDS: Readonly<Record<FnaInstallmentType, string>> = {
 
 /** Where a goal's money goes (P0-5's *"Rp 72 jt ke dana pendidikan"*): *dana pendidikan*, or what was typed for *Lainnya*. */
 export const goalFundWords = (g: { type: FnaGoalType; label: string | null }): string =>
-  (g.label?.trim() ? g.label.trim() : `dana ${GOAL_WORDS[g.type].toLowerCase()}`);
+  (g.label?.trim() ? g.label.trim() : `dana ${inSentence(GOAL_WORDS[g.type])}`);
+
+// ------------------------------------------------------------------------------------------------ 14 Dec flow fixes
+
+/** One piece of a sentence: plain, **bold** (a number), or bold red (the gap). */
+export interface FnaSegment { text: string; strong?: boolean; bad?: boolean }
+
+const STEP_WORDS: Readonly<Record<'id' | 'en', Readonly<Record<'cashflow' | FnaTangga, string>>>> = {
+  id: { cashflow: 'Alur uang', ...TANGGA_WORDS },
+  en: { cashflow: 'Cash flow', emergency: 'Emergency fund', protection: 'Protection', goals: 'Goals', pension: 'Retirement', legacy: 'Legacy' },
+};
+
+/** `1,5` (id) · `1.5` (en), to 0,1. */
+const figure = (x: number, lang: 'id' | 'en') => (lang === 'id' ? num(x) : (Math.round(x * 10) / 10).toLocaleString('en-US'));
+
+/** A kind inside a sentence: lower case, an abbreviation kept (*SBN / obligasi*, *DP rumah*). */
+export const inSentence = (name: string): string =>
+  name.split(' ').map((w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase())).join(' ');
+
+/**
+ * ***Kesimpulan*** (R16, 14 Dec): exactly three short sentences from the Strategi numbers — the same words on Hasil and in
+ * the PDF. Words fixed; numbers bold, the gap red. Four situations: spending over income; enough for the target; short
+ * with the pension in the target (with *"Atau pensiun di usia …"*); short before it (two sentences).
+ */
+export function conclusionWords(c: {
+  kind: 'over' | 'enough' | 'short_pension' | 'short'; incomeJt: number; costJt: number; targetKey: FnaTangga;
+  reachedKey: 'cashflow' | FnaTangga | null; withPension: boolean; retireAge: number; gapJt: number; leftJt: number;
+  later: { retireAge: number; enough: boolean; gapJt: number } | null; inflationPct: number;
+}, lang: 'id' | 'en' = 'id'): FnaSegment[][] {
+  const n = (x: number) => figure(x, lang);
+  const b = (text: string): FnaSegment => ({ text, strong: true });
+  const t = (text: string): FnaSegment => ({ text });
+  const name = (k: 'cashflow' | FnaTangga | null) => STEP_WORDS[lang][k ?? 'cashflow'];
+  const reached = c.reachedKey ?? 'cashflow';
+  if (lang === 'en') {
+    if (c.kind === 'over') {
+      return [
+        [t('Spending of '), b(`Rp ${n(c.costJt)} jt`), t(' is more than the income of '), b(`Rp ${n(c.incomeJt)} jt`), t('.')],
+        [t('Start by lowering the instalments or living costs until something is left.')],
+        [t('Then build the emergency fund and protection.')],
+      ];
+    }
+    if (c.kind === 'enough') {
+      return [
+        c.withPension
+          ? [t('An income of '), b(`Rp ${n(c.incomeJt)} jt`), t(' covers every step, retiring at '), b(String(c.retireAge)), t(' included.')]
+          : [t('An income of '), b(`Rp ${n(c.incomeJt)} jt`), t(` covers everything up to ${name(c.targetKey)}.`)],
+        [t('There is still '), b(`Rp ${n(c.leftJt)} jt / month`), t(' left for a new goal or retiring earlier.')],
+        [t(`Raise the retirement investment ${n(c.inflationPct)}% each year to keep it enough.`)],
+      ];
+    }
+    const first = [t('An income of '), b(`Rp ${n(c.incomeJt)} jt`), t(` covers everything up to ${name(reached)}.`)];
+    const levers = ': raise the income, find a side business, or lower the instalments.';
+    if (c.kind === 'short') return [first, [t(`To reach ${name(c.targetKey)}, it needs an extra `), { text: `Rp ${n(c.gapJt)} jt / month`, strong: true, bad: true }, t(levers)]];
+    return [
+      first,
+      [t('To retire at '), b(String(c.retireAge)), t(', it needs an extra '), { text: `Rp ${n(c.gapJt)} jt / month`, strong: true, bad: true }, t(levers)],
+      ...(c.later ? [c.later.enough
+        ? [t('Or retire at '), b(String(c.later.retireAge)), t(': today’s income is already enough.')]
+        : [t('Or retire at '), b(String(c.later.retireAge)), t(': the extra falls to '), b(`Rp ${n(c.later.gapJt)} jt / month`), t('.')]] : []),
+    ];
+  }
+  if (c.kind === 'over') {
+    return [
+      [t('Pengeluaran '), b(`Rp ${n(c.costJt)} jt`), t(' lebih besar dari penghasilan '), b(`Rp ${n(c.incomeJt)} jt`), t('.')],
+      [t('Mulai dengan menurunkan cicilan atau biaya hidup sampai ada sisa.')],
+      [t('Setelah itu, susun dana darurat dan proteksi.')],
+    ];
+  }
+  if (c.kind === 'enough') {
+    return [
+      c.withPension
+        ? [t('Penghasilan '), b(`Rp ${n(c.incomeJt)} jt`), t(' cukup untuk semua tangga, termasuk pensiun di usia '), b(String(c.retireAge)), t('.')]
+        : [t('Penghasilan '), b(`Rp ${n(c.incomeJt)} jt`), t(` cukup sampai ${name(c.targetKey)}.`)],
+      [t('Masih ada sisa '), b(`Rp ${n(c.leftJt)} jt / bln`), t(' untuk tujuan baru atau pensiun lebih awal.')],
+      [t(`Naikkan investasi pensiun ${n(c.inflationPct)}% tiap tahun supaya tetap cukup.`)],
+    ];
+  }
+  const first = [t('Penghasilan '), b(`Rp ${n(c.incomeJt)} jt`), t(` cukup sampai ${name(reached)}.`)];
+  const levers = ': naikkan penghasilan, cari usaha sampingan, atau turunkan cicilan.';
+  if (c.kind === 'short') return [first, [t(`Untuk sampai ${name(c.targetKey)}, perlu tambahan `), { text: `Rp ${n(c.gapJt)} jt / bln`, strong: true, bad: true }, t(levers)]];
+  return [
+    first,
+    [t('Untuk pensiun di usia '), b(String(c.retireAge)), t(', perlu tambahan '), { text: `Rp ${n(c.gapJt)} jt / bln`, strong: true, bad: true }, t(levers)],
+    ...(c.later ? [c.later.enough
+      ? [t('Atau pensiun di usia '), b(String(c.later.retireAge)), t(': penghasilan sekarang sudah cukup.')]
+      : [t('Atau pensiun di usia '), b(String(c.later.retireAge)), t(': tambahan turun jadi '), b(`Rp ${n(c.later.gapJt)} jt / bln`), t('.')]] : []),
+  ];
+}
+
+/** A sentence's plain text (the PDF's, and a test's). */
+export const segmentsText = (s: FnaSegment[]): string => s.map((x) => x.text).join('');

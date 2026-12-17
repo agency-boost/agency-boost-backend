@@ -70,6 +70,11 @@ export const LEAD_REFUSALS = refusals('modules/leads', {
       en: 'smoker must be true, false or null.',
       id: 'smoker harus true, false, atau null.',
     },
+    /* R2 (14 Dec): *Tentang klien*'s Status, Anak, Pekerjaan and Ada tanggungan. */
+    fnaClientShape: {
+      en: 'married and dependants must be true, false or null; children 0 to 10; job employee, self_employed or retired.',
+      id: 'married dan dependants harus true, false, atau null; children 0 sampai 10; job employee, self_employed, atau retired.',
+    },
 
     /* The service's (`lead.service.ts`): a message, and the field sentence its `details.violations` carries. */
     pinVersion: {

@@ -43,14 +43,14 @@ describe('P19.39-T3 the Financial Needs Analysis on a lead (service, tenancy)', 
     const plan = { ...DEFAULT_PLAN, strategy: { target: 4 as const, livingMinor: 8 * FNA.JT_MINOR, retireAge: 60 } };
     const first = await fna.service.save(agent(), leads.budi, KARTIKA, plan);
     expect(first).toMatchObject({ leadId: leads.budi, version: 1, savedAt: NOW.toISOString() });
-    // P19.44 (P0-6): proteksi 3,5 (no 10% budget) and the pension on today's living cost → 36,9 jt (+21,9, the stop motion's).
-    expect(first.analysis?.strategy).toMatchObject({ target: 4, requiredJt: 36.9 });
+    // P19.44 (P0-6): 8 + 3 + proteksi 5,9 + 11,2 + pensiun 6,9 = 35 jt.
+    expect(first.analysis?.strategy).toMatchObject({ target: 4, requiredJt: 35 });
     const again = await fna.service.save(agent(), leads.budi, KARTIKA, DEFAULT_PLAN);
     expect(again.version).toBe(2);
     expect(await mongoose.connection.db!.collection('fnaAnalyses').countDocuments({ leadId: leads.budi })).toBe(1);
     const row = await mongoose.connection.db!.collection('fnaAnalyses').findOne({ leadId: leads.budi });
     expect(row).toMatchObject({ kpmId: expect.any(String), ownerMembershipId: expect.any(String), deletedAt: null });
-    expect(row?.result.emergency.gapJt).toBe(38);
+    expect(row?.result.emergency.gapJt).toBe(0);
     expect(row?.patokan.livingMaxPct).toBe(50);
   });
 

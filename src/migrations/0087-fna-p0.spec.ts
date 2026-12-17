@@ -50,7 +50,7 @@ describe('0087 — the Financial Needs Analysis in P0’s shape (ADR-0304 §4, �
     expect(await up(db())).toEqual({ analyses: 1, current: 1, patokan: 0 });
     const row = await db().collection('fnaAnalyses').findOne({ _id: id });
     expect(row!.answers.client).toEqual({ age: 42, gender: 'female', smoker: false, married: true, children: 2, job: 'employee', dependants: true });
-    expect(row!.answers.cashflow.installments.other).toEqual({ amountMinor: 3 * JT, yearsLeft: null });
+    expect(row!.answers.cashflow.installments.other).toEqual({ amountMinor: 3 * JT, debtMinor: null });
     expect(row!.answers.cashflow.installmentMinor).toBeUndefined();
     expect(row!.answers.goals[0].loan).toBeNull();
     expect(row!.answers.assets[0].debtMinor).toBeNull();

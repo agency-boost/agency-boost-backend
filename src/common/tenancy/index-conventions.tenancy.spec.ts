@@ -125,6 +125,7 @@ import { QuantRunSchema } from '@/modules/reporting/advanced-analytics/quant-run
 import { AbGroupTargetSchema } from '@/modules/reporting/ab-group-targets/ab-group-target.schema';
 import { ProposalSchema } from '@/modules/proposals/proposal.schema';
 import { FnaRecordSchema } from '@/modules/fna/fna.schema';
+import { FnaDraftSchema } from '@/modules/fna/fna-draft.schema';
 import { KpmBrandingSchema } from '@/modules/branding/kpm-branding.schema';
 
 /**
@@ -232,6 +233,8 @@ const TENANT_SCOPED: ReadonlyArray<[string, Schema]> = [
   ['proposals', ProposalSchema],
   // P19.39 (ADR-0298 §6): a Financial Needs Analysis saved on a lead, one live per lead; every index `kpmId`-led.
   ['fnaAnalyses', FnaRecordSchema],
+  // R1 (14 Dec): its draft, one per lead, erased on save and by the TTL index (`CROSS_TENANT_INDEXES` below).
+  ['fnaDrafts', FnaDraftSchema],
   // P19.6-T1 (ADR-0218 §1, §12): a KPM's own branding, one live row; `kpmId`-led; *Kembalikan ke default* soft-deletes it.
   ['kpmBranding', KpmBrandingSchema],
   // P19.37-T3 (ADR-0296 §8; the permission review of Phases 19.32–19.41, finding 1): an agent's *Premi tidak sesuai?*,
@@ -620,6 +623,9 @@ const EXEMPT: ReadonlyArray<[string, Schema, string]> = [
  * a decision somebody made rather than an oversight.
  */
 const CROSS_TENANT_INDEXES: Record<string, string> = {
+  'fnaDrafts:expiresAt':
+    'the TTL index: Mongo itself erases a draft 30 days after its last change, whichever KPM it is in. A TTL index holds '
+    + 'one field, and no read uses it.',
   'assets:companyId,createdAt':
     "the company's shared training material (ADR-0032). A company asset carries no `kpmId` at " +
     'all — it belongs to the insurer and every office of that company reads the same row by ' +
@@ -789,6 +795,7 @@ const SCHEMA_EXPORT_NAMES = new Map<Schema, string>([
   [AbGroupTargetSchema, 'AbGroupTargetSchema'],
   [ProposalSchema, 'ProposalSchema'],
   [FnaRecordSchema, 'FnaRecordSchema'],
+  [FnaDraftSchema, 'FnaDraftSchema'],
   [KpmBrandingSchema, 'KpmBrandingSchema'],
   [TrainingProgressSchema, 'TrainingProgressSchema'],
 ]);
