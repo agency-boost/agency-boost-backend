@@ -75,30 +75,23 @@ describe('GET /admin/billing/prices (P13.2-T2)', () => {
     expect(BillingController.length).toBe(0);
   });
 
-  it('P19.23-T5 AC-3 answers the Super Admin the price list of §9 and the calculator’s numbers, in IDR minor units', async () => {
+  it('answers the Super Admin the one price (Pricing Simple), the bulb’s curve and the calculator’s numbers, in IDR minor units', async () => {
     const res = await request(app.getHttpServer()).get(url).expect(200);
 
     expect(res.body).toEqual({
       currency: 'IDR',
       annualDiscountPct: 5,
-      tiers: [
-        { code: 'TIER_1_10', minLeaders: 1, maxLeaders: 10, standardMinor: rp(500_000), offerMinor: rp(400_000), customPricing: false },
-        { code: 'TIER_11_20', minLeaders: 11, maxLeaders: 20, standardMinor: rp(475_000), offerMinor: rp(375_000), customPricing: false },
-        { code: 'TIER_21_50', minLeaders: 21, maxLeaders: 50, standardMinor: rp(450_000), offerMinor: rp(350_000), customPricing: false },
-        { code: 'TIER_51_100', minLeaders: 51, maxLeaders: 100, standardMinor: rp(425_000), offerMinor: rp(300_000), customPricing: false },
-        // *Harga khusus*: no price is held for 101+ (ADR-0279 §1).
-        { code: 'TIER_101_PLUS', minLeaders: 101, maxLeaders: null, standardMinor: null, offerMinor: null, customPricing: true },
-      ],
+      pricePerLeaderMinor: rp(350_000),
+      recommendation: { fromLeaders: 10, floorMinor: rp(150_000), floorAtLeaders: 400, roundingMinor: rp(100) },
       trialDays: 30,
       graceDays: 7,
       endingSoonDays: 30,
       daysPerMonth: 30,
       perDayRoundingMinor: rp(100),
-      bulkPercentMax: 100,
+      discountPercentMax: 100,
       noteMax: 500,
       kpmNameMax: 120,
       countMax: 10_000,
-      rateMaxMinor: rp(100_000_000),
       breakEven: {
         policyApeMinor: rp(20_000_000), commissionPct: 20, overridingPct: 10, bonusPct: 10, incomePerPolicyMinor: rp(8_000_000),
       },
@@ -126,8 +119,8 @@ describe('GET /admin/billing/prices (P13.2-T2)', () => {
 
     expect(res.body.error.code).toBe('PERM_DENIED');
     expect(res.body.error.details).toEqual({ permission: 'billing:read_prices' });
-    // Not one figure of the table, the 101+ tier's least of all.
-    expect(JSON.stringify(res.body)).not.toMatch(/TIER_|Minor/);
+    // Not one figure: not the price, not the recommended Diskon's curve.
+    expect(JSON.stringify(res.body)).not.toMatch(/Minor|recommendation/);
   });
 
   /*

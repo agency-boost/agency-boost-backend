@@ -3,7 +3,7 @@ import { DateTime } from 'luxon';
 import type mongoose from 'mongoose';
 import type { Clock } from '@/common/clock/clock.port';
 import { DEFAULT_TENANT_TIMEZONE, MINOR_UNITS_PER_MAJOR } from '@/domain/constants';
-import { priceOffer } from '@/modules/billing/price-offer';
+import { legacyPeriodTotal } from '@/modules/billing/price-offer';
 import type { KpmSubscription } from '@/modules/tenants/kpm.schema';
 import { trialSubscription } from '@/modules/tenants/subscription';
 import { seedObjectId } from './coaching-fixture';
@@ -58,14 +58,11 @@ function ending(
     plan,
     /*
      * **The period's total, as *Konfirmasi paket* stores it** (P19.23-T5; ADR-0279 §3): the leaders the limit prices, at
-     * the price, through the calculator's own arithmetic. An office with no limit keeps none, and *Langganan per KPM*
+     * the price less the annual discount (`legacyPeriodTotal`). An office with no limit keeps none, and *Langganan per KPM*
      * works its total out from the leaders it uses.
      */
     ...(rest.maxLeaders !== null && rest.pricePerLeaderMinor !== null ? {
-      periodTotalMinor: priceOffer({
-        leaders: rest.maxLeaders, agents: null, plan,
-        price: { mode: 'per_leader', rateMinor: rest.pricePerLeaderMinor }, bulk: null,
-      }).totalMinor,
+      periodTotalMinor: legacyPeriodTotal(rest.maxLeaders, rest.pricePerLeaderMinor, plan),
     } : {}),
   };
 }

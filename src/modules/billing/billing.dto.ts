@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  IsIn, IsInt, IsMongoId, IsOptional, IsString, Matches, MaxLength, Min, ValidateIf, ValidateNested,
+  IsIn, IsInt, IsMongoId, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested,
 } from 'class-validator';
 import { BILLING, SUBSCRIPTION_PLANS, type SubscriptionPlan } from '@/domain/constants';
 import { field } from '@/common/validation/violations';
@@ -24,56 +24,36 @@ export class BillingKpmsQueryDto {
   filter?: BillingKpmFilter;
 }
 
-/** How the price is typed: per leader per month, or the period's total before the bulk discount (*isi total*). */
-export class OfferPriceDto {
-  @ApiProperty({ enum: ['per_leader', 'total'] })
-  @IsIn(['per_leader', 'total'], { message: field(SAY.priceMode) })
-  mode!: 'per_leader' | 'total';
-
-  @ApiPropertyOptional({
-    example: 35_000_000,
-    description: 'With `per_leader`: *Harga / leader / bulan*, IDR minor units, whole rupiah, from 0 to Rp 100.000.000.',
-  })
-  @ValidateIf((o: OfferPriceDto) => o.mode === 'per_leader')
-  @IsInt({ message: field(SAY.rate) })
-  @Min(0, { message: field(SAY.rate) })
-  rateMinor?: number;
-
-  @ApiPropertyOptional({
-    example: 2_475_000_000,
-    description: 'With `total`: the period’s total before the bulk discount, IDR minor units, whole rupiah.',
-  })
-  @ValidateIf((o: OfferPriceDto) => o.mode === 'total')
-  @IsInt({ message: field(SAY.total) })
-  @Min(0, { message: field(SAY.total) })
-  totalMinor?: number;
-}
-
-/** *Diskon bulk order*: a whole percent, or an amount in sen. */
-export class BulkDiscountDto {
+/** ***Diskon***: a percent with at most one decimal, or an amount in sen for the whole period (*Pricing Simple*). */
+export class OfferDiscountDto {
   @ApiProperty({ enum: ['percent', 'amount'] })
-  @IsIn(['percent', 'amount'], { message: field(SAY.bulkType) })
+  @IsIn(['percent', 'amount'], { message: field(SAY.discountType) })
   type!: 'percent' | 'amount';
 
-  @ApiPropertyOptional({ example: 10, description: 'With `percent`: a whole number from 0 to 100.' })
-  @ValidateIf((o: BulkDiscountDto) => o.type === 'percent')
-  @IsInt({ message: field(SAY.percent) })
+  @ApiPropertyOptional({ example: 12.2, description: 'With `percent`: from 0 to 100, at most one decimal.' })
+  @ValidateIf((o: OfferDiscountDto) => o.type === 'percent')
+  @IsNumber({ allowNaN: false, allowInfinity: false, maxDecimalPlaces: 1 }, { message: field(SAY.percent) })
   @Min(0, { message: field(SAY.percent) })
+  @Max(BILLING.DISCOUNT_PERCENT_MAX, { message: field(SAY.percent) })
   percent?: number;
 
-  @ApiPropertyOptional({ example: 100_000_000, description: 'With `amount`: IDR minor units, whole rupiah, up to the total.' })
-  @ValidateIf((o: BulkDiscountDto) => o.type === 'amount')
+  @ApiPropertyOptional({
+    example: 1_127_280_000,
+    description: 'With `amount`: IDR minor units, whole rupiah, for the whole period, at most the Harga.',
+  })
+  @ValidateIf((o: OfferDiscountDto) => o.type === 'amount')
   @IsInt({ message: field(SAY.amount) })
   @Min(0, { message: field(SAY.amount) })
   amountMinor?: number;
 }
 
 /**
- * **The calculator's inputs** (ADR-0279 §2): what *Konfirmasi paket* stores and *Buat PDF* prints. **No figure**: the
- * server prices them (`price-offer.ts`), so a total the browser worked out is never trusted.
+ * **The calculator's inputs** (ADR-0279 §2; *Pricing Simple*): what *Simpan ke KPM* stores and *Buat PDF* prints. **No
+ * figure and no price**: the price is the server's Rp 350.000 and the server prices the rest (`price-offer.ts`), so a
+ * total the browser worked out is never trusted.
  */
 export class OfferInputDto {
-  @ApiProperty({ example: 22, minimum: 1, description: '*Jumlah leader*: the leaders priced.' })
+  @ApiProperty({ example: 22, minimum: 1, description: '*Jumlah leader*: the leaders priced, and the leader limit once saved.' })
   @IsInt({ message: field(SAY.leaders) })
   @Min(1, { message: field(SAY.leaders) })
   leaders!: number;
@@ -88,16 +68,11 @@ export class OfferInputDto {
   @IsIn(SUBSCRIPTION_PLANS, { message: field(SAY.plan) })
   plan!: SubscriptionPlan;
 
-  @ApiProperty({ type: OfferPriceDto })
-  @ValidateNested()
-  @Type(() => OfferPriceDto)
-  price!: OfferPriceDto;
-
-  @ApiPropertyOptional({ type: BulkDiscountDto, nullable: true, description: '*Diskon bulk order*; absent or null, none.' })
+  @ApiPropertyOptional({ type: OfferDiscountDto, nullable: true, description: '*Diskon*; absent or null, none.' })
   @IsOptional()
   @ValidateNested()
-  @Type(() => BulkDiscountDto)
-  bulk?: BulkDiscountDto | null;
+  @Type(() => OfferDiscountDto)
+  discount?: OfferDiscountDto | null;
 
   @ApiProperty({ example: '2026-11-20', description: '*Mulai*, an office date, YYYY-MM-DD.' })
   @IsString({ message: field(SAY.date) })
@@ -116,7 +91,7 @@ export class OfferInputDto {
   note?: string | null;
 }
 
-/** **`PUT /admin/billing/kpms/:kpmId/subscription`** — *Konfirmasi paket* / *Pakai untuk KPM* (ADR-0279 §3). */
+/** **`PUT /admin/billing/kpms/:kpmId/subscription`** — *Simpan ke KPM* (ADR-0279 §3). */
 export class ConfirmPackageDto extends OfferInputDto {}
 
 /**

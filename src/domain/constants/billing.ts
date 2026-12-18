@@ -1,56 +1,48 @@
 /**
- * **Langganan & akses: the price list and every number the calculator works with** (ADR-0279 §1–§4, amending ADR-0111
- * §3 and ADR-0211 §5; the billing spec; the metric registry, *Langganan*).
+ * **Langganan & akses: the price and every number the calculator works with** (ADR-0279 §1–§4, amended by *Pricing
+ * Simple*, the client's spec of 17 December 2026, which replaces §9's four tiers; the metric registry, *Langganan*).
  *
- * The client's table of 20 November 2026 (the Super Admin spec §9, *Paket & harga*), in **integer IDR minor
- * units** (sen, invariant §9): per tier a stable code, the leader-count bounds (the last open), the standard price struck
- * through and the offer price, per leader per month. **The 101+ tier has neither**: it is *Harga khusus*, priced per KPM
- * by the Super Admin, so no hidden rate is held for it any more (ADR-0279 §1, retiring ADR-0111 option 3's secret rates).
+ * **One price for every KPM**, of any size: Rp 350.000 per leader per month, agents never billed. The Super Admin
+ * types **one Diskon** per deal (a percent or an amount); *Tahunan* then takes 5% off what is left. No tier, no
+ * *Harga standar*, no *Harga khusus*: a team of 101 leaders pays the same price and is given a Diskon.
  *
  * **Held once, here** (invariant §7). `GET /admin/billing/prices` serves it to the Super Admin alone, and the browser's
- * calculator reads it from there, never from a copy of its own.
- *
- * **The inversions are the table, not a defect** (ADR-0066 §1): 20 leaders cost more a month than 21, 44 to 50 more than
- * 51. `billing.spec.ts` pins them as expected behaviour. A price change is a release (*Harga baru berlaku di periode
- * berikutnya*: a confirmed package keeps the rate it was confirmed at, ADR-0279 §3).
+ * calculator reads it from there, never from a copy of its own. A price change is a release (*Harga baru berlaku di
+ * periode berikutnya*: a confirmed package keeps the price it was confirmed at, ADR-0279 §3).
  */
 
 /** The currency every figure below is in. Not an office's `currency`: these are AgencyBoost's prices. */
 export const BILLING_CURRENCY = 'IDR' as const;
 
-/**
- * **The annual discount, in percent** — *Tahunan · HEMAT 5%* (§9). Taken off the period's total (leaders × price ×
- * 12), rounded half up to the whole rupiah, before any bulk discount (ADR-0279 §2).
- */
-export const BILLING_ANNUAL_DISCOUNT_PCT = 5;
-
-/** One tier of the table. Prices are per leader per month; `null` on the *Harga khusus* tier. */
-export interface BillingTier {
-  /** The identity. Stable: a quote, a manual chapter or a test names a tier by it, never by position. */
-  readonly code: string;
-  /** The smallest leader count the tier prices, inclusive. */
-  readonly minLeaders: number;
-  /** The largest, inclusive; `null` for the open last tier. */
-  readonly maxLeaders: number | null;
-  /** *Harga standar*, struck through. `null`: *Harga khusus*. */
-  readonly standardMinor: number | null;
-  /** *Harga penawaran*, the price the calculator starts from. `null`: *Harga khusus*, typed per KPM. */
-  readonly offerMinor: number | null;
-  /** *Harga khusus · diatur per KPM*: the tier draws no price. */
-  readonly customPricing: boolean;
-}
-
 /** Rupiah to sen, for the figures below only: the client writes whole rupiah. */
 const rupiah = (major: number) => major * 100;
 
-/** §9's table, in order, smallest count first. */
-export const BILLING_PRICE_TIERS: readonly BillingTier[] = [
-  { code: 'TIER_1_10', minLeaders: 1, maxLeaders: 10, standardMinor: rupiah(500_000), offerMinor: rupiah(400_000), customPricing: false },
-  { code: 'TIER_11_20', minLeaders: 11, maxLeaders: 20, standardMinor: rupiah(475_000), offerMinor: rupiah(375_000), customPricing: false },
-  { code: 'TIER_21_50', minLeaders: 21, maxLeaders: 50, standardMinor: rupiah(450_000), offerMinor: rupiah(350_000), customPricing: false },
-  { code: 'TIER_51_100', minLeaders: 51, maxLeaders: 100, standardMinor: rupiah(425_000), offerMinor: rupiah(300_000), customPricing: false },
-  { code: 'TIER_101_PLUS', minLeaders: 101, maxLeaders: null, standardMinor: null, offerMinor: null, customPricing: true },
-];
+/** **The price**: *Rp 350.000 / leader / bulan*, for every KPM, in integer IDR minor units (invariant §9). */
+export const BILLING_PRICE_PER_LEADER_MINOR = rupiah(350_000);
+
+/**
+ * **The annual discount, in percent** — *Tahunan · HEMAT 5%*. Taken off what is left **after** the Diskon (17 Dec 2026:
+ * *"The yearly 5% is taken from the amount after Diskon"*), rounded half up to the whole rupiah.
+ */
+export const BILLING_ANNUAL_DISCOUNT_PCT = 5;
+
+/**
+ * **The recommended Diskon** (the ***bulb*** beside *Diskon*; 17 Dec 2026, *Volume discount*): a hint for the Super
+ * Admin alone, never prefilled and never on the PDF, the WhatsApp text or a page a KPM reads. Up to 10 leaders the
+ * price; above, `price − (price − floor) × ln(leaders ÷ 10) ÷ ln(400 ÷ 10)` — the client's *350.000 − 54.217 ×
+ * ln(n ÷ 10)* — rounded to Rp 100 and never under the floor, reached at 400 leaders. The Diskon is `1 − that ÷ price`.
+ * Smooth so that more leaders never pay more per leader and adding one never lowers the bill.
+ */
+export const BILLING_RECOMMENDATION = Object.freeze({
+  /** Up to this many leaders, no Diskon is recommended. */
+  FROM_LEADERS: 10,
+  /** The lowest recommended price per leader per month, before the annual discount. */
+  FLOOR_MINOR: rupiah(150_000),
+  /** The leaders at which the curve reaches the floor. */
+  FLOOR_AT_LEADERS: 400,
+  /** The recommended price is rounded to this (Rp 100: a coarser step makes the bill drop as a leader is added). */
+  ROUNDING_MINOR: rupiah(100),
+});
 
 /**
  * **A subscription's plan** (ADR-0211 §1): *6 bulan* or *Tahunan*, on `kpms.subscription.plan`, `null` for none — a
@@ -81,10 +73,10 @@ export const BILLING = Object.freeze({
   ENDING_SOON_DAYS: 30,
   /** *Per leader / hari = total ÷ bulan ÷ 30 ÷ leader*: the days a month is counted as for the per-day figures. */
   DAYS_PER_MONTH: 30,
-  /** The per-day figures are rounded half up to the nearest Rp 100 (the mockup's *Rp 11.900*). */
+  /** The per-leader and per-day figures are rounded half up to the nearest Rp 100 (*Rp 291.900*, *Rp 9.700*). */
   PER_DAY_ROUNDING_MINOR: rupiah(100),
-  /** *Diskon bulk order* in percent: a whole number from 0 to 100. */
-  BULK_PERCENT_MAX: 100,
+  /** *Diskon* in percent: from 0 to 100, at most one decimal (*12,2%*). */
+  DISCOUNT_PERCENT_MAX: 100,
   /** *Catatan*: at most this many characters. */
   NOTE_MAX: 500,
   /** *Nama KPM* typed for a KPM that does not exist yet (the offer's PDF), at most this many characters. */
