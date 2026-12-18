@@ -130,7 +130,7 @@ describe('P19.23-T3 Anggota — every member of every KPM, a detail and the Akun
     ];
     const orgLevels = { laddersByCompany: async (ids: string[]) => new Map(ids.map((id) => [id, ladder])) };
     const activity = {
-      lastLoggedOnMany: async (_ctx: unknown, ids: string[]) => new Map(ids.filter((id) => id === M.WILSON).map((id) => [id, '2026-11-20'])),
+      lastUsedOnMany: async (_ctx: unknown, ids: string[]) => new Map(ids.filter((id) => id === M.WILSON).map((id) => [id, '2026-11-20'])),
     };
     const avatarLinks = {
       linksFor: async (keys: (string | null)[]) => new Map(keys.filter((k): k is string => Boolean(k)).map((k) => [k, `https://signed.test/${k}`])),

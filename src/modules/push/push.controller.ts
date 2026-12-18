@@ -4,7 +4,7 @@ import { Ctx, RequirePermission } from '@/common/auth/auth.decorators';
 import { RequestContext } from '@/common/context/request-context';
 import { DomainException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
-import { DEVICE_ID, PushSettingsDto, PushStateQueryDto, PushSubscribeDto } from './push.dto';
+import { DEVICE_ID, DeviceOpenedDto, PushSettingsDto, PushStateQueryDto, PushSubscribeDto } from './push.dto';
 import { PUSH_REFUSALS } from './push.messages';
 import { PushService } from './push.service';
 
@@ -62,6 +62,19 @@ export class PushController {
   })
   async subscribe(@Ctx() ctx: RequestContext, @Param('deviceId') deviceId: string, @Body() body: PushSubscribeDto) {
     return this.push.subscribe(ctx, deviceIdOf(deviceId), body);
+  }
+
+  @Put('devices/:deviceId/opened')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('push_subscription:manage')
+  @ApiOperation({
+    summary: 'The app started on this device',
+    description:
+      'Keeps when the device was last opened, and last opened from the Home Screen icon, and why it has no notifications: '
+      + 'what *Home screen* and *Notifikasi* on the KPM Overview count. A blocked permission ends the device’s subscription.',
+  })
+  async opened(@Ctx() ctx: RequestContext, @Param('deviceId') deviceId: string, @Body() body: DeviceOpenedDto): Promise<void> {
+    await this.push.opened(ctx, deviceIdOf(deviceId), body);
   }
 
   @Delete('devices/:deviceId')

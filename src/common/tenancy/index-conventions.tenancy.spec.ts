@@ -2,6 +2,7 @@ import { Schema } from 'mongoose';
 import { AuditLogSchema } from '@/modules/audit/audit-log.schema';
 import { AnnouncementSchema } from '@/modules/announcements/announcement.schema';
 import { AgencyUpdateFileSchema, AgencyUpdateSchema } from '@/modules/agency-updates/agency-update.schema';
+import { DeviceSessionSchema } from '@/modules/push/device-session.schema';
 import { PushNoticeSchema, PushSettingSchema, PushSubscriptionSchema } from '@/modules/push/push.schema';
 import { PlatformSettingsSchema } from '@/modules/platform-settings/platform-settings.schema';
 import { AssetSchema } from '@/modules/assets/asset.schema';
@@ -72,6 +73,7 @@ import {
 } from '@/modules/activity/activity-log.schema';
 import { ActivityCreditSchema } from '@/modules/activity/activity-credit.schema';
 import { PointEntrySchema } from '@/modules/gamification/point-entry.schema';
+import { LeaderboardResultSchema } from '@/modules/gamification/leaderboard-result.schema';
 import { PointAccountSchema, PointSettlementSchema } from '@/modules/gamification/point-account.schema';
 import { MemberTourSchema } from '@/modules/home/member-tour.schema';
 import {
@@ -180,6 +182,7 @@ const TENANT_SCOPED: ReadonlyArray<[string, Schema]> = [
   ['pointLedger', PointEntrySchema],
   ['pointAccounts', PointAccountSchema],
   ['pointSettlements', PointSettlementSchema],
+  ['leaderboardResults', LeaderboardResultSchema],
   // P19.36-T2 (ADR-0295 §5): the welcome tour, one per membership.
   ['memberTours', MemberTourSchema],
   ['leads', LeadSchema],
@@ -208,6 +211,7 @@ const TENANT_SCOPED: ReadonlyArray<[string, Schema]> = [
   ['agencyUpdates', AgencyUpdateSchema],
   // P19.41 (ADR-0300 §3, §5): a device's push subscription, a member's switches, the push notice ledger — `kpmId`-led.
   ['pushSubscriptions', PushSubscriptionSchema],
+  ['deviceSessions', DeviceSessionSchema],
   ['pushSettings', PushSettingSchema],
   ['pushNotices', PushNoticeSchema],
   // Phase 18 (D-recruit): an office's recruitment target per month, unique per (office, month), `kpmId`-led.
@@ -685,6 +689,7 @@ const SCHEMA_EXPORT_NAMES = new Map<Schema, string>([
   [PointEntrySchema, 'PointEntrySchema'],
   [PointAccountSchema, 'PointAccountSchema'],
   [PointSettlementSchema, 'PointSettlementSchema'],
+  [LeaderboardResultSchema, 'LeaderboardResultSchema'],
   [MemberTourSchema, 'MemberTourSchema'],
   [LeadSchema, 'LeadSchema'],
   [LeadContactSchema, 'LeadContactSchema'],
@@ -731,6 +736,7 @@ const SCHEMA_EXPORT_NAMES = new Map<Schema, string>([
   [AnnouncementSchema, 'AnnouncementSchema'],
   [AgencyUpdateSchema, 'AgencyUpdateSchema'],
   [AgencyUpdateFileSchema, 'AgencyUpdateFileSchema'],
+  [DeviceSessionSchema, 'DeviceSessionSchema'],
   [PushSubscriptionSchema, 'PushSubscriptionSchema'],
   [PushSettingSchema, 'PushSettingSchema'],
   [PushNoticeSchema, 'PushNoticeSchema'],

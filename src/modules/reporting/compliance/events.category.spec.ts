@@ -117,12 +117,14 @@ describe('the compliance tree’s Events category (P18.3-T2)', () => {
       await expect(read(b, idOf('PAST_ALL'))).rejects.toMatchObject({ status: 404 });
     });
 
-    it('P18.3-T2 AC-1 an office with no event this year: no item, an empty tree, the chip over nobody', async () => {
+    it('P18.3-T2 AC-1 an office with no event this year: no item, and everybody not done (UI-302: 0 dari n)', async () => {
       const nothing = {
         from: '2030-01-01', to: '2030-12-31', start: new Date('2030-01-01T00:00:00+07:00'), end: new Date('2031-01-01T00:00:00+07:00'),
       };
       const empty = await read(scopeOf(office.as('OWNER'), ACTIVE.map((w) => office.id[w]), nothing));
-      expect(empty).toEqual({ catalog: [], chip: { count: 0, of: 0 }, item: null, cells: new Map() });
+      expect(empty).toMatchObject({ catalog: [], chip: { count: 0, of: ACTIVE.length }, item: null });
+      expect([...empty.cells!.keys()]).toEqual(ACTIVE.map((w) => office.id[w]));
+      expect([...empty.cells!.values()].every((c) => c.status === 'not_done' && c.done === false)).toBe(true);
       const unselected = await category.read(scopeOf(office.as('OWNER'), [], nothing), { selected: false, item: null });
       expect(unselected.cells).toBeNull();
       await expect(read(scopeOf(office.as('OWNER'), [], nothing), idOf('PAST_ALL'))).rejects.toMatchObject({ status: 404 });
@@ -185,7 +187,7 @@ describe('the compliance tree’s Events category (P18.3-T2)', () => {
   });
 
   describe('the chip (P18.3-T1 AC-3, D-chips)', () => {
-    it('P18.3-T1 AC-3 attended (confirmed) at or registered for one listed event, over those in one listed audience', async () => {
+    it('P18.3-T1 AC-3 attended (confirmed) at or registered for one listed event, over every member', async () => {
       const { chip } = await read(ownerScope(), null, false);
       // RINA and BUDI attended PAST_ALL; TARI is registered for UPCOMING. INDAH and DIMAS await confirmation: not counted.
       // Everybody is in UPCOMING's audience (the office as it is now), LATE included.
@@ -255,13 +257,13 @@ describe('the compliance tree’s Events category (P18.3-T2)', () => {
       } as never);
       const result = await stub.read(scopeOf(office.as('OWNER'), [office.id.RINA]), { selected: true, item: listed.id });
       expect(result).toEqual({
-        catalog: [expect.objectContaining({ id: listed.id })], chip: { count: 0, of: 0 }, item: listed.id,
+        catalog: [expect.objectContaining({ id: listed.id })], chip: { count: 0, of: 1 }, item: listed.id,
         cells: new Map([[office.id.RINA, { status: null, done: null, on: null, second: null }]]),
       });
     });
 
-    it('P19.19-T3 AC-3 Semua event: a member in no listed event’s audience draws —, and is in neither side of the chip', async () => {
-      // Rina is in the one listed event's audience and attended it; Budi (a leaders-only event, say) is in none.
+    it('UI-302 Semua event: a member in no listed event’s audience — who joined after it, say — is Belum, and in the chip’s members', async () => {
+      // Rina is in the one listed event's audience and attended it; Budi is in none.
       const listed = event({ id: '66f00000000000000000e003' });
       const stub = new EventsComplianceCategory({
         eventsBetween: async () => [listed],
@@ -273,8 +275,8 @@ describe('the compliance tree’s Events category (P18.3-T2)', () => {
       const result = await stub.read(scopeOf(office.as('OWNER'), [office.id.RINA, office.id.BUDI]), { selected: true, item: null });
       expect(result.item).toBeNull();
       expect(result.cells!.get(office.id.RINA)).toEqual({ status: 'done', done: true, on: null, second: null });
-      expect(result.cells!.get(office.id.BUDI)).toEqual({ status: null, done: null, on: null, second: null });
-      expect(result.chip).toEqual({ count: 1, of: 1 });
+      expect(result.cells!.get(office.id.BUDI)).toEqual({ status: 'not_done', done: false, on: null, second: null });
+      expect(result.chip).toEqual({ count: 1, of: 2 });
     });
   });
 

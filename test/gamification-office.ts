@@ -10,12 +10,14 @@ import { EventRepository, EventRsvpRepository } from '@/modules/events/event.rep
 import { Event, EventSchema } from '@/modules/events/event.schema';
 import { EventRsvp, EventRsvpSchema } from '@/modules/events/event-rsvp.schema';
 import { GamificationService } from '@/modules/gamification/gamification.service';
+import { LeaderboardResult, LeaderboardResultSchema } from '@/modules/gamification/leaderboard-result.schema';
+import { LeaderboardService } from '@/modules/gamification/leaderboard.service';
 import {
   PointAccount, PointAccountSchema, PointSettlement, PointSettlementSchema,
 } from '@/modules/gamification/point-account.schema';
 import { PointEntry, PointEntrySchema } from '@/modules/gamification/point-entry.schema';
 import {
-  PointAccountRepository, PointLedgerRepository, PointSettlementRepository,
+  LeaderboardResultRepository, PointAccountRepository, PointLedgerRepository, PointSettlementRepository,
 } from '@/modules/gamification/point-ledger.repository';
 import { PointsLedger } from '@/modules/gamification/points-ledger.service';
 import { Lead, LeadSchema } from '@/modules/leads/lead.schema';
@@ -92,11 +94,13 @@ export function gamificationModule(now: Date = NOW) {
     ledger: model<PointEntry>(PointEntry.name, PointEntrySchema),
     accounts: model<PointAccount>(PointAccount.name, PointAccountSchema),
     settlements: model<PointSettlement>(PointSettlement.name, PointSettlementSchema),
+    results: model<LeaderboardResult>(LeaderboardResult.name, LeaderboardResultSchema),
   };
   const repo = {
     ledger: new PointLedgerRepository(models.ledger as never),
     accounts: new PointAccountRepository(models.accounts as never),
     settlements: new PointSettlementRepository(models.settlements as never),
+    results: new LeaderboardResultRepository(models.results as never),
     logs: new ActivityLogRepository(models.logs as never),
     leads: new LeadRepository(models.leads as never),
     sessions: new CoachingSessionRepository(models.sessions as never),
@@ -118,9 +122,12 @@ export function gamificationModule(now: Date = NOW) {
   const names = new MemberNames(repo.memberships, models.users as never);
   const service = new GamificationService(
     ledger, repo.ledger, repo.accounts, repo.logs, repo.memberships, names, repo.leads, repo.events, repo.modules,
-    repo.sessions, tenantDay, clock,
+    repo.sessions, models.kpms as never, tenantDay, clock,
   );
-  return { clock, models, repo, hooks, ledger, service };
+  const leaderboard = new LeaderboardService(
+    ledger, repo.ledger, repo.results, repo.settlements, repo.memberships, service, models.kpms as never, tenantDay, clock,
+  );
+  return { clock, models, repo, hooks, ledger, service, leaderboard };
 }
 
 export type GamificationWired = ReturnType<typeof gamificationModule>;
@@ -138,7 +145,7 @@ export interface GamificationOffice {
 export async function buildGamificationOffice(w: GamificationWired): Promise<GamificationOffice> {
   const { models } = w;
   await models.kpms.collection.insertMany([
-    { _id: new mongoose.Types.ObjectId(KPM_A), code: '0417', name: 'KPM A', timezone: TIMEZONE, status: 'active', deletedAt: null },
+    { _id: new mongoose.Types.ObjectId(KPM_A), code: '0417', name: 'KPM A', timezone: TIMEZONE, status: 'active', deletedAt: null, owners: [] },
     { _id: new mongoose.Types.ObjectId(KPM_B), code: '0555', name: 'KPM B', timezone: TIMEZONE, status: 'active', deletedAt: null },
   ] as never);
   const people = {} as Record<GamWho, Person>;
@@ -168,6 +175,11 @@ export async function buildGamificationOffice(w: GamificationWired): Promise<Gam
   await place('TES', 'Tes Impor 3', KPM_A, 'agent', 'AGENT', 'AGUS', { testAccount: true });
   await place('STAF', 'Staf Kantor', KPM_A, 'agent', 'AGENT', null, { staff: true, admin: true });
   await place('BEA', 'Bea Lestari', KPM_B, 'agent', 'AGENT', null);
+
+  await models.kpms.collection.updateOne(
+    { _id: new mongoose.Types.ObjectId(KPM_A) } as never,
+    { $set: { owners: [{ userId: people.WILSON.userId, since: new Date('2025-01-01') }] } } as never,
+  );
 
   const as = (who: GamWho) => {
     const p = people[who];

@@ -219,6 +219,11 @@ describe('QR check-in (P19.34-T2)', () => {
       // A manual check-in counts as the QR does: Nina's Activity, once.
       const day = await wired.activityLogs.readDay(office.as('NINA'), {});
       expect(day.entries.find((e) => e.activityTypeCode === 'DEV_TRAINING_ATTEND')).toMatchObject({ count: 1, fromCalendar: true });
+      // UI-301: the Owner's act, so never Nina's *Pakai*; the day turns hers when she saves it herself.
+      const row = () => db().collection('activityLogs').findOne({ membershipId: office.id.NINA });
+      expect(await row()).toMatchObject({ source: 'proxy', enteredByMembershipId: office.id.OWNER });
+      await wired.activityLogs.saveDay(office.as('NINA'), { date: day.localDate, counts: { DEV_TRAINING_ATTEND: 2 } });
+      expect(await row()).toMatchObject({ source: 'self', enteredByMembershipId: office.id.NINA });
     });
 
     it('a hand check-in whose checker’s membership has gone is named by nobody, never by a placeholder', async () => {

@@ -702,7 +702,7 @@ function overview(model: KpmReportModel): Content[] {
         ] as TableCell[]),
         ['*', '*', 90],
       ),
-    legend('Pernah pakai = pernah mencatat aktivitas · Pakai 14 hari terakhir = mencatat aktivitas dalam 14 hari terakhir · Power user = aktivitas minimal 10 hari dari 30 hari terakhir'),
+    legend('Pakai = melakukan sesuatu sendiri di AgencyBoost, misalnya mencatat aktivitas, lead, atau goal · Power user = aktivitas minimal 10 hari dari 30 hari terakhir'),
     titledTiles('Coaching 1-on-1', [
       { label: 'Dicoaching ≤ 14 hari', value: `${recent.length} dari ${n}`, line: `${pctOf(recent.length, n) ?? 0}%`, pct: pctOf(recent.length, n) },
       { label: 'Lebih dari 14 hari', value: num(lapsed.length), line: 'perlu dijadwalkan ulang', pct: pctOf(lapsed.length, n), tone: 'yellow' },
@@ -753,7 +753,7 @@ function compliance(model: KpmReportModel): Content[] {
     tiles(items, 4),
     { ...(chapter('Status per orang', 'Semua anggota · ✓ SUDAH · ✗ BELUM · – tidak berlaku · urutan informal group → AB group → unit') as object), margin: [0, 10, 0, 6] } as Content,
     personTable(model.groups, columns, () => true, { compact: true }),
-    legend('Activation hanya untuk agent baru tahun ini; Events hanya untuk yang diundang; – = tidak berlaku. Definisi tiap item: halaman Compliance.'),
+    legend('Activation hanya untuk agent baru tahun ini; Events menghitung semua anggota; – = tidak berlaku. Definisi tiap item: halaman Compliance.'),
   ]);
 }
 

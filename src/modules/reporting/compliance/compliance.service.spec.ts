@@ -122,6 +122,7 @@ describe('ComplianceService (P18.3-T1)', () => {
     const view = await service.read(owner);
     expect(view.cards.map((c) => [c.category, c.pct])).toEqual([
       ['activity', 0], ['training', 50], ['leads', 50], ['goals', 100], ['activation', null], ['events', null], ['campaigns', null],
+      ['homescreen', null], ['notif', null], ['calendar', null], ['proposal', null], ['fna', null],
     ]);
     expect(view.thresholds).toEqual({ lowBelowPct: 34, highFromPct: 67 });
   });

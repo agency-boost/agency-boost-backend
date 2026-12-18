@@ -81,8 +81,9 @@ describe('the KPM Overview, second version, over HTTP (P19.19)', () => {
       expect(view).toMatchObject({
         office: { code: '0417' }, today: '2026-09-14', month: '2026-09', usageWindow: { from: '2026-08-16', to: '2026-09-14' },
         group: null,
-        // Indah, Dimas, Rina, Dewi, Putu, Yusuf, Oscar of seventeen; Dewi and Putu of the eight leaders.
-        usage: { total: { used: 7, of: 17, pct: 41 }, leaders: { used: 2, of: 8, pct: 25 }, agents: { used: 5, of: 9, pct: 56 } },
+        // Indah, Dimas, Rina, Dewi, Putu, Yusuf, Oscar of seventeen logged a day; and since UI-301 Budi, who finished a
+        // module, and Agus and Sari, in a 1-on-1. Dewi, Putu, Agus and Sari of the eight leaders.
+        usage: { total: { used: 10, of: 17, pct: 59 }, leaders: { used: 4, of: 8, pct: 50 }, agents: { used: 6, of: 9, pct: 67 } },
       });
       expect(view.groups).toEqual([
         { groupId: circle, name: 'Circle', people: 11 },
@@ -91,7 +92,7 @@ describe('the KPM Overview, second version, over HTTP (P19.19)', () => {
       expect(view.usage.byGroup).toEqual([
         {
           groupId: circle, name: 'Circle',
-          total: { used: 4, of: 11, pct: 36 }, leaders: { used: 1, of: 4, pct: 25 }, agents: { used: 3, of: 7, pct: 43 },
+          total: { used: 7, of: 11, pct: 64 }, leaders: { used: 3, of: 4, pct: 75 }, agents: { used: 4, of: 7, pct: 57 },
         },
         {
           groupId: null, name: null,
@@ -123,7 +124,8 @@ describe('the KPM Overview, second version, over HTTP (P19.19)', () => {
       const { people } = (await http().get('/kpm/overview').expect(200)).body;
       const of = (who: ComplianceWho) => people.find((p: { membershipId: string }) => p.membershipId === h.id(who));
       expect(of('RINA').usage).toEqual({ status: 'recent', days: 0, usedInWindow: true });
-      expect(of('INDAH').usage).toEqual({ status: 'recent', days: 4, usedInWindow: true });
+      // Her latest day logged is 4 days ago; she finished a module today (UI-301).
+      expect(of('INDAH').usage).toEqual({ status: 'recent', days: 0, usedInWindow: true });
       expect(of('DEWI').usage).toEqual({ status: 'lapsed', days: 25, usedInWindow: true });
       expect(of('LUKAS').usage).toEqual({ status: 'lapsed', days: 75, usedInWindow: false });
       expect(of('NINA').usage).toEqual({ status: 'never', days: null, usedInWindow: false });
@@ -150,7 +152,7 @@ describe('the KPM Overview, second version, over HTTP (P19.19)', () => {
       as('OWNER');
       const one = (await http().get(`/kpm/overview?group=${circle}`).expect(200)).body;
       expect(one.group).toEqual({ groupId: circle, name: 'Circle' });
-      expect(one.usage.total).toEqual({ used: 4, of: 11, pct: 36 });
+      expect(one.usage.total).toEqual({ used: 7, of: 11, pct: 64 });
       expect(one.usage.byGroup.map((g: { name: string }) => g.name)).toEqual(['Circle']);
       expect(one.people).toHaveLength(11);
       // Only Agus's AB group's September: Agus 30 M and his team's 270 M.
@@ -250,13 +252,15 @@ describe('the KPM Overview, second version, over HTTP (P19.19)', () => {
   });
 
   describe('GET /kpm/overview/compliance (T3)', () => {
-    it('P19.19-T3 AC-2 seven cards, lowest first, with the 34 / 67 splits; no card opened, nothing listed', async () => {
+    it('P19.19-T3 AC-2 twelve cards, lowest first, with the 34 / 67 splits; no card opened, nothing listed', async () => {
       as('OWNER');
       const view = (await http().get('/kpm/overview/compliance').expect(200)).body;
       expect(view.thresholds).toEqual({ lowBelowPct: KPM_REPORTING.COMPLIANCE_LOW_BELOW_PCT, highFromPct: KPM_REPORTING.COMPLIANCE_HIGH_FROM_PCT });
       expect(view.thresholds).toEqual({ lowBelowPct: 34, highFromPct: 67 });
       expect(view.cards.map((c: { category: string }) => c.category).sort())
-        .toEqual(['activation', 'activity', 'campaigns', 'events', 'goals', 'leads', 'training']);
+        .toEqual([
+          'activation', 'activity', 'calendar', 'campaigns', 'events', 'fna', 'goals', 'homescreen', 'leads', 'notif', 'proposal', 'training',
+        ]);
       const pcts = view.cards.map((c: { pct: number | null }) => c.pct).filter((p: number | null) => p !== null);
       expect(pcts).toEqual([...pcts].sort((a: number, b: number) => a - b));
       // Goal Setting over the seventeen: Indah, Dimas, Rina and Oscar hold a goal (Sari's is zero).

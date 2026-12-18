@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { RequestContext } from '@/common/context/request-context';
 import { TenantScopedRepository } from '@/common/tenancy/tenant-scoped.repository';
+import { DeviceSession, type DeviceSessionDocument } from './device-session.schema';
 import {
   PushNotice, PushNoticeDocument, PushSetting, PushSettingDocument, PushSubscription, PushSubscriptionDocument,
 } from './push.schema';
@@ -12,6 +13,14 @@ import {
 export class PushSubscriptionRepository extends TenantScopedRepository<PushSubscriptionDocument> {
   constructor(@InjectModel(PushSubscription.name) model: Model<PushSubscriptionDocument>) {
     super(model, 'pushSubscriptions');
+  }
+}
+
+/** The devices members open the app on, behind the chokepoint. */
+@Injectable()
+export class DeviceSessionRepository extends TenantScopedRepository<DeviceSessionDocument> {
+  constructor(@InjectModel(DeviceSession.name) model: Model<DeviceSessionDocument>) {
+    super(model, 'deviceSessions');
   }
 }
 

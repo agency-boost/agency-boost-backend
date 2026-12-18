@@ -40,7 +40,7 @@ export class PlatformPeopleController {
     summary: '*Anggota* — one member’s detail, with their phone and email',
     description:
       'The row as `GET /admin/members` reads it — photo, rung and class, *Owner* and *Admin*, the KPM and its company, '
-      + 'the upline, the status, the join date and the last day an activity was logged, and `testAccount` — and the '
+      + 'the upline, the status, the join date and the last day they used the app, and `testAccount` — and the '
       + 'person’s **WhatsApp number and email**, which no row of the list carries. A test account’s detail too: it is how '
       + 'its switch is reached. **Audited per read** as `' + PLATFORM_READ.ACTION.memberDetail + '` (ADR-0207 §5), in the '
       + 'platform’s log and the KPM’s, before the answer is sent.',

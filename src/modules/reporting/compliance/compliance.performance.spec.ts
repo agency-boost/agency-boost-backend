@@ -237,6 +237,7 @@ describe('the compliance tree, measured at 500 members (P18.3-T1 AC-11, P18.3-T2
       new EventsComplianceCategory(wired.eventReadings),
       new CampaignsComplianceCategory(wired.campaignStandingsReader, new MemberNames(wired.memberships, wired.users as never)),
       new LeadsComplianceCategory(wired.leadReadings),
+      wired.adoption,
     );
 
     // Every model's indexes built before anything is counted: an index build is not a read's query.

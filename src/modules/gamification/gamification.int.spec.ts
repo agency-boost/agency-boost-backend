@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import mongoose from 'mongoose';
 import request from 'supertest';
+import { Clock } from '@/common/clock/clock.port';
 import { PermissionsGuard } from '@/common/auth/permissions.guard';
 import { RequestContext } from '@/common/context/request-context';
 import { DomainExceptionFilter } from '@/common/errors/error.filter';
@@ -16,6 +17,7 @@ import {
 } from '../../../test/gamification-office';
 import { GamificationController } from './gamification.controller';
 import { GamificationService } from './gamification.service';
+import { LeaderboardService } from './leaderboard.service';
 
 /**
  * **Gamification over HTTP** (P19.35-T1 to T3; ADR-0294; the 24 Nov brief R4–R8, Cases 6, 7, 10, 11, 12): who reads
@@ -37,7 +39,11 @@ describe('Gamification (P19.35)', () => {
     await syncIndexes();
     const moduleRef = await Test.createTestingModule({
       controllers: [GamificationController],
-      providers: [{ provide: GamificationService, useValue: wired.service }],
+      providers: [
+        { provide: GamificationService, useValue: wired.service },
+        { provide: LeaderboardService, useValue: wired.leaderboard },
+        { provide: Clock, useValue: wired.clock },
+      ],
     }).compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(productionPipe());
@@ -62,7 +68,8 @@ describe('Gamification (P19.35)', () => {
     expect(declaredPermissions(GamificationController)).toEqual({
       me: 'gamification:read', acknowledge: 'gamification:acknowledge', history: 'gamification:read',
       rules: 'gamification:read', streak: 'gamification:read', leaderboard: 'gamification:read',
-      recognitions: 'gamification:read',
+      recognitions: 'gamification:read', breakdown: 'gamification:read', stars: 'gamification:read',
+      champions: 'gamification:export', file: 'gamification:export',
     });
   });
 
@@ -84,7 +91,7 @@ describe('Gamification (P19.35)', () => {
 
     it('refuses what the routes do not take: a period, a month, a day, a tier, a stray parameter', async () => {
       as('RINA');
-      await http().get('/gamification/leaderboard?period=year').expect(400);
+      await http().get('/gamification/leaderboard?period=day').expect(400);
       await http().get('/gamification/streak?month=2026-13').expect(400);
       await http().get('/gamification/me/history?before=26-11-2026').expect(400);
       await http().post('/gamification/me/celebration').send({ tier: 'GOLDEN' }).expect(400);
@@ -254,7 +261,7 @@ describe('Gamification (P19.35)', () => {
       expect(board).toMatchObject({ period: 'month', from: '2026-11-01', to: '2026-11-30' });
       expect(board.rows.map((r: { name: string; points: number; rank: number }) => [r.rank, r.name, r.points])).toEqual([
         [1, 'Agus Prasetyo', 26 + 26 * 15 + 40], [2, 'Sari Puspita', 35], [3, 'Rina Wijaya', 29],
-        [4, 'Budi Santoso', 21], [5, 'Wilson Tanoto', 1],
+        [4, 'Budi Santoso', 21],
       ]);
       expect(board.me).toMatchObject({ name: 'Rina Wijaya', rank: 3, me: true });
       expect(board.around.map((r: { name: string }) => r.name)).toEqual(['Sari Puspita', 'Rina Wijaya', 'Budi Santoso']);
@@ -266,7 +273,7 @@ describe('Gamification (P19.35)', () => {
       const board = (await http().get('/gamification/leaderboard?period=week').expect(200)).body;
       expect(board).toMatchObject({ period: 'week', from: '2026-11-23', to: '2026-11-29' });
       expect(board.rows.map((r: { name: string; points: number }) => [r.name, r.points])).toEqual([
-        ['Agus Prasetyo', 4 + 4 * 15], ['Sari Puspita', 15], ['Rina Wijaya', 10], ['Budi Santoso', 2], ['Wilson Tanoto', 1],
+        ['Agus Prasetyo', 4 + 4 * 15], ['Sari Puspita', 15], ['Rina Wijaya', 10], ['Budi Santoso', 2],
       ]);
     });
 

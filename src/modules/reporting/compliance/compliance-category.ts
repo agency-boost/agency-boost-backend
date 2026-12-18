@@ -4,15 +4,21 @@ import type { SubjectReadSurface } from '@/modules/audit/subject-read-audit';
 import type { Office } from '@/modules/tenants/tenant-day.service';
 
 /**
- * The seven categories, in the brief's order (P19.19-T3 AC-2: *"Training, Goal Setting, Activity Mgmt, Leads Mgmt
+ * The categories: the seven, in the brief's order (P19.19-T3 AC-2: *"Training, Goal Setting, Activity Mgmt, Leads Mgmt
  * (new), Activation, Events, Campaigns"*); *Leads Mgmt* joined the prototype's six (the KPM Owner prototype at `:3013-3020`) on
  * 2026-11-20 (ADR-0272 §6).
  */
-export const COMPLIANCE_CATEGORIES = ['training', 'goals', 'activity', 'leads', 'activation', 'events', 'campaigns'] as const;
+export const COMPLIANCE_CATEGORIES = [
+  'training', 'goals', 'activity', 'leads', 'activation', 'events', 'campaigns',
+  // The five of 17 December 2026, after the seven: within a tie the earlier card comes first.
+  'homescreen', 'notif', 'calendar', 'proposal', 'fna',
+] as const;
 export type ComplianceCategoryKey = (typeof COMPLIANCE_CATEGORIES)[number];
 
 /** The categories with one item only: an `item` on them is refused 400. */
-export const SINGLE_ITEM_CATEGORIES: readonly ComplianceCategoryKey[] = ['goals', 'activity', 'leads', 'activation'];
+export const SINGLE_ITEM_CATEGORIES: readonly ComplianceCategoryKey[] = [
+  'goals', 'activity', 'leads', 'activation', 'homescreen', 'notif', 'calendar', 'proposal', 'fna',
+];
 
 /**
  * What every category reads over: the office's day, D-window's year, and the scope's members — *since P19.19-T3
@@ -63,6 +69,10 @@ export interface ComplianceCell {
   override?: ComplianceOverride | null;
   /** Campaigns: the standing is stored and final, so the *Achieved* cell may open the override dialog. */
   overridable?: boolean;
+  /** The five cards of 17 December 2026: how many — items, proposals, analyses, devices, times *Nanti saja*. */
+  count?: number;
+  /** Goal Setting: somebody other than the person saved the goal — *Diisi oleh leader* (UI-307). */
+  filledByOther?: boolean;
 }
 
 /** What one category answers on every read: its catalog, its chip, and — when selected — the item's cells. */

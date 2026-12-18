@@ -21,6 +21,7 @@ export interface GoalsComplianceCatalog {
  *   year to date is passed: the annual target does not depend on it).
  * - **The chip** is `GOAL_SET_RATE` over the tree's members (D-chips). It equals the Overview's headcount less its
  *   `membersWithoutGoal`, less the members the tree places nowhere (`compliance.reconciliation.int.spec.ts`).
+ * - **Whoever filled it in, it is done** (R2, 2026-12-17); `filledByOther` says somebody else did (UI-307).
  * - **No §3.5 entry** (D-audit-tree; the goals spec: a goal is no activity record).
  */
 @Injectable()
@@ -42,7 +43,11 @@ export class GoalsComplianceCategory implements ComplianceCategory<GoalsComplian
     const cells = new Map<string, ComplianceCell>(scope.memberIds.map((id): [string, ComplianceCell] => {
       const plan = plans.get(id)!;
       return goalSet(plan)
-        ? [id, { status: 'set', done: true, on: this.clock.localDateFor(scope.office.timezone, new Date(plan.savedAt!)) }]
+        ? [id, {
+          status: 'set', done: true, on: this.clock.localDateFor(scope.office.timezone, new Date(plan.savedAt!)),
+          // A goal that names nobody is the member's own, as the goal's history reads it.
+          filledByOther: plan.savedByMembershipId !== null && plan.savedByMembershipId !== id,
+        }]
         : [id, { status: 'not_set', done: false, on: null }];
     }));
     return { catalog: { year }, chip, item: null, cells };

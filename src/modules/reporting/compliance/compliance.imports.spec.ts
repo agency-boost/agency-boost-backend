@@ -30,7 +30,10 @@ describe('P18.3-T1 AC-12 the compliance tree reaches exactly the readers it call
 
   it('P18.3-T1 AC-12 the folder has the code it is meant to', () => {
     expect(code.map((f) => f.slice(FOLDER.length + 1)).sort()).toEqual([
-      'activation.category.ts', 'activity.category.ts', 'campaigns.category.ts', 'compliance-category.ts',
+      'activation.category.ts', 'activity.category.ts',
+      // 2026-12-17: the five cards on devices, calendar items, proposals and analyses.
+      'adoption.categories.ts',
+      'campaigns.category.ts', 'compliance-category.ts',
       'compliance.controller.ts', 'compliance.dto.ts', 'compliance.response.dto.ts', 'compliance.service.ts',
       'events.category.ts', 'goals.category.ts',
       // P19.19-T3 (ADR-0272 §6): *Leads Mgmt*.
@@ -48,15 +51,19 @@ describe('P18.3-T1 AC-12 the compliance tree reaches exactly the readers it call
       'modules/activation/activation-readings.ts',
       'modules/activity/activity-readings.ts',
       'modules/audit/subject-read-audit.ts',
+      'modules/calendar/calendar-readings.ts',
       'modules/campaigns/campaign-standings-reader.ts',
       'modules/campaigns/campaign-words.ts',
       'modules/events/event-readings.ts',
+      'modules/fna/fna-counts.ts',
       'modules/goals/goal.service.ts',
       // P19.19-T3: *Leads Mgmt*'s reader.
       'modules/leads/lead-readings.ts',
       'modules/org/member-names.service.ts',
       // P19.33-T3 (ADR-0292 §5): *Activation*'s count — the new hires' memberships, as `/new-hires` reads them.
       'modules/org/membership.repository.ts',
+      'modules/proposals/proposal-readings.ts',
+      'modules/push/device-readings.ts',
       'modules/rbac/permissions.ts',
       // *Since P19.19 (ADR-0272 §6)* the KPM Overview's scope: the informal groups' partition and its tree; the module's
       // sentences (P18.10-T5). The agencies, the office's people and the shared DTOs are no longer read here.

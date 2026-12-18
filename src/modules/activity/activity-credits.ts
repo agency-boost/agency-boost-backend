@@ -169,6 +169,9 @@ export class ActivityCredits {
     ctx: RequestContext, membershipId: string, localDate: LocalDate,
     row: LogVocabulary['applicable'][number], vocabulary: LogVocabulary,
   ): Promise<ActivityLogDocument | null> {
+    // A steward's *Check-in manual* makes the day for the member: the steward's act, so never the member's *Pakai*
+    // (UI-301). A Super Admin inside the KPM holds no membership, and is named by their account.
+    const own = ctx.membershipId === membershipId;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const existing = await this.logs.findOne(ctx, { membershipId, localDate });
       if (existing) {
@@ -191,8 +194,8 @@ export class ActivityCredits {
           localDate,
           entries: vocabulary.applicable.map((t) => ({ activityTypeId: t.id, activityTypeCode: t.code, count: t.code === row.code ? 1 : 0 })),
           totalCount: 1,
-          source: 'self',
-          enteredByMembershipId: membershipId,
+          source: own ? 'self' : 'proxy',
+          enteredByMembershipId: own ? membershipId : ctx.membershipId ?? ctx.userId,
           version: 1,
           frozenAt: null,
           corrections: [],

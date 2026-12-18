@@ -46,6 +46,8 @@ import { ProductionCorrections } from '@/modules/production/production-correctio
 import { ProductionReadings } from '@/modules/production/production-readings';
 import { OfficialApe } from '@/modules/production/official-ape';
 import { ActivityReadings } from '@/modules/activity/activity-readings';
+import { OwnActions } from '@/modules/usage/own-actions';
+import { UsageReadings } from '@/modules/usage/usage-readings';
 import { SummaryController } from '@/modules/summary/summary.controller';
 import { SummaryService } from '@/modules/summary/summary.service';
 import { MemberPerformanceController } from '@/modules/summary/member-performance.controller';
@@ -236,10 +238,16 @@ import { IntentBoostAnswerer } from '@/modules/tanya-boost/intent-answerer';
 import { TanyaBoostController } from '@/modules/tanya-boost/tanya-boost.controller';
 import { TanyaBoostService } from '@/modules/tanya-boost/tanya-boost.service';
 // P19.41 (ADR-0300): web push — subscriptions, *Profil › Notifikasi*, N1–N12, quiet hours and the daily cap.
+import { DeviceReadings } from '@/modules/push/device-readings';
+import { DeviceSession, DeviceSessionSchema } from '@/modules/push/device-session.schema';
+import { CalendarReadings } from '@/modules/calendar/calendar-readings';
+import { FnaCounts } from '@/modules/fna/fna-counts';
 import { PushController } from '@/modules/push/push.controller';
 import { PushDelivery, PushLanguages } from '@/modules/push/push-delivery';
 import { PushNotices, PushOffices } from '@/modules/push/push-notices';
-import { PushNoticeRepository, PushSettingRepository, PushSubscriptionRepository } from '@/modules/push/push.repositories';
+import {
+  DeviceSessionRepository, PushNoticeRepository, PushSettingRepository, PushSubscriptionRepository,
+} from '@/modules/push/push.repositories';
 import {
   PushNotice, PushNoticeSchema, PushSetting, PushSettingSchema, PushSubscription, PushSubscriptionSchema,
 } from '@/modules/push/push.schema';
@@ -292,12 +300,14 @@ import { ActivityCredits } from '@/modules/activity/activity-credits';
 // P19.35 (ADR-0294): the points ledger, the streak, tiers, the leaderboard and Bintang KPM.
 import { GamificationController } from '@/modules/gamification/gamification.controller';
 import { GamificationService } from '@/modules/gamification/gamification.service';
+import { LeaderboardResult, LeaderboardResultSchema } from '@/modules/gamification/leaderboard-result.schema';
+import { LeaderboardService } from '@/modules/gamification/leaderboard.service';
 import { PointEntry, PointEntrySchema } from '@/modules/gamification/point-entry.schema';
 import {
   PointAccount, PointAccountSchema, PointSettlement, PointSettlementSchema,
 } from '@/modules/gamification/point-account.schema';
 import {
-  PointAccountRepository, PointLedgerRepository, PointSettlementRepository,
+  LeaderboardResultRepository, PointAccountRepository, PointLedgerRepository, PointSettlementRepository,
 } from '@/modules/gamification/point-ledger.repository';
 import { PointsLedger } from '@/modules/gamification/points-ledger.service';
 import { PointsEvents } from '@/modules/gamification/points-events.port';
@@ -559,6 +569,7 @@ import { ActivityComplianceCategory } from '@/modules/reporting/compliance/activ
 import { ActivationComplianceCategory } from '@/modules/reporting/compliance/activation.category';
 import { EventsComplianceCategory } from '@/modules/reporting/compliance/events.category';
 import { CampaignsComplianceCategory } from '@/modules/reporting/compliance/campaigns.category';
+import { AdoptionCategories } from '@/modules/reporting/compliance/adoption.categories';
 import { LeadsComplianceCategory } from '@/modules/reporting/compliance/leads.category';
 import { ActivationReadings } from '@/modules/activation/activation-readings';
 import { CarrierRules } from '@/modules/campaigns/carrier-rules';
@@ -683,6 +694,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
       { name: PointEntry.name, schema: PointEntrySchema },
       { name: PointAccount.name, schema: PointAccountSchema },
       { name: PointSettlement.name, schema: PointSettlementSchema },
+      { name: LeaderboardResult.name, schema: LeaderboardResultSchema },
       { name: Campaign.name, schema: CampaignSchema },
       { name: QualificationRule.name, schema: QualificationRuleSchema },
       // Phase 18.2: a member's chase of a campaign, and a final standing once its window is final.
@@ -728,6 +740,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
       { name: AgencyUpdate.name, schema: AgencyUpdateSchema },
       // P19.41 (ADR-0300 §3, §5): a device's push subscription, a member's switches, and the push notice ledger.
       { name: PushSubscription.name, schema: PushSubscriptionSchema },
+      { name: DeviceSession.name, schema: DeviceSessionSchema },
       { name: PushSetting.name, schema: PushSettingSchema },
       { name: PushNotice.name, schema: PushNoticeSchema },
       // P19.15-T1 (ADR-0258): a product's premium table versions and their rows, company data like `products`.
@@ -1019,11 +1032,16 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     PointLedgerRepository,
     PointAccountRepository,
     PointSettlementRepository,
+    LeaderboardResultRepository,
     PointsLedger,
     { provide: PointsEvents, useExisting: PointsLedger },
     GamificationService,
+    LeaderboardService,
     ActivityService,
     ActivityReadings,
+    // UI-301: *Pakai* as any action of the person's own, one reading for every page.
+    OwnActions,
+    UsageReadings,
     // UI V1 (Phase 18.11 T4): the ratios over sets of members — the Ratio page's and the Unit Dashboard's.
     ActivityRatioReadings,
     SummaryService,
@@ -1153,6 +1171,10 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     },
     PushSubscriptionRepository,
     PushSettingRepository,
+    DeviceSessionRepository,
+    DeviceReadings,
+    CalendarReadings,
+    FnaCounts,
     PushNoticeRepository,
     PushLanguages,
     PushOffices,
@@ -1314,6 +1336,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     CampaignsComplianceCategory,
     // P19.19-T3 (ADR-0272 §6): the KPM Overview's *Leads Mgmt* card.
     LeadsComplianceCategory,
+    AdoptionCategories,
     ComplianceService,
     /*
      * Phase 18.1: the Strategic Leader Forum — the meetings' and the links' tenant repositories, who reads and edits

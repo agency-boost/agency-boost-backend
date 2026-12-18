@@ -42,7 +42,7 @@ export class KpmOverviewController {
     summary: 'The KPM’s overview: usage, coaching and production',
     description:
       'Over the KPM, or one informal group (`group`, `none` for *Tanpa group*), test accounts never counted: **1** '
-      + '*Pemakaian AgencyBoost* — who logged an activity in the last 30 days, of everyone, the leaders (AB, AAB) and the '
+      + '*Pemakaian AgencyBoost* — who did anything in it themselves in the last 30 days, of everyone, the leaders (AB, AAB) and the '
       + 'agents, and one row per informal group; **2** and **3** — every person in the tree’s order (informal group → AB → '
       + 'AAB → agents) with their usage and coaching status, photo and WhatsApp number; **6** *Produksi 6 bulan* — the '
       + 'month’s APE over the people for the six months ending with this one, `null` for a month without a file. And the '

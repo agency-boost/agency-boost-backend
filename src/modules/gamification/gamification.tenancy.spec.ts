@@ -49,10 +49,10 @@ describe('P19.35 gamification across offices (service, tenancy)', () => {
   }, 60_000);
 
   it('KPM A’s board is A’s own: the office alone’s points, never Bea, never a KPM B day under A’s ids', async () => {
-    const board = await wired.service.leaderboard(office.as('RINA'), { period: 'month' });
+    const board = await wired.leaderboard.leaderboard(office.as('RINA'), { period: 'month' });
     expect(board.rows.map((r) => [r.rank, r.name, r.points])).toEqual([
       [1, 'Agus Prasetyo', 26 + 26 * 15 + 40], [2, 'Sari Puspita', 35], [3, 'Rina Wijaya', 29],
-      [4, 'Budi Santoso', 21], [5, 'Wilson Tanoto', 1],
+      [4, 'Budi Santoso', 21],
     ]);
     const recognitions = await wired.service.recognitions(office.as('AGUS'));
     expect(JSON.stringify(recognitions)).not.toContain('Bea Lestari');
@@ -62,7 +62,7 @@ describe('P19.35 gamification across offices (service, tenancy)', () => {
 
   it('KPM B reads its own office only: Bea alone, none of A’s people, and A’s KPM row under her id is not hers', async () => {
     const bea = office.as('BEA');
-    const board = await wired.service.leaderboard(bea, { period: 'month' });
+    const board = await wired.leaderboard.leaderboard(bea, { period: 'month' });
     expect(board.rows.map((r) => r.name)).toEqual(['Bea Lestari']);
     const before = board.rows[0].points;
     const recognitions = await wired.service.recognitions(bea);
@@ -72,13 +72,13 @@ describe('P19.35 gamification across offices (service, tenancy)', () => {
       expect(JSON.stringify(await wired.service.streak(bea, {}))).not.toContain(name);
     }
     // Reading A first settles A's ledger; B's board does not move for it.
-    await wired.service.leaderboard(office.as('AGUS'), { period: 'month' });
-    expect((await wired.service.leaderboard(bea, { period: 'month' })).rows[0].points).toBe(before);
+    await wired.leaderboard.leaderboard(office.as('AGUS'), { period: 'month' });
+    expect((await wired.leaderboard.leaderboard(bea, { period: 'month' })).rows[0].points).toBe(before);
   });
 
   it('each office’s ledger is settled from that office’s rows alone: no day of one office earns a point in the other', async () => {
-    await wired.service.leaderboard(office.as('AGUS'), { period: 'month' });
-    await wired.service.leaderboard(office.as('BEA'), { period: 'month' });
+    await wired.leaderboard.leaderboard(office.as('AGUS'), { period: 'month' });
+    await wired.leaderboard.leaderboard(office.as('BEA'), { period: 'month' });
     const ledger = db().collection('pointLedger');
     const days = async (kpmId: string, membershipId: string) =>
       (await ledger.distinct('localDate', { kpmId, membershipId, source: { $in: ['activity_day', 'sales_meeting'] } })).sort();

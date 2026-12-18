@@ -14,7 +14,7 @@ export const COMPLIANCE_ITEM_MAX = 100;
 export class ComplianceQueryDto {
   @ApiPropertyOptional({
     enum: COMPLIANCE_CATEGORIES,
-    description: 'The card opened: its people’s cells are read. Absent, the seven cards alone. Every card is computed '
+    description: 'The card opened: its people’s cells are read. Absent, the twelve cards alone. Every card is computed '
       + 'whatever it is.',
   })
   @IsOptional()
@@ -26,8 +26,8 @@ export class ComplianceQueryDto {
     maxLength: COMPLIANCE_ITEM_MAX,
     description:
       'The item whose statuses the card shows: a training module’s **code**, an event’s **id**, a campaign’s **code**. '
-      + 'Absent: Training’s first module; *Semua event*, *Semua campaign*. Refused on `goals`, `activity`, `leads` and '
-      + '`activation`, which hold one item; an item the office does not list — another office’s, archived, outside this '
+      + 'Absent: Training’s first module; *Semua event*, *Semua campaign*. Refused on every other card, '
+      + 'which holds one item; an item the office does not list — another office’s, archived, outside this '
       + 'year — is 404.',
   })
   @IsOptional()

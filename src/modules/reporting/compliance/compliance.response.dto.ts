@@ -87,7 +87,10 @@ class ComplianceCellDto {
     description: 'A code, never a word: *training* `done` · `in_progress` · `not_started`; *goals* `set` · `not_set`; '
       + '*activity* `logged` · `missed`; *leads* `managed` · `needs_next_action` · `no_leads`; *activation* `completed` · '
       + '`in_progress` · `overdue`; *events* `registered` · `not_registered` · `attended` · `no_show` · `unconfirmed`, and '
-      + 'over *Semua event* `done` · `not_done`; *campaigns* `chasing` · `not_chasing`. `null` draws '
+      + 'over *Semua event* `done` · `not_done`; *campaigns* `chasing` · `not_chasing`; *homescreen* `opened` · '
+      + '`lapsed` · `ios_not_installed` · `never`; *notif* `active` · `blocked` · `never_ask` · `later` · `ios_not_installed` · '
+      + '`turned_off` · `not_asked`; *calendar* `added` · `none`; *proposal* `made` · `draft` · `none`; *fna* `finished` · '
+      + '`not_saved` · `started` · `none`. `null` draws '
       + '*—*: the item does not apply to them.',
   })
   status!: string | null;
@@ -119,6 +122,15 @@ class ComplianceCellDto {
 
   @ApiPropertyOptional({ description: '*Campaigns* only: the standing is stored and final, so its result may be overridden.' })
   overridable?: boolean;
+
+  @ApiPropertyOptional({
+    description: '*homescreen*, *notif*, *calendar*, *proposal*, *fna*: how many — items, proposals, analyses, devices, '
+      + 'or the times *Nanti saja* was chosen.',
+  })
+  count?: number;
+
+  @ApiPropertyOptional({ description: '*Goal Setting* only, on a goal set: somebody other than the person saved it (*Diisi oleh leader*).' })
+  filledByOther?: boolean;
 }
 
 class ComplianceCanDto {
@@ -139,7 +151,7 @@ class ComplianceCardDto implements ComplianceCard {
   @ApiProperty({
     example: 30,
     description: 'Those the card applies to: *anggota* — the scope’s members; for *Activation* *agent baru*, those with an '
-      + 'activation; for *Events* *yang diundang*, those in a listed event’s audience; for *Campaigns* those eligible for '
+      + 'activation; for *Events* every member; for *Campaigns* those eligible for '
       + 'a listed campaign. **0 draws *—***.',
   })
   of!: number;
@@ -176,7 +188,7 @@ export class ComplianceViewDto implements ComplianceView {
   @ApiProperty({ type: ComplianceThresholdsDto }) thresholds!: ComplianceThresholdsDto;
   @ApiProperty({ type: ComplianceGroupRefDto, nullable: true, description: 'The informal group read (`?group=`); `null`: the KPM.' })
   group!: ComplianceGroupRefDto | null;
-  @ApiProperty({ type: [ComplianceCardDto], description: 'Seven, lowest % first, a card that applies to nobody last.' })
+  @ApiProperty({ type: [ComplianceCardDto], description: 'Twelve, lowest % first, a card that applies to nobody last.' })
   cards!: ComplianceCardDto[];
   @ApiProperty({ type: ComplianceCatalogDto }) catalog!: ComplianceCatalogDto;
   @ApiProperty({ type: ComplianceSelectedDto, nullable: true, description: 'The card asked about (`?category=`), else `null`.' })

@@ -6,8 +6,8 @@ import { calendarMonth, rollingWindow, type LocalDate } from '@/common/time/loca
 import { DEFAULT_CURRENCY, KPM_REPORTING, PERIOD } from '@/domain/constants';
 import type { CoachingStatus } from '@/domain/constants/coaching-status';
 import type { UsageStatus } from '@/domain/constants/usage';
+import type { PowerUserStatus } from '@/domain/metrics/usage';
 import { rateOver, wholePercent } from '@/domain/metrics/rate';
-import { ActivityReadings } from '@/modules/activity/activity-readings';
 import { SubjectReadAudit } from '@/modules/audit/subject-read-audit';
 import { CoachingReadings } from '@/modules/coaching/coaching-readings';
 import { MemberNames } from '@/modules/org/member-names.service';
@@ -17,6 +17,7 @@ import { activeAgentsIn } from '@/modules/production/active-agents';
 import { OfficialApe } from '@/modules/production/official-ape';
 import type { MonthCells, ProductionReadings } from '@/modules/production/production-readings';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
+import { UsageReadings } from '@/modules/usage/usage-readings';
 import {
   AbGroupTargetsService, type AbGroupTargetGroup, type AbGroupTargetRow, type AbGroupTargetsView, type AbGroupTargetTotals,
 } from './ab-group-targets/ab-group-targets.service';
@@ -48,7 +49,7 @@ export interface UsageCounts {
 }
 
 /**
- * **One person on the Overview's lists** (sections 2 and 3, and the compliance card's list): where they stand in the
+ * **One person on the Overview's lists** (sections 2, 3 and 4, and the compliance card's list): where they stand in the
  * tree, their photo and number, and their two statuses — the app's use and their coaching — as of the office's today.
  */
 export interface OverviewPersonView {
@@ -66,13 +67,20 @@ export interface OverviewPersonView {
   depth: 0 | 1 | 2;
   /** The leaders above them in their AB group, the AB first: whose *"n di timnya"* they count toward. */
   leaderIds: string[];
-  /** `never` *Belum pernah pakai* · `lapsed` *Pakai n hari lalu* (> 14) · `recent` (≤ 14); `days` since the last day logged. */
+  /** `never` *Belum pernah pakai* · `lapsed` *Pakai n hari lalu* (> 14) · `recent` (≤ 14); `days` since their last own action. */
   usage: { status: UsageStatus; days: number | null; usedInWindow: boolean };
+  /**
+   * **3 · Power user** (R5, UI-304): `now` (activity on at least 10 of the last 30 days) · `past` (that many in some
+   * calendar month, not now; `lastMonth` says which, `YYYY-MM`) · `never`.
+   */
+  power: { status: PowerUserStatus; lastMonth: string | null };
+  /** They have signed in at least once: *Belum pernah login* on the compliance lists when not. */
+  signedIn: boolean;
   /** `never` *Belum pernah coaching* · `lapsed` (> 14 days) · `recent` (≤ 14); `days` since the last 1-on-1. */
   coaching: { status: CoachingStatus; days: number | null };
 }
 
-/** **`GET /kpm/overview`** — sections 1, 2, 3 and 6, the filter's choices, and a new KPM's setup card. */
+/** **`GET /kpm/overview`** — sections 1 to 4 and 7, the filter's choices, and a new KPM's setup card. */
 export interface KpmOverviewView {
   office: OfficeHeader;
   today: LocalDate;
@@ -86,9 +94,9 @@ export interface KpmOverviewView {
   group: OverviewGroupRef | null;
   /** **1 · Pemakaian AgencyBoost**: the scope's counts, then one row per informal group in it. */
   usage: UsageCounts & { byGroup: (OverviewGroupRef & UsageCounts)[] };
-  /** **2 · Pemakaian per orang** and **3 · Coaching**: everybody in scope, in the tree's order. */
+  /** **2 · Pemakaian per orang** **3 · Power user** and **4 · Coaching**: everybody in scope, in the tree's order. */
   people: OverviewPersonView[];
-  /** **6 · Produksi 6 bulan**: the six months ending with this one; `apeMinor` `null` where the office holds no file. */
+  /** **7 · Produksi 6 bulan**: the six months ending with this one; `apeMinor` `null` where the office holds no file. */
   production: { currency: string; months: { month: string; apeMinor: number | null }[] };
   /** ***Siapkan KPM*** while any of its steps is open; `null` once all are done, which is stored. */
   setup: SetupView | null;
@@ -116,7 +124,7 @@ export type PerformanceGroup = Omit<AbGroupTargetGroup, 'totals' | 'abGroups'> &
 };
 
 /**
- * **`GET /kpm/overview/performance?month=&group=`** — **5 · Performa vs target**: the targets' own view for the month
+ * **`GET /kpm/overview/performance?month=&group=`** — **6 · Performa vs target**: the targets' own view for the month
  * (`GET /kpm/ab-group-targets`), each total and row with what was achieved beside it.
  */
 export interface OverviewPerformanceView extends Omit<AbGroupTargetsView, 'total' | 'groups'> {
@@ -138,10 +146,10 @@ export interface OverviewPerformanceView extends Omit<AbGroupTargetsView, 'total
  * - **Who is counted**: `OfficeGroups.partition` — every active member, **test accounts never** (ADR-0267 §1) — placed
  *   informal group → AB group → person (`overviewTree`).
  * - **Every figure is one already defined, read through its owner's port** (invariant §8; §A.21): *Pakai* over the last
- *   30 days and the usage status (`ActivityReadings.usageOf`), the coaching status (`CoachingReadings.statusOf`), *Active
+ *   30 days and the usage status (`UsageReadings.usageOf`), the coaching status (`CoachingReadings.statusOf`), *Active
  *   Agent* (`activeAgentsIn`), *Rekrut* (`recruitsJoined`), the targets (`AbGroupTargetsService`), the month's APE
  *   (`ProductionReadings.monthCellsFor`) — so the numbers equal the Unit Dashboard's for the same people and month.
- * - **The audit**: a read lists each person's latest day logged and latest 1-on-1, so each person listed is one §3.5 entry
+ * - **The audit**: a read lists each person's latest day used and latest 1-on-1, so each person listed is one §3.5 entry
  *   (`kpm_overview`), in one insert, once the answer exists.
  */
 @Injectable()
@@ -149,7 +157,7 @@ export class KpmOverviewService {
   constructor(
     private readonly people: OfficePeople,
     private readonly days: TenantDay,
-    private readonly activity: ActivityReadings,
+    private readonly usage: UsageReadings,
     private readonly sessions: CoachingReadings,
     /** The official APE, the one port every reader of the month table asks (ADR-0195, P19.1-T4 AC-13). */
     private readonly production: OfficialApe,
@@ -183,7 +191,7 @@ export class KpmOverviewService {
     const { today, month, timezone } = office;
     const partition = await this.groups.partition(ctx);
     const everyone = [...partition.members.keys()];
-    const pictured = await this.names.pictured(ctx, everyone, everyone, { phones: true });
+    const pictured = await this.names.pictured(ctx, everyone, everyone, { phones: true, signIns: true });
     const tree = overviewTree(partition, (id) => pictured.get(id)?.name ?? '');
     // The group first: an unknown one is 404 before anything else is read.
     const scope = scopeOf(tree, query.group);
@@ -195,7 +203,7 @@ export class KpmOverviewService {
 
     const [header, usage, coaching, cells, months, targets] = await Promise.all([
       this.people.header(ctx),
-      this.activity.usageOf(ctx, ids, today, window),
+      this.usage.usageOf(ctx, ids, { today, timezone }, window, { powerHistory: true }),
       this.sessions.statusOf(ctx, ids, { today, timezone }),
       this.cellsFor(ctx, ids, { from: chartFrom, to: month }),
       // This year's months for the setup card, and the chart's six, in one read.
@@ -226,7 +234,7 @@ export class KpmOverviewService {
       .filter((g) => scope.selected === null || g.groupId === scope.selected.groupId)
       .map((g) => ({ groupId: g.groupId, name: g.name, ...countsOf(g.memberIds.filter((id) => inScope.has(id))) }));
 
-    // ---- 2 and 3: everybody in scope, in the tree's order.
+    // ---- 2, 3 and 4: everybody in scope, in the tree's order.
     const people = scope.rows.map((row): OverviewPersonView => {
       const u = usage.get(row.membershipId);
       const c = coaching.get(row.membershipId);
@@ -241,12 +249,14 @@ export class KpmOverviewService {
         abMembershipId: row.abMembershipId,
         depth: row.depth,
         leaderIds: row.leaderIds,
-        usage: { status: u?.status ?? 'never', days: u?.daysSinceLastLogged ?? null, usedInWindow: used(row.membershipId) },
+        usage: { status: u?.status ?? 'never', days: u?.daysSinceLastUsed ?? null, usedInWindow: used(row.membershipId) },
+        power: { status: u?.powerStatus ?? 'never', lastMonth: u?.powerStatus === 'past' ? u.powerUserLastMonth : null },
+        signedIn: person?.signedIn ?? false,
         coaching: { status: c?.status ?? 'never', days: c?.daysSinceLastCoaching ?? null },
       };
     });
 
-    // ---- 6 · Produksi 6 bulan: the month's APE over the scope's people, where the office holds a file for it.
+    // ---- 7 · Produksi 6 bulan: the month's APE over the scope's people, where the office holds a file for it.
     const chart = Array.from({ length: KPM_REPORTING.MONTHLY_CHART_MONTHS }, (_, i) => {
       const m = shiftMonth(chartFrom, i);
       if (!(months.get(m)?.held ?? false)) return { month: m, apeMinor: null };
@@ -266,7 +276,7 @@ export class KpmOverviewService {
       setup: setup.setup,
       settings: setup.settings,
     };
-    // Last, once the answer exists: each person listed, whose latest day logged and latest 1-on-1 it carries.
+    // Last, once the answer exists: each person listed, whose latest day used and latest 1-on-1 it carries.
     await this.subjectReads.recordMany(ctx, people, 'kpm_overview', { from: null, to: today });
     return view;
   }

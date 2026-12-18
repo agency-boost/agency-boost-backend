@@ -9,8 +9,8 @@ import {
 import { PushDelivery, PushLanguages } from './push-delivery';
 import { PUSH_WORDS } from './push-words';
 import { PUSH_REFUSALS as SAY } from './push.messages';
-import { PushSettingRepository, PushSubscriptionRepository } from './push.repositories';
-import type { PushSubscribeDto } from './push.dto';
+import { DeviceSessionRepository, PushSettingRepository, PushSubscriptionRepository } from './push.repositories';
+import type { DeviceOpenedDto, PushSubscribeDto } from './push.dto';
 import { WebPushSender } from './web-push/web-push.sender';
 
 /** One switch in *Profil › Notifikasi*: whether it is on, and the facts its line prints. */
@@ -102,6 +102,7 @@ export class PushService {
     private readonly settings: PushSettingRepository,
     private readonly languages: PushLanguages,
     private readonly clock: Clock,
+    private readonly devices: DeviceSessionRepository,
   ) {}
 
   /** `GET /notifications/push`. */
@@ -203,6 +204,28 @@ export class PushService {
       ctx, { membershipId: me, deviceId }, { $set: { deletedAt: this.clock.now(), removedReason: 'turned_off' } },
     );
     return { subscribed: false, askedCount: 0, nextAskAt: null, neverAsk: false };
+  }
+
+  /**
+   * `PUT /notifications/push/devices/:deviceId/opened` — **the app started here**: one row per device, moved on. The day
+   * it was last opened from the Home Screen icon is kept when it is later opened in a tab. A permission the person has
+   * since blocked ends this device's subscription, which could no longer show anything.
+   */
+  async opened(ctx: RequestContext, deviceId: string, body: DeviceOpenedDto): Promise<void> {
+    const me = this.requireMember(ctx);
+    const now = this.clock.now();
+    await this.devices.upsertOne(ctx, { membershipId: me, deviceId }, {
+      $setOnInsert: { membershipId: me, deviceId, userId: ctx.userId },
+      $set: {
+        platform: body.platform, permission: body.permission, askedCount: body.askedCount, neverAsk: body.neverAsk,
+        lastSeenAt: now, ...(body.standalone ? { lastStandaloneAt: now } : {}),
+      },
+    });
+    if (body.permission === 'denied') {
+      await this.subscriptions.updateMany(
+        ctx, { membershipId: me, deviceId }, { $set: { deletedAt: now, removedReason: 'blocked' } },
+      );
+    }
   }
 
   /** Wait for a confirmation push still in flight: the specs. */

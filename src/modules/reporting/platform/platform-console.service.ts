@@ -7,7 +7,7 @@ import { NotFoundException, PermissionDeniedException } from '@/common/errors/do
 import { CONSOLE, DEFAULT_TENANT_TIMEZONE, KPM_ACTION_ISSUES, type KpmIssue } from '@/domain/constants';
 import type { UsageStatus } from '@/domain/constants/usage';
 import type { UsageReading } from '@/domain/metrics/usage';
-import { ActivityReadings } from '@/modules/activity/activity-readings';
+import { UsageReadings } from '@/modules/usage/usage-readings';
 import { countedMembers, isCountedOffice } from '@/modules/org/counted-members';
 import { LeaderLimitRequestService } from '@/modules/org/leader-limit-request.service';
 import { MembershipRepository, type MembershipListRow } from '@/modules/org/membership.repository';
@@ -142,7 +142,7 @@ const CLASS_ORDER: Record<string, number> = { ab: 0, aab: 1, agent: 2 };
  *   pages do, to the Super Admin who is that KPM's Owner (ADR-0268 §3).
  * - **Tenancy** (invariant §1): the memberships through the named `listMembershipsAcrossTenants`, test accounts left out
  *   (`countedMembers`, `COUNTED_MEMBERS`: active, test accounts never, ADR-0284 §1); every KPM's activity through that KPM's own reading
- *   (`ActivityReadings.usageOf`) in a platform read's context (`RequestContext.platformRead`) — tenant-scoped, the KPM
+ *   (`UsageReadings.usageOf`) in a platform read's context (`RequestContext.platformRead`) — tenant-scoped, the KPM
  *   named, read-only — as *All members*' *Terakhir pakai* is read.
  * - **One definition per number** (invariant §8; ADR-0267 §4): *Pernah pakai*, *Pakai 14 hari terakhir* and *Power user*
  *   are `usageOf`'s, over each KPM's own today (`kpms.timezone`, invariant §9). Last month's are the same reading as of
@@ -157,7 +157,7 @@ export class PlatformConsole {
     private readonly tenants: TenantService,
     private readonly reads: PlatformReads,
     private readonly memberships: MembershipRepository,
-    private readonly activity: ActivityReadings,
+    private readonly usage: UsageReadings,
     private readonly leaderLimit: LeaderLimitRequestService,
     private readonly groups: OfficeGroups,
     private readonly clock: Clock,
@@ -203,8 +203,8 @@ export class PlatformConsole {
       const kpmToday = this.clock.localDateFor(kpm.timezone);
       const office = RequestContext.platformRead(ctx, kpm._id);
       const [now, before] = await Promise.all([
-        this.activity.usageOf(office, ids, kpmToday),
-        this.activity.usageOf(office, ids, monthBefore(kpmToday)),
+        this.usage.usageOf(office, ids, { today: kpmToday, timezone: kpm.timezone }),
+        this.usage.usageOf(office, ids, { today: monthBefore(kpmToday), timezone: kpm.timezone }),
       ]);
       return [kpm._id, { people, now, before }] as const;
     }));
@@ -320,7 +320,9 @@ export class PlatformConsole {
     const first = people.slice(0, CONSOLE.LANDING_MEMBERS);
     const [partition, readings] = await Promise.all([
       this.groups.partition(office),
-      this.activity.usageOf(office, first.map((p) => p.membershipId), this.clock.localDateFor(kpm.timezone)),
+      this.usage.usageOf(office, first.map((p) => p.membershipId), {
+        today: this.clock.localDateFor(kpm.timezone), timezone: kpm.timezone,
+      }),
     ]);
     const groupName = new Map(partition.groups.map((g) => [g.groupId, g.name]));
 
@@ -352,7 +354,7 @@ export class PlatformConsole {
           return {
             ...p,
             groupName: placed ? groupName.get(placed) ?? null : null,
-            lastUsedDays: readings.get(p.membershipId)?.daysSinceLastLogged ?? null,
+            lastUsedDays: readings.get(p.membershipId)?.daysSinceLastUsed ?? null,
             // The pill's colour, the server's bucket (`USAGE.RECENT_MAX_DAYS`): the page keeps no threshold of its own.
             lastUsedStatus: readings.get(p.membershipId)?.status ?? 'never',
           };
@@ -375,11 +377,11 @@ export class PlatformConsole {
   }
 }
 
-/** A reading added to an audience's counts. A member with no reading is one who never logged anything. */
+/** A reading added to an audience's counts. A member with no reading is one who never did anything. */
 function tally(into: UsageCounts, reading: UsageReading | undefined): void {
   into.members += 1;
   if (!reading) return;
-  if (reading.everLogged) into.everUsed += 1;
+  if (reading.everUsed) into.everUsed += 1;
   if (reading.usedLast14Days) into.used14 += 1;
   if (reading.powerUser) into.powerUsers += 1;
 }
