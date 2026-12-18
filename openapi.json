@@ -32053,7 +32053,7 @@
     },
     "/api/v1/admin/billing/prices": {
       "get": {
-        "description": "Every tier by its stable code: the leader-count bounds (the last open), *Harga standar* and *Harga penawaran* per leader per month in IDR minor units (`null` on 101+, *Harga khusus*); the annual discount (5%), the trial (30 days), the grace before a lapsed KPM is suspended (7 days), *Berakhir ≤ 30 hari*, the per-day divisor and rounding, the calculator’s bounds, and *Balik modal*’s parts. A constant served read-only: nothing is stored, nothing is audited, and no collection is read. The Super Admin’s alone — never a tenant role or a support session.\n\n**Requires `billing:read_prices`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "The one price, *Rp 350.000 / leader / bulan* in IDR minor units; the recommended Diskon’s curve (the Super Admin’s hint, never shown to a KPM); the annual discount (5%, after the Diskon), the trial (30 days), the grace before a lapsed KPM is suspended (7 days), *Berakhir ≤ 30 hari*, the per-day divisor and rounding, the calculator’s bounds, and *Balik modal*’s parts. A constant served read-only: nothing is stored, nothing is audited, and no collection is read. The Super Admin’s alone — never a tenant role or a support session.\n\n**Requires `billing:read_prices`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "BillingController_prices_v1",
         "parameters": [],
         "responses": {
@@ -32103,7 +32103,7 @@
             "bearer": []
           }
         ],
-        "summary": "Paket & harga: the price list and the calculator’s numbers",
+        "summary": "The price and the calculator’s numbers",
         "tags": [
           "admin (Super Admin)"
         ],
@@ -32112,7 +32112,7 @@
     },
     "/api/v1/admin/billing/kpms": {
       "get": {
-        "description": "One row per live, unarchived KPM (ADR-0279 §6): its company, *Leader dipakai* against the limit (test accounts never counted), *Harga / leader* and its tier, *Per bulan*, *Tagihan per periode*, *Berlaku hingga*, the one pill it needs (`attention`: `suspended`, `ended`, `over`, `trial`, `ending_soon`) and whether it is on *Perlu tindakan*; its Owner’s name and WhatsApp number for *Kirim penawaran*. `filter=needs_action` narrows the rows and the *Total* row; the navy summary always reads every KPM. Not paginated. The Super Admin’s alone; refused in a support session.\n\n**Requires `billing:read_prices`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "One row per live, unarchived KPM (ADR-0279 §6), those that need an action first: its company, *Leader dipakai* against the leaders paid for (test accounts never counted), *Harga / leader* after the Diskon, the Diskon, *Per bulan*, *Tagihan per periode*, *Berlaku hingga*, the one pill it needs (`attention`: `suspended`, `ended`, `over`, `trial`, `ending_soon`) and whether it is on *Perlu tindakan*; its Owner’s name and WhatsApp number for *Kirim penawaran*. `filter=needs_action` narrows the rows; the navy summary always reads every KPM. Not paginated. The Super Admin’s alone; refused in a support session.\n\n**Requires `billing:read_prices`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "KpmBillingController_list_v1",
         "parameters": [
           {
@@ -32186,7 +32186,7 @@
             "bearer": []
           }
         ],
-        "summary": "Langganan per KPM: every KPM with its subscription, the summary and the Total row",
+        "summary": "Langganan per KPM: every KPM with its subscription, and the summary",
         "tags": [
           "admin (Super Admin)"
         ],
@@ -32195,7 +32195,7 @@
     },
     "/api/v1/admin/billing/kpms/{kpmId}/subscription": {
       "put": {
-        "description": "*Pakai untuk KPM* / *Konfirmasi paket* (ADR-0279 §3): the calculator’s inputs — **no figure**: the server prices them through the one function the browser’s calculator is pinned to by a shared fixture — written as the KPM’s subscription: its dates, the price per leader, the leader limit (the leaders priced), the plan, the period’s total, the bulk discount, the agents and the note. The trial ends. A KPM the daily run suspended for a lapsed subscription is reactivated when the new period is not itself past its grace. Audited as `kpm.subscription_updated` with the subscription before and after (and `kpm.active` on a reactivation). Answers the KPM’s row as the list reads it.\n\n**Requires `kpm:update_subscription`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "*Simpan ke KPM* (ADR-0279 §3): the calculator’s inputs — **no figure and no price**: the server prices them at Rp 350.000 through the one function the browser’s calculator is pinned to by a shared fixture — written as the KPM’s subscription: its dates, the price per leader after the Diskon, the leader limit (the leaders priced), the plan, the period’s total, the Diskon, the agents and the note. The trial ends. A KPM the daily run suspended for a lapsed subscription is reactivated when the new period is not itself past its grace. Audited as `kpm.subscription_updated` with the subscription before and after (and `kpm.active` on a reactivation). Answers the KPM’s row as the list reads it.\n\n**Requires `kpm:update_subscription`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "KpmBillingController_confirmPackage_v1",
         "parameters": [
           {
@@ -32229,7 +32229,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED` — `details.field` names it: `leaders` (1 to 10.000), `agents`, `plan`, `price.rateMinor` (whole rupiah, Rp 0 to Rp 100.000.000), `price.totalMinor`, `bulk.percent` (a whole 0 to 100), `bulk.amountMinor` (up to the total), a date that is no day, an end before the start, a note over 500 characters.",
+            "description": "`VALIDATION_FAILED` — `details.field` names it: `leaders` (1 to 10.000), `agents`, `plan`, `discount.percent` (0 to 100, at most one decimal), `discount.amountMinor` (whole rupiah, up to the Harga), a date that is no day, an end before the start, a note over 500 characters.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32284,7 +32284,7 @@
             "bearer": []
           }
         ],
-        "summary": "Konfirmasi paket: set a KPM’s subscription from the calculator",
+        "summary": "Simpan ke KPM: set a KPM’s subscription from the calculator",
         "tags": [
           "admin (Super Admin)"
         ],
@@ -32293,7 +32293,7 @@
     },
     "/api/v1/admin/billing/offer": {
       "post": {
-        "description": "*Buat PDF* (ADR-0279 §7): the calculator’s inputs and the KPM it is for — an existing one by `kpmId`, whose name and company are read here, or a new one by `kpmName` as typed — priced on the server and drawn in Bahasa Indonesia: the period, the dates, the leaders, the price, *Harga normal*, the breakdown, the *Total*, the per-day figures, *Hemat*, *Balik modal* and the note; the footer carries *Nomor WhatsApp pengirim* when one is set. Built in memory and never kept; nothing is audited. `Content-Disposition: attachment` names it `Penawaran-{KPM}-{tanggal}.pdf`.\n\n**Requires `billing:send_quote`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "*Buat PDF* (ADR-0279 §7): the calculator’s inputs and the KPM it is for — an existing one by `kpmId`, whose name and company are read here, or a new one by `kpmName` as typed — priced on the server and drawn in Bahasa Indonesia: Rp 350.000 / leader / bulan and the Diskon, the breakdown (Harga, Diskon dari AgencyBoost, Hemat tahunan 5%), the *Total*, the per-leader and per-day figures, the period, the dates, the leaders, the note and *Balik modal* — never the recommended Diskon; the footer carries *Nomor WhatsApp pengirim* when one is set. Built in memory and never kept; nothing is audited. `Content-Disposition: attachment` names it `Penawaran-{KPM}-{tanggal}.pdf`.\n\n**Requires `billing:send_quote`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "KpmBillingController_offerPdf_v1",
         "parameters": [],
         "requestBody": {
@@ -32319,7 +32319,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED` — `details.field` names it: `leaders` (1 to 10.000), `agents`, `plan`, `price.rateMinor` (whole rupiah, Rp 0 to Rp 100.000.000), `price.totalMinor`, `bulk.percent` (a whole 0 to 100), `bulk.amountMinor` (up to the total), a date that is no day, an end before the start, a note over 500 characters. Neither a `kpmId` nor a `kpmName` (`details.field`: `kpmName`).",
+            "description": "`VALIDATION_FAILED` — `details.field` names it: `leaders` (1 to 10.000), `agents`, `plan`, `discount.percent` (0 to 100, at most one decimal), `discount.amountMinor` (whole rupiah, up to the Harga), a date that is no day, an end before the start, a note over 500 characters. Neither a `kpmId` nor a `kpmName` (`details.field`: `kpmName`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -67755,40 +67755,6 @@
           "kpms"
         ]
       },
-      "BillingTotalDto": {
-        "type": "object",
-        "properties": {
-          "kpms": {
-            "type": "number"
-          },
-          "leadersUsed": {
-            "type": "number"
-          },
-          "weightedRateMinor": {
-            "type": "number",
-            "nullable": true,
-            "description": "*rata-rata tertimbang*."
-          },
-          "perMonthMinor": {
-            "type": "number"
-          },
-          "periodTotalMinor": {
-            "type": "number",
-            "description": "*semua periode berjalan*."
-          },
-          "needsAction": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "kpms",
-          "leadersUsed",
-          "weightedRateMinor",
-          "perMonthMinor",
-          "periodTotalMinor",
-          "needsAction"
-        ]
-      },
       "BillingKpmCompanyDto": {
         "type": "object",
         "properties": {
@@ -67823,30 +67789,7 @@
           "phone"
         ]
       },
-      "BillingKpmTierDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "TIER_1_10"
-          },
-          "minLeaders": {
-            "type": "number",
-            "example": 1
-          },
-          "maxLeaders": {
-            "type": "number",
-            "nullable": true,
-            "example": 10
-          }
-        },
-        "required": [
-          "code",
-          "minLeaders",
-          "maxLeaders"
-        ]
-      },
-      "BillingBulkDiscountDto": {
+      "BillingDiscountDto": {
         "type": "object",
         "properties": {
           "type": {
@@ -67858,11 +67801,13 @@
           },
           "percent": {
             "type": "number",
-            "example": 10
+            "example": 12.2,
+            "description": "At most one decimal."
           },
           "amountMinor": {
             "type": "number",
-            "example": 100000000
+            "example": 1127280000,
+            "description": "In sen, for the whole period."
           }
         },
         "required": [
@@ -67912,17 +67857,10 @@
             "example": 10,
             "description": "The leaders the package prices; `null`, none."
           },
-          "tier": {
-            "$ref": "#/components/schemas/BillingKpmTierDto"
-          },
           "rateMinor": {
             "type": "number",
             "nullable": true,
-            "description": "*Harga / leader*, before the annual discount."
-          },
-          "customPrice": {
-            "type": "boolean",
-            "description": "*harga khusus*: other than the tier’s offer price."
+            "description": "*Harga / leader* after the Diskon, before the annual discount."
           },
           "plan": {
             "type": "string",
@@ -67978,15 +67916,22 @@
             "type": "boolean",
             "description": "*Perlu tindakan*: ended, over the limit, a trial, or ending within 30 days."
           },
+          "discountTenths": {
+            "type": "number",
+            "nullable": true,
+            "example": 50,
+            "description": "*Diskon n%* in tenths of a percent: the Diskon confirmed, or the one that keeps an older, lower price."
+          },
           "agents": {
             "type": "number",
             "nullable": true
           },
-          "bulkDiscount": {
+          "discount": {
             "nullable": true,
+            "description": "The Diskon as confirmed, for *Atur*.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/BillingBulkDiscountDto"
+                "$ref": "#/components/schemas/BillingDiscountDto"
               }
             ]
           },
@@ -68004,9 +67949,7 @@
           "owner",
           "leadersUsed",
           "maxLeaders",
-          "tier",
           "rateMinor",
-          "customPrice",
           "plan",
           "trial",
           "startDate",
@@ -68016,8 +67959,9 @@
           "graceEndsOn",
           "attention",
           "needsAction",
+          "discountTenths",
           "agents",
-          "bulkDiscount",
+          "discount",
           "note"
         ]
       },
@@ -68027,10 +67971,8 @@
           "summary": {
             "$ref": "#/components/schemas/BillingSummaryDto"
           },
-          "total": {
-            "$ref": "#/components/schemas/BillingTotalDto"
-          },
           "rows": {
+            "description": "Those that need an action first.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BillingKpmRowDto"
@@ -68039,36 +67981,10 @@
         },
         "required": [
           "summary",
-          "total",
           "rows"
         ]
       },
-      "OfferPriceDto": {
-        "type": "object",
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "per_leader",
-              "total"
-            ]
-          },
-          "rateMinor": {
-            "type": "number",
-            "example": 35000000,
-            "description": "With `per_leader`: *Harga / leader / bulan*, IDR minor units, whole rupiah, from 0 to Rp 100.000.000."
-          },
-          "totalMinor": {
-            "type": "number",
-            "example": 2475000000,
-            "description": "With `total`: the period’s total before the bulk discount, IDR minor units, whole rupiah."
-          }
-        },
-        "required": [
-          "mode"
-        ]
-      },
-      "BulkDiscountDto": {
+      "OfferDiscountDto": {
         "type": "object",
         "properties": {
           "type": {
@@ -68080,13 +67996,13 @@
           },
           "percent": {
             "type": "number",
-            "example": 10,
-            "description": "With `percent`: a whole number from 0 to 100."
+            "example": 12.2,
+            "description": "With `percent`: from 0 to 100, at most one decimal."
           },
           "amountMinor": {
             "type": "number",
-            "example": 100000000,
-            "description": "With `amount`: IDR minor units, whole rupiah, up to the total."
+            "example": 1127280000,
+            "description": "With `amount`: IDR minor units, whole rupiah, for the whole period, at most the Harga."
           }
         },
         "required": [
@@ -68100,7 +68016,7 @@
             "type": "number",
             "example": 22,
             "minimum": 1,
-            "description": "*Jumlah leader*: the leaders priced."
+            "description": "*Jumlah leader*: the leaders priced, and the leader limit once saved."
           },
           "agents": {
             "type": "object",
@@ -68116,15 +68032,12 @@
             ],
             "description": "*Tahunan* (`annual`, 5% off) or *6 bulan* (`six_months`)."
           },
-          "price": {
-            "$ref": "#/components/schemas/OfferPriceDto"
-          },
-          "bulk": {
+          "discount": {
             "nullable": true,
-            "description": "*Diskon bulk order*; absent or null, none.",
+            "description": "*Diskon*; absent or null, none.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/BulkDiscountDto"
+                "$ref": "#/components/schemas/OfferDiscountDto"
               }
             ]
           },
@@ -68148,7 +68061,6 @@
         "required": [
           "leaders",
           "plan",
-          "price",
           "startDate",
           "endDate"
         ]
@@ -68160,7 +68072,7 @@
             "type": "number",
             "example": 22,
             "minimum": 1,
-            "description": "*Jumlah leader*: the leaders priced."
+            "description": "*Jumlah leader*: the leaders priced, and the leader limit once saved."
           },
           "agents": {
             "type": "object",
@@ -68176,15 +68088,12 @@
             ],
             "description": "*Tahunan* (`annual`, 5% off) or *6 bulan* (`six_months`)."
           },
-          "price": {
-            "$ref": "#/components/schemas/OfferPriceDto"
-          },
-          "bulk": {
+          "discount": {
             "nullable": true,
-            "description": "*Diskon bulk order*; absent or null, none.",
+            "description": "*Diskon*; absent or null, none.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/BulkDiscountDto"
+                "$ref": "#/components/schemas/OfferDiscountDto"
               }
             ]
           },
@@ -68217,7 +68126,6 @@
         "required": [
           "leaders",
           "plan",
-          "price",
           "startDate",
           "endDate"
         ]
@@ -95436,49 +95344,35 @@
           "readOnly"
         ]
       },
-      "BillingTierDto": {
+      "BillingRecommendationDto": {
         "type": "object",
         "properties": {
-          "code": {
-            "type": "string",
-            "example": "TIER_1_10",
-            "description": "The tier’s stable code, never its position."
-          },
-          "minLeaders": {
+          "fromLeaders": {
             "type": "number",
-            "example": 1,
-            "description": "The smallest leader count the tier prices, inclusive."
-          },
-          "maxLeaders": {
-            "type": "number",
-            "nullable": true,
             "example": 10,
-            "description": "The largest, inclusive; `null` for 101+."
+            "description": "Up to this many leaders, no Diskon is recommended."
           },
-          "standardMinor": {
+          "floorMinor": {
             "type": "number",
-            "nullable": true,
-            "example": 50000000,
-            "description": "*Harga standar* per leader per month, IDR minor units (sen); `null` on *Harga khusus*."
+            "example": 15000000,
+            "description": "The lowest recommended price per leader per month, in sen."
           },
-          "offerMinor": {
+          "floorAtLeaders": {
             "type": "number",
-            "nullable": true,
-            "example": 40000000,
-            "description": "*Harga penawaran* per leader per month, IDR minor units; `null` on *Harga khusus*."
+            "example": 400,
+            "description": "The leaders at which the curve reaches the floor."
           },
-          "customPricing": {
-            "type": "boolean",
-            "description": "*Harga khusus · diatur per KPM*: the tier draws no price."
+          "roundingMinor": {
+            "type": "number",
+            "example": 10000,
+            "description": "The recommended price is rounded to this, in sen (Rp 100)."
           }
         },
         "required": [
-          "code",
-          "minLeaders",
-          "maxLeaders",
-          "standardMinor",
-          "offerMinor",
-          "customPricing"
+          "fromLeaders",
+          "floorMinor",
+          "floorAtLeaders",
+          "roundingMinor"
         ]
       },
       "BillingBreakEvenDto": {
@@ -95526,12 +95420,13 @@
             ],
             "description": "The currency of every price."
           },
-          "tiers": {
-            "description": "Smallest leader count first, every count from 1 up covered.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BillingTierDto"
-            }
+          "pricePerLeaderMinor": {
+            "type": "number",
+            "example": 35000000,
+            "description": "*Rp 350.000 / leader / bulan*, for every KPM, in sen."
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/BillingRecommendationDto"
           },
           "annualDiscountPct": {
             "type": "number",
@@ -95561,11 +95456,12 @@
           "perDayRoundingMinor": {
             "type": "number",
             "example": 10000,
-            "description": "The per-day figures round half up to this, in sen (Rp 100)."
+            "description": "The per-leader and per-day figures round half up to this, in sen (Rp 100)."
           },
-          "bulkPercentMax": {
+          "discountPercentMax": {
             "type": "number",
-            "example": 100
+            "example": 100,
+            "description": "*Diskon* in percent: at most this, one decimal."
           },
           "noteMax": {
             "type": "number",
@@ -95580,29 +95476,24 @@
             "example": 10000,
             "description": "The largest *Jumlah leader* or *Jumlah agent*."
           },
-          "rateMaxMinor": {
-            "type": "number",
-            "example": 10000000000,
-            "description": "The largest price per leader per month, in sen."
-          },
           "breakEven": {
             "$ref": "#/components/schemas/BillingBreakEvenDto"
           }
         },
         "required": [
           "currency",
-          "tiers",
+          "pricePerLeaderMinor",
+          "recommendation",
           "annualDiscountPct",
           "trialDays",
           "graceDays",
           "endingSoonDays",
           "daysPerMonth",
           "perDayRoundingMinor",
-          "bulkPercentMax",
+          "discountPercentMax",
           "noteMax",
           "kpmNameMax",
           "countMax",
-          "rateMaxMinor",
           "breakEven"
         ]
       }

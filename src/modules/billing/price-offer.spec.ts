@@ -1,89 +1,103 @@
-import { BILLING_PRICE_TIERS } from '@/domain/constants';
 import fixture from './price-offer.fixture.json';
-import { OfferInputError, priceOffer, tierFor, type OfferInput } from './price-offer';
+import {
+  keepPriceTenths, legacyPeriodTotal, OfferInputError, percentTenths, priceOffer, recommendedTenths, type OfferInput,
+} from './price-offer';
 
 /**
- * **The calculator's arithmetic** (P19.23-T5 AC-2; ADR-0279 §2). Every figure in the shared fixture, which the frontend's
- * copy of the function is held to as well, so the two cannot price one input differently.
+ * **The calculator's arithmetic** (ADR-0279 §2, as *Pricing Simple* of 17 December 2026 reads it). Every figure in the
+ * shared fixture, which the frontend's copy of the function is held to as well, so the two cannot price one input
+ * differently.
  */
 const rp = (major: number) => major * 100;
 
-describe('priceOffer — the shared fixture (P19.23-T5)', () => {
-  it.each(fixture.cases.map((c) => [c.case, c] as const))('P19.23-T5 AC-2 %s', (_name, c) => {
-    const { tier, leaders, agents, plan, ...figures } = priceOffer(c.input as OfferInput);
-    expect({ tierCode: tier.code, ...figures }).toEqual(c.expected);
+describe('priceOffer — the shared fixture (Pricing Simple)', () => {
+  it.each(fixture.cases.map((c) => [c.case, c] as const))('%s', (_name, c) => {
+    const { leaders, agents, plan, ...figures } = priceOffer(c.input as unknown as OfferInput);
+    expect(figures).toEqual(c.expected);
     expect([leaders, agents, plan]).toEqual([c.input.leaders, c.input.agents, c.input.plan]);
   });
 
-  it.each(fixture.refusals.map((r) => [r.case, r] as const))('P19.23-T5 AC-2 refuses %s, naming the field', (_name, r) => {
-    expect(() => priceOffer(r.input as OfferInput)).toThrow(OfferInputError);
+  it.each(fixture.refusals.map((r) => [r.case, r] as const))('refuses %s, naming the field', (_name, r) => {
+    expect(() => priceOffer(r.input as unknown as OfferInput)).toThrow(OfferInputError);
     try {
-      priceOffer(r.input as OfferInput);
+      priceOffer(r.input as unknown as OfferInput);
     } catch (err) {
       expect((err as OfferInputError).field).toBe(r.field);
     }
   });
 });
 
-describe('priceOffer — the rules, one at a time (P19.23-T5 AC-2)', () => {
-  const base: OfferInput = {
-    leaders: 22, agents: null, plan: 'annual', price: { mode: 'per_leader', rateMinor: rp(350_000) }, bulk: null,
-  };
+describe('priceOffer — the rules, one at a time (Pricing Simple)', () => {
+  const base: OfferInput = { leaders: 22, agents: null, plan: 'annual', discount: null };
 
-  it('P19.23-T5 AC-2 the breakdown sums exactly: Harga normal − Diskon harga − Hemat tahunan − bulk = Total', () => {
+  it('the breakdown sums exactly: Harga − Diskon − Hemat tahunan = Total', () => {
     for (const c of fixture.cases) {
-      const p = priceOffer(c.input as OfferInput);
-      if (p.normalMinor !== null && p.normalMinor >= p.grossMinor) {
-        expect(p.normalMinor - p.priceDiscountMinor - p.annualDiscountMinor - p.bulkDiscountMinor).toBe(p.totalMinor);
-      }
-      expect(p.grossMinor - p.annualDiscountMinor - p.bulkDiscountMinor).toBe(p.totalMinor);
+      const p = priceOffer(c.input as unknown as OfferInput);
+      expect(p.grossMinor - p.discountMinor - p.annualDiscountMinor).toBe(p.totalMinor);
     }
   });
 
-  it('P19.23-T5 AC-2 Tahunan takes 5% off the gross; 6 bulan takes nothing', () => {
-    expect(priceOffer(base).annualDiscountMinor).toBe(rp(4_620_000));
+  it('Harga is leaders × Rp 350.000 × months, whatever the size of the KPM', () => {
+    expect(priceOffer(base).grossMinor).toBe(rp(92_400_000));
+    expect(priceOffer({ ...base, leaders: 150, plan: 'six_months' }).grossMinor).toBe(rp(315_000_000));
+  });
+
+  it('the annual 5% is taken from what is left after the Diskon, not from the Harga', () => {
+    const p = priceOffer({ ...base, discount: { type: 'percent', percent: 12.2 } });
+    expect(p.discountMinor).toBe(rp(11_272_800));
+    expect(p.annualDiscountMinor).toBe(rp(4_056_360));
     expect(priceOffer({ ...base, plan: 'six_months' }).annualDiscountMinor).toBe(0);
   });
 
-  it('P19.23-T5 AC-2 the bulk discount comes off after the annual discount', () => {
-    const p = priceOffer({ ...base, bulk: { type: 'percent', percent: 10 } });
-    expect(p.bulkDiscountMinor).toBe(rp(8_778_000));
-    expect(p.totalMinor).toBe(rp(79_002_000));
-  });
-
-  it('P19.23-T5 AC-2 agents are never billed: the total is the same with or without them', () => {
+  it('agents are never billed: the total is the same with or without them', () => {
     expect(priceOffer({ ...base, agents: 80 }).totalMinor).toBe(priceOffer(base).totalMinor);
     expect(priceOffer({ ...base, agents: 0 }).perAgentPerDayMinor).toBeNull();
   });
 
-  it('P19.23-T5 AC-2 per leader / hari = total ÷ months ÷ 30 ÷ leaders, to the nearest Rp 100', () => {
-    // 87.780.000 ÷ 12 ÷ 30 ÷ 22 = 11.081,8 → Rp 11.100.
-    expect(priceOffer(base).perLeaderPerDayMinor).toBe(rp(11_100));
+  it('a Diskon of 0, as a percent or an amount, is no Diskon', () => {
+    for (const discount of [{ type: 'percent', percent: 0 }, { type: 'amount', amountMinor: 0 }] as const) {
+      const p = priceOffer({ ...base, discount });
+      expect([p.discount, p.discountMinor, p.discountTenths]).toEqual([null, 0, 0]);
+    }
   });
 
-  it('P19.23-T5 AC-2 Balik modal reads Rp 8.000.000 a policy: APE 20 juta × (20% + 10% + 10%)', () => {
-    const p = priceOffer(base);
-    expect(p.breakEven.incomePerPolicyMinor).toBe(rp(8_000_000));
-    // 87.780.000 ÷ 8.000.000 = 10,97 → 11,0 a year; ÷ 12 = 0,91 → 0,9 a month.
-    expect(p.breakEven).toMatchObject({ policiesPerPeriodTenths: 110, policiesPerMonthTenths: 9 });
+  it('a Diskon in rupiah reads as its share of the Harga, in tenths of a percent', () => {
+    expect(priceOffer({ ...base, discount: { type: 'amount', amountMinor: rp(9_240_000) } }).discountTenths).toBe(100);
+  });
+});
+
+describe('percentTenths — at most one decimal', () => {
+  it('reads 12,2 as 122 and refuses a second decimal, a negative and more than 100', () => {
+    expect([0, 5, 12.2, 14.3, 100].map(percentTenths)).toEqual([0, 50, 122, 143, 1000]);
+    expect([12.25, -0.1, 100.1, Number.NaN, Number.POSITIVE_INFINITY].map(percentTenths)).toEqual([null, null, null, null, null]);
+  });
+});
+
+describe('the recommended Diskon (the bulb; Pricing Simple, Volume discount)', () => {
+  /** The price the recommendation brings a leader to, from its tenths. */
+  const priceAt = (n: number) => 350_000 * (1 - recommendedTenths(n) / 1000);
+
+  it('matches the client’s table: 20 → 10,7%, 22 → 12,2%, 50 → 24,9%, 100 → 35,7%, 400 and above → 57,1%', () => {
+    expect([1, 10, 20, 22, 30, 50, 100, 400, 1000].map(recommendedTenths)).toEqual([0, 0, 107, 122, 170, 249, 357, 571, 571]);
   });
 
-  it('P19.23-T5 AC-3 101+ is Harga khusus: no Harga normal, no saving', () => {
-    const p = priceOffer({ ...base, leaders: 101, price: { mode: 'per_leader', rateMinor: rp(250_000) } });
-    expect(p.tier.code).toBe('TIER_101_PLUS');
-    expect([p.normalMinor, p.savingMinor, p.savingPct, p.priceDiscountMinor]).toEqual([null, 0, 0, 0]);
+  it('more leaders never pay more per leader, and adding one never lowers the bill', () => {
+    for (let n = 1; n < 1000; n += 1) {
+      expect([n, priceAt(n + 1) <= priceAt(n)]).toEqual([n, true]);
+      expect([n, priceOffer({ leaders: n + 1, agents: null, plan: 'six_months', discount: { type: 'percent', percent: recommendedTenths(n + 1) / 10 } }).totalMinor
+        >= priceOffer({ leaders: n, agents: null, plan: 'six_months', discount: { type: 'percent', percent: recommendedTenths(n) / 10 } }).totalMinor]).toEqual([n, true]);
+    }
+  });
+});
+
+describe('a KPM priced before Pricing Simple', () => {
+  it('keeps a lower price on renewal: Rp 300.000 is a Diskon of 14,3%; Rp 350.000 or more is none', () => {
+    expect([rp(300_000), rp(307_300), rp(350_000), rp(400_000), null].map(keepPriceTenths)).toEqual([143, 122, 0, 0, 0]);
   });
 
-  it('P19.23-T5 AC-2 the tier is the first whose bounds hold the count', () => {
-    expect([1, 10, 11, 20, 21, 50, 51, 100, 101, 5000].map((n) => tierFor(n).code)).toEqual([
-      'TIER_1_10', 'TIER_1_10', 'TIER_11_20', 'TIER_11_20', 'TIER_21_50', 'TIER_21_50',
-      'TIER_51_100', 'TIER_51_100', 'TIER_101_PLUS', 'TIER_101_PLUS',
-    ]);
-    expect(tierFor(0, BILLING_PRICE_TIERS).code).toBe('TIER_1_10');
-  });
-
-  it('P19.23-T5 AC-2 refuses a total above the price ceiling × leaders × months', () => {
-    expect(() => priceOffer({ ...base, leaders: 1, plan: 'six_months', price: { mode: 'total', totalMinor: rp(600_000_100) } }))
-      .toThrow(OfferInputError);
+  it('its total is its own price × leaders × months, less the annual 5%', () => {
+    expect(legacyPeriodTotal(10, rp(400_000), 'annual')).toBe(rp(45_600_000));
+    expect(legacyPeriodTotal(1, rp(350_000), 'six_months')).toBe(rp(2_100_000));
+    expect(legacyPeriodTotal(1, 150, 'annual')).toBeNull();
   });
 });

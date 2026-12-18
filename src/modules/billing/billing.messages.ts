@@ -1,7 +1,7 @@
 import { refusals } from '@/common/i18n/sentence';
 
 /**
- * **Langganan & akses' refusals** (P19.23-T5; ADR-0279): the calculator's inputs, as *Konfirmasi paket* and *Buat PDF*
+ * **Langganan & akses' refusals** (P19.23-T5; ADR-0279): the calculator's inputs, as *Simpan ke KPM* and *Buat PDF*
  * send them. Each is said under the field it names (`details.field`), in the reader's language.
  */
 export const BILLING_REFUSALS = refusals('modules/billing: refusals', {
@@ -18,29 +18,17 @@ export const BILLING_REFUSALS = refusals('modules/billing: refusals', {
       en: 'Choose Tahunan or 6 bulan.',
       id: 'Pilih Tahunan atau 6 bulan.',
     },
-    priceMode: {
-      en: 'Type the price per leader, or the total.',
-      id: 'Isi harga per leader, atau totalnya.',
-    },
-    rate: {
-      en: 'Enter a price per leader per month from Rp 0 to Rp 100.000.000, in whole rupiah.',
-      id: 'Isi harga per leader per bulan dari Rp 0 sampai Rp 100.000.000, dalam rupiah penuh.',
-    },
-    total: {
-      en: 'Enter a total in whole rupiah, at most Rp 100.000.000 per leader per month.',
-      id: 'Isi total dalam rupiah penuh, paling banyak Rp 100.000.000 per leader per bulan.',
-    },
-    bulkType: {
-      en: 'The bulk discount is a percent or an amount in rupiah.',
-      id: 'Diskon bulk order berupa persen atau jumlah rupiah.',
+    discountType: {
+      en: 'The discount is a percent or an amount in rupiah.',
+      id: 'Diskon berupa persen atau jumlah rupiah.',
     },
     percent: {
-      en: 'Enter a whole percent from 0 to 100.',
-      id: 'Isi persen bulat dari 0 sampai 100.',
+      en: 'Enter a discount from 0 to 100 percent, with at most one decimal.',
+      id: 'Isi diskon dari 0 sampai 100 persen, paling banyak satu angka di belakang koma.',
     },
     amount: {
-      en: 'Enter a discount from Rp 0 up to the total, in whole rupiah.',
-      id: 'Isi diskon dari Rp 0 sampai sebesar totalnya, dalam rupiah penuh.',
+      en: 'Enter a discount from Rp 0 up to the price, in whole rupiah.',
+      id: 'Isi diskon dari Rp 0 sampai sebesar harganya, dalam rupiah penuh.',
     },
     date: {
       en: 'Enter a real date, YYYY-MM-DD.',

@@ -1,31 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { BillingTier } from '@/domain/constants';
 
-/** One tier of the price list, as `GET /admin/billing/prices` serves it (ADR-0279 §1). */
-export class BillingTierDto implements BillingTier {
-  @ApiProperty({ type: String, example: 'TIER_1_10', description: 'The tier’s stable code, never its position.' })
-  code!: string;
-
-  @ApiProperty({ type: Number, example: 1, description: 'The smallest leader count the tier prices, inclusive.' })
-  minLeaders!: number;
-
-  @ApiProperty({ type: Number, nullable: true, example: 10, description: 'The largest, inclusive; `null` for 101+.' })
-  maxLeaders!: number | null;
-
-  @ApiProperty({
-    type: Number, nullable: true, example: 50_000_000,
-    description: '*Harga standar* per leader per month, IDR minor units (sen); `null` on *Harga khusus*.',
-  })
-  standardMinor!: number | null;
-
-  @ApiProperty({
-    type: Number, nullable: true, example: 40_000_000,
-    description: '*Harga penawaran* per leader per month, IDR minor units; `null` on *Harga khusus*.',
-  })
-  offerMinor!: number | null;
-
-  @ApiProperty({ type: Boolean, description: '*Harga khusus · diatur per KPM*: the tier draws no price.' })
-  customPricing!: boolean;
+/** The recommended Diskon's curve (the bulb; *Pricing Simple*): the Super Admin's hint, never prefilled. */
+export class BillingRecommendationDto {
+  @ApiProperty({ example: 10, description: 'Up to this many leaders, no Diskon is recommended.' }) fromLeaders!: number;
+  @ApiProperty({ example: 15_000_000, description: 'The lowest recommended price per leader per month, in sen.' })
+  floorMinor!: number;
+  @ApiProperty({ example: 400, description: 'The leaders at which the curve reaches the floor.' }) floorAtLeaders!: number;
+  @ApiProperty({ example: 10_000, description: 'The recommended price is rounded to this, in sen (Rp 100).' })
+  roundingMinor!: number;
 }
 
 /** *Balik modal*'s parts: one policy's APE and the three percentages, and what they make. */
@@ -37,13 +19,16 @@ export class BillingBreakEvenDto {
   @ApiProperty({ example: 800_000_000, description: 'APE × (komisi + overriding + bonus).' }) incomePerPolicyMinor!: number;
 }
 
-/** The whole list and the calculator's numbers: `GET /admin/billing/prices`. */
+/** The price and the calculator's numbers: `GET /admin/billing/prices`. */
 export class BillingPricesDto {
   @ApiProperty({ enum: ['IDR'], description: 'The currency of every price.' })
   currency!: 'IDR';
 
-  @ApiProperty({ type: [BillingTierDto], description: 'Smallest leader count first, every count from 1 up covered.' })
-  tiers!: BillingTierDto[];
+  @ApiProperty({ example: 35_000_000, description: '*Rp 350.000 / leader / bulan*, for every KPM, in sen.' })
+  pricePerLeaderMinor!: number;
+
+  @ApiProperty({ type: BillingRecommendationDto })
+  recommendation!: BillingRecommendationDto;
 
   @ApiProperty({ example: 5, description: '*Tahunan*: the percent off the period’s total.' })
   annualDiscountPct!: number;
@@ -60,24 +45,16 @@ export class BillingPricesDto {
   @ApiProperty({ example: 30, description: 'The days a month counts for the per-day figures.' })
   daysPerMonth!: number;
 
-  @ApiProperty({ example: 10_000, description: 'The per-day figures round half up to this, in sen (Rp 100).' })
+  @ApiProperty({ example: 10_000, description: 'The per-leader and per-day figures round half up to this, in sen (Rp 100).' })
   perDayRoundingMinor!: number;
 
-  @ApiProperty({ example: 100 }) bulkPercentMax!: number;
+  @ApiProperty({ example: 100, description: '*Diskon* in percent: at most this, one decimal.' }) discountPercentMax!: number;
   @ApiProperty({ example: 500 }) noteMax!: number;
   @ApiProperty({ example: 120 }) kpmNameMax!: number;
   @ApiProperty({ example: 10_000, description: 'The largest *Jumlah leader* or *Jumlah agent*.' }) countMax!: number;
-  @ApiProperty({ example: 10_000_000_000, description: 'The largest price per leader per month, in sen.' }) rateMaxMinor!: number;
 
   @ApiProperty({ type: BillingBreakEvenDto })
   breakEven!: BillingBreakEvenDto;
-}
-
-/** A tier as a row names it: *paket 1–10 leader*. */
-export class BillingKpmTierDto {
-  @ApiProperty({ example: 'TIER_1_10' }) code!: string;
-  @ApiProperty({ example: 1 }) minLeaders!: number;
-  @ApiProperty({ type: Number, nullable: true, example: 10 }) maxLeaders!: number | null;
 }
 
 /** A KPM's company. */
@@ -92,11 +69,11 @@ export class BillingKpmOwnerDto {
   @ApiProperty({ type: String, nullable: true, example: '+6281234567890' }) phone!: string | null;
 }
 
-/** *Diskon bulk order* as confirmed. */
-export class BillingBulkDiscountDto {
+/** *Diskon* as confirmed. */
+export class BillingDiscountDto {
   @ApiProperty({ enum: ['percent', 'amount'] }) type!: 'percent' | 'amount';
-  @ApiProperty({ required: false, example: 10 }) percent?: number;
-  @ApiProperty({ required: false, example: 100_000_000 }) amountMinor?: number;
+  @ApiProperty({ required: false, example: 12.2, description: 'At most one decimal.' }) percent?: number;
+  @ApiProperty({ required: false, example: 1_127_280_000, description: 'In sen, for the whole period.' }) amountMinor?: number;
 }
 
 /** One KPM on *Langganan per KPM* (P19.23-T5 AC-4; ADR-0279 §6). */
@@ -111,10 +88,8 @@ export class BillingKpmRowDto {
   leadersUsed!: number;
   @ApiProperty({ type: Number, nullable: true, example: 10, description: 'The leaders the package prices; `null`, none.' })
   maxLeaders!: number | null;
-  @ApiProperty({ type: BillingKpmTierDto }) tier!: BillingKpmTierDto;
-  @ApiProperty({ type: Number, nullable: true, description: '*Harga / leader*, before the annual discount.' })
+  @ApiProperty({ type: Number, nullable: true, description: '*Harga / leader* after the Diskon, before the annual discount.' })
   rateMinor!: number | null;
-  @ApiProperty({ description: '*harga khusus*: other than the tier’s offer price.' }) customPrice!: boolean;
   @ApiProperty({ type: String, nullable: true, enum: ['six_months', 'annual'] }) plan!: 'six_months' | 'annual' | null;
   @ApiProperty({ description: 'A new KPM’s 30-day trial.' }) trial!: boolean;
   @ApiProperty({ type: String, nullable: true, example: '2026-11-20' }) startDate!: string | null;
@@ -132,8 +107,14 @@ export class BillingKpmRowDto {
   attention!: 'suspended' | 'ended' | 'over' | 'trial' | 'ending_soon' | null;
   @ApiProperty({ description: '*Perlu tindakan*: ended, over the limit, a trial, or ending within 30 days.' })
   needsAction!: boolean;
+  @ApiProperty({
+    type: Number, nullable: true, example: 50,
+    description: '*Diskon n%* in tenths of a percent: the Diskon confirmed, or the one that keeps an older, lower price.',
+  })
+  discountTenths!: number | null;
   @ApiProperty({ type: Number, nullable: true }) agents!: number | null;
-  @ApiProperty({ type: BillingBulkDiscountDto, nullable: true }) bulkDiscount!: BillingBulkDiscountDto | null;
+  @ApiProperty({ type: BillingDiscountDto, nullable: true, description: 'The Diskon as confirmed, for *Atur*.' })
+  discount!: BillingDiscountDto | null;
   @ApiProperty({ type: String, nullable: true }) note!: string | null;
 }
 
@@ -147,19 +128,8 @@ export class BillingSummaryDto {
   @ApiProperty({ description: '*Semua n*.' }) kpms!: number;
 }
 
-/** The *Total* row over the rows shown. */
-export class BillingTotalDto {
-  @ApiProperty() kpms!: number;
-  @ApiProperty() leadersUsed!: number;
-  @ApiProperty({ type: Number, nullable: true, description: '*rata-rata tertimbang*.' }) weightedRateMinor!: number | null;
-  @ApiProperty() perMonthMinor!: number;
-  @ApiProperty({ description: '*semua periode berjalan*.' }) periodTotalMinor!: number;
-  @ApiProperty() needsAction!: number;
-}
-
 /** `GET /admin/billing/kpms`. */
 export class BillingKpmListDto {
   @ApiProperty({ type: BillingSummaryDto }) summary!: BillingSummaryDto;
-  @ApiProperty({ type: BillingTotalDto }) total!: BillingTotalDto;
-  @ApiProperty({ type: [BillingKpmRowDto] }) rows!: BillingKpmRowDto[];
+  @ApiProperty({ type: [BillingKpmRowDto], description: 'Those that need an action first.' }) rows!: BillingKpmRowDto[];
 }

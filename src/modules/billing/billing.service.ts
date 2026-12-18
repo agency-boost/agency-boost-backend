@@ -6,7 +6,8 @@ import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import { InvalidRequestException, NotFoundException, PermissionDeniedException } from '@/common/errors/domain.exception';
 import {
-  BILLING, BILLING_LAPSE_SUSPENSION_REASON, DEFAULT_TENANT_TIMEZONE, SUBSCRIPTION_PLAN_MONTHS, type SubscriptionPlan,
+  BILLING, BILLING_LAPSE_SUSPENSION_REASON, BILLING_PRICE_PER_LEADER_MINOR, DEFAULT_TENANT_TIMEZONE, SUBSCRIPTION_PLAN_MONTHS,
+  type SubscriptionPlan,
 } from '@/domain/constants';
 import { AuditService } from '@/modules/audit/audit.service';
 import { countLeadersUsedPerOffice } from '@/modules/org/leader-limit';
@@ -23,7 +24,9 @@ import { User, UserDocument } from '@/modules/users/user.schema';
 import type { BillingKpmFilter, OfferInputDto, OfferPdfDto } from './billing.dto';
 import { BILLING_REFUSALS } from './billing.messages';
 import { offerDocument, offerFileName } from './offer-pdf';
-import { OfferInputError, priceOffer, tierFor, type BulkDiscount, type OfferPricing } from './price-offer';
+import {
+  keepPriceTenths, legacyPeriodTotal, OfferInputError, priceOffer, type OfferDiscount, type OfferPricing,
+} from './price-offer';
 
 /**
  * Why a KPM is on *Perlu tindakan*, or what its one pill says (P19.23-T5 AC-4; ADR-0279 §6) — one per row, in this
@@ -33,6 +36,13 @@ export type BillingAttention = 'suspended' | 'ended' | 'over' | 'trial' | 'endin
 
 /** The four that need an action from the Super Admin (*Perlu tindakan*); a suspended KPM is shown, not counted. */
 const NEEDS_ACTION: ReadonlySet<BillingAttention> = new Set(['ended', 'over', 'trial', 'ending_soon']);
+
+/**
+ * **The list's order** (*Pricing Simple*, 17 Dec 2026: *"KPMs that need action first"*): over the limit, ended, ending
+ * within 30 days, a trial, then a suspended KPM, then the rest — each by company, then branch.
+ */
+const ATTENTION_RANK: Readonly<Record<BillingAttention, number>> = { over: 0, ended: 1, ending_soon: 2, trial: 3, suspended: 4 };
+const rankOf = (r: BillingKpmRow) => (r.attention === null ? 5 : ATTENTION_RANK[r.attention]);
 
 /** One KPM on *Langganan per KPM*: counts, prices and dates, and its Owner's WhatsApp for *Kirim penawaran*. */
 export interface BillingKpmRow {
@@ -48,12 +58,8 @@ export interface BillingKpmRow {
   leadersUsed: number;
   /** The limit — the leaders the package was confirmed for — or `null` for none. */
   maxLeaders: number | null;
-  /** *paket 1–10 leader*: the tier of the package's leaders, else of the leaders used. */
-  tier: { code: string; minLeaders: number; maxLeaders: number | null };
-  /** *Harga / leader*, before the annual discount; `null` without a price (a trial, none). */
+  /** *Harga / leader* after the Diskon, before the annual discount; `null` without a price (a trial, none). */
   rateMinor: number | null;
-  /** *harga khusus*: a price other than the tier's offer price. */
-  customPrice: boolean;
   plan: SubscriptionPlan | null;
   trial: boolean;
   startDate: string | null;
@@ -66,9 +72,16 @@ export interface BillingKpmRow {
   graceEndsOn: string | null;
   attention: BillingAttention | null;
   needsAction: boolean;
+  /**
+   * *Diskon n%* on the row's third line, in tenths of a percent: the Diskon confirmed (an amount as its share of the
+   * Harga), or for a package priced before *Pricing Simple* below Rp 350.000 the Diskon that keeps its price. `null`
+   * for none.
+   */
+  discountTenths: number | null;
   /** The confirmed inputs, so *Atur* opens the calculator as it was confirmed. */
   agents: number | null;
-  bulkDiscount: BulkDiscount | null;
+  /** The Diskon as confirmed; `null` for none, and for a package confirmed before *Pricing Simple*. */
+  discount: OfferDiscount | null;
   note: string | null;
 }
 
@@ -87,21 +100,8 @@ export interface BillingSummary {
   kpms: number;
 }
 
-/** The *Total* row over the rows shown. */
-export interface BillingTotal {
-  kpms: number;
-  leadersUsed: number;
-  /** *rata-rata tertimbang*: Σ price × leaders ÷ Σ leaders over the paying rows; `null` with none. */
-  weightedRateMinor: number | null;
-  perMonthMinor: number;
-  /** *semua periode berjalan*. */
-  periodTotalMinor: number;
-  needsAction: number;
-}
-
 export interface BillingKpmList {
   summary: BillingSummary;
-  total: BillingTotal;
   rows: BillingKpmRow[];
 }
 
@@ -117,7 +117,7 @@ const isOfficeDate = (value: string) => DateTime.fromFormat(value, 'yyyy-MM-dd',
 const halfUp = (a: number, b: number) => Math.floor((2 * a + b) / (2 * b));
 
 /**
- * **Langganan & akses** (P19.23-T5; ADR-0279): the list of KPMs with their subscriptions, *Konfirmasi paket*, and the
+ * **Langganan & akses** (P19.23-T5; ADR-0279): the list of KPMs with their subscriptions, *Simpan ke KPM*, and the
  * offer's PDF. The price list itself is `BillingController`'s.
  *
  * Platform-level, as `TenantService` is: KPM rows, companies and users are the platform's own collections, read here
@@ -140,17 +140,20 @@ export class BillingService {
     if (!can(ctx, permission)) throw new PermissionDeniedException(permission);
   }
 
-  /** **`GET /admin/billing/kpms`** (AC-4): every live, unarchived KPM, the summary, and the *Total* row. */
+  /**
+   * **`GET /admin/billing/kpms`** (AC-4): every live, unarchived KPM — those that need an action first — and the summary.
+   * No *Total* row any more (*Pricing Simple*): its second *per bulan* disagreed with the summary's.
+   */
   async list(ctx: RequestContext, filter: BillingKpmFilter = 'all'): Promise<BillingKpmList> {
     this.require(ctx, 'billing:read_prices');
     const kpms = await this.kpms.find({ deletedAt: null, status: { $in: ['active', 'suspended'] } }).exec();
     const rows = await this.rowsOf(ctx, kpms);
     const shown = filter === 'needs_action' ? rows.filter((r) => r.needsAction) : rows;
-    return { summary: summaryOf(rows), total: totalOf(shown), rows: shown };
+    return { summary: summaryOf(rows), rows: shown };
   }
 
   /**
-   * **`PUT /admin/billing/kpms/:kpmId/subscription`** — *Konfirmasi paket* (AC-2, AC-4; ADR-0279 §3): price the
+   * **`PUT /admin/billing/kpms/:kpmId/subscription`** — *Simpan ke KPM* (AC-2, AC-4; ADR-0279 §3): price the
    * calculator's inputs here, and write them as the KPM's subscription — its dates, its price, its leader limit (the
    * leaders priced), its plan and the period's total — the trial ended. Audited with the subscription before and after.
    *
@@ -168,14 +171,14 @@ export class BillingService {
     const next: KpmSubscription = {
       startDate: input.startDate,
       endDate: input.endDate,
-      pricePerLeaderMinor: pricing.rateMinor,
+      pricePerLeaderMinor: effectiveRateOf(pricing),
       currency: 'IDR',
       maxLeaders: pricing.leaders,
       keepActiveAfterEnd: before?.keepActiveAfterEnd ?? false,
       plan: pricing.plan,
       trial: false,
       periodTotalMinor: pricing.totalMinor,
-      bulkDiscount: bulkOf(input),
+      discount: pricing.discount,
       agents: pricing.agents,
       note,
     };
@@ -274,8 +277,8 @@ export class BillingService {
         || (kpm.pendingOwner ? { fullName: kpm.pendingOwner.fullName, phone: kpm.pendingOwner.phone ?? null } : null),
       this.clock.localDateFor(kpm.timezone ?? DEFAULT_TENANT_TIMEZONE),
     ));
-    return rows.sort((a, b) => a.company.name.localeCompare(b.company.name) || a.branch.localeCompare(b.branch)
-      || a.code.localeCompare(b.code));
+    return rows.sort((a, b) => rankOf(a) - rankOf(b) || a.company.name.localeCompare(b.company.name)
+      || a.branch.localeCompare(b.branch) || a.code.localeCompare(b.code));
   }
 
   /** A live KPM that is not archived, or 404 — a malformed id included. */
@@ -301,10 +304,7 @@ export class BillingService {
         leaders: input.leaders,
         agents: input.agents ?? null,
         plan: input.plan,
-        price: input.price.mode === 'per_leader'
-          ? { mode: 'per_leader', rateMinor: input.price.rateMinor ?? Number.NaN }
-          : { mode: 'total', totalMinor: input.price.totalMinor ?? Number.NaN },
-        bulk: bulkOf(input),
+        discount: discountOf(input),
       });
     } catch (err) {
       if (!(err instanceof OfferInputError)) throw err;
@@ -312,44 +312,52 @@ export class BillingService {
       const sentence = {
         leaders: SAY.leaders,
         agents: SAY.agents,
-        'price.rateMinor': SAY.rate,
-        'price.totalMinor': SAY.total,
-        'bulk.percent': SAY.percent,
-        'bulk.amountMinor': SAY.amount,
+        'discount.percent': SAY.percent,
+        'discount.amountMinor': SAY.amount,
       }[err.field];
       throw new InvalidRequestException(sentence, { field: err.field });
     }
   }
 }
 
-/** *Diskon bulk order* as the pricing function takes it; a zero is none. */
-function bulkOf(input: OfferInputDto): BulkDiscount | null {
-  const bulk = input.bulk;
-  if (!bulk) return null;
-  if (bulk.type === 'percent') return bulk.percent ? { type: 'percent', percent: bulk.percent } : null;
-  return bulk.amountMinor ? { type: 'amount', amountMinor: bulk.amountMinor } : null;
+/** *Diskon* as the pricing function takes it; absent is none. */
+function discountOf(input: OfferInputDto): OfferDiscount | null {
+  const d = input.discount;
+  if (!d) return null;
+  return d.type === 'percent'
+    ? { type: 'percent', percent: d.percent ?? Number.NaN }
+    : { type: 'amount', amountMinor: d.amountMinor ?? Number.NaN };
+}
+
+/**
+ * The price per leader per month a confirmed package stores (`pricePerLeaderMinor`): Rp 350.000 less the Diskon,
+ * before the annual discount, to the rupiah — *307.300* for 12,2%. What a later renewal keeps (*Existing KPMs*).
+ */
+function effectiveRateOf(p: OfferPricing): number {
+  return halfUp((p.grossMinor - p.discountMinor) / 100, p.leaders * p.months) * 100;
 }
 
 /**
  * **A subscription's period total** (ADR-0279 §3): the confirmed one; for a package set before 19.23, or through *Edit
- * subscription*, the price × leaders × months less the annual discount — the calculator's own arithmetic — and `null`
- * without a price and a plan.
+ * subscription*, its own price × leaders × months less the annual discount, and `null` without a price and a plan.
  */
 export function periodTotalOf(sub: KpmSubscription | null, leadersUsed: number): number | null {
   if (!sub || sub.trial) return null;
   if (typeof sub.periodTotalMinor === 'number') return sub.periodTotalMinor;
   if (sub.pricePerLeaderMinor === null || !sub.plan) return null;
-  try {
-    return priceOffer({
-      leaders: sub.maxLeaders ?? Math.max(leadersUsed, 1),
-      agents: null,
-      plan: sub.plan,
-      price: { mode: 'per_leader', rateMinor: sub.pricePerLeaderMinor },
-      bulk: null,
-    }).totalMinor;
-  } catch {
-    return null;
+  return legacyPeriodTotal(sub.maxLeaders ?? Math.max(leadersUsed, 1), sub.pricePerLeaderMinor, sub.plan);
+}
+
+/** *Diskon n%* on a row (`BillingKpmRow.discountTenths`); `null` for none. */
+export function discountTenthsOf(sub: KpmSubscription | null, leaders: number): number | null {
+  if (!sub || sub.trial) return null;
+  const d = sub.discount ?? null;
+  if (d?.type === 'percent') return Math.round(d.percent * 10) || null;
+  if (d?.type === 'amount' && sub.plan && leaders >= 1) {
+    const gross = leaders * (BILLING_PRICE_PER_LEADER_MINOR / 100) * SUBSCRIPTION_PLAN_MONTHS[sub.plan];
+    return halfUp(d.amountMinor / 100 * 1000, gross) || null;
   }
+  return keepPriceTenths(sub.pricePerLeaderMinor) || null;
 }
 
 /** **One row** (AC-4), from the KPM, its company, its leaders used, its Owner and its own today. Pure. */
@@ -363,7 +371,6 @@ export function rowOf(
   const sub = kpm.subscription ?? null;
   const trial = sub?.trial === true;
   const maxLeaders = sub?.maxLeaders ?? null;
-  const tier = tierFor(Math.max(maxLeaders ?? leadersUsed, 1));
   const rateMinor = trial ? null : sub?.pricePerLeaderMinor ?? null;
   const plan = trial ? null : sub?.plan ?? null;
   const periodTotalMinor = periodTotalOf(sub, leadersUsed);
@@ -387,9 +394,7 @@ export function rowOf(
     owner,
     leadersUsed,
     maxLeaders,
-    tier: { code: tier.code, minLeaders: tier.minLeaders, maxLeaders: tier.maxLeaders },
     rateMinor,
-    customPrice: rateMinor !== null && rateMinor !== tier.offerMinor,
     plan,
     trial,
     startDate: sub?.startDate ?? null,
@@ -399,8 +404,9 @@ export function rowOf(
     graceEndsOn: state === 'ended' && endDate ? graceEndsOn(endDate) : null,
     attention,
     needsAction: attention !== null && NEEDS_ACTION.has(attention),
+    discountTenths: discountTenthsOf(sub, maxLeaders ?? Math.max(leadersUsed, 1)),
     agents: sub?.agents ?? null,
-    bulkDiscount: sub?.bulkDiscount ?? null,
+    discount: trial ? null : sub?.discount ?? null,
     note: sub?.note ?? null,
   };
 }
@@ -422,20 +428,5 @@ export function summaryOf(rows: readonly BillingKpmRow[]): BillingSummary {
     endingSoon: rows.filter((r) => r.attention === 'trial' || r.attention === 'ending_soon').length,
     needsAction: rows.filter((r) => r.needsAction).length,
     kpms: rows.length,
-  };
-}
-
-/** **The *Total* row**, over the rows shown. Pure. */
-export function totalOf(rows: readonly BillingKpmRow[]): BillingTotal {
-  const live = rows.filter(paying);
-  const leaders = live.reduce((sum, r) => sum + billed(r), 0);
-  const weighted = live.reduce((sum, r) => sum + (r.rateMinor ?? 0) / 100 * billed(r), 0);
-  return {
-    kpms: rows.length,
-    leadersUsed: rows.reduce((sum, r) => sum + r.leadersUsed, 0),
-    weightedRateMinor: leaders ? halfUp(weighted, leaders) * 100 : null,
-    perMonthMinor: live.reduce((sum, r) => sum + (r.perMonthMinor ?? 0), 0),
-    periodTotalMinor: live.reduce((sum, r) => sum + (r.periodTotalMinor ?? 0), 0),
-    needsAction: rows.filter((r) => r.needsAction).length,
   };
 }
