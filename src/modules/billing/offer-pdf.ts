@@ -65,7 +65,7 @@ export const OFFER_INCLUDES = [
   'Dashboard KPM, unit dan agent',
   'Target dan coaching per leader',
   'Training dan jalur karier',
-  'Proposal dan FNA di HP',
+  'Proposal dan Financial Needs Analysis di HP',
   'Laporan KPM bulanan (PDF)',
   'Pendampingan setup oleh tim AgencyBoost',
 ] as const;

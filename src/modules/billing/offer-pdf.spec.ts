@@ -46,7 +46,7 @@ describe('the offer’s PDF (ADR-0279 §7; Pricing Simple, 17 Dec 2026)', () => 
       '    Diskon 12,2%', 'Total 1 tahun', 'Rp 77.070.840', 'Rp 6.422.570', 'Rp 291.900', 'per leader / bulan',
       'Rp 9.700', 'Rp 3.600', 'Rincian langganan', 'Tahunan', '20 Nov 2026 – 19 Nov 2027', '22 leader',
       '60 agent · gratis', 'Komitmen 1 tahun', '9,6 polis / tahun  ·  0,8 polis / bulan', 'Rp 8 jt', 'Sudah termasuk',
-      'Proposal dan FNA di HP',
+      'Proposal dan Financial Needs Analysis di HP',
     ]) expect(text).toContain(expected);
     expect(text).not.toMatch(/Rekomendasi|Harga normal|Hemat Rp/);
     const footer = (doc.footer as (current: number, count: number) => unknown)(1, 1);
