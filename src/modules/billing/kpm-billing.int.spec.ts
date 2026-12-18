@@ -45,9 +45,9 @@ const TENANT_ROLES: [string, RequestContext][] = [
   ['a support session', SUPPORT_SESSION],
 ];
 
-/** Frame 50's inputs: 11 leaders, Tahunan, Rp 375.000 — Rp 47.025.000. */
+/** 11 leaders, Tahunan, Diskon 5% (Pricing Simple): Harga 46.200.000 − 2.310.000 − 2.194.500 = Rp 41.695.500. */
 const PACKAGE = {
-  leaders: 11, agents: null, plan: 'annual', price: { mode: 'per_leader', rateMinor: rp(375_000) }, bulk: null,
+  leaders: 11, agents: null, plan: 'annual', discount: { type: 'percent', percent: 5 },
   startDate: '2026-11-20', endDate: '2027-11-19', note: '  KPM baru, komitmen 1 tahun  ',
 };
 
@@ -151,11 +151,11 @@ describe('Langganan & akses per KPM (P19.23-T5)', () => {
         kpmId: String(over._id), code: over.code, branch: 'Tangerang Branch',
         company: { id: String(pru._id), name: 'Prudential' },
         kpmStatus: 'active', owner: { fullName: 'Hendra Gunawan', phone: '+6281111111111' },
-        leadersUsed: 11, maxLeaders: 10, tier: { code: 'TIER_1_10', minLeaders: 1, maxLeaders: 10 },
-        rateMinor: rp(400_000), customPrice: false, plan: 'annual', trial: false,
+        leadersUsed: 11, maxLeaders: 10,
+        rateMinor: rp(400_000), plan: 'annual', trial: false,
         startDate: '2026-01-01', endDate: '2027-03-15',
         perMonthMinor: rp(4_180_000), periodTotalMinor: rp(50_160_000),
-        graceEndsOn: null, attention: 'over', needsAction: true, agents: null, bulkDiscount: null, note: null,
+        graceEndsOn: null, attention: 'over', needsAction: true, discountTenths: null, agents: null, discount: null, note: null,
       });
     });
 
@@ -187,15 +187,14 @@ describe('Langganan & akses per KPM (P19.23-T5)', () => {
         // Two paying: A and B, each 10 × Rp 400.000 a month.
         monthlyRevenueMinor: rp(8_000_000), payingKpms: 2, leadersBilled: 20, endingSoon: 2, needsAction: 3, kpms: 6,
       });
-      expect(all.body.total).toEqual({
-        kpms: 6, leadersUsed: 9, weightedRateMinor: rp(400_000), perMonthMinor: rp(8_000_000),
-        periodTotalMinor: rp(48_000_000), needsAction: 3,
-      });
+      // No Total row any more (Pricing Simple): those that need an action first, then a suspended KPM, then the rest.
+      expect(all.body).not.toHaveProperty('total');
+      expect(all.body.rows.map((r: { branch: string }) => r.branch))
+        .toEqual(['D Ended', 'B Soon', 'C Trial', 'E Suspended', 'A Running', 'G None']);
 
       const action = await http().get('/api/admin/billing/kpms?filter=needs_action').expect(200);
-      expect(action.body.rows.map((r: { branch: string }) => r.branch)).toEqual(['B Soon', 'C Trial', 'D Ended']);
-      // The Total row follows the filter; the summary never does.
-      expect(action.body.total).toMatchObject({ kpms: 3, needsAction: 3, perMonthMinor: rp(4_000_000) });
+      expect(action.body.rows.map((r: { branch: string }) => r.branch)).toEqual(['D Ended', 'B Soon', 'C Trial']);
+      // The summary never follows the filter.
       expect(action.body.summary.kpms).toBe(6);
     });
 
@@ -210,7 +209,7 @@ describe('Langganan & akses per KPM (P19.23-T5)', () => {
     });
   });
 
-  describe('PUT /admin/billing/kpms/:kpmId/subscription — Konfirmasi paket (AC-2, AC-4)', () => {
+  describe('PUT /admin/billing/kpms/:kpmId/subscription — Simpan ke KPM (AC-2, AC-4)', () => {
     const confirm = (kpmId: string, body: unknown = PACKAGE) =>
       http().put(`/api/admin/billing/kpms/${kpmId}/subscription`).send(body as object);
 
@@ -223,26 +222,41 @@ describe('Langganan & akses per KPM (P19.23-T5)', () => {
 
       const res = await confirm(String(kpm._id)).expect(200);
       expect(res.body).toMatchObject({
-        kpmId: String(kpm._id), rateMinor: rp(375_000), maxLeaders: 11, plan: 'annual', trial: false,
-        periodTotalMinor: rp(47_025_000), perMonthMinor: rp(3_918_750), endDate: '2027-11-19', attention: null,
-        note: 'KPM baru, komitmen 1 tahun',
+        kpmId: String(kpm._id), rateMinor: rp(332_500), maxLeaders: 11, plan: 'annual', trial: false,
+        periodTotalMinor: rp(41_695_500), perMonthMinor: rp(3_474_625), endDate: '2027-11-19', attention: null,
+        discountTenths: 50, discount: { type: 'percent', percent: 5 }, note: 'KPM baru, komitmen 1 tahun',
       });
       const saved = await kpms.findById(kpm._id).lean();
       expect(saved?.subscription).toEqual({
-        startDate: '2026-11-20', endDate: '2027-11-19', pricePerLeaderMinor: rp(375_000), currency: 'IDR', maxLeaders: 11,
-        keepActiveAfterEnd: false, plan: 'annual', trial: false, periodTotalMinor: rp(47_025_000), bulkDiscount: null,
-        agents: null, note: 'KPM baru, komitmen 1 tahun',
+        startDate: '2026-11-20', endDate: '2027-11-19', pricePerLeaderMinor: rp(332_500), currency: 'IDR', maxLeaders: 11,
+        keepActiveAfterEnd: false, plan: 'annual', trial: false, periodTotalMinor: rp(41_695_500),
+        discount: { type: 'percent', percent: 5 }, agents: null, note: 'KPM baru, komitmen 1 tahun',
       });
     });
 
-    it('P19.23-T5 AC-2 the total typed (isi total) and a bulk discount are the server’s arithmetic too', async () => {
+    it('a Diskon in rupiah, for the whole period, is the server’s arithmetic too; a price sent is ignored', async () => {
       const kpm = await office(String((await company('Prudential'))._id));
       const res = await confirm(String(kpm._id), {
-        ...PACKAGE, plan: 'six_months', endDate: '2027-05-19', price: { mode: 'total', totalMinor: rp(24_750_000) },
-        bulk: { type: 'amount', amountMinor: rp(750_000) },
+        ...PACKAGE, plan: 'six_months', endDate: '2027-05-19', discount: { type: 'amount', amountMinor: rp(1_000_000) },
+        price: { mode: 'per_leader', rateMinor: rp(1) },
+      });
+      // A field the calculator no longer sends is refused by the whitelist, never priced.
+      expect(res.status).toBe(400);
+      const ok = await confirm(String(kpm._id), {
+        ...PACKAGE, plan: 'six_months', endDate: '2027-05-19', discount: { type: 'amount', amountMinor: rp(1_000_000) },
       }).expect(200);
-      expect(res.body).toMatchObject({
-        rateMinor: rp(375_000), periodTotalMinor: rp(24_000_000), bulkDiscount: { type: 'amount', amountMinor: rp(750_000) },
+      // 11 × 350.000 × 6 = 23.100.000 − 1.000.000 = 22.100.000; 4,3% of the Harga.
+      expect(ok.body).toMatchObject({
+        rateMinor: rp(334_848), periodTotalMinor: rp(22_100_000), discountTenths: 43,
+        discount: { type: 'amount', amountMinor: rp(1_000_000) },
+      });
+    });
+
+    it('a KPM that paid less than Rp 350.000 reads the Diskon that keeps its price, for Atur to start from', async () => {
+      const kpm = await office(String((await company('Prudential'))._id), { subscription: sub({ pricePerLeaderMinor: rp(300_000) }) });
+      const res = await http().get('/api/admin/billing/kpms').expect(200);
+      expect(res.body.rows.find((r: { kpmId: string }) => r.kpmId === String(kpm._id))).toMatchObject({
+        rateMinor: rp(300_000), discountTenths: 143, discount: null,
       });
     });
 
@@ -285,10 +299,10 @@ describe('Langganan & akses per KPM (P19.23-T5)', () => {
 
     it.each([
       ['leaders below 1', { leaders: 0 }, 'leaders'],
-      ['a price in a fraction of a rupiah', { price: { mode: 'per_leader', rateMinor: 37_500_050 } }, 'price.rateMinor'],
-      ['a price over the ceiling', { price: { mode: 'per_leader', rateMinor: rp(100_000_001) } }, 'price.rateMinor'],
-      ['a bulk percent over 100', { bulk: { type: 'percent', percent: 101 } }, 'bulk.percent'],
-      ['a bulk amount over the total', { bulk: { type: 'amount', amountMinor: rp(50_000_000) } }, 'bulk.amountMinor'],
+      ['a Diskon over 100%', { discount: { type: 'percent', percent: 100.1 } }, 'discount'],
+      ['a Diskon with two decimals', { discount: { type: 'percent', percent: 12.25 } }, 'discount'],
+      ['a Diskon in a fraction of a rupiah', { discount: { type: 'amount', amountMinor: 150 } }, 'discount.amountMinor'],
+      ['a Diskon in rupiah over the Harga', { discount: { type: 'amount', amountMinor: rp(50_000_000) } }, 'discount.amountMinor'],
       ['a date that is no day', { startDate: '2026-02-30' }, 'startDate'],
       ['an end before the start', { endDate: '2026-11-19' }, 'endDate'],
     ])('P19.23-T5 AC-2 refuses %s, naming the field, and writes nothing', async (_what, change, field) => {

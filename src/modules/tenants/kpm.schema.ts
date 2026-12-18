@@ -253,8 +253,16 @@ export interface KpmSubscription {
    * set before 19.23 or through *Edit subscription*: the console then works the total out from the price and the plan.
    */
   periodTotalMinor?: number | null;
-  /** *Diskon bulk order* as confirmed: a whole percent, or an amount in sen. */
+  /**
+   * *Diskon bulk order* as confirmed before *Pricing Simple* (17 Dec 2026): taken after the annual discount. Read by
+   * nothing now and never written; kept on the rows that hold it, their totals already stored.
+   */
   bulkDiscount?: { type: 'percent'; percent: number } | { type: 'amount'; amountMinor: number } | null;
+  /**
+   * ***Diskon dari AgencyBoost*** as confirmed (*Pricing Simple*): a percent with at most one decimal, or an amount in
+   * sen for the whole period, taken off the Harga before the annual discount. Absent or `null`: none.
+   */
+  discount?: { type: 'percent'; percent: number } | { type: 'amount'; amountMinor: number } | null;
   /** *Jumlah agent* as confirmed — never billed, kept for the per-agent figure. */
   agents?: number | null;
   /** *Catatan*, as typed. Seen by the Super Admin alone. */

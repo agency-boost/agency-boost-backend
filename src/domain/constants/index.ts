@@ -554,12 +554,12 @@ export {
 
 export { INBOX_PAGE } from './notifications';
 
-// P13.2-T2: the quote tool's price table, served to the Super Admin alone (ADR-0111).
+// P13.2-T2: the price, served to the Super Admin alone (ADR-0111); one price and a Diskon since *Pricing Simple*.
 export {
   BILLING_CURRENCY,
   BILLING_ANNUAL_DISCOUNT_PCT,
-  BILLING_PRICE_TIERS,
-  type BillingTier,
+  BILLING_PRICE_PER_LEADER_MINOR,
+  BILLING_RECOMMENDATION,
   // P19.23-T5 (ADR-0279): the trial, the grace, the per-day figures, *Balik modal* and the lapse's reason.
   BILLING,
   BILLING_BREAK_EVEN,

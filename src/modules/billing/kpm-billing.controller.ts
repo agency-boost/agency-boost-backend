@@ -11,12 +11,12 @@ import { BillingService } from './billing.service';
 const refusal = (status: number, description: string) => ({ status, description, type: ApiErrorEnvelope });
 
 const INPUTS_400 = '`VALIDATION_FAILED` — `details.field` names it: `leaders` (1 to 10.000), `agents`, `plan`, '
-  + '`price.rateMinor` (whole rupiah, Rp 0 to Rp 100.000.000), `price.totalMinor`, `bulk.percent` (a whole 0 to 100), '
-  + '`bulk.amountMinor` (up to the total), a date that is no day, an end before the start, a note over 500 characters.';
+  + '`discount.percent` (0 to 100, at most one decimal), `discount.amountMinor` (whole rupiah, up to the Harga), a date '
+  + 'that is no day, an end before the start, a note over 500 characters.';
 
 /**
  * **Langganan & akses per KPM** (P19.23-T5 AC-2, AC-4; ADR-0279; the billing spec, the Data contract): the list
- * of KPMs on *Langganan per KPM*, *Konfirmasi paket* from a KPM's *Atur*, and *Buat PDF*. Apart from
+ * of KPMs on *Langganan per KPM*, *Simpan ke KPM* from the calculator or a KPM's *Atur*, and *Buat PDF*. Apart from
  * `BillingController`, whose price read reads no collection and has no constructor, so its spec still proves that.
  */
 @ApiTags('admin (Super Admin)')
@@ -28,14 +28,14 @@ export class KpmBillingController {
   @Get('billing/kpms')
   @RequirePermission('billing:read_prices')
   @ApiOperation({
-    summary: 'Langganan per KPM: every KPM with its subscription, the summary and the Total row',
+    summary: 'Langganan per KPM: every KPM with its subscription, and the summary',
     description:
-      'One row per live, unarchived KPM (ADR-0279 §6): its company, *Leader dipakai* against the limit (test accounts '
-      + 'never counted), *Harga / leader* and its tier, *Per bulan*, *Tagihan per periode*, *Berlaku hingga*, the one '
-      + 'pill it needs (`attention`: `suspended`, `ended`, `over`, `trial`, `ending_soon`) and whether it is on *Perlu '
-      + 'tindakan*; its Owner’s name and WhatsApp number for *Kirim penawaran*. `filter=needs_action` narrows the rows and '
-      + 'the *Total* row; the navy summary always reads every KPM. Not paginated. The Super Admin’s alone; refused in a '
-      + 'support session.',
+      'One row per live, unarchived KPM (ADR-0279 §6), those that need an action first: its company, *Leader dipakai* '
+      + 'against the leaders paid for (test accounts never counted), *Harga / leader* after the Diskon, the Diskon, *Per '
+      + 'bulan*, *Tagihan per periode*, *Berlaku hingga*, the one pill it needs (`attention`: `suspended`, `ended`, '
+      + '`over`, `trial`, `ending_soon`) and whether it is on *Perlu tindakan*; its Owner’s name and WhatsApp number for '
+      + '*Kirim penawaran*. `filter=needs_action` narrows the rows; the navy summary always reads every KPM. Not '
+      + 'paginated. The Super Admin’s alone; refused in a support session.',
   })
   @ApiResponse(refusal(400, '`VALIDATION_FAILED` — a `filter` other than `all` or `needs_action`, or a parameter of any '
     + 'other name.'))
@@ -47,12 +47,12 @@ export class KpmBillingController {
   @Put('billing/kpms/:kpmId/subscription')
   @RequirePermission('kpm:update_subscription')
   @ApiOperation({
-    summary: 'Konfirmasi paket: set a KPM’s subscription from the calculator',
+    summary: 'Simpan ke KPM: set a KPM’s subscription from the calculator',
     description:
-      '*Pakai untuk KPM* / *Konfirmasi paket* (ADR-0279 §3): the calculator’s inputs — **no figure**: the server prices '
-      + 'them through the one function the browser’s calculator is pinned to by a shared fixture — written as the KPM’s '
-      + 'subscription: its dates, the price per leader, the leader limit (the leaders priced), the plan, the period’s '
-      + 'total, the bulk discount, the agents and the note. The trial ends. A KPM the daily run suspended for a lapsed '
+      '*Simpan ke KPM* (ADR-0279 §3): the calculator’s inputs — **no figure and no price**: the server prices them at '
+      + 'Rp 350.000 through the one function the browser’s calculator is pinned to by a shared fixture — written as the '
+      + 'KPM’s subscription: its dates, the price per leader after the Diskon, the leader limit (the leaders priced), the '
+      + 'plan, the period’s total, the Diskon, the agents and the note. The trial ends. A KPM the daily run suspended for a lapsed '
       + 'subscription is reactivated when the new period is not itself past its grace. Audited as '
       + '`kpm.subscription_updated` with the subscription before and after (and `kpm.active` on a reactivation). '
       + 'Answers the KPM’s row as the list reads it.',
@@ -73,9 +73,9 @@ export class KpmBillingController {
     description:
       '*Buat PDF* (ADR-0279 §7): the calculator’s inputs and the KPM it is for — an existing one by `kpmId`, whose name '
       + 'and company are read here, or a new one by `kpmName` as typed — priced on the server and drawn in Bahasa '
-      + 'Indonesia: the period, the dates, the leaders, the price, *Harga normal*, the breakdown, the *Total*, the '
-      + 'per-day figures, *Hemat*, *Balik modal* and the note; the footer carries *Nomor WhatsApp pengirim* when one is '
-      + 'set. Built in memory and never kept; nothing is audited. `Content-Disposition: attachment` names it '
+      + 'Indonesia: Rp 350.000 / leader / bulan and the Diskon, the breakdown (Harga, Diskon dari AgencyBoost, Hemat '
+      + 'tahunan 5%), the *Total*, the per-leader and per-day figures, the period, the dates, the leaders, the note and '
+      + '*Balik modal* — never the recommended Diskon; the footer carries *Nomor WhatsApp pengirim* when one is set. Built in memory and never kept; nothing is audited. `Content-Disposition: attachment` names it '
       + '`Penawaran-{KPM}-{tanggal}.pdf`.',
   })
   @ApiResponse(refusal(400, `${INPUTS_400} Neither a \`kpmId\` nor a \`kpmName\` (\`details.field\`: \`kpmName\`).`))

@@ -1,7 +1,5 @@
-import { breakdownLines, offerDocument, offerFileName, policies } from './offer-pdf';
+import { breakdownLines, offerDocument, offerFileName, percentText, policies } from './offer-pdf';
 import { priceOffer } from './price-offer';
-
-const rp = (major: number) => major * 100;
 
 /** Every string a document definition holds, flattened, so its words can be read without rendering it. */
 function words(node: unknown): string[] {
@@ -11,59 +9,59 @@ function words(node: unknown): string[] {
   return [];
 }
 
-/** Frame 45: 22 leaders and 80 agents, Tahunan, Rp 350.000. */
-const FRAME_45 = priceOffer({
-  leaders: 22, agents: 80, plan: 'annual', price: { mode: 'per_leader', rateMinor: rp(350_000) }, bulk: null,
-});
+/** The spec's worked example: 22 leaders and 60 agents, Tahunan, Diskon 12,2%. */
+const EXAMPLE = priceOffer({ leaders: 22, agents: 60, plan: 'annual', discount: { type: 'percent', percent: 12.2 } });
 
-describe('the offer’s PDF (P19.23-T5 AC-2; ADR-0279 §7)', () => {
-  it('P19.23-T5 AC-2 Balik modal writes one decimal below ten policies and a whole number from ten', () => {
+describe('the offer’s PDF (ADR-0279 §7; Pricing Simple, 17 Dec 2026)', () => {
+  it('Balik modal writes one decimal below ten policies and a whole number from ten', () => {
     expect([policies(80), policies(7), policies(9), policies(110), policies(105), policies(0)])
       .toEqual(['8,0', '0,7', '0,9', '11', '11', '0,0']);
   });
 
-  it('P19.23-T5 AC-2 the breakdown reads as the result card: Harga normal → Diskon harga → Hemat tahunan 5%', () => {
-    expect(breakdownLines(FRAME_45)).toEqual([
-      { label: 'Harga normal (22 × Rp 450.000 × 12)', value: 'Rp 118.800.000' },
-      { label: 'Diskon harga → Rp 350.000', value: 'Rp 26.400.000', minus: true },
-      { label: 'Hemat tahunan 5%', value: 'Rp 4.620.000', minus: true },
+  it('a percent is written with a decimal comma only when it has one', () => {
+    expect([percentText(122), percentText(50), percentText(1000), percentText(143)]).toEqual(['12,2%', '5%', '100%', '14,3%']);
+  });
+
+  it('the breakdown reads as the result card: Harga → Diskon dari AgencyBoost → Hemat tahunan 5%, nothing struck', () => {
+    expect(breakdownLines(EXAMPLE)).toEqual([
+      { label: 'Harga (22 leader × Rp 350.000 × 12 bulan)', value: 'Rp 92.400.000' },
+      { label: 'Diskon dari AgencyBoost 12,2%', value: 'Rp 11.272.800', minus: true },
+      { label: 'Hemat tahunan 5%', value: 'Rp 4.056.360', minus: true },
     ]);
   });
 
-  it('P19.23-T5 AC-3 Harga khusus, and a price above the standard, start from leaders × price × months', () => {
-    const custom = priceOffer({ leaders: 120, agents: null, plan: 'six_months', price: { mode: 'per_leader', rateMinor: rp(250_000) }, bulk: { type: 'percent', percent: 10 } });
-    expect(breakdownLines(custom)).toEqual([
-      { label: '120 leader × Rp 250.000 × 6 bln', value: 'Rp 180.000.000' },
-      { label: 'Diskon bulk order', value: 'Rp 18.000.000', minus: true },
-    ]);
+  it('without a Diskon on 6 bulan the breakdown is the Harga alone', () => {
+    const plain = priceOffer({ leaders: 11, agents: null, plan: 'six_months', discount: null });
+    expect(breakdownLines(plain)).toEqual([{ label: 'Harga (11 leader × Rp 350.000 × 6 bulan)', value: 'Rp 23.100.000' }]);
   });
 
-  it('P19.23-T5 AC-2 the document carries the total, the per-day figures, Hemat, Balik modal, the note and the number', () => {
+  it('the document carries the price and its Diskon, the total, the tiles, the details, Balik modal and the number', () => {
     const doc = offerDocument({
-      pricing: FRAME_45, kpmName: 'BSD City Branch', companyName: 'Prudential', startDate: '2026-11-20',
-      endDate: '2027-11-19', note: 'KPM baru, komitmen 1 tahun', today: '2026-11-20', whatsappNumber: '0811 2000 300',
+      pricing: EXAMPLE, kpmName: 'Kelapa Gading Branch', companyName: 'Prudential', startDate: '2026-11-20',
+      endDate: '2027-11-19', note: 'Komitmen 1 tahun', today: '2026-12-17', whatsappNumber: '0811 2000 300',
     });
     const text = words(doc.content).join(' | ');
     for (const expected of [
-      'Penawaran langganan AgencyBoost', 'BSD City Branch', ' · Prudential', 'Tahunan', '20 Nov 2026 – 19 Nov 2027',
-      '80 (tidak ditagih)', 'Rp 87.780.000', 'Hemat Rp 31.020.000 (26%) dari harga standar', 'Rp 7.315.000',
-      'per leader / hari', 'Rp 11.100', 'Rp 3.000', '11 polis / tahun  ·  0,9 polis / bulan',
-      '= Rp 8.000.000', 'KPM baru, komitmen 1 tahun',
+      'Penawaran Langganan', 'Kelapa Gading Branch', ' · Prudential', ' · 22 leader', 'Rp 350.000', '  / leader / bulan',
+      '    Diskon 12,2%', 'Total 1 tahun', 'Rp 77.070.840', 'Rp 6.422.570', 'Rp 291.900', 'per leader / bulan',
+      'Rp 9.700', 'Rp 3.600', 'Rincian langganan', 'Tahunan', '20 Nov 2026 – 19 Nov 2027', '22 leader',
+      '60 agent · gratis', 'Komitmen 1 tahun', '9,6 polis / tahun  ·  0,8 polis / bulan', 'Rp 8 jt', 'Sudah termasuk',
+      'Proposal dan FNA di HP',
     ]) expect(text).toContain(expected);
+    expect(text).not.toMatch(/Rekomendasi|Harga normal|Hemat Rp/);
     const footer = (doc.footer as (current: number, count: number) => unknown)(1, 1);
-    expect(words(footer).join(' ')).toContain('AgencyBoost · WhatsApp 0811 2000 300');
+    expect(words(footer).join(' ')).toContain('AgencyBoost · agencyboost.id · WhatsApp 0811 2000 300');
   });
 
-  it('P19.23-T5 AC-2 without agents, a number or a note the PDF says nothing of them', () => {
-    const plain = priceOffer({ leaders: 11, agents: null, plan: 'six_months', price: { mode: 'total', totalMinor: rp(24_750_000) }, bulk: null });
+  it('without agents, a Diskon, a number or a note the PDF says nothing of them', () => {
+    const plain = priceOffer({ leaders: 11, agents: null, plan: 'six_months', discount: null });
     const doc = offerDocument({
       pricing: plain, kpmName: 'Serpong Branch', companyName: null, startDate: '2026-11-20', endDate: '2027-05-19',
       note: null, today: '2026-11-20', whatsappNumber: null,
     });
     const text = words(doc.content).join(' | ');
-    expect(text).not.toContain('agent / hari');
-    expect(text).not.toContain('Catatan');
-    expect(text).toContain('3,1 polis / 6 bulan');
+    for (const absent of ['agent / hari', 'Catatan', 'Diskon', 'Hemat tahunan', 'agent · gratis']) expect(text).not.toContain(absent);
+    expect(text).toContain('2,9 polis / 6 bulan');
     expect(words((doc.footer as (c: number, n: number) => unknown)(1, 1)).join(' ')).not.toContain('WhatsApp');
   });
 

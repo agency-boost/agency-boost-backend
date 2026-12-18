@@ -22,7 +22,7 @@ const NOT_ACTIONS = new Map<string, string>([
   ['after.surface', 'a filter on the change a row records'],
   ['client.age', 'a proposal’s field path named in a validation refusal (proposal-client.ts)'],
   ['commitments.month', 'a lead’s field path in the demo seed'],
-  ['discount.percent', 'a quote’s field, named by a refusal (`billing/price-quote.ts`)'],
+  ['discount.percent', 'the calculator’s Diskon, a field a refusal names (`billing/price-offer.ts`, Pricing Simple)'],
   ['kpm.owner_failed', 'why a half-made KPM was undone, written in `kpm.discarded`’s `after.why`'],
   ['member.place_failed', 'why a KPM made with *Masukkan* was undone, in `kpm.discarded`’s `after.why` (P19.28-T1 AC-3)'],
   ['user_invitation.failed', 'why a KPM made with *Tambah user* was undone, in `kpm.discarded`’s `after.why` (P19.28-T1 AC-3)'],
@@ -39,7 +39,6 @@ const NOT_ACTIONS = new Map<string, string>([
   ['logo.png', 'a branding image’s file name (`branding/branding.service.ts`, P19.6-T1)'],
   ['mascot.default', 'a branding field path a refusal names (`branding/branding.service.ts`, P19.6-T1)'],
   ['ilustrasi.pdf', 'an illustration’s default file name (`product-data/illustration.service.ts`, P19.15-T2)'],
-  ['bulk.percent', 'a price offer’s field a refusal names (`billing/price-offer.ts`, ADR-0279 §2)'],
   ['poster.emoji', 'a campaign poster’s field path an edit sets (`campaigns/campaign.service.ts`, P19.33-T4)'],
   ['poster.color', 'a campaign poster’s field path an edit sets (`campaigns/campaign.service.ts`, P19.33-T4)'],
   [
