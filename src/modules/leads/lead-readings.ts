@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
+import type { LocalDate } from '@/common/time/local-day';
 import { FIRST_SALE_STAGE_CODE } from '@/domain/constants';
 import { personLeadCounts, personLeadCountsAt, type CountedLead, type DatedLead } from '@/domain/metrics/lead-counts';
 import {
@@ -11,6 +12,7 @@ import type { LeadCountsRow } from '@/domain/metrics/unit-rollup';
 import { LeadStatusRepository } from '@/modules/config/activity.repository';
 import type { OfficeDay } from '@/modules/tenants/tenant-day.service';
 import { leadFlags, type LeadFlag } from './lead-attention';
+import { LEAD_ACTS } from './lead-acts';
 import { LeadRepository } from './lead.repository';
 import type { LeadType } from './lead.schema';
 
@@ -214,24 +216,38 @@ export class LeadReadings {
   }
 
   /**
-   * **Each member's open leads' next-action days, for many members at once** (P19.19-T3 AC-2; ADR-0272 §6;
-   * `MANAGED_LEADS_RATE`): the KPM Overview's *Leads Mgmt* card asks whether every open lead a member owns carries a next
-   * action that is not overdue (`leadsManaged`, the two flags `leadFlags` raises). Open is `openOf`'s rule — no outcome,
-   * not deleted. **One read** over the `{kpmId, ownerMembershipId, deletedAt}` index, two fields; every member asked
-   * about gets an entry, empty where they hold none. Days, never a lead.
+   * **Each member's leads as *Leads Mgmt* reads them, for many members at once** (P19.19-T3 AC-2; ADR-0272 §6;
+   * `MANAGED_LEADS_RATE`, changed 2026-12-21): the last office day they acted on any lead of the office themselves
+   * (`LEAD_ACTS`, up to the end of `to`), whether they hold a lead, and how many of their open leads have a next action past
+   * its date — *"3 lead terlambat"* (`leadFlags`' `overdue`). **Two reads** whatever the number: one aggregate over the
+   * office's leads, one over theirs (two fields). Every member asked about gets an entry. Days and counts, never a lead.
    */
-  async openNextActionsOfMany(
-    ctx: RequestContext, membershipIds: readonly string[],
-  ): Promise<Map<string, (string | null)[]>> {
+  async leadActivityOfMany(
+    ctx: RequestContext, membershipIds: readonly string[], day: { today: LocalDate; timezone: string },
+  ): Promise<Map<string, { lastAct: LocalDate | null; holdsLeads: boolean; overdue: number }>> {
     const ids = [...new Set(membershipIds)];
-    const out = new Map<string, (string | null)[]>(ids.map((id) => [id, []]));
+    const out = new Map(ids.map((id) => [id, { lastAct: null as LocalDate | null, holdsLeads: false, overdue: 0 }]));
     if (ids.length === 0) return out;
-    const rows = await this.leads.find(
-      ctx,
-      { ownerMembershipId: { $in: ids }, outcome: null },
-      { projection: { ownerMembershipId: 1, nextActionDate: 1 } },
-    );
-    for (const row of rows) out.get(row.ownerMembershipId)?.push(row.nextActionDate ?? null);
+    const [acts, held] = await Promise.all([
+      this.leads.aggregate(ctx, [
+        { $match: {} },
+        { $project: { acts: LEAD_ACTS } },
+        { $unwind: '$acts' },
+        { $match: { 'acts.by': { $in: ids }, 'acts.at': { $lt: this.clock.endOfLocalDay(day.timezone, day.today) } } },
+        { $group: { _id: '$acts.by', last: { $max: '$acts.at' } } },
+      ]),
+      this.leads.find(ctx, { ownerMembershipId: { $in: ids } }, { projection: { ownerMembershipId: 1, outcome: 1, nextActionDate: 1 } }),
+    ]);
+    for (const row of acts) {
+      const entry = out.get(String(row._id));
+      if (entry && row.last instanceof Date) entry.lastAct = this.clock.localDateFor(day.timezone, row.last);
+    }
+    for (const lead of held) {
+      const entry = out.get(lead.ownerMembershipId);
+      if (!entry) continue;
+      entry.holdsLeads = true;
+      if (lead.outcome === null && lead.nextActionDate && lead.nextActionDate < day.today) entry.overdue += 1;
+    }
     return out;
   }
 

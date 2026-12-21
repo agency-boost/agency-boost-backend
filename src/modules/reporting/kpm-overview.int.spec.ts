@@ -47,12 +47,18 @@ describe('the KPM Overview, second version, over HTTP (P19.19)', () => {
     });
     circle = String(insertedId);
     await h.col('memberships').updateOne({ _id: new mongoose.Types.ObjectId(h.id('AGUS')) }, { $set: { groupIds: [circle] } });
-    // Dimas manages his leads: two open, each with a next action ahead.
-    await h.col('leads').insertMany(['A', 'B'].map((n) => ({
-      kpmId: KPM_A, ownerMembershipId: h.id('DIMAS'), type: 'sales', name: `Prospect ${n}`, statusCode: null, outcome: null,
-      outcomeAt: null, commitments: [], version: 1, deletedAt: null, nextActionDate: '2026-09-20', nextActionNote: 'Call',
-      dateRegistered: new Date('2026-09-01T03:00:00Z'), contact: { phone: null, email: null },
-    })));
+    // Leads Mgmt (2026-12-21, *aktif kelola lead*): Dimas added two leads on 1 September, one of them now late; Lukas added
+    // his on 1 July and has not touched it since; Tari holds one Lukas added for her.
+    const lead = (owner: ComplianceWho, n: string, by: ComplianceWho, at: string, nextActionDate: string | null) => ({
+      kpmId: KPM_A, ownerMembershipId: h.id(owner), type: 'sales', name: `Prospect ${n}`, statusCode: null, outcome: null,
+      outcomeAt: null, commitments: [], version: 1, deletedAt: null, nextActionDate, nextActionNote: 'Call',
+      dateRegistered: new Date(`${at}T03:00:00Z`), contact: { phone: null, email: null },
+      createdBy: h.id(by), createdAt: new Date(`${at}T03:00:00Z`), updatedBy: h.id(by), updatedAt: new Date(`${at}T03:00:00Z`),
+    });
+    await h.col('leads').insertMany([
+      lead('DIMAS', 'A', 'DIMAS', '2026-09-01', '2026-09-20'), lead('DIMAS', 'B', 'DIMAS', '2026-09-01', '2026-09-10'),
+      lead('LUKAS', 'C', 'LUKAS', '2026-07-01', null), lead('TARI', 'D', 'LUKAS', '2026-07-01', '2026-07-05'),
+    ]);
     // September's recruits: one Indah registered (left since — still a recruit), one Wilson registered, and one test account.
     let seq = 0;
     const recruit = (registeredBy: string | null, extra: Record<string, unknown> = {}) => ({
@@ -268,13 +274,19 @@ describe('the KPM Overview, second version, over HTTP (P19.19)', () => {
       expect(view.selected).toBeNull();
     });
 
-    it('P19.19-T3 AC-2, AC-3 Leads Mgmt: every open lead with a next action ahead is done; the card is the cells’ sum', async () => {
+    it('P19.19-T3 AC-2, AC-3 Leads Mgmt (2026-12-21): a lead acted on in the last 30 days is done; the card is the cells’ sum', async () => {
       as('OWNER');
       const view = (await http().get('/kpm/overview/compliance?category=leads').expect(200)).body;
       const cell = (who: ComplianceWho) => view.selected.cells.find((c: { membershipId: string }) => c.membershipId === h.id(who));
-      expect(cell('DIMAS')).toMatchObject({ status: 'managed', done: true });
-      expect(cell('RINA')).toMatchObject({ status: 'needs_next_action', done: false });
-      expect(cell('ORPHAN')).toMatchObject({ status: 'no_leads', done: false });
+      // Added two on 1 September, one of them late: done, and the late one counted.
+      expect(cell('DIMAS')).toMatchObject({ status: 'active', done: true, on: '2026-09-01', count: 1 });
+      // Moved hers on 20 August, inside the 30 days; Indah's lead is closed, her move of it still her act.
+      expect(cell('RINA')).toMatchObject({ status: 'active', done: true, on: '2026-08-20', count: 0 });
+      expect(cell('INDAH')).toMatchObject({ status: 'active', done: true, on: '2026-08-24' });
+      // Lukas last touched a lead on 1 July: not done. Tari holds one only Lukas touched: not done, never acted, one late.
+      expect(cell('LUKAS')).toMatchObject({ status: 'inactive', done: false, on: '2026-07-01', count: 0 });
+      expect(cell('TARI')).toMatchObject({ status: 'inactive', done: false, on: null, count: 1 });
+      expect(cell('ORPHAN')).toMatchObject({ status: 'no_leads', done: false, on: null, count: 0 });
       expect(view.selected).toMatchObject({ category: 'leads', item: null, of: 17 });
       expect(view.selected.cells).toHaveLength(17);
       const card = view.cards.find((c: { category: string }) => c.category === 'leads');
