@@ -19,13 +19,13 @@ export type CheckInCodeVerdict =
   | { ok: false; reason: 'invalid' | 'expired' };
 
 /**
- * **The rotating check-in code** (P19.34-T2 AC-2; ADR-0293 §2; R9: *"The QR changes every 30 s (a forwarded screenshot
+ * **The rotating check-in code** (P19.34-T2 AC-2; ADR-0293 §2; R9: *"The QR changes every 15 s (a forwarded screenshot
  * does not work)"*): `c1.<eventId>.<window>.<signature>`, the signature HMAC-SHA256 — under a key derived from the API's
  * signing secret for this use alone — over **the office, the event and the window**, cut to 128 bits, base64url.
  *
  * - **A window** is `floor(seconds since the epoch / EVENT_CHECK_IN.ROTATE_SECONDS)`: the code the steward's screen
- *   shows changes with it, every 30 seconds.
- * - **A code is taken** in its own window and the `GRACE_WINDOWS` after it — 30 to 60 seconds — and never before it: a
+ *   shows changes with it, every 15 seconds.
+ * - **A code is taken** in its own window and the `GRACE_WINDOWS` after it — 15 to 30 seconds — and never before it: a
  *   screenshot forwarded and scanned two minutes later (Case 9) is `expired`.
  * - **The office is in the signature, not in the code**: it is checked against the scanner's own office, so a code
  *   from another KPM reads as `invalid` — never a hint that the event exists.

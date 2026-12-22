@@ -24909,7 +24909,7 @@
     },
     "/api/v1/kpm/settings/events/{id}/check-in": {
       "get": {
-        "description": "The signed code of this 30-second window (`code`, `expiresAt`) while check-in is open — from 15 minutes before the start to the end — and `null` outside it; the live list of check-ins, newest first; *Akan hadir* and *Sudah check-in*. The screen draws `{origin}/events/check-in?c={code}` as the QR and reads again when the window ends. **The KPM Owner and the KPM Admins only** (R9) — a core leader, a leader and an agent are `403`; another office’s event, an archived one and nobody’s are `404`.\n\n**Requires `event_check_in:show`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "The signed code of this 15-second window (`code`, `expiresAt`) while check-in is open — from 15 minutes before the start to the end — and `null` outside it; the live list of check-ins, newest first; *Akan hadir* and *Sudah check-in*. The screen draws `{origin}/events/check-in?c={code}` as the QR and reads again when the window ends. **The KPM Owner and the KPM Admins only** (R9) — a core leader, a leader and an agent are `403`; another office’s event, an archived one and nobody’s are `404`.\n\n**Requires `event_check_in:show`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "EventCheckInSettingsController_show_v1",
         "parameters": [
           {
@@ -59587,7 +59587,7 @@
           "code": {
             "type": "string",
             "nullable": true,
-            "description": "The signed code of this 30-second window; the screen draws it as a QR of `{origin}/events/check-in?c={code}`, so a phone camera opens the app on the check-in. `null` while check-in is closed."
+            "description": "The signed code of this 15-second window; the screen draws it as a QR of `{origin}/events/check-in?c={code}`, so a phone camera opens the app on the check-in. `null` while check-in is closed."
           },
           "expiresAt": {
             "type": "string",

@@ -24,7 +24,7 @@ export class EventCheckInSettingsController {
   @ApiOperation({
     summary: '*Tampilkan QR check-in*: the code now, and who has checked in',
     description:
-      'The signed code of this 30-second window (`code`, `expiresAt`) while check-in is open — from 15 minutes before '
+      'The signed code of this 15-second window (`code`, `expiresAt`) while check-in is open — from 15 minutes before '
       + 'the start to the end — and `null` outside it; the live list of check-ins, newest first; *Akan hadir* and '
       + '*Sudah check-in*. The screen draws `{origin}/events/check-in?c={code}` as the QR and reads again when the window '
       + 'ends. **The KPM Owner and the KPM Admins only** (R9) — a core leader, a leader and an agent are `403`; '

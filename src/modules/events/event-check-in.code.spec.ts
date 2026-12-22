@@ -19,16 +19,17 @@ describe('CheckInCodeSigner (P19.34-T2 AC-2; ADR-0293 §2)', () => {
     expect(signer.open(KPM, code, AT)).toEqual({ ok: true, claims: { eventId: EVENT, window: CheckInCodeSigner.windowOf(AT) } });
   });
 
-  it('rotates every 30 seconds: the next window draws another code', () => {
+  it('rotates every 15 seconds: the next window draws another code', () => {
     const now = signer.sign(KPM, EVENT, AT);
-    expect(signer.sign(KPM, EVENT, plus(10))).toBe(now);
-    expect(signer.sign(KPM, EVENT, plus(30))).not.toBe(now);
-    expect(CheckInCodeSigner.windowEndsAt(AT).getTime() - AT.getTime()).toBeLessThanOrEqual(30_000);
+    expect(signer.sign(KPM, EVENT, plus(5))).toBe(now);
+    expect(signer.sign(KPM, EVENT, plus(15))).not.toBe(now);
+    expect(CheckInCodeSigner.windowEndsAt(AT).getTime() - AT.getTime()).toBeLessThanOrEqual(15_000);
   });
 
   it('takes a code read at the end of its window and sent in the next one (one window of grace)', () => {
     const code = signer.sign(KPM, EVENT, AT);
-    expect(signer.open(KPM, code, plus(30)).ok).toBe(true);
+    expect(signer.open(KPM, code, plus(15)).ok).toBe(true);
+    expect(signer.open(KPM, code, plus(30))).toEqual({ ok: false, reason: 'expired' });
   });
 
   it('Case 9: a screenshot scanned two minutes later is expired', () => {

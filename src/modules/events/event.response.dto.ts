@@ -295,7 +295,7 @@ export class CheckInCodeDto {
   @ApiProperty({ type: Boolean, description: 'Check-in is open: `code` is set.' }) open!: boolean;
   @ApiProperty({
     type: String, nullable: true,
-    description: 'The signed code of this 30-second window; the screen draws it as a QR of `{origin}/events/check-in?c={code}`, '
+    description: 'The signed code of this 15-second window; the screen draws it as a QR of `{origin}/events/check-in?c={code}`, '
       + 'so a phone camera opens the app on the check-in. `null` while check-in is closed.',
   }) code!: string | null;
   @ApiProperty({ type: String, nullable: true, format: 'date-time', description: 'When this code’s window ends: read again then.' })

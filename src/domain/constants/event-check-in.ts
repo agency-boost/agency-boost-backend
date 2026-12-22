@@ -6,9 +6,9 @@
  */
 
 /**
- * **The rotating check-in code** (R9: *"The QR changes every 30 s (a forwarded screenshot does not work)"*).
+ * **The rotating check-in code** (R9: *"The QR changes every 15 s (a forwarded screenshot does not work)"*).
  *
- * - `ROTATE_SECONDS` — a code names one 30-second window of the clock; the QR on the screen is redrawn each window.
+ * - `ROTATE_SECONDS` — a code names one 15-second window of the clock; the QR on the screen is redrawn each window.
  * - `GRACE_WINDOWS` — how many windows *before* the current one a scanned code is still taken: one, so a code read in
  *   the last second of its window and sent in the first of the next one checks in. A code is therefore good for 30 to
  *   60 seconds, never more; Case 9's screenshot scanned two minutes later is four windows old and refused.
@@ -16,7 +16,7 @@
  *   the Home card shows over the same span, in the office's zone.
  */
 export const EVENT_CHECK_IN = {
-  ROTATE_SECONDS: 30,
+  ROTATE_SECONDS: 15,
   GRACE_WINDOWS: 1,
   OPENS_BEFORE_MINUTES: 15,
 } as const;
