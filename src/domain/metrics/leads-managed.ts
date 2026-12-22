@@ -1,18 +1,22 @@
 import type { LocalDate } from '@/common/time/local-day';
 
+/** *Leads Mgmt*'s three readings of one member: done, worked on leads before the window, never held or touched one. */
+export type LeadsMgmtStatus = 'active' | 'inactive' | 'no_leads';
+
 /**
- * **`MANAGED_LEADS_RATE` — *Leads Mgmt*, one member** (P19.19-T3 AC-2; ADR-0272 §6; OD-395;
- * the metric registry §A.21). The brief adds *Leads Mgmt* to the KPM Overview's compliance and defines it
- * nowhere; the default built: **a member manages their leads when they hold at least one open lead and every open lead
- * carries a next action that is not overdue** — a date set, today or later in the office's calendar.
+ * **`MANAGED_LEADS_RATE` — *Leads Mgmt*, one member** (P19.19-T3 AC-2; ADR-0272 §6; OD-395; the metric registry §A.21;
+ * *changed 2026-12-21*, the owner: *"aktif kelola lead"*). **A member manages their leads when they acted on a lead
+ * themselves inside the window** — the last 30 days, today included: added one, changed it, moved it, noted it, made a
+ * commitment on it, or ticked its next action done (`LEAD_ACTS`, the acts *Pakai* reads). It was *every open lead with a
+ * next action not overdue*, which a working pipeline almost never is — ticking a next action clears its date — so the
+ * card read 0 in an office whose agents use Leads every day (Ko Stefan, 2026-12-21).
  *
- * That is exactly a lead with neither of the two flags `leadFlags` raises (`no-next-action`, `overdue`;
- * `modules/leads/lead-attention.ts`), so the card and *Leads that need you* cannot disagree about a lead
- * (`leads-managed.spec.ts` holds them together). A member with no open lead has nothing in their pipeline to manage and
- * is **not** done: the card asks the owner to look at them.
- *
- * Pure: the member's open leads' next-action days (`LeadReadings.openNextActionsOfMany`) and the office's today in.
+ * Not done: `inactive` — they hold a lead or acted on one, the last time before the window (`lastAct`, or `null` when a
+ * leader added theirs); `no_leads` — they hold none and never acted on one. Pure: the window is the office's.
  */
-export function leadsManaged(nextActionDates: readonly (string | null)[], today: LocalDate): boolean {
-  return nextActionDates.length > 0 && nextActionDates.every((day) => day !== null && day !== '' && day >= today);
+export function leadsMgmtStatus(
+  member: { lastAct: LocalDate | null; holdsLeads: boolean }, window: { from: LocalDate; to: LocalDate },
+): LeadsMgmtStatus {
+  if (member.lastAct !== null && member.lastAct >= window.from && member.lastAct <= window.to) return 'active';
+  return member.lastAct === null && !member.holdsLeads ? 'no_leads' : 'inactive';
 }

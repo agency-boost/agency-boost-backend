@@ -75,6 +75,33 @@ export type ReportingKey =
 const RECENT = [0, 2, 4, 6, 8, 10, 12];
 
 /**
+ * **The KPM Overview's usage, as a real office spreads it** (the owner, 2026-12-21: some use it a lot, some a little,
+ * some not at all, and some are power users) — the days Yosef's agency logs, each a figure *Pakai* and *Power user*
+ * read over the last 30 days (activity on at least 10 of them is a power user now; that many in one calendar month is
+ * one in the past). Any day the seed runs, each person lands in the same bucket. Everybody here still logs within 14
+ * days, so 0417 stays the Super Admin console's green office (`console-seed.spec.ts`); *Belum pernah* and *Pakai > 14
+ * hari lalu* are Raka's, Pandu's and the joiners' who never logged.
+ */
+const range = (from: number, to: number, skip: (back: number) => boolean = () => false) =>
+  Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((back) => !skip(back));
+const USE = {
+  /** A power user now: 16 of the last 30 days. */
+  power: [0, 1, 2, 3, 5, 6, 8, 9, 10, 12, 13, 15, 16, 19, 22, 26],
+  /** Just a power user now: 11 of the 30 days. */
+  justPower: [0, 2, 3, 5, 7, 9, 11, 14, 17, 21, 25],
+  /** A little, this week: two days. */
+  little: [1, 6],
+  /** Once, two days ago. */
+  once: [2],
+  /** Two days in the last fortnight. */
+  some: [9, 13],
+  /** Once, twelve days ago. */
+  rarely: [12],
+  /** Was a power user two months back — 22 days within 26, so one calendar month always holds ten — and now rarely. */
+  stopped: [10, ...range(45, 70, (back) => back % 6 === 0)],
+} as const;
+
+/**
  * **The longest-serving leaders' join, before January of last year whatever day the seed runs** (P18.9-T1 AC-20): 800
  * days is more than two years back from any day of the run's year, so **0417's file holds every month of last year** —
  * Yosef and Winda on each — and the forum's *Full Year {Y−1}* and *YTD {Y−1}* read whole years, with no *(\*)* note
@@ -85,14 +112,14 @@ const BEFORE_LAST_YEAR = { yosef: 800, winda: 780 } as const;
 
 /** The two new agencies, leaders first. Nobody here is in Agus's, Sari's or Arief's downline. */
 export const REPORTING_CAST: readonly ReportingCastMember[] = [
-  { key: 'yosef', email: 'yosef@kpm0417.test', fullName: 'Yosef Tambunan', role: 'ab', leader: 'owner', agentCode: '87001', joinedDaysAgo: BEFORE_LAST_YEAR.yosef, apeMillions: 18, persistency: 88, annualTargetMillions: 180, loggedDaysBack: RECENT },
-  { key: 'arini', email: 'arini@kpm0417.test', fullName: 'Arini Kusuma', role: 'agent', leader: 'yosef', agentCode: '87002', joinedDaysAgo: 390, apeMillions: 16, persistency: 82, annualTargetMillions: 180, loggedDaysBack: RECENT },
-  { key: 'bonar', email: 'bonar@kpm0417.test', fullName: 'Bonar Hutapea', role: 'agent', leader: 'yosef', agentCode: '87003', joinedDaysAgo: 380, apeMillions: 16, persistency: 82, annualTargetMillions: 180, loggedDaysBack: RECENT },
-  { key: 'cahya', email: 'cahya@kpm0417.test', fullName: 'Cahya Ningrum', role: 'agent', leader: 'yosef', agentCode: '87004', joinedDaysAgo: 360, apeMillions: 16, persistency: 82, annualTargetMillions: 180, loggedDaysBack: RECENT },
-  { key: 'damar', email: 'damar@kpm0417.test', fullName: 'Damar Pangestu', role: 'agent', leader: 'yosef', agentCode: '87005', joinedDaysAgo: 340, apeMillions: 16, persistency: 82, annualTargetMillions: 180, loggedDaysBack: RECENT },
-  { key: 'elsa', email: 'elsa@kpm0417.test', fullName: 'Elsa Marbun', role: 'agent', leader: 'yosef', agentCode: '87006', joinedDaysAgo: 320, apeMillions: 16, persistency: 82, annualTargetMillions: 180, loggedDaysBack: RECENT },
+  { key: 'yosef', email: 'yosef@kpm0417.test', fullName: 'Yosef Tambunan', role: 'ab', leader: 'owner', agentCode: '87001', joinedDaysAgo: BEFORE_LAST_YEAR.yosef, apeMillions: 18, persistency: 88, annualTargetMillions: 180, loggedDaysBack: USE.power },
+  { key: 'arini', email: 'arini@kpm0417.test', fullName: 'Arini Kusuma', role: 'agent', leader: 'yosef', agentCode: '87002', joinedDaysAgo: 390, apeMillions: 16, persistency: 82, annualTargetMillions: 180, loggedDaysBack: USE.justPower },
+  { key: 'bonar', email: 'bonar@kpm0417.test', fullName: 'Bonar Hutapea', role: 'agent', leader: 'yosef', agentCode: '87003', joinedDaysAgo: 380, apeMillions: 16, persistency: 82, annualTargetMillions: 180, loggedDaysBack: USE.little },
+  { key: 'cahya', email: 'cahya@kpm0417.test', fullName: 'Cahya Ningrum', role: 'agent', leader: 'yosef', agentCode: '87004', joinedDaysAgo: 360, apeMillions: 16, persistency: 82, annualTargetMillions: 180, loggedDaysBack: USE.stopped },
+  { key: 'damar', email: 'damar@kpm0417.test', fullName: 'Damar Pangestu', role: 'agent', leader: 'yosef', agentCode: '87005', joinedDaysAgo: 340, apeMillions: 16, persistency: 82, annualTargetMillions: 180, loggedDaysBack: USE.some },
+  { key: 'elsa', email: 'elsa@kpm0417.test', fullName: 'Elsa Marbun', role: 'agent', leader: 'yosef', agentCode: '87006', joinedDaysAgo: 320, apeMillions: 16, persistency: 82, annualTargetMillions: 180, loggedDaysBack: USE.rarely },
   { key: 'winda', email: 'winda@kpm0417.test', fullName: 'Winda Anggraeni', role: 'aab', leader: 'yosef', agentCode: '87007', joinedDaysAgo: BEFORE_LAST_YEAR.winda, apeMillions: 17, persistency: 85, annualTargetMillions: 180, loggedDaysBack: RECENT },
-  { key: 'ikhsan', email: 'ikhsan@kpm0417.test', fullName: 'Ikhsan Prabowo', role: 'agent', leader: 'winda', agentCode: '87008', joinedDaysAgo: 300, apeMillions: 15, persistency: 80, annualTargetMillions: 180, loggedDaysBack: RECENT },
+  { key: 'ikhsan', email: 'ikhsan@kpm0417.test', fullName: 'Ikhsan Prabowo', role: 'agent', leader: 'winda', agentCode: '87008', joinedDaysAgo: 300, apeMillions: 15, persistency: 80, annualTargetMillions: 180, loggedDaysBack: USE.once },
   { key: 'jihan', email: 'jihan@kpm0417.test', fullName: 'Jihan Mardiyah', role: 'agent', leader: 'winda', agentCode: '87009', joinedDaysAgo: 290, apeMillions: 15, persistency: 80, annualTargetMillions: 180, loggedDaysBack: RECENT },
   // A quiet agent: no APE, no policy, every month — *not active*.
   { key: 'kemal', email: 'kemal@kpm0417.test', fullName: 'Kemal Rasyid', role: 'agent', leader: 'winda', agentCode: '87010', joinedDaysAgo: 280, apeMillions: 0, persistency: 80, annualTargetMillions: 180, loggedDaysBack: [8, 11, 15, 20] },

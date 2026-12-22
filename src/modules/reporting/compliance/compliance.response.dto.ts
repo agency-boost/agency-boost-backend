@@ -85,7 +85,7 @@ class ComplianceCellDto {
   @ApiProperty({
     type: String, nullable: true,
     description: 'A code, never a word: *training* `done` · `in_progress` · `not_started`; *goals* `set` · `not_set`; '
-      + '*activity* `logged` · `missed`; *leads* `managed` · `needs_next_action` · `no_leads`; *activation* `completed` · '
+      + '*activity* `logged` · `missed`; *leads* `active` · `inactive` · `no_leads`; *activation* `completed` · '
       + '`in_progress` · `overdue`; *events* `registered` · `not_registered` · `attended` · `no_show` · `unconfirmed`, and '
       + 'over *Semua event* `done` · `not_done`; *campaigns* `chasing` · `not_chasing`; *homescreen* `opened` · '
       + '`lapsed` · `ios_not_installed` · `never`; *notif* `active` · `blocked` · `never_ask` · `later` · `ios_not_installed` · '
@@ -125,7 +125,7 @@ class ComplianceCellDto {
 
   @ApiPropertyOptional({
     description: '*homescreen*, *notif*, *calendar*, *proposal*, *fna*: how many — items, proposals, analyses, devices, '
-      + 'or the times *Nanti saja* was chosen.',
+      + 'or the times *Nanti saja* was chosen; *leads*: their open leads whose next action is past its date.',
   })
   count?: number;
 

@@ -84,6 +84,19 @@ describe('the Owner’s reporting seed — a run at 10:00 on 9 October 2026 in J
     }
   });
 
+  it('seed: Yosef’s agency uses the app as a real office does — a lot, a little, once a power user (owner, 2026-12-21)', () => {
+    expect(person('Yosef Tambunan').power).toEqual({ status: 'now', lastMonth: null });
+    expect(person('Arini Kusuma').power).toEqual({ status: 'now', lastMonth: null });
+    expect(person('Bonar Hutapea')).toMatchObject({ usage: { status: 'recent' }, power: { status: 'never' } });
+    expect(person('Cahya Ningrum')).toMatchObject({ usage: { status: 'recent', days: 10 }, power: { status: 'past' } });
+    expect(person('Cahya Ningrum').power.lastMonth).toMatch(/^\d{4}-\d{2}$/);
+    expect(person('Damar Pangestu')).toMatchObject({ usage: { status: 'recent', days: 9 }, power: { status: 'never' } });
+    expect(person('Elsa Marbun')).toMatchObject({ usage: { status: 'recent', days: 12 }, power: { status: 'never' } });
+    for (const status of ['never', 'past', 'now'] as const) {
+      expect([status, overview.people.some((p) => p.power.status === status)]).toEqual([status, true]);
+    }
+  });
+
   it('P19.19-T1 AC-4 seed: every coaching bucket holds somebody', () => {
     for (const status of ['never', 'lapsed', 'recent'] as const) {
       expect([status, overview.people.some((p) => p.coaching.status === status)]).toEqual([status, true]);
