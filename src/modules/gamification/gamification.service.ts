@@ -121,7 +121,7 @@ export class GamificationService {
     const { today, timezone } = await this.tenantDay.for(ctx);
     const year = Number(today.slice(0, 4));
     const [points, logged, account] = await Promise.all([
-      this.yearPoints(ctx, me, year, today),
+      this.ledger.yearPoints(ctx, me, year, today),
       this.loggedDays(ctx, [me], undefined, today).then((m) => m.get(me) ?? new Set<LocalDate>()),
       this.accounts.findOne(ctx, { membershipId: me, year }),
     ]);
@@ -398,15 +398,6 @@ export class GamificationService {
       { $group: { _id: '$membershipId', points: { $sum: '$points' } } },
     ]) as { _id: string; points: number }[];
     return new Map(rows.map((r) => [r._id, r.points]));
-  }
-
-  /** **`POINTS_YEAR`**: a member's points of the calendar year, to today (R6). */
-  private async yearPoints(ctx: RequestContext, me: string, year: number, today: LocalDate): Promise<number> {
-    const [row] = await this.ledger.aggregate(ctx, [
-      { $match: { membershipId: me, voidedAt: null, year, localDate: { $lte: today } } },
-      { $group: { _id: null, points: { $sum: '$points' } } },
-    ]) as { points: number }[];
-    return row?.points ?? 0;
   }
 
   /** The office days with ≥ 1 activity, per member — every member's when `members` is omitted — in `[from, to]`. */
