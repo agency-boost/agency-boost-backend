@@ -859,10 +859,9 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   FnaController_calculate: { type: FnaCalculationDto },
   FnaController_read: { type: FnaSavedDto },
   FnaController_save: { type: FnaSavedDto },
-  // 14 Dec flow fixes (R1): the draft, saved as the agent goes; the erase is a 204.
+  // 14 Dec flow fixes (R1): the draft, saved as the agent goes.
   FnaController_readDraft: { type: FnaDraftDto },
   FnaController_saveDraft: { type: FnaDraftSavedDto },
-  FnaController_eraseDraft: { type: StatusAckDto },
   FnaController_pdf: { files: ['application/pdf'] },
   FnaPatokanController_read: { type: FnaPatokanDto },
   FnaPatokanController_update: { type: FnaPatokanDto },

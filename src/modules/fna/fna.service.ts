@@ -154,14 +154,6 @@ export class FnaService {
     return { leadId, savedAt: row.savedAt.toISOString() };
   }
 
-  /** **`DELETE /fna/leads/:leadId/draft`**: erase it (*Buang draft*). */
-  async eraseDraft(ctx: RequestContext, leadId: string): Promise<void> {
-    this.require(ctx, 'fna:save');
-    const me = this.member(ctx);
-    await this.ownLead(ctx, me, leadId);
-    await this.drafts.erase(ctx, leadId);
-  }
-
   /** **`POST /fna/calculate`**: the analysis of the answers (none: the Kalkulator alone) and the plan. */
   async calculate(ctx: RequestContext, answers: FnaAnswers | null, plan: FnaPlan = DEFAULT_PLAN): Promise<FnaCalculation> {
     this.require(ctx, 'fna:read');

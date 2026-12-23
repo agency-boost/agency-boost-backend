@@ -249,11 +249,11 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
       expect(await inDb()).toHaveLength(0);
     });
 
-    it('half filled: kept, with no analysis', async () => {
+    it('half filled: kept, with no analysis; there is no erase — only the saved report replaces it', async () => {
       await put(agent(), { answers: { ...KARTIKA, cashflow: { ...KARTIKA.cashflow, incomeMinor: 0 } } }).expect(200);
       expect((await as(agent()).get(url()).expect(200)).body.analysis).toBeNull();
-      await as(agent()).delete(url()).expect(204);
-      expect(await inDb()).toHaveLength(0);
+      await as(agent()).delete(url()).expect(404);
+      expect(await inDb()).toHaveLength(1);
     });
 
     it('only the lead’s owner: a sibling is 404, a view-only session writes none', async () => {

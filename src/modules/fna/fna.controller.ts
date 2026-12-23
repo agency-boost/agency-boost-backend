@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, Param, Post, Put, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, Post, Put, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Ctx, RequirePermission } from '@/common/auth/auth.decorators';
 import { RequestContext } from '@/common/context/request-context';
@@ -86,16 +86,6 @@ export class FnaController {
   @ApiResponse({ status: 200, type: FnaDraftSavedDto })
   async saveDraft(@Ctx() ctx: RequestContext, @Param('leadId') leadId: string, @Body() dto: SaveFnaDraftDto) {
     return this.fna.saveDraft(ctx, leadId, dto.answers as FnaAnswers, dto.plan as FnaPlan, dto.step ?? 'pertanyaan');
-  }
-
-  @Delete('leads/:leadId/draft')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @RequirePermission('fna:save')
-  @ApiOperation({ summary: 'Erase the draft', description: 'Gone, not soft-deleted.' })
-  @ApiResponse(refusal(404, '`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s).'))
-  @ApiResponse({ status: 204, description: 'Erased (or there was none).' })
-  async eraseDraft(@Ctx() ctx: RequestContext, @Param('leadId') leadId: string) {
-    await this.fna.eraseDraft(ctx, leadId);
   }
 
   @Post('pdf')
