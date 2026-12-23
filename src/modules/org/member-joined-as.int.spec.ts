@@ -89,6 +89,23 @@ describe('PATCH /members/:membershipId/joined-as over HTTP', () => {
     expect(started).toEqual([id]);
   });
 
+  it('to a new hire, the recruiter becomes the unit leader — not the importer who registered them', async () => {
+    const leader = await member({ orgLevelCode: 'AB', role: 'ab' });
+    const importer = new mongoose.Types.ObjectId().toString();
+    const id = await member({ leaderId: leader, registeredByMembershipId: importer });
+    session.current = as('AB', { isKpmOwner: true });
+    await change(id, { joinedAs: 'new_hire', reason: 'Kode terbit bulan lalu' }).expect(200);
+    expect((await memberships().findById(id).lean())?.registeredByMembershipId).toBe(leader);
+  });
+
+  it('to a new hire with no leader, nobody is the recruiter, as an import', async () => {
+    const importer = new mongoose.Types.ObjectId().toString();
+    const id = await member({ leaderId: null, registeredByMembershipId: importer });
+    session.current = as('AB', { isKpmOwner: true });
+    await change(id, { joinedAs: 'new_hire', reason: 'Kode terbit bulan lalu' }).expect(200);
+    expect((await memberships().findById(id).lean())?.registeredByMembershipId).toBeNull();
+  });
+
   it('the same value again writes nothing', async () => {
     const id = await member();
     session.current = as('AB', { isKpmOwner: true });
