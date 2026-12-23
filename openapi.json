@@ -50801,6 +50801,11 @@
             "type": "boolean",
             "description": "Whether the figure above is the agent’s own choice or the office’s calendar."
           },
+          "calendarMonthsLeft": {
+            "type": "number",
+            "example": 11.9,
+            "description": "The office’s calendar months, typed over or not: what *Pakai sesuai kalender* names and puts back."
+          },
           "apeAchievedMinor": {
             "type": "number",
             "description": "The typed figure — the agent’s, or a coach’s while the office held none (ADR-0183) — kept, and used while it is newer than the office’s year to date (ADR-0230 §6). 0 is nothing typed."
@@ -50908,6 +50913,7 @@
           "commissionRatePct",
           "monthsLeft",
           "monthsLeftIsOverride",
+          "calendarMonthsLeft",
           "apeAchievedMinor",
           "achieved",
           "official",
@@ -51010,6 +51016,11 @@
             "type": "boolean",
             "description": "Whether `monthsLeft` was typed over (`true`) or is the office’s calendar."
           },
+          "calendarMonthsLeft": {
+            "type": "number",
+            "example": 2.1,
+            "description": "The office’s calendar months, typed over or not: what *Pakai sesuai kalender* names and puts back."
+          },
           "achieved": {
             "description": "The APE the plan is measured against: the newer of the typed figure and the office’s year to date (ADR-0230 §6) — a figure you type on your own plan is typed now, so it is the answer; on anybody else’s the figure typed while the office holds none, else the member’s stored one by the same rule.",
             "allOf": [
@@ -51032,6 +51043,7 @@
           "period",
           "monthsLeft",
           "monthsLeftIsOverride",
+          "calendarMonthsLeft",
           "achieved",
           "projected"
         ]
