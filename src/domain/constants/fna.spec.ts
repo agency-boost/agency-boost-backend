@@ -34,7 +34,7 @@ describe('FNA — the numbers of Phase 19.39 (ADR-0298; metrics §B.53)', () => 
   it('the shape: one jt, the 0,1 jt rounding, the ages, the goals and the PDF’s three pages', () => {
     expect(FNA).toMatchObject({
       JT_MINOR: 100_000_000, ROUND_JT: 0.1, AGE_MIN: 17, AGE_MAX: 80, RETIRE_AGE_MAX: 75,
-      RETIRE_AGE_DEFAULT: 55, RETIRE_LATER_YEARS: 5, PENSION_LEANER_PCT: 60, GOALS_MAX: 10, NEXT_STEPS_MAX: 5,
+      RETIRE_AGE_DEFAULT: 55, RETIRE_LATER_YEARS: 5, PENSION_LEANER_PCT: 60, GOALS_MAX: 10,
       STRATEGY_TARGET_DEFAULT: 4, STRATEGY_MIN_LIVING_JT: 5, PDF_PAGES: 3, PDF_GOALS: 3, PDF_OPTIONS: 3,
       // P19.44: the extra's one month, the first year's twelve, the jt guard's 1.000, the new KPR's 30 years.
       EMERGENCY_EXTRA_MIN_MONTHS: 1, FIRST_YEAR_MONTHS: 12, JT_CONFIRM_ABOVE: 1000, LOAN_YEARS_MAX: 30, LOAN_YEARS_DEFAULT: 15,

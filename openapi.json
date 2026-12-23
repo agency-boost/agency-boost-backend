@@ -85351,7 +85351,7 @@
             "type": "object",
             "additionalProperties": true,
             "nullable": true,
-            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, steps and allocation. The screens write the words. Null for the Kalkulator alone."
+            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, strategy, ideal, next and allocation. The screens write the words. Null for the Kalkulator alone."
           },
           "allocation": {
             "type": "object",
@@ -85410,7 +85410,7 @@
             "type": "object",
             "additionalProperties": true,
             "nullable": true,
-            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, steps and allocation. The screens write the words. Null for the Kalkulator alone."
+            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, strategy, ideal, next and allocation. The screens write the words. Null for the Kalkulator alone."
           },
           "allocation": {
             "type": "object",
@@ -85522,7 +85522,7 @@
             "type": "object",
             "additionalProperties": true,
             "nullable": true,
-            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, steps and allocation. The screens write the words. Null for the Kalkulator alone."
+            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, strategy, ideal, next and allocation. The screens write the words. Null for the Kalkulator alone."
           },
           "allocation": {
             "type": "object",
