@@ -74,11 +74,11 @@ export function textOn(hex: string): ContrastChoice {
   };
 }
 
-/** `hex` moved toward `toward` by `INK_STEP`, step by step, until `text` reads `CONTRAST_MIN` on it; and how many steps. */
-function stepUntilRead(hex: string, toward: string, text: string): { colour: string; steps: number } {
+/** `hex` moved toward `toward` by `INK_STEP`, step by step, until it reads `min` against `text`; and how many steps. */
+function stepUntilRead(hex: string, toward: string, text: string, min: number = BRANDING.CONTRAST_MIN): { colour: string; steps: number } {
   let colour = hex;
   let steps = 0;
-  for (; steps < 400 && contrastRatio(colour, text) < BRANDING.CONTRAST_MIN; steps += 1) {
+  for (; steps < 400 && contrastRatio(colour, text) < min; steps += 1) {
     colour = mix(colour, toward, BRANDING.INK_STEP);
   }
   return { colour, steps };
@@ -92,12 +92,7 @@ function stepUntilRead(hex: string, toward: string, text: string): { colour: str
  */
 export function onSurface(from: string, surface: string, words: string, min: number): string {
   const toward = words === BRANDING.TEXT_LIGHT ? '#ffffff' : '#000000';
-  let colour = from.toLowerCase();
-  for (let i = 0; i < 400 && contrastRatio(colour, surface) < min; i += 1) {
-    const next = mix(colour, toward, BRANDING.INK_STEP);
-    if (next === colour) break;
-    colour = next;
-  }
+  const { colour } = stepUntilRead(from.toLowerCase(), toward, surface, min);
   return contrastRatio(colour, surface) >= min ? colour : words;
 }
 
@@ -235,7 +230,8 @@ export function derivePalette(primaryHex: string, secondaryHex: string): Palette
   const words = onSecondary.colour;
   const on = (from: string, min: number = BRANDING.CONTRAST_MIN) => onSurface(from, secondary, words, min);
   const from = BRANDING.ON_SECONDARY_FROM;
-  const primaryActs = contrastRatio(primary, secondary) >= BRANDING.ACTION_MIN;
+  const apart = contrastRatio(primary, secondary);
+  const primaryActs = apart >= BRANDING.ACTION_MIN;
   const action = primaryActs ? primary : words;
   const actionWords = primaryActs ? onPrimary.colour : secondary;
   return {
@@ -247,7 +243,7 @@ export function derivePalette(primaryHex: string, secondaryHex: string): Palette
       primaryContrast: onPrimary.colour,
       primaryInk,
       primaryDeep: primaryInk,
-      primaryOnSecondary: contrastRatio(primary, secondary) >= BRANDING.CONTRAST_MIN ? primary : on(from.accent),
+      primaryOnSecondary: apart >= BRANDING.CONTRAST_MIN ? primary : on(from.accent),
       primary50: tintOf(primary, BRANDING.TINT_50),
       primary100,
       focusRing: contrastRatio(primary, BRANDING.TEXT_LIGHT) >= BRANDING.FOCUS_RING_MIN ? primary : primaryInk,
