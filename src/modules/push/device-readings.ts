@@ -37,7 +37,9 @@ export class DeviceReadings {
       projection: { membershipId: 1, platform: 1, lastStandaloneAt: 1, permission: 1, askedCount: 1, neverAsk: 1 },
     });
     for (const { membershipId, platform, lastStandaloneAt, permission, askedCount, neverAsk } of rows) {
-      out.set(membershipId, [...(out.get(membershipId) ?? []), { platform, lastStandaloneAt, permission, askedCount, neverAsk }]);
+      const own = out.get(membershipId);
+      const reading = { platform, lastStandaloneAt, permission, askedCount, neverAsk };
+      if (own) own.push(reading); else out.set(membershipId, [reading]);
     }
     return out;
   }

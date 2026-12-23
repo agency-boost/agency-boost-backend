@@ -9,7 +9,7 @@ import {
 import { PushDelivery, PushLanguages } from './push-delivery';
 import { PUSH_WORDS } from './push-words';
 import { PUSH_REFUSALS as SAY } from './push.messages';
-import { DeviceSessionRepository, PushSettingRepository, PushSubscriptionRepository } from './push.repositories';
+import { DeviceSessionRepository, DUPLICATE_KEY, PushSettingRepository, PushSubscriptionRepository } from './push.repositories';
 import type { DeviceOpenedDto, PushSubscribeDto } from './push.dto';
 import { WebPushSender } from './web-push/web-push.sender';
 
@@ -214,12 +214,18 @@ export class PushService {
   async opened(ctx: RequestContext, deviceId: string, body: DeviceOpenedDto): Promise<void> {
     const me = this.requireMember(ctx);
     const now = this.clock.now();
-    await this.devices.upsertOne(ctx, { membershipId: me, deviceId }, {
+    const write = () => this.devices.upsertOne(ctx, { membershipId: me, deviceId }, {
       $setOnInsert: { membershipId: me, deviceId, userId: ctx.userId },
       $set: {
         platform: body.platform, permission: body.permission, askedCount: body.askedCount, neverAsk: body.neverAsk,
         lastSeenAt: now, ...(body.standalone ? { lastStandaloneAt: now } : {}),
       },
+    });
+    // Two tabs opening at once both try to insert the device: the loser's duplicate key means the row is there now, so
+    // writing again updates it.
+    await write().catch((err: { code?: number }) => {
+      if (err?.code !== DUPLICATE_KEY) throw err;
+      return write();
     });
     if (body.permission === 'denied') {
       await this.subscriptions.updateMany(

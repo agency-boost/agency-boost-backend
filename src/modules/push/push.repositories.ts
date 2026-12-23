@@ -33,7 +33,7 @@ export class PushSettingRepository extends TenantScopedRepository<PushSettingDoc
 }
 
 /** MongoDB's duplicate-key error: the idempotency index refused a second notice. */
-const DUPLICATE_KEY = 11000;
+export const DUPLICATE_KEY = 11000;
 
 /**
  * **The push notice ledger, behind the chokepoint**, with the two operations the base class has no word for: an insert
