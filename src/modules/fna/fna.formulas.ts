@@ -335,11 +335,6 @@ export function emergencyBasisOf(client: FnaClient): 'self_employed' | 'retired'
   return client.married || client.dependants ? 'family' : 'single';
 }
 
-/** **The emergency fund's target months** (R5, 14 Dec): 3 for everyone, one Super Admin value. */
-export function emergencyMonthsOf(_client: FnaClient, p: FnaPatokan): number {
-  return p.emergencyMonths;
-}
-
 /**
  * **The pension's monthly saving** (R8 *4 Pensiun detail*; P0-3 *"as before"*): `(target − what exists grown) ÷ the
  * future-value factor of a monthly annuity` at the **real** return (`(return − inflation) / 12` a month), over the months
@@ -797,7 +792,7 @@ function cashflowOf(a: FnaAnswers, p: FnaPatokan): FnaCashflow {
 function emergencyOf(a: FnaAnswers, cash: FnaCashflow, p: FnaPatokan): FnaEmergency {
   const savedJt = jtOf(a.emergency.savedMinor);
   const monthlyCostJt = r1(cash.livingJt + cash.installmentJt);
-  const targetMonths = emergencyMonthsOf(a.client, p);
+  const targetMonths = p.emergencyMonths; // R5 (14 Dec): 3 for everyone, one Super Admin value.
   const targetJt = r1(targetMonths * monthlyCostJt);
   const gapJt = r1(Math.max(0, targetJt - savedJt));
   const done = gapJt <= 0;
@@ -1167,7 +1162,7 @@ export function allocationOf(
   const spareJt = r1(incomeJt - livingJt - installmentJt);
   // 1 Dana darurat: the target months of (living + instalments) as entered, less what is saved, ÷ *Penuh dalam*.
   const fillMonths = input.emergencyFillMonths ?? p.emergencyFillMonths;
-  const emergencyGapJt = r1(Math.max(0, emergencyMonthsOf(client, p) * r1(livingJt + installmentJt) - jtOf(a?.emergency.savedMinor ?? 0)));
+  const emergencyGapJt = r1(Math.max(0, p.emergencyMonths * r1(livingJt + installmentJt) - jtOf(a?.emergency.savedMinor ?? 0)));
   // 2 Proteksi: the santunan start from the client's own income (the answers'), as the stop motion's boxes do.
   const yearly = (a ? jtOf(a.cashflow.incomeMinor) : incomeJt) * 12;
   const states = (key: FnaLayer['key']): FnaLayerState => ctx.layers?.find((l) => l.key === key)?.state ?? 'missing';
