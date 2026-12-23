@@ -79,7 +79,10 @@ function stepUntilRead(hex: string, toward: string, text: string, min: number = 
   let colour = hex;
   let steps = 0;
   for (; steps < 400 && contrastRatio(colour, text) < min; steps += 1) {
-    colour = mix(colour, toward, BRANDING.INK_STEP);
+    const next = mix(colour, toward, BRANDING.INK_STEP);
+    // Stuck (a channel too close to `toward` to move): the steps left change nothing, so stop as if all were taken.
+    if (next === colour) return { colour, steps: 400 };
+    colour = next;
   }
   return { colour, steps };
 }
@@ -150,7 +153,7 @@ export function actionHoverOf(action: string, words: string): string {
   if (away !== action) return away;
   for (let n = Math.round(BRANDING.HOVER_SHIFT / BRANDING.INK_STEP); n >= 1; n -= 1) {
     const toward = mix(action, words, n * BRANDING.INK_STEP);
-    if (toward !== action && contrastRatio(toward, words) >= BRANDING.CONTRAST_MIN) return toward;
+    if (contrastRatio(toward, words) >= BRANDING.CONTRAST_MIN) return toward;
   }
   return action;
 }
