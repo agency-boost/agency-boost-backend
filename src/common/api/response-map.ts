@@ -15,6 +15,7 @@ import {
   AcknowledgedTierDto, ChampionsDto, LeaderboardBreakdownDto, LeaderboardDto, MonthStarsDto, MyPointsDto, PointRulesDto, PointsHistoryDto,
   RecognitionsDto, StreakSheetDto,
 } from '@/modules/gamification/gamification.response.dto';
+import { OfficeGameDto, OfficeTapDto } from '@/modules/gamification/office-game.response.dto';
 import { XLSX_MIME_TYPE } from '@/domain/constants';
 import {
   BrandingPreviewAnswerDto, BrandingSettingsDto, ConfirmedBrandingImageDto, PublicBrandingDto,
@@ -661,6 +662,11 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   GamificationController_acknowledge: { type: AcknowledgedTierDto },
   GamificationController_history: { type: PointsHistoryDto },
   GamificationController_rules: { type: PointRulesDto },
+  // The office game (owner, 24 Dec 2026): *Kantor Agency Saya*.
+  OfficeGameController_read: { type: OfficeGameDto },
+  OfficeGameController_start: { type: OfficeTapDto },
+  OfficeGameController_build: { type: OfficeTapDto },
+  OfficeGameController_buy: { type: OfficeTapDto },
   GamificationController_streak: { type: StreakSheetDto },
   GamificationController_leaderboard: { type: LeaderboardDto },
   // UI-300 to UI-304: *Rincian poin*, *Juara bulan lalu*, *Unduh* (a file and nothing else), and a month's *Bintang KPM*.
