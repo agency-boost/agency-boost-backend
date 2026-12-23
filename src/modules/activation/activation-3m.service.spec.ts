@@ -23,7 +23,7 @@ describe('Activation3MService.settle — Data belum lengkap', () => {
   it('a month of the 90 days not uploaded: in progress, kept nowhere, named incomplete', async () => {
     const { svc, writes } = service(['2026-06', '2026-08']);
     const incomplete = new Set<string>();
-    const results = await svc.settle(ctx, [hire('a')], office, incomplete);
+    const results = await svc.settle(ctx, [hire('a')], office, { incomplete });
     expect(results.get('a')).toBe('in_progress');
     expect([...incomplete]).toEqual(['a']);
     expect(writes).toEqual([]);
@@ -32,7 +32,7 @@ describe('Activation3MService.settle — Data belum lengkap', () => {
   it('every month uploaded: not activated, kept', async () => {
     const { svc, writes } = service(['2026-06', '2026-07', '2026-08']);
     const incomplete = new Set<string>();
-    const results = await svc.settle(ctx, [hire('a')], office, incomplete);
+    const results = await svc.settle(ctx, [hire('a')], office, { incomplete });
     expect(results.get('a')).toBe('not_activated');
     expect(incomplete.size).toBe(0);
     expect(writes).toHaveLength(1);
@@ -41,7 +41,7 @@ describe('Activation3MService.settle — Data belum lengkap', () => {
   it('a first sale by day 90 activates whatever the file holds', async () => {
     const { svc } = service([]);
     const incomplete = new Set<string>();
-    expect((await svc.settle(ctx, [hire('a', '2026-07-10')], office, incomplete)).get('a')).toBe('activated');
+    expect((await svc.settle(ctx, [hire('a', '2026-07-10')], office, { incomplete })).get('a')).toBe('activated');
     expect(incomplete.size).toBe(0);
   });
 

@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { activation3MOf, activationOverall, newHireStatusOf } from '@/domain/metrics/activation-3m';
+import { inSpan, newHiresActivated } from '@/domain/metrics/activation-3m';
 import { threeMStart } from '@/domain/constants';
 import { MembershipRepository } from '@/modules/org/membership.repository';
 import { ActivationReadings } from '@/modules/activation/activation-readings';
@@ -45,18 +45,14 @@ export class ActivationComplianceCategory implements ComplianceCategory<null> {
       { projection: ACTIVATION_3M_FIELDS },
     );
     // This year's hires by the day they joined, as New Hires lists them; 3M from the day the code was issued.
-    const listed = members.filter((m) => m.joinDate && m.joinDate >= scope.year.from && m.joinDate <= scope.today);
+    const listed = members.filter((m) => inSpan(m.joinDate, { from: scope.year.from, to: scope.today }));
     const hires = listed.map((m) => ({
-      membershipId: String(m._id), joinDate: threeMStart({ codeIssuedOn: m.codeIssuedOn, joinDate: m.joinDate! }),
-      firstSaleDate: m.firstSaleDate ?? null, locked: m.activation3M ?? null,
+      membershipId: String(m._id), joinDate: threeMStart(m), firstSaleDate: m.firstSaleDate ?? null, locked: m.activation3M ?? null,
     }));
+    // New Hires' results, read only: a report keeps no lock (its today may be a past *as of*).
     const office = { today: scope.today, month: scope.today.slice(0, 7), timezone: scope.office.timezone };
-    const settled = this.results ? await this.results.settle(scope.ctx, listed, office) : null;
-    const rows = new Map(hires.map((h) => {
-      const result = settled?.get(h.membershipId) ?? activation3MOf(h, scope.today);
-      return [h.membershipId, { result, status: newHireStatusOf(result, h.firstSaleDate) }] as const;
-    }));
-    const counted = { ...activationOverall([...rows.values()].map((row) => row.status)), rows };
+    const settled = await this.results?.settle(scope.ctx, listed, office, { keep: false });
+    const counted = newHiresActivated(hires, scope.today, { from: '1980-01-01', to: '9999-12-31' }, settled);
     const chip = { count: counted.count, of: counted.of };
     if (!selection.selected) return { catalog: null, chip, item: null, cells: null };
 

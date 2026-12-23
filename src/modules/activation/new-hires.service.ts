@@ -122,7 +122,7 @@ export class NewHiresService {
     const ids = listed.map((c) => c.membershipId);
     const incomplete = new Set<string>();
     const [results, activations] = await Promise.all([
-      this.results.settle(ctx, listed.map((c) => c.membership), office, incomplete),
+      this.results.settle(ctx, listed.map((c) => c.membership), office, { incomplete }),
       this.latestActivations(ctx, ids),
     ]);
     const checklists = new Map((await this.activations.resolve(ctx, activations, office)).map((r) => [r.doc.membershipId, r]));
@@ -154,9 +154,9 @@ export class NewHiresService {
         unit: unitOf(leaders.get(membershipId) ?? null),
         joinDate: m.joinDate!,
         // *Hari ke-X sebagai agen*: from the day the code was issued (two clocks), the join date where none is on file.
-        day: activation3MDay(threeMStart({ codeIssuedOn: m.codeIssuedOn, joinDate: m.joinDate! }), office.today),
+        day: activation3MDay(threeMStart(m), office.today),
         firstSaleDate: m.firstSaleDate ?? null,
-        firstSaleDay: activation3MFirstSaleDay(threeMStart({ codeIssuedOn: m.codeIssuedOn, joinDate: m.joinDate! }), m.firstSaleDate ?? null),
+        firstSaleDay: activation3MFirstSaleDay(threeMStart(m), m.firstSaleDate ?? null),
         firstSaleSource: saleSourceOf(m.firstSaleDate ? (m.firstSaleSource ?? null) : null),
         status,
         activation3M: results.get(membershipId) ?? 'in_progress',
@@ -285,9 +285,10 @@ export class NewHiresService {
       status: newHireStatusOf(result, firstSaleDate),
       activation3M: result,
       joinDate: member.joinDate,
-      day: activation3MDay(member.joinDate, office.today),
+      // From the day the code was issued, as the list row (two clocks).
+      day: activation3MDay(threeMStart(member), office.today),
       firstSaleDate,
-      firstSaleDay: activation3MFirstSaleDay(member.joinDate, firstSaleDate),
+      firstSaleDay: activation3MFirstSaleDay(threeMStart(member), firstSaleDate),
       firstSaleSource: saleSourceOf(firstSaleDate ? (member.firstSaleSource ?? null) : null),
       leader: await this.leaderOf(ctx, member),
       phone: left ? null : await this.phoneOf(member),

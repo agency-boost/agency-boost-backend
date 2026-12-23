@@ -11,7 +11,7 @@ import { render, type Message } from '@/common/i18n/sentence';
 import type { FileUpload } from '@/common/spreadsheet/file-upload.interceptor';
 import { localDayOf } from '@/common/time/local-day';
 import {
-  isLeaderClass, roleClassOf, ROSTER_INVITATION, shortOfRung, tierOfRung, type RoleClass,
+  codeIssuedOnFor, isLeaderClass, roleClassOf, ROSTER_INVITATION, shortOfRung, tierOfRung, type RoleClass,
 } from '@/domain/constants';
 import { AuditService } from '@/modules/audit/audit.service';
 import { agentCodePattern } from '@/modules/config/analytics-config';
@@ -1014,6 +1014,12 @@ export class RosterImportService {
       membershipSet.joinDate = row.joinDate;
       membershipBefore.joinDate = member.joinDate ?? null;
     }
+    // The month the code was issued, corrected on the account below: 3M and the recruit month follow it (two clocks).
+    const issuedOn = codeIssuedOnFor(row.companyJoinMonth);
+    if (member.joinedAs && issuedOn && plan.account && row.companyJoinMonth !== (plan.account.companyJoinMonth ?? null)) {
+      membershipSet.codeIssuedOn = issuedOn;
+      membershipBefore.codeIssuedOn = member.codeIssuedOn ?? null;
+    }
     if (Object.keys(membershipSet).length > 0) {
       await this.members.updateById(scoped, id, { $set: membershipSet });
       undo.push(() => this.members.updateById(scoped, id, { $set: membershipBefore }));
@@ -1039,12 +1045,6 @@ export class RosterImportService {
         await this.users.updateOne({ _id: account._id }, { $set: userSet }).exec();
         undo.push(() => this.users.updateOne({ _id: account._id }, { $set: userBefore }).exec());
         changed.push(...Object.keys(userSet));
-        // The month the code was issued, corrected: 3M and the recruit month follow it (two clocks).
-        if (userSet.companyJoinMonth && member.joinedAs) {
-          const before = member.codeIssuedOn ?? null;
-          await this.members.updateById(scoped, id, { $set: { codeIssuedOn: `${String(userSet.companyJoinMonth)}-01` } });
-          undo.push(() => this.members.updateById(scoped, id, { $set: { codeIssuedOn: before } }));
-        }
       }
     }
 

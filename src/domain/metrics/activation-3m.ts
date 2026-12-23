@@ -229,11 +229,13 @@ export function activationOverall(statuses: readonly NewHireStatus[]): Rate {
  */
 export function newHiresActivated(
   hires: readonly (Activation3MInput & { membershipId: string })[], today: LocalDate, span: { from: LocalDate; to: LocalDate },
+  /** Results already settled (`Activation3MService.settle`, Data belum lengkap included); each one missing is computed. */
+  settled?: ReadonlyMap<string, Activation3MResult>,
 ): { count: number; of: number; rows: Map<string, { status: NewHireStatus; result: Activation3MResult }> } {
   const rows = new Map<string, { status: NewHireStatus; result: Activation3MResult }>();
   for (const hire of hires) {
     if (hire.joinDate < span.from || hire.joinDate > span.to) continue;
-    const result = activation3MOf(hire, today);
+    const result = settled?.get(hire.membershipId) ?? activation3MOf(hire, today);
     rows.set(hire.membershipId, { result, status: newHireStatusOf(result, hire.firstSaleDate) });
   }
   const { count, of } = activationOverall([...rows.values()].map((r) => r.status));

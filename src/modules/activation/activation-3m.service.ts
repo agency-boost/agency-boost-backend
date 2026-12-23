@@ -8,6 +8,7 @@ import {
 } from '@/domain/metrics/activation-3m';
 import { MembershipRepository } from '@/modules/org/membership.repository';
 import { ProductionReadings } from '@/modules/production/production-readings';
+import { monthsBetween } from '@/modules/production/upload-completeness';
 import type { Membership } from '@/modules/org/membership.schema';
 import { TenantDay, type OfficeDay } from '@/modules/tenants/tenant-day.service';
 
@@ -59,7 +60,7 @@ export class Activation3MService {
   inputOf(member: Activation3MMember): Activation3MInput | null {
     if (member.joinedAs !== 'new_hire' || !member.joinDate) return null;
     // 3M runs from the day the code was issued (two clocks), the join date where none is on file.
-    return { joinDate: threeMStart({ codeIssuedOn: member.codeIssuedOn, joinDate: member.joinDate }), firstSaleDate: member.firstSaleDate ?? null, locked: member.activation3M ?? null };
+    return { joinDate: threeMStart(member), firstSaleDate: member.firstSaleDate ?? null, locked: member.activation3M ?? null };
   }
 
   /**
@@ -69,8 +70,12 @@ export class Activation3MService {
    */
   async settle(
     ctx: RequestContext, members: readonly Activation3MMember[], office: OfficeDay,
-    /** Filled with the hires whose *not activated* waits for a month the file does not hold yet (edge 14). */
-    incomplete: Set<string> = new Set(),
+    options: {
+      /** Filled with the hires whose *not activated* waits for a month the file does not hold yet (edge 14). */
+      incomplete?: Set<string>;
+      /** `false`: read only, keep no result (a report). */
+      keep?: boolean;
+    } = {},
   ): Promise<Map<string, Activation3MResult>> {
     const results = new Map<string, Activation3MResult>();
     const toKeep: Record<Activation3MLock, string[]> = { activated: [], not_activated: [] };
@@ -85,30 +90,27 @@ export class Activation3MService {
     }
     // Edge 14: *not activated* only once the file holds every month of the 90 days. Until then the hire stays in
     // progress — out of the 3M divisor, nothing kept — and is named *Data belum lengkap*.
-    for (const [id, input] of await this.withMonthsHeld(ctx, missed)) {
-      if (input) toKeep.not_activated.push(id);
+    const lacking = await this.lackingAMonth(ctx, missed);
+    for (const id of missed.keys()) {
+      if (!lacking.has(id)) toKeep.not_activated.push(id);
       else {
         results.set(id, 'in_progress');
-        incomplete.add(id);
+        options.incomplete?.add(id);
       }
     }
-    if (!ctx.impersonationReadOnly) await this.keep(ctx, toKeep);
+    if (options.keep !== false && !ctx.impersonationReadOnly) await this.keep(ctx, toKeep);
     return results;
   }
 
-  /** Each hire's input where the file holds every month of their 90 days, `null` where it misses one. One read. */
-  private async withMonthsHeld(
-    ctx: RequestContext, hires: Map<string, Activation3MInput>,
-  ): Promise<Map<string, Activation3MInput | null>> {
-    if (hires.size === 0 || !this.production) return new Map(hires);
-    const windows = [...hires].map(([id, input]) => {
-      const months: string[] = [];
-      for (let m = input.joinDate.slice(0, 7); m <= activation3MLastDay(input.joinDate).slice(0, 7); m = nextMonth(m)) months.push(m);
-      return { id, input, months };
-    });
+  /** The hires whose 90 days hold a month the office's file does not: one read. */
+  private async lackingAMonth(ctx: RequestContext, hires: Map<string, Activation3MInput>): Promise<Set<string>> {
+    if (hires.size === 0 || !this.production) return new Set();
+    const windows = [...hires].map(([id, { joinDate }]) => ({
+      id, months: monthsBetween(joinDate.slice(0, 7), activation3MLastDay(joinDate).slice(0, 7)),
+    }));
     const all = windows.flatMap((w) => w.months).sort();
     const held = await this.production.officeMonths(ctx, { from: all[0]!, to: all[all.length - 1]! });
-    return new Map(windows.map((w) => [w.id, w.months.every((m) => held.get(m)?.held) ? w.input : null]));
+    return new Set(windows.filter((w) => !w.months.every((m) => held.get(m)?.held)).map((w) => w.id));
   }
 
   /**
@@ -144,10 +146,4 @@ export class Activation3MService {
       );
     }
   }
-}
-
-/** The month after `YYYY-MM`. */
-function nextMonth(month: string): string {
-  const [y, m] = month.split('-').map(Number) as [number, number];
-  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
 }

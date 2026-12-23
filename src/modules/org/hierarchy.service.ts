@@ -9,7 +9,7 @@ import { refuseWith } from '@/common/validation/fields';
 import { isYearMonth, joinMonthProblem } from '@/modules/users/personal-data';
 import type { LocalDate } from '@/common/time/local-day';
 import {
-  DEFAULT_TENANT_TIMEZONE, isLeaderClass, joinDateViolation, joinedAsFor, roleClassOf, tierOfRung, type JoinedAs, type LeaderTier,
+  codeIssuedOnFor, DEFAULT_TENANT_TIMEZONE, isLeaderClass, joinDateViolation, joinedAsFor, roleClassOf, tierOfRung, type JoinedAs, type LeaderTier,
 } from '@/domain/constants';
 import { ownerUserIdsOf } from '@/modules/tenants/kpm-owners';
 import { Kpm, KpmDocument } from '@/modules/tenants/kpm.schema';
@@ -383,7 +383,7 @@ export class HierarchyService {
     if (!isYearMonth(month)) {
       return { joinDate, joinedAs: given.withoutMonth ?? joinedAsFor(joinDate, today, null), codeIssuedOn: null };
     }
-    return { joinDate, joinedAs: joinedAsFor(joinDate, today, month), codeIssuedOn: `${month}-01` };
+    return { joinDate, joinedAs: joinedAsFor(joinDate, today, month), codeIssuedOn: codeIssuedOnFor(month) };
   }
 
   /** `users.companyJoinMonth`, a global record (ADR-0002), or `null` with no account or no month on it. */

@@ -5,7 +5,7 @@ import { requireManageableMember } from '@/common/auth/office-steward';
 import { RequestContext } from '@/common/context/request-context';
 import { DomainException, NotFoundException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
-import { joinDateViolation, type Gender, type WorkStatus } from '@/domain/constants';
+import { codeIssuedOnFor, joinDateViolation, type Gender, type WorkStatus } from '@/domain/constants';
 import { AuditService } from '@/modules/audit/audit.service';
 import { AUTH_REFUSALS } from '@/modules/auth/auth.messages';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
@@ -170,7 +170,7 @@ export class MemberPersonalService {
     // The roster searches this office's copy of the code (`memberships.agentCode`, ADR-0017).
     if (changed.includes('agentCode')) onMembership.agentCode = input.agentCode;
     // The month the code was issued, corrected: 3M and the recruit month follow it (two clocks, owner 23 Dec 2026).
-    if (changed.includes('companyJoinMonth') && member.joinedAs) onMembership.codeIssuedOn = `${input.companyJoinMonth}-01`;
+    if (changed.includes('companyJoinMonth') && member.joinedAs) onMembership.codeIssuedOn = codeIssuedOnFor(input.companyJoinMonth);
     if (Object.keys(onMembership).length > 0) {
       await this.members.updateMany(ctx, { _id: membershipId }, { $set: onMembership });
     }

@@ -165,8 +165,16 @@ export function joinedAsFor(joinDate: LocalDate, today: LocalDate, companyJoinMo
  * **Where 3M and a recruit's month start** (owner, 23 Dec 2026: two clocks): the day the code was issued where it is on
  * file, else the join date. The activation checklist and the +20 keep the join date.
  */
-export function threeMStart(member: { codeIssuedOn?: string | null; joinDate: LocalDate }): LocalDate {
-  return member.codeIssuedOn ?? member.joinDate;
+export function threeMStart(member: { codeIssuedOn?: string | null; joinDate?: string | null }): LocalDate {
+  return (member.codeIssuedOn ?? member.joinDate) as LocalDate;
+}
+
+/**
+ * **`memberships.codeIssuedOn` for the month the code was issued**: its 1st — an estimate until the production file
+ * gives the day — or `null` for no month, or one that is not `YYYY-MM`.
+ */
+export function codeIssuedOnFor(month: string | null | undefined): LocalDate | null {
+  return typeof month === 'string' && COMPANY_JOIN_MONTH.test(month) ? `${month}-01` : null;
 }
 
 /**
