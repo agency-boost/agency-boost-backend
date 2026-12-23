@@ -30,6 +30,18 @@ describe('the offer’s PDF (ADR-0279 §7; Pricing Simple, 17 Dec 2026)', () => 
     ]);
   });
 
+  it('a Diskon too small for a percent (Rp 40.000 on 22 leaders, a year) is named without 0%, on the line and the pill', () => {
+    const tiny = priceOffer({ leaders: 22, agents: null, plan: 'annual', discount: { type: 'amount', amountMinor: 4_000_000 } });
+    expect(tiny.discountTenths).toBe(0);
+    expect(breakdownLines(tiny)[1]).toEqual({ label: 'Diskon dari AgencyBoost', value: 'Rp 40.000', minus: true });
+    const text = words(offerDocument({
+      pricing: tiny, kpmName: 'Kelapa Gading Branch', companyName: null, startDate: '2026-11-20', endDate: '2027-11-19',
+      note: null, today: '2026-12-17', whatsappNumber: null,
+    }));
+    expect(text.some((w) => /0%/.test(w) && /Diskon/.test(w))).toBe(false);
+    expect(text.some((w) => w.trim() === 'Diskon')).toBe(true);
+  });
+
   it('without a Diskon on 6 bulan the breakdown is the Harga alone', () => {
     const plain = priceOffer({ leaders: 11, agents: null, plan: 'six_months', discount: null });
     expect(breakdownLines(plain)).toEqual([{ label: 'Harga (11 leader × Rp 350.000 × 6 bulan)', value: 'Rp 23.100.000' }]);

@@ -46,13 +46,21 @@ export function percentText(tenths: number): string {
   return tenths % 10 === 0 ? `${tenths / 10}%` : `${Math.floor(tenths / 10)},${tenths % 10}%`;
 }
 
+/**
+ * *Diskon dari AgencyBoost 12,2%*, or the words alone when the Diskon rounds to 0% (an amount below 0,05% of the
+ * Harga): never *0%* beside a Diskon that is there.
+ */
+export function discountLabel(words: string, tenths: number): string {
+  return tenths > 0 ? `${words} ${percentText(tenths)}` : words;
+}
+
 /** The breakdown's lines, as the result card draws them: Harga → Diskon dari AgencyBoost → Hemat tahunan 5%. */
 export function breakdownLines(p: OfferPricing): { label: string; value: string; minus?: boolean }[] {
   const lines: { label: string; value: string; minus?: boolean }[] = [
     { label: `Harga (${p.leaders} leader × ${rp(p.priceMinor)} × ${p.months} bulan)`, value: rp(p.grossMinor) },
   ];
   if (p.discountMinor > 0) {
-    lines.push({ label: `Diskon dari AgencyBoost ${percentText(p.discountTenths)}`, value: rp(p.discountMinor), minus: true });
+    lines.push({ label: discountLabel('Diskon dari AgencyBoost', p.discountTenths), value: rp(p.discountMinor), minus: true });
   }
   if (p.annualDiscountMinor > 0) {
     lines.push({ label: `Hemat tahunan ${BILLING_ANNUAL_DISCOUNT_PCT}%`, value: rp(p.annualDiscountMinor), minus: true });
@@ -129,7 +137,7 @@ export function offerDocument(model: OfferPdfModel): TDocumentDefinitions {
               text: [
                 { text: rp(p.priceMinor), fontSize: 24, bold: true, color: INK.navy },
                 { text: '  / leader / bulan', color: INK.muted },
-                ...(p.discountMinor > 0 ? [{ text: `    Diskon ${percentText(p.discountTenths)}`, bold: true, color: INK.amber }] : []),
+                ...(p.discountMinor > 0 ? [{ text: `    ${discountLabel('Diskon', p.discountTenths)}`, bold: true, color: INK.amber }] : []),
               ],
               margin: [0, 2, 0, 2],
             },

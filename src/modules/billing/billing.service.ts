@@ -6,7 +6,7 @@ import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import { InvalidRequestException, NotFoundException, PermissionDeniedException } from '@/common/errors/domain.exception';
 import {
-  BILLING, BILLING_LAPSE_SUSPENSION_REASON, BILLING_PRICE_PER_LEADER_MINOR, DEFAULT_TENANT_TIMEZONE, SUBSCRIPTION_PLAN_MONTHS,
+  BILLING, BILLING_LAPSE_SUSPENSION_REASON, DEFAULT_TENANT_TIMEZONE, SUBSCRIPTION_PLAN_MONTHS,
   type SubscriptionPlan,
 } from '@/domain/constants';
 import { AuditService } from '@/modules/audit/audit.service';
@@ -25,7 +25,7 @@ import type { BillingKpmFilter, OfferInputDto, OfferPdfDto } from './billing.dto
 import { BILLING_REFUSALS } from './billing.messages';
 import { offerDocument, offerFileName } from './offer-pdf';
 import {
-  keepPriceTenths, legacyPeriodTotal, OfferInputError, priceOffer, type OfferDiscount, type OfferPricing,
+  amountTenths, effectiveRateOf, keepPriceTenths, legacyPeriodTotal, OfferInputError, priceOffer, type OfferDiscount, type OfferPricing,
 } from './price-offer';
 
 /**
@@ -330,14 +330,6 @@ function discountOf(input: OfferInputDto): OfferDiscount | null {
 }
 
 /**
- * The price per leader per month a confirmed package stores (`pricePerLeaderMinor`): Rp 350.000 less the Diskon,
- * before the annual discount, to the rupiah — *307.300* for 12,2%. What a later renewal keeps (*Existing KPMs*).
- */
-function effectiveRateOf(p: OfferPricing): number {
-  return halfUp((p.grossMinor - p.discountMinor) / 100, p.leaders * p.months) * 100;
-}
-
-/**
  * **A subscription's period total** (ADR-0279 §3): the confirmed one; for a package set before 19.23, or through *Edit
  * subscription*, its own price × leaders × months less the annual discount, and `null` without a price and a plan.
  */
@@ -348,16 +340,17 @@ export function periodTotalOf(sub: KpmSubscription | null, leadersUsed: number):
   return legacyPeriodTotal(sub.maxLeaders ?? Math.max(leadersUsed, 1), sub.pricePerLeaderMinor, sub.plan);
 }
 
-/** *Diskon n%* on a row (`BillingKpmRow.discountTenths`); `null` for none. */
+/**
+ * *Diskon n%* on a row (`BillingKpmRow.discountTenths`), in tenths: **`null` for no Diskon, a number — 0 included —
+ * for one**. A confirmed Diskon; else, for an older price below Rp 350.000, the one that keeps it. 0 is a Diskon too
+ * small to show as a percent (Rp 40.000 on 22 leaders, a year; Rp 349.900): the row says *Diskon* alone.
+ */
 export function discountTenthsOf(sub: KpmSubscription | null, leaders: number): number | null {
   if (!sub || sub.trial) return null;
   const d = sub.discount ?? null;
-  if (d?.type === 'percent') return Math.round(d.percent * 10) || null;
-  if (d?.type === 'amount' && sub.plan && leaders >= 1) {
-    const gross = leaders * (BILLING_PRICE_PER_LEADER_MINOR / 100) * SUBSCRIPTION_PLAN_MONTHS[sub.plan];
-    return halfUp(d.amountMinor / 100 * 1000, gross) || null;
-  }
-  return keepPriceTenths(sub.pricePerLeaderMinor) || null;
+  if (d?.type === 'percent') return d.percent > 0 ? Math.round(d.percent * 10) : null;
+  if (d?.type === 'amount') return d.amountMinor > 0 && sub.plan && leaders >= 1 ? amountTenths(d.amountMinor, leaders, sub.plan) : null;
+  return keepPriceTenths(sub.pricePerLeaderMinor);
 }
 
 /** **One row** (AC-4), from the KPM, its company, its leaders used, its Owner and its own today. Pure. */
