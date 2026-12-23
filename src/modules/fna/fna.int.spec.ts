@@ -161,7 +161,7 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
       expect(read.body.analysis.goals.monthlyJt).toBe(11.2);
     });
 
-    it('P19.44 invariant §7 a save with no strategy keeps the server’s Tangga 2 in the plan it stores', async () => {
+    it('P19.44 invariant §7 a save with no strategy keeps the server’s default (Tangga 4) in the plan it stores', async () => {
       await as(agent()).put(`/fna/leads/${leads.budi}`).send({ answers: KARTIKA, plan: { ...DEFAULT_PLAN, strategy: null } }).expect(200);
       const read = await as(agent()).get(`/fna/leads/${leads.budi}`).expect(200);
       expect(read.body.plan.strategy).toEqual({ target: FNA.STRATEGY_TARGET_DEFAULT, livingMinor: null, retireAge: null });

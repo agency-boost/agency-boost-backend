@@ -271,7 +271,7 @@ export function normaliseAnswers(raw: FnaAnswers | Legacy): FnaAnswers {
 
 /**
  * A plan saved before P19.44: nothing moved. *Since P19.44's docs verification:* a plan with no strategy (`null`, a new
- * analysis' start) is Tangga 2 on the answers — the default is the server's, never the app's (invariant §7).
+ * analysis' start) is `FNA.STRATEGY_TARGET_DEFAULT` (Tangga 4) on the answers — the default is the server's, never the app's (invariant §7).
  */
 export function normalisePlan(
   raw: (Omit<Partial<FnaPlan>, 'strategy' | 'overrides'> & { strategy?: FnaPlan['strategy'] | null; overrides?: Partial<FnaOverrides> | null }) | null | undefined,

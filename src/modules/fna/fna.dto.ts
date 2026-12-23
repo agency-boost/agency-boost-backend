@@ -245,7 +245,7 @@ export class FnaPlanDto {
 
   @ApiPropertyOptional({
     type: () => FnaStrategyDto, nullable: true,
-    description: 'Null: Tangga 2, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.',
+    description: 'Null: Tangga 4, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.',
   })
   @IsOptional() @ValidateNested() @Type(() => FnaStrategyDto)
   strategy!: FnaStrategyDto | null;
@@ -262,7 +262,7 @@ export class CalculateFnaDto {
   @IsOptional() @ValidateNested() @Type(() => FnaAnswersDto)
   answers!: FnaAnswersDto | null;
 
-  @ApiPropertyOptional({ type: () => FnaPlanDto, description: 'Absent: Tangga 2 and the automatic split.' })
+  @ApiPropertyOptional({ type: () => FnaPlanDto, description: 'Absent: Tangga 4 and the automatic split.' })
   @IsOptional() @ValidateNested() @Type(() => FnaPlanDto)
   plan?: FnaPlanDto;
 }

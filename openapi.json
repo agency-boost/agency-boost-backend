@@ -85361,7 +85361,7 @@
           },
           "strategy": {
             "nullable": true,
-            "description": "Null: Tangga 2, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.",
+            "description": "Null: Tangga 4, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/FnaStrategyDto"
@@ -85399,7 +85399,7 @@
             ]
           },
           "plan": {
-            "description": "Absent: Tangga 2 and the automatic split.",
+            "description": "Absent: Tangga 4 and the automatic split.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/FnaPlanDto"
