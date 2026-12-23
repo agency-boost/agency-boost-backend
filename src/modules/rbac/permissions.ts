@@ -1870,6 +1870,16 @@ export const PERMISSIONS = {
     { grantee: AGENT, scope: 'own' },
   ],
   /*
+   * **The tutorial videos** (feat-tutorial-video, 23 Dec 2026): links to the app's own short videos per feature, shown on
+   * Home's card, the *Panduan* page and a feature's *▶ Cara …* button. The field rungs, as the welcome tour: the same
+   * list for each, so `own` only says it is read for oneself.
+   */
+  'tutorial:read': [
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
+  ],
+  /*
    * *"I actually attended this event"* (the agent-app prototype at `:8732-8741`): the member's own word, which unlocks the feedback
    * form and **never makes `attended`** (OD-31, exit test 2). On `BLOCKED_WHILE_IMPERSONATING`, below, with the RSVP
    * pair above it.

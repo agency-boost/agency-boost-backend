@@ -35189,6 +35189,75 @@
         "x-required-permission": "tour:update"
       }
     },
+    "/api/v1/tutorials": {
+      "get": {
+        "description": "The same list for every member; which videos a person is offered, and whether they watched them, is the screens’. Links last one hour.\n\n**Requires `tutorial:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "TutorialController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorialListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — a staff admin, or no field rung; `NO_MEMBERSHIP` — no office.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`STORAGE_NOT_CONFIGURED` — this API has no bucket (a developer’s machine).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tutorial videos: a signed link to each video and its poster",
+        "tags": [
+          "tutorials"
+        ],
+        "x-required-permission": "tutorial:read"
+      }
+    },
     "/api/v1/recruitment/attack-plan": {
       "get": {
         "description": "The brief’s three questions as chips, whether the office’s template has a recruitment playbook, and — with a brief — the plan built from that playbook: the profile, an opening per motivation, an objection per hesitation (the profile’s own where it has one, else the base), and the next action, each list in the chips’ order. No brief, or no playbook: `plan: null`. All three parameters or none; an unknown or repeated code, an empty list, a missing parameter or any other parameter is `400`. The words are the published playbook of the template the office was made from — else its company's default template — read live (ADR-0210 §4); a template with none published is `hasPlaybook: false`. Nothing about the candidate is stored. Every member of the office — the Owner and the Admin through their field view, an AB, an AAB and an Agent — and a support session acting as one, read-only included. A Super Admin outside a support session belongs to no office and is refused `403 TENANT_NO_MEMBERSHIP`.\n\n**Requires `recruitment:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
@@ -72087,6 +72156,48 @@
         },
         "required": [
           "action"
+        ]
+      },
+      "TutorialLinkDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "coaching",
+              "log-activity"
+            ],
+            "example": "coaching",
+            "description": "Which feature the video shows."
+          },
+          "videoUrl": {
+            "type": "string",
+            "description": "A signed link to the MP4, valid one hour."
+          },
+          "posterUrl": {
+            "type": "string",
+            "description": "A signed link to the poster JPEG, valid one hour."
+          }
+        },
+        "required": [
+          "code",
+          "videoUrl",
+          "posterUrl"
+        ]
+      },
+      "TutorialListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Every tutorial video, in the order of `TUTORIALS`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TutorialLinkDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "RecruitmentChoiceDto": {

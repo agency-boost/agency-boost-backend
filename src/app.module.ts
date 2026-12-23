@@ -534,6 +534,8 @@ import { MemberTour, MemberTourSchema } from '@/modules/home/member-tour.schema'
 import { MemberTourRepository } from '@/modules/home/member-tour.repository';
 import { TourController } from '@/modules/home/tour.controller';
 import { TourService } from '@/modules/home/tour.service';
+import { TutorialController } from '@/modules/tutorials/tutorial.controller';
+import { TutorialService } from '@/modules/tutorials/tutorial.service';
 import {
   RecruitmentController, RecruitmentPitchController,
 } from '@/modules/recruitment/recruitment.controller';
@@ -880,6 +882,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     HomeController,
     // P19.36-T2 (ADR-0295 §5): the welcome tour, `GET` / `POST /home/tour`.
     TourController,
+    TutorialController,
     // Phase 17: the agents' Recruitment and the office's pitch settings. The playbook is a template section since
     // P19.4-T5 (ADR-0210), written through the template's kind routes.
     RecruitmentController,
@@ -1303,6 +1306,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     HomeService,
     MemberTourRepository,
     TourService,
+    TutorialService,
     /*
      * Phase 17: recruitment tools — the company's playbook (read live, written by the Super Admin, given to a
      * company started from the defaults by `TenantService`), the plan built from it, and an office's pitch.
