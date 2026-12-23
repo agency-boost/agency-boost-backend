@@ -169,6 +169,8 @@ export class MemberPersonalService {
     );
     // The roster searches this office's copy of the code (`memberships.agentCode`, ADR-0017).
     if (changed.includes('agentCode')) onMembership.agentCode = input.agentCode;
+    // The month the code was issued, corrected: 3M and the recruit month follow it (two clocks, owner 23 Dec 2026).
+    if (changed.includes('companyJoinMonth') && member.joinedAs) onMembership.codeIssuedOn = `${input.companyJoinMonth}-01`;
     if (Object.keys(onMembership).length > 0) {
       await this.members.updateMany(ctx, { _id: membershipId }, { $set: onMembership });
     }

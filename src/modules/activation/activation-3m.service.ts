@@ -15,12 +15,12 @@ import { TenantDay, type OfficeDay } from '@/modules/tenants/tenant-day.service'
  * What a membership's 3M result is read from: who they are, and its inputs. `leftAt` is read with them and decides
  * nothing (UI V1, D-24): kept as data since *Mark left* was retired (UI-025).
  */
-export type Activation3MMember = Pick<Membership, 'joinedAs' | 'joinDate' | 'firstSaleDate' | 'leftAt' | 'activation3M'> & Partial<Pick<Membership, 'codeIssuedOn'>> & {
+export type Activation3MMember = Pick<Membership, 'joinedAs' | 'joinDate' | 'firstSaleDate' | 'leftAt' | 'activation3M'> & Partial<Pick<Membership, 'codeIssuedOn' | 'joinedAt'>> & {
   _id: unknown;
 };
 
 /** The fields `Activation3MMember` names, for a projection. */
-export const ACTIVATION_3M_FIELDS = { joinedAs: 1, joinDate: 1, codeIssuedOn: 1, firstSaleDate: 1, leftAt: 1, activation3M: 1 } as const;
+export const ACTIVATION_3M_FIELDS = { joinedAs: 1, joinDate: 1, codeIssuedOn: 1, joinedAt: 1, firstSaleDate: 1, leftAt: 1, activation3M: 1 } as const;
 
 /**
  * **3M activation, kept once decided** (ADR-0171 §2, ADR-0173 §3; P18.8-T6 AC-1, AC-4; the metric registry,
@@ -125,7 +125,11 @@ export class Activation3MService {
       ),
       this.days.for(ctx),
     ]);
-    if (members.length > 0) await this.settle(ctx, members, office);
+    // Somebody who joined today has had no result shown yet: the first sale their file brings with them (the held
+    // months moved on joining) decides, not a lock taken a moment before it is written — the code's clock can be past
+    // day 90 already (two clocks, owner 23 Dec 2026).
+    const shown = members.filter((m) => !m.joinedAt || this.clock.localDateFor(office.timezone, m.joinedAt) !== office.today);
+    if (shown.length > 0) await this.settle(ctx, shown, office);
   }
 
   /** The decided results nothing has kept, kept: one conditional write per value, never over one already kept. */

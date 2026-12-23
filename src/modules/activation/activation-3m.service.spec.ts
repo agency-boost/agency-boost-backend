@@ -44,4 +44,17 @@ describe('Activation3MService.settle — Data belum lengkap', () => {
     expect((await svc.settle(ctx, [hire('a', '2026-07-10')], office, incomplete)).get('a')).toBe('activated');
     expect(incomplete.size).toBe(0);
   });
+
+  it('keepBeforeChange keeps nothing for somebody who joined today: their file\'s first sale decides (two clocks)', async () => {
+    const writes: unknown[] = [];
+    const joinedToday = { ...hire('a'), joinedAt: new Date('2026-12-20T03:00:00Z') };
+    const joinedBefore = { ...hire('b'), joinedAt: new Date('2026-11-02T03:00:00Z') };
+    const svc = new Activation3MService(
+      { find: async () => [joinedToday, joinedBefore], updateMany: async (_c: unknown, filter: unknown) => { writes.push(filter); } } as never,
+      { for: async () => office } as never,
+      { now: () => new Date(), localDateFor: (_tz: string, at: Date) => at.toISOString().slice(0, 10) } as never,
+    );
+    await svc.keepBeforeChange(ctx, ['a', 'b']);
+    expect(writes).toEqual([expect.objectContaining({ _id: { $in: ['b'] } })]);
+  });
 });

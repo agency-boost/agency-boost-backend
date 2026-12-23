@@ -221,6 +221,14 @@ describe('P19.20-T2 PATCH /members/:membershipId/personal over HTTP', () => {
       expect(await workStatusOf(m.AGENT)).toBe('full_time');
     });
 
+    it('a corrected month the code was issued moves the 3M clock of a joined member (two clocks, owner 23 Dec 2026)', async () => {
+      const Members = mongoose.model(Membership.name);
+      await Members.updateOne({ _id: m.AGENT }, { $set: { joinedAs: 'new_hire', codeIssuedOn: '2020-01-01' } });
+      session.current = OWNER();
+      await patch(m.AGENT, { companyJoinMonth: '2021-02' }).expect(200);
+      expect((await Members.findById(m.AGENT).lean<{ codeIssuedOn?: string }>().exec())?.codeIssuedOn).toBe('2021-02-01');
+    });
+
     it('P19.20-T2 AC-2 any value is changed, not only a blank: a recorded birth date, number and work status', async () => {
       session.current = OWNER();
 

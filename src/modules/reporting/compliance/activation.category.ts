@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
-import { newHiresActivated } from '@/domain/metrics/activation-3m';
+import { Injectable, Optional } from '@nestjs/common';
+import { activation3MOf, activationOverall, newHireStatusOf } from '@/domain/metrics/activation-3m';
 import { threeMStart } from '@/domain/constants';
 import { MembershipRepository } from '@/modules/org/membership.repository';
 import { ActivationReadings } from '@/modules/activation/activation-readings';
+import { ACTIVATION_3M_FIELDS, Activation3MService } from '@/modules/activation/activation-3m.service';
 import type {
   ComplianceCategory, ComplianceCategoryRead, ComplianceCell, ComplianceScope,
 } from './compliance-category';
@@ -32,6 +33,8 @@ export class ActivationComplianceCategory implements ComplianceCategory<null> {
      */
     readonly activations: ActivationReadings,
     private readonly memberships: MembershipRepository,
+    // New Hires' own results (edge 14 included); absent, each is computed from the records alone.
+    @Optional() private readonly results: Activation3MService | null = null,
   ) {}
 
   async read(
@@ -39,12 +42,21 @@ export class ActivationComplianceCategory implements ComplianceCategory<null> {
   ): Promise<ComplianceCategoryRead<null>> {
     const members = scope.memberIds.length === 0 ? [] : await this.memberships.find(
       scope.ctx, { _id: { $in: [...scope.memberIds] }, joinedAs: 'new_hire' },
-      { projection: { joinDate: 1, codeIssuedOn: 1, firstSaleDate: 1, activation3M: 1 } },
+      { projection: ACTIVATION_3M_FIELDS },
     );
-    const hires = members.flatMap((m) => (m.joinDate ? [{
-      membershipId: String(m._id), joinDate: threeMStart({ codeIssuedOn: m.codeIssuedOn, joinDate: m.joinDate }), firstSaleDate: m.firstSaleDate ?? null, locked: m.activation3M ?? null,
-    }] : []));
-    const counted = newHiresActivated(hires, scope.today, { from: scope.year.from, to: scope.today });
+    // This year's hires by the day they joined, as New Hires lists them; 3M from the day the code was issued.
+    const listed = members.filter((m) => m.joinDate && m.joinDate >= scope.year.from && m.joinDate <= scope.today);
+    const hires = listed.map((m) => ({
+      membershipId: String(m._id), joinDate: threeMStart({ codeIssuedOn: m.codeIssuedOn, joinDate: m.joinDate! }),
+      firstSaleDate: m.firstSaleDate ?? null, locked: m.activation3M ?? null,
+    }));
+    const office = { today: scope.today, month: scope.today.slice(0, 7), timezone: scope.office.timezone };
+    const settled = this.results ? await this.results.settle(scope.ctx, listed, office) : null;
+    const rows = new Map(hires.map((h) => {
+      const result = settled?.get(h.membershipId) ?? activation3MOf(h, scope.today);
+      return [h.membershipId, { result, status: newHireStatusOf(result, h.firstSaleDate) }] as const;
+    }));
+    const counted = { ...activationOverall([...rows.values()].map((row) => row.status)), rows };
     const chip = { count: counted.count, of: counted.of };
     if (!selection.selected) return { catalog: null, chip, item: null, cells: null };
 

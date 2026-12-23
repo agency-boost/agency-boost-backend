@@ -1039,6 +1039,12 @@ export class RosterImportService {
         await this.users.updateOne({ _id: account._id }, { $set: userSet }).exec();
         undo.push(() => this.users.updateOne({ _id: account._id }, { $set: userBefore }).exec());
         changed.push(...Object.keys(userSet));
+        // The month the code was issued, corrected: 3M and the recruit month follow it (two clocks).
+        if (userSet.companyJoinMonth && member.joinedAs) {
+          const before = member.codeIssuedOn ?? null;
+          await this.members.updateById(scoped, id, { $set: { codeIssuedOn: `${String(userSet.companyJoinMonth)}-01` } });
+          undo.push(() => this.members.updateById(scoped, id, { $set: { codeIssuedOn: before } }));
+        }
       }
     }
 
