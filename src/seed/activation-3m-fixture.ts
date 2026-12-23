@@ -141,7 +141,9 @@ export async function seedActivation3MFixture(deps: Activation3MSeedDeps): Promi
   // ADR-0169: both are new hires, joined on their activation's start.
   await markNewHires([lukman.id, tari.id]);
 
-  // Lukman's only sale, on day 96: a sales lead walked to *Paid and issued* and won, as the leads flow takes one.
+  // Lukman's only sale, on day 96: a sales lead walked to *Paid and issued* and won, as the leads flow takes one — by
+  // Agus, his leader, for him (23 December 2026): Lukman never signs in (`temporary-password-fixture.ts` takes him), so
+  // an act of his own would count him on *Leads Mgmt* beside *Belum pernah login*. His lead, recorded by his leader.
   const lukmanJoined = await startOf(lukman.id);
   const closed = addDays(lukmanJoined, L.saleOnDay - 1);
   const leadId = oid(seedObjectId('activation-3m-fixture', 'lead', kpmId, lukman.id, L.buyer));
@@ -158,9 +160,9 @@ export async function seedActivation3MFixture(deps: Activation3MSeedDeps): Promi
       outcome: 'won', outcomeAt: at(closed), dateRegistered: at(steps[0]), source: 'Datang langsung — BSD', loggedFrom: null,
       version: 1 + walk.length + 1,
       transitions: walk.map((code, i) => ({
-        fromStatusCode: i === 0 ? null : walk[i - 1], toStatusCode: code, at: at(steps[i]), byMembershipId: lukman.id,
+        fromStatusCode: i === 0 ? null : walk[i - 1], toStatusCode: code, at: at(steps[i]), byMembershipId: deps.agus.id,
       })),
-      deletedAt: null, createdBy: lukman.id, updatedBy: lukman.id,
+      deletedAt: null, createdBy: deps.agus.id, updatedBy: deps.agus.id,
     }, null, { strict: 'throw' });
     await doc.validate();
     await Leads.collection.insertOne({ ...doc.toObject(), createdAt: at(steps[0]), updatedAt: at(closed) });
