@@ -57,6 +57,8 @@ export interface AddAgentInput {
   leaderMembershipId?: string;
   /** The recruitment lead the form was opened from (P19.1-T6 AC-7), linked to the membership the form makes. */
   recruitLeadId?: string;
+  /** `YYYY-MM`, the month the agent code was issued: what decides new hire or existing agent (`joinedAsFor`). */
+  companyJoinMonth?: string;
 }
 
 /** One invite as `/new-hires` draws it, *Invited, waiting to join* or *Invite expired*. Never its link. */
@@ -193,7 +195,8 @@ export class InvitesService {
     if (ctx.kpmId) await this.checkCode(ctx.kpmId, input.agentCode.trim());
     const leader = await this.leaderFor(ctx, input.leaderMembershipId);
     // The join date first, so a refused date leaves nothing behind (ADR-0169): the office's today when omitted.
-    const { joinDate } = await this.hierarchy.joining(ctx, { joinDate: input.joinDate });
+    // The month too, checked here: a month still to come is refused before anything is written.
+    const { joinDate } = await this.hierarchy.joining(ctx, { joinDate: input.joinDate, companyJoinMonth: input.companyJoinMonth });
     // P19.1-T6 AC-12: the lead it came from, checked before anything is written — another office's is 404.
     const recruitLeadId = input.recruitLeadId && this.recruitLeads ? input.recruitLeadId : null;
     if (recruitLeadId) await this.recruitLeads!.check(ctx, recruitLeadId);
@@ -224,9 +227,14 @@ export class InvitesService {
       const membership = await this.members.findOne(ctx, {
         userId: String(holder._id), status: { $in: ['active', 'pending'] },
       });
-      if (membership) return this.forMember(ctx, membership, leader, joinDate, holder, input.fullName);
+      if (membership) return this.forMember(ctx, membership, leader, joinDate, holder, input.fullName, input.companyJoinMonth);
     }
     return this.invite(ctx, kpm, leader, { ...input, agentCode, joinDate }, Boolean(holder), appOrigin, recruitLeadId);
+  }
+
+  /** The month the agent code was issued, written to an account that has none. */
+  private async fillMonth(userId: string, month: string | null | undefined): Promise<void> {
+    if (month) await this.users.updateOne({ _id: userId, companyJoinMonth: null }, { $set: { companyJoinMonth: month } }).exec();
   }
 
   /**
@@ -241,10 +249,13 @@ export class InvitesService {
     joinDate: LocalDate,
     holder: UserDocument,
     typedName: string,
+    month?: string,
   ): Promise<AddAgentResult> {
     const membershipId = String(membership._id);
     const leaderId = String(leader._id);
     if (membership.leaderId === null) {
+      // The month the form gave, onto an account that has none, so the placement below decides from it (`joinedAsFor`).
+      await this.fillMonth(String(holder._id), month);
       // No leader here: linked at once, as a tag is — every refusal a tag meets, the leader in the tagger's place.
       await this.approvals.placeUnder(ctx, membershipId, leaderId, joinDate, 'add_agent');
       return { outcome: 'linked', member: { membershipId, fullName: displayNameOf(holder) ?? holder.fullName } };
@@ -289,6 +300,7 @@ export class InvitesService {
         fullName: input.fullName.trim(),
         phone: input.phone.trim(),
         joinDate: input.joinDate,
+        companyJoinMonth: input.companyJoinMonth ?? null,
         tokenHash: inviteTokenHash(token),
         status: 'pending',
         expiresAt: new Date(now.getTime() + INVITES.EXPIRY_DAYS * DAY_MS),
@@ -522,7 +534,8 @@ export class InvitesService {
         recruitedByMembershipId: String(leader._id),
         // ADR-0267 §3: the recruiter is whoever sent the invitation — the leader, or the office adding someone for them.
         registeredByMembershipId: row.invitedByMembershipId ?? String(leader._id),
-        joining: { joinDate: row.joinDate },
+        // The month the form gave decides; with none, the one the person gave when they registered.
+        joining: { joinDate: row.joinDate, ...(row.companyJoinMonth ? { companyJoinMonth: row.companyJoinMonth } : {}) },
       });
     } catch (err) {
       await this.invites.updateMany(
@@ -547,6 +560,8 @@ export class InvitesService {
     if (row.recruitLeadId && this.recruitLeads) await this.recruitLeads.link(scoped, row.recruitLeadId, membershipId);
     // Their number, from the invite, where the account has none yet.
     await this.users.updateOne({ _id: userId, phone: null }, { $set: { phone: row.phone } }).exec();
+    // And the month the code was issued, where the account has none.
+    await this.fillMonth(userId, row.companyJoinMonth);
     await this.requests.updateMany(
       scoped, { membershipId, status: 'pending' }, { $set: { status: 'cancelled', decidedAt: this.clock.now() } },
     );

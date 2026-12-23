@@ -5,11 +5,13 @@ import {
 } from 'class-validator';
 import { field } from '@/common/validation/violations';
 import { INVITES } from '@/domain/constants';
+import { AUTH_REFUSALS } from '@/modules/auth/auth.messages';
 import { ADD_USER_REFUSALS } from './add-user.messages';
 
 const SAY = ADD_USER_REFUSALS.VALIDATION_FAILED;
 /** What a person types for a WhatsApp number: digits, spaces and dashes, a `+` in front at most (`normalisePhone` decides). */
 const PHONE_SHAPE = /^\+?\d[\d -]{7,22}$/;
+const MONTH_SHAPE = /^\d{4}-\d{2}$/;
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 /** An empty email is no email: the field is optional on the sheet. */
 const emailOrNothing = ({ value }: { value: unknown }) => {
@@ -79,6 +81,16 @@ class PlacementFields {
   @IsOptional()
   @IsBoolean()
   makeOwner?: boolean;
+
+  @ApiPropertyOptional({
+    example: '2026-03',
+    description: '`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire '
+      + 'or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(MONTH_SHAPE, { message: field(AUTH_REFUSALS.VALIDATION_FAILED.companyJoinMonthShape) })
+  companyJoinMonth?: string;
 }
 
 /** ***Tambah user*** (P19.28-T1 AC-1): a person who is not in this KPM yet, invited to it. */

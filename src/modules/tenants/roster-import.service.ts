@@ -879,12 +879,17 @@ export class RosterImportService {
       role: (plan.rung as OrgLevelRow).code,
       leaderId,
       status: 'active',
-      // ADR-0267 §3: who imported them — an existing agent, so never a recruit, but the record says who placed them.
+      // ADR-0267 §3: who imported them. A new hire among them is credited to nobody just below.
       registeredByMembershipId: scoped.membershipId ?? null,
       workStatus: row.workStatus,
-      // Always an existing agent (ADR-0169 §6, ADR-0205 §5): an import starts no activation (P13-T1), so it makes no new
-      // hire whatever *Bulan bergabung di perusahaan* says (ADR-0264 §1; OD-357).
-      joining: { joinedAs: 'existing_agent', ...(row.joinDate ? { joinDate: row.joinDate } : {}) },
+      // **The system decides from *Bulan bergabung di perusahaan*** — the month the code was issued — as for any add
+      // (`joinedAsFor`; owner, 23 Dec 2026): a new hire stays a new hire whoever imports them. A blank month: an existing
+      // agent. An import still starts no activation (P13-T1).
+      joining: {
+        companyJoinMonth: row.companyJoinMonth,
+        withoutMonth: 'existing_agent',
+        ...(row.joinDate ? { joinDate: row.joinDate } : {}),
+      },
     }, async () => {
       const account = await this.users.create({
         email: row.email,
@@ -920,6 +925,11 @@ export class RosterImportService {
       return userId;
     });
     const id = String(membership._id);
+    // An import gives no +20 (`recruitEntries` skips a recruit nobody registered): a KPM's roster brings agents recruited
+    // before it used AgencyBoost (owner, 23 Dec 2026, edge 15). The import record still names who imported.
+    if (membership.joinedAs === 'new_hire') {
+      await this.members.updateById(scoped, id, { $set: { registeredByMembershipId: null } });
+    }
     idOf.set(row.agentCode, id);
     plan.membershipId = id;
     undo.push(async () => {

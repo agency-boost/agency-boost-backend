@@ -6,6 +6,7 @@ import { RequestContext } from '@/common/context/request-context';
 import { DomainException, NotFoundException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
 import { refuseWith } from '@/common/validation/fields';
+import { isYearMonth, joinMonthProblem } from '@/modules/users/personal-data';
 import type { LocalDate } from '@/common/time/local-day';
 import {
   DEFAULT_TENANT_TIMEZONE, isLeaderClass, joinDateViolation, joinedAsFor, roleClassOf, tierOfRung, type JoinedAs, type LeaderTier,
@@ -70,6 +71,11 @@ export interface JoiningInput {
    * read from the person's account when there is one; `null`: none on file.
    */
   companyJoinMonth?: string | null;
+  /**
+   * What is written when no company join month is on file: an add by the office or a roster import names
+   * `existing_agent`, so a person with no month is never taken for a new hire by the date alone. Omitted: the 90-day rule.
+   */
+  withoutMonth?: JoinedAs;
 }
 
 /** The two fields a membership made active is written with (ADR-0169 §1, §3). */
@@ -363,10 +369,16 @@ export class HierarchyService {
       const violation = joinDateViolation(given.joinDate, today);
       if (violation) refuseWith([violation]);
     }
+    // The month the agent code was issued, where a form gave one: a real month, not one still to come.
+    if (typeof given.companyJoinMonth === 'string') {
+      const problem = joinMonthProblem(given.companyJoinMonth, today);
+      if (problem) refuseWith([problem]);
+    }
     const joinDate = given.joinDate ?? today;
     if (given.joinedAs) return { joinDate, joinedAs: given.joinedAs };
     // ADR-0264: the company join month decides when on file — the one given, else the account's.
     const month = given.companyJoinMonth !== undefined ? given.companyJoinMonth : await this.companyJoinMonthOf(userId);
+    if (given.withoutMonth && !isYearMonth(month)) return { joinDate, joinedAs: given.withoutMonth };
     return { joinDate, joinedAs: joinedAsFor(joinDate, today, month) };
   }
 

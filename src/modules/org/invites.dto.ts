@@ -3,12 +3,14 @@ import { Transform } from 'class-transformer';
 import { IsMongoId, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { field } from '@/common/validation/violations';
 import { AGENT_CODE_PATTERN, INVITES } from '@/domain/constants';
+import { AUTH_REFUSALS } from '@/modules/auth/auth.messages';
 import { ONBOARDING_REFUSALS } from './onboarding.messages';
 
 /** The form's own sentences, in both languages (`field`, P18.10-T5 AC-3). */
 const SAY = ONBOARDING_REFUSALS.VALIDATION_FAILED;
 
 const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_SHAPE = /^\d{4}-\d{2}$/;
 /** What a person types for a WhatsApp number: digits, spaces and dashes, a `+` in front at most. */
 const PHONE_SHAPE = /^\+?\d[\d -]{7,22}$/;
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -51,6 +53,16 @@ export class AddAgentDto {
   @IsString()
   @Matches(DATE_SHAPE, { message: field(SAY.joinDateShape) })
   joinDate?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-03',
+    description: '`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire '
+      + 'or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(MONTH_SHAPE, { message: field(AUTH_REFUSALS.VALIDATION_FAILED.companyJoinMonthShape) })
+  companyJoinMonth?: string;
 
   @ApiPropertyOptional({
     description:
