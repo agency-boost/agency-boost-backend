@@ -13105,6 +13105,104 @@
         "x-required-permission": "member:update_phone"
       }
     },
+    "/api/v1/members/{membershipId}/joined-as": {
+      "patch": {
+        "description": "*Ubah jenis anggota* (owner, 23 Dec 2026). The system decides new hire or existing agent from the month the agent code was issued; **the KPM Owner or an Admin** corrects it here, with a required `reason` (3 to 300 characters). A leader is `403 PERM_DENIED`; a member who is not active in the office is `404 NOT_FOUND`. Only `joinedAs` is written: New Hires, the recruit counts and the recruiter's +20 follow from it. One `member.joined_as_changed` audit entry with the before, the after and the reason; the same value again writes nothing. **Refused `403 PERM_DENIED` in any support session.**\n\n**Requires `member:change_joined_as`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "MemberJoinedAsController_change_v1",
+        "parameters": [
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeJoinedAsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberJoinedAsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `member:change_joined_as`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — no such resource, **or** it belongs to another office. The two are deliberately indistinguishable: a `403` here would confirm the id exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct whether a member is a new hire or an existing agent (the Owner or an Admin)",
+        "tags": [
+          "organisation"
+        ],
+        "x-required-permission": "member:change_joined_as"
+      }
+    },
     "/api/v1/members/{membershipId}/leader-choices": {
       "get": {
         "description": "By part of a name or an agent code (`q`). Never the person, anybody below them, their leader now, or anybody who cannot hold a unit (an Agent who leads nobody). The Owner and an Admin: the office, every one `direct`. An AB or an AAB, for a direct report: their own tree `direct` (moved at once), and the office’s ABs and AABs outside it `direct: false` (asked of the Owner or an Admin). Moved-at-once first, then by name; at most 50.\n\n**Requires `member:reassign_leader`.** Who holds it: `src/modules/rbac/permissions.ts`.",
@@ -25452,7 +25550,7 @@
     },
     "/api/v1/gamification/leaderboard": {
       "get": {
-        "description": "KPM-wide, best first (the first three are the podium), the reader’s own row always given, and the rows around it for Home. Everybody with points, somebody who has left included; never the Owner, an Admin or a test account. *Final* from 00.05 on the fourth day after the period ends: the stored result, which nothing changes.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "KPM-wide, best first (the first three are the podium), the reader’s own row (`me`, `null` while they have no point in the period) and the rows around it for Home. Everybody with points, somebody who has left included; never the Owner, an Admin or a test account. *Final* from 00.05 on the fourth day after the period ends: the stored result, which nothing changes.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "GamificationController_leaderboard_v1",
         "parameters": [
           {
@@ -53137,6 +53235,11 @@
             "type": "boolean",
             "description": "*Jadikan KPM Owner*, off by default. The Super Admin or an owner of the KPM; a KPM Admin is `403`. Always on with `newKpm`."
           },
+          "companyJoinMonth": {
+            "type": "string",
+            "example": "2026-03",
+            "description": "`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future."
+          },
           "fullName": {
             "type": "string",
             "example": "Rina Kartika",
@@ -53185,6 +53288,11 @@
           "makeOwner": {
             "type": "boolean",
             "description": "*Jadikan KPM Owner*, off by default. The Super Admin or an owner of the KPM; a KPM Admin is `403`. Always on with `newKpm`."
+          },
+          "companyJoinMonth": {
+            "type": "string",
+            "example": "2026-03",
+            "description": "`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future."
           }
         }
       },
@@ -54142,6 +54250,28 @@
         },
         "required": [
           "phone"
+        ]
+      },
+      "ChangeJoinedAsDto": {
+        "type": "object",
+        "properties": {
+          "joinedAs": {
+            "type": "string",
+            "enum": [
+              "new_hire",
+              "existing_agent"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "example": "Sudah jadi agen sejak 2021, pindah dari unit lain",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "joinedAs",
+          "reason"
         ]
       },
       "ChangeLeaderDto": {
@@ -66989,6 +67119,11 @@
             "example": "2026-10-27",
             "description": "The day they joined, an office date. The office’s today when omitted; never after it, never before 1980."
           },
+          "companyJoinMonth": {
+            "type": "string",
+            "example": "2026-03",
+            "description": "`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future."
+          },
           "leaderMembershipId": {
             "type": "string",
             "description": "The Owner’s or an Admin’s choice of unit: any active member of the office. A leader adds to their own unit, and naming anybody else is 404."
@@ -67119,6 +67254,32 @@
         "required": [
           "all",
           "byMonth"
+        ]
+      },
+      "NewHiresActivationDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "example": 15,
+            "description": "New hires with a first sale, by day 90 or after it."
+          },
+          "of": {
+            "type": "number",
+            "example": 19,
+            "description": "Every listed new hire still in the office, those inside their 90 days included."
+          },
+          "pct": {
+            "type": "number",
+            "nullable": true,
+            "example": 79,
+            "description": "`count ÷ of`, a whole percent; `null` over nobody."
+          }
+        },
+        "required": [
+          "count",
+          "of",
+          "pct"
         ]
       },
       "NewHirePersonDto": {
@@ -67302,6 +67463,10 @@
             ],
             "description": "The 3M result: activated as soon as a first sale on or before day 90 is recorded; not activated once day 90 passes without one; in progress otherwise. Kept from day 91."
           },
+          "dataIncomplete": {
+            "type": "boolean",
+            "description": "*Data belum lengkap*: past day 90 with no first sale while the production file misses a month of the 90 days. The row stays `in_progress`, out of the 3M divisor, until that month is uploaded."
+          },
           "leftOn": {
             "type": "string",
             "nullable": true,
@@ -67327,6 +67492,7 @@
           "firstSaleSource",
           "status",
           "activation3M",
+          "dataIncomplete",
           "leftOn",
           "checklist"
         ]
@@ -67399,6 +67565,14 @@
               }
             ]
           },
+          "activation": {
+            "description": "*Activation*: first sales at any time over every listed new hire still in the office — the KPM Overview’s Activation card.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewHiresActivationDto"
+              }
+            ]
+          },
           "units": {
             "description": "*Direct Unit* first, then each leader below you A to Z; a unit with nobody listed omitted.",
             "type": "array",
@@ -67416,6 +67590,7 @@
           "window",
           "days",
           "activation3M",
+          "activation",
           "units",
           "sections"
         ]
@@ -91322,6 +91497,25 @@
           "phone"
         ]
       },
+      "MemberJoinedAsDto": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string"
+          },
+          "joinedAs": {
+            "type": "string",
+            "enum": [
+              "new_hire",
+              "existing_agent"
+            ]
+          }
+        },
+        "required": [
+          "membershipId",
+          "joinedAs"
+        ]
+      },
       "MemberPersonalDto": {
         "type": "object",
         "properties": {
@@ -91504,6 +91698,15 @@
           "isKpmOwner": {
             "type": "boolean"
           },
+          "joinedAs": {
+            "type": "string",
+            "enum": [
+              "new_hire",
+              "existing_agent"
+            ],
+            "nullable": true,
+            "description": "*Jenis*: new hire or existing agent; `null` while pending."
+          },
           "isKpmAdmin": {
             "type": "boolean"
           },
@@ -91662,6 +91865,7 @@
           "subtreeCount",
           "isLeader",
           "isKpmOwner",
+          "joinedAs",
           "isKpmAdmin",
           "isCoreLeader",
           "canTagCoreLeader",

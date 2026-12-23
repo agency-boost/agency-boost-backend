@@ -169,6 +169,11 @@ export interface NewHireRowView {
   /** `ACTIVATION_3M`: the 3M result itself — `activated` by day 90, `not_activated` past it, else `in_progress`. */
   activation3M: Activation3MResultView;
   /**
+   * ***Data belum lengkap*** (edge 14, owner 23 Dec 2026): past day 90 with no first sale, but the file misses a month of
+   * the 90 days — `in_progress`, out of the 3M divisor, until it is uploaded.
+   */
+  dataIncomplete: boolean;
+  /**
    * The office day they were marked left; `null` while not. **Stored, not a status** (UI V1, D-24, UI-025): nothing on
    * the page reads it, and it decides nothing — their row opens as anybody's (P19.11-T2 AC-1), their detail read-only.
    */

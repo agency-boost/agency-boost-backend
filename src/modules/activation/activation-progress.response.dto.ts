@@ -370,6 +370,13 @@ export class NewHireRowDto implements NewHireRowView {
   activation3M!: Activation3MResultView;
 
   @ApiProperty({
+    type: Boolean,
+    description: '*Data belum lengkap*: past day 90 with no first sale while the production file misses a month of the 90 '
+      + 'days. The row stays `in_progress`, out of the 3M divisor, until that month is uploaded.',
+  })
+  dataIncomplete!: boolean;
+
+  @ApiProperty({
     type: String, nullable: true,
     description:
       'The day they were marked left; `null` while not. Kept as data only: it decides nothing and no screen shows it — their '

@@ -75,7 +75,7 @@ describe('a leader’s new hires over HTTP (Phase 13)', () => {
       expect(rowOf(r, 'Indah Permatasari')).toEqual({
         hire: { membershipId: id('INDAH'), name: 'Indah Permatasari', photoUrl: null }, unit: { kind: 'direct', leader: null },
         joinDate: '2026-06-10', day: 97, firstSaleDate: null, firstSaleDay: null, firstSaleSource: null, status: 'not_yet',
-        activation3M: 'not_activated', leftOn: null, checklist: { state: 'open', done: 1, total: 16, pct: 6, overdue: true },
+        activation3M: 'not_activated', dataIncomplete: false, leftOn: null, checklist: { state: 'open', done: 1, total: 16, pct: 6, overdue: true },
       });
       expect(r.units[2].leader).toEqual({ membershipId: id('SARI'), name: 'Sari Puspita', photoUrl: null });
     });

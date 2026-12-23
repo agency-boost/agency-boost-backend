@@ -1,12 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
 import { threeMStart } from '@/domain/constants';
 import { RequestContext } from '@/common/context/request-context';
 import {
-  ACTIVATION_3M_LOCKS, activation3MDecided, activation3MOf, type Activation3MInput, type Activation3MLock,
+  ACTIVATION_3M_LOCKS, activation3MDecided, activation3MLastDay, activation3MOf, type Activation3MInput, type Activation3MLock,
   type Activation3MResult,
 } from '@/domain/metrics/activation-3m';
 import { MembershipRepository } from '@/modules/org/membership.repository';
+import { ProductionReadings } from '@/modules/production/production-readings';
 import type { Membership } from '@/modules/org/membership.schema';
 import { TenantDay, type OfficeDay } from '@/modules/tenants/tenant-day.service';
 
@@ -47,6 +48,8 @@ export class Activation3MService {
     private readonly memberships: MembershipRepository,
     private readonly days: TenantDay,
     private readonly clock: Clock,
+    // Edge 14 (owner, 23 Dec 2026): which months the office's file holds. Absent, every month counts as held.
+    @Optional() private readonly production: ProductionReadings | null = null,
   ) {}
 
   /**
@@ -66,18 +69,46 @@ export class Activation3MService {
    */
   async settle(
     ctx: RequestContext, members: readonly Activation3MMember[], office: OfficeDay,
+    /** Filled with the hires whose *not activated* waits for a month the file does not hold yet (edge 14). */
+    incomplete: Set<string> = new Set(),
   ): Promise<Map<string, Activation3MResult>> {
     const results = new Map<string, Activation3MResult>();
     const toKeep: Record<Activation3MLock, string[]> = { activated: [], not_activated: [] };
+    const missed = new Map<string, Activation3MInput>();
     for (const member of members) {
       const input = this.inputOf(member);
       if (!input) continue;
       results.set(String(member._id), activation3MOf(input, office.today));
       const decided = activation3MDecided(input, office.today);
-      if (decided !== null && input.locked === null) toKeep[decided].push(String(member._id));
+      if (decided === 'not_activated' && input.locked === null) missed.set(String(member._id), input);
+      else if (decided !== null && input.locked === null) toKeep[decided].push(String(member._id));
+    }
+    // Edge 14: *not activated* only once the file holds every month of the 90 days. Until then the hire stays in
+    // progress — out of the 3M divisor, nothing kept — and is named *Data belum lengkap*.
+    for (const [id, input] of await this.withMonthsHeld(ctx, missed)) {
+      if (input) toKeep.not_activated.push(id);
+      else {
+        results.set(id, 'in_progress');
+        incomplete.add(id);
+      }
     }
     if (!ctx.impersonationReadOnly) await this.keep(ctx, toKeep);
     return results;
+  }
+
+  /** Each hire's input where the file holds every month of their 90 days, `null` where it misses one. One read. */
+  private async withMonthsHeld(
+    ctx: RequestContext, hires: Map<string, Activation3MInput>,
+  ): Promise<Map<string, Activation3MInput | null>> {
+    if (hires.size === 0 || !this.production) return new Map(hires);
+    const windows = [...hires].map(([id, input]) => {
+      const months: string[] = [];
+      for (let m = input.joinDate.slice(0, 7); m <= activation3MLastDay(input.joinDate).slice(0, 7); m = nextMonth(m)) months.push(m);
+      return { id, input, months };
+    });
+    const all = windows.flatMap((w) => w.months).sort();
+    const held = await this.production.officeMonths(ctx, { from: all[0]!, to: all[all.length - 1]! });
+    return new Map(windows.map((w) => [w.id, w.months.every((m) => held.get(m)?.held) ? w.input : null]));
   }
 
   /**
@@ -109,4 +140,10 @@ export class Activation3MService {
       );
     }
   }
+}
+
+/** The month after `YYYY-MM`. */
+function nextMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
 }

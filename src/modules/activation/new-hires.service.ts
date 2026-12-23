@@ -120,8 +120,9 @@ export class NewHiresService {
     const listed = either.filter(({ membership: m }) => inSpan(m.joinDate, window));
 
     const ids = listed.map((c) => c.membershipId);
+    const incomplete = new Set<string>();
     const [results, activations] = await Promise.all([
-      this.results.settle(ctx, listed.map((c) => c.membership), office),
+      this.results.settle(ctx, listed.map((c) => c.membership), office, incomplete),
       this.latestActivations(ctx, ids),
     ]);
     const checklists = new Map((await this.activations.resolve(ctx, activations, office)).map((r) => [r.doc.membershipId, r]));
@@ -159,6 +160,7 @@ export class NewHiresService {
         firstSaleSource: saleSourceOf(m.firstSaleDate ? (m.firstSaleSource ?? null) : null),
         status,
         activation3M: results.get(membershipId) ?? 'in_progress',
+        dataIncomplete: incomplete.has(membershipId),
         leftOn: m.leftAt ? this.clock.localDateFor(office.timezone, m.leftAt) : null,
         checklist: checklist
           ? {
