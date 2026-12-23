@@ -12,7 +12,7 @@ import type { LeadCountsRow } from '@/domain/metrics/unit-rollup';
 import { LeadStatusRepository } from '@/modules/config/activity.repository';
 import type { OfficeDay } from '@/modules/tenants/tenant-day.service';
 import { leadFlags, type LeadFlag } from './lead-attention';
-import { LEAD_ACTS } from './lead-acts';
+import { LEAD_ACTS, leadActsBy } from './lead-acts';
 import { LeadRepository } from './lead.repository';
 import type { LeadType } from './lead.schema';
 
@@ -218,9 +218,9 @@ export class LeadReadings {
   /**
    * **Each member's leads as *Leads Mgmt* reads them, for many members at once** (P19.19-T3 AC-2; ADR-0272 §6;
    * `MANAGED_LEADS_RATE`, changed 2026-12-21): the last office day they acted on any lead of the office themselves
-   * (`LEAD_ACTS`, up to the end of `to`), whether they hold a lead, and how many of their open leads have a next action past
+   * (`LEAD_ACTS`, up to the end of `to`), whether they hold an open lead, and how many of their open leads have a next action past
    * its date — *"3 lead terlambat"* (`leadFlags`' `overdue`). **Two reads** whatever the number: one aggregate over the
-   * office's leads, one over theirs (two fields). Every member asked about gets an entry. Days and counts, never a lead.
+   * leads they acted on (`leadActsBy`), one over their open leads (two fields). Every member asked about gets an entry. Days and counts, never a lead.
    */
   async leadActivityOfMany(
     ctx: RequestContext, membershipIds: readonly string[], day: { today: LocalDate; timezone: string },
@@ -230,13 +230,14 @@ export class LeadReadings {
     if (ids.length === 0) return out;
     const [acts, held] = await Promise.all([
       this.leads.aggregate(ctx, [
-        { $match: {} },
+        { $match: leadActsBy(ids) },
         { $project: { acts: LEAD_ACTS } },
         { $unwind: '$acts' },
         { $match: { 'acts.by': { $in: ids }, 'acts.at': { $lt: this.clock.endOfLocalDay(day.timezone, day.today) } } },
         { $group: { _id: '$acts.by', last: { $max: '$acts.at' } } },
       ]),
-      this.leads.find(ctx, { ownerMembershipId: { $in: ids } }, { projection: { ownerMembershipId: 1, outcome: 1, nextActionDate: 1 } }),
+      // Open leads only: a member whose leads are all closed holds none (*Belum punya lead*).
+      this.leads.find(ctx, { ownerMembershipId: { $in: ids }, outcome: null }, { projection: { ownerMembershipId: 1, nextActionDate: 1 } }),
     ]);
     for (const row of acts) {
       const entry = out.get(String(row._id));
@@ -246,7 +247,7 @@ export class LeadReadings {
       const entry = out.get(lead.ownerMembershipId);
       if (!entry) continue;
       entry.holdsLeads = true;
-      if (lead.outcome === null && lead.nextActionDate && lead.nextActionDate < day.today) entry.overdue += 1;
+      if (lead.nextActionDate && lead.nextActionDate < day.today) entry.overdue += 1;
     }
     return out;
   }
