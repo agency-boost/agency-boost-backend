@@ -72957,6 +72957,10 @@
           },
           "coaching": {
             "$ref": "#/components/schemas/PersonCoachingDto"
+          },
+          "hasCoach": {
+            "type": "boolean",
+            "description": "Somebody above them can coach them (a leader on their membership). `false` only at the top of the office, usually the Owner: nobody coaches them, so the Coaching tiles count them under none of the three."
           }
         },
         "required": [
@@ -72972,7 +72976,8 @@
           "usage",
           "power",
           "signedIn",
-          "coaching"
+          "coaching",
+          "hasCoach"
         ]
       },
       "ChartMonthDto": {
