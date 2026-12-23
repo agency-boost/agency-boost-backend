@@ -1,5 +1,6 @@
 import type { LocalDate } from '@/common/time/local-day';
 import type { NewHireYear } from '@/domain/metrics/activation-3m';
+import type { Rate } from '@/domain/metrics/rate';
 import type { ActivationLinkView } from './activation.service';
 import type { ActivationItemSource, ActivationRecordCollection } from './activation-progress.schema';
 import type { ActivationState, AspectStatus } from './activation-rules';
@@ -231,7 +232,7 @@ export interface NewHiresRosterView {
    * *Activation* (23 December 2026): of the listed new hires still in the office, how many have made a first sale, at any
    * time (`activationOverall`) — the KPM Overview's *Activation* card's count. Who left is listed, and not counted here.
    */
-  activation: { count: number; of: number; pct: number | null };
+  activation: Rate;
   /** Each unit with a new hire listed — *Direct Unit* first, then the leaders A to Z. */
   units: NewHireUnitView[];
   /** By status (UI V1, D-24), each by join date, newest first, ties by name — except `inProgress`, by day. */

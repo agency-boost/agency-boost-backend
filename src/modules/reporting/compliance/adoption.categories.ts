@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
 import { rollingWindow } from '@/common/time/local-day';
 import { KPM_REPORTING, PERIOD } from '@/domain/constants';
+import { loggedWithin } from '@/domain/metrics/activity-logged';
 import { daysFrom } from '@/domain/metrics/usage';
 import { CalendarReadings } from '@/modules/calendar/calendar-readings';
 import { FnaCounts } from '@/modules/fna/fna-counts';
@@ -106,27 +107,30 @@ export class AdoptionCategories {
 
   private async calendarItems(scope: ComplianceScope): Promise<CellOf> {
     const items = await this.calendar.addedByMany(scope.ctx, scope.memberIds);
+    const recent = this.recent(scope);
     return (id) => {
       const own = items.get(id);
       if (!own) return { status: 'none', done: false, on: null };
-      return this.recent(scope, 'added', this.dayOf(scope, own.lastAt), own.added);
+      return recent('added', this.dayOf(scope, own.lastAt), own.added);
     };
   }
 
   private async proposal(scope: ComplianceScope): Promise<CellOf> {
     const made = await this.proposals.pdfsOfMany(scope.ctx, scope.memberIds);
+    const recent = this.recent(scope);
     return (id) => {
       const own = made.get(id);
-      if (own && own.made > 0) return this.recent(scope, 'made', own.lastAt ? this.dayOf(scope, own.lastAt) : null, own.made);
+      if (own && own.made > 0) return recent('made', own.lastAt ? this.dayOf(scope, own.lastAt) : null, own.made);
       return { status: own && own.drafts > 0 ? 'draft' : 'none', done: false, on: null };
     };
   }
 
   private async analysis(scope: ComplianceScope): Promise<CellOf> {
     const counts = await this.fna.byMany(scope.ctx, scope.memberIds);
+    const recent = this.recent(scope);
     return (id) => {
       const own = counts.get(id);
-      if (own && own.finished > 0) return this.recent(scope, 'finished', own.lastAt ? this.dayOf(scope, own.lastAt) : null, own.finished);
+      if (own && own.finished > 0) return recent('finished', own.lastAt ? this.dayOf(scope, own.lastAt) : null, own.finished);
       return { status: own?.draft === 'hasil' ? 'not_saved' : own?.draft ? 'started' : 'none', done: false, on: null };
     };
   }
@@ -135,9 +139,10 @@ export class AdoptionCategories {
    * Done when the last one falls in the last 30 days; `lapsed` with its day when it is older, or when no day is known
    * (a record from before the day was kept), so a total alone never reads as recent.
    */
-  private recent(scope: ComplianceScope, status: string, on: string | null, count: number): ComplianceCell {
-    const from = rollingWindow(scope.today, PERIOD.ROLLING_30D_DAYS).from;
-    return on !== null && on >= from ? { status, done: true, on, count } : { status: 'lapsed', done: false, on, count };
+  private recent(scope: ComplianceScope) {
+    const window = rollingWindow(scope.today, PERIOD.ROLLING_30D_DAYS);
+    return (status: string, on: string | null, count: number): ComplianceCell =>
+      (loggedWithin(on, window) ? { status, done: true, on: on!, count } : { status: 'lapsed', done: false, on, count });
   }
 
   private dayOf(scope: ComplianceScope, at: Date) {

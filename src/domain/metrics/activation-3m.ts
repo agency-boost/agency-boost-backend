@@ -1,6 +1,6 @@
 import { addDays, type LocalDate } from '@/common/time/local-day';
 import { ACTIVATION_3M } from '@/domain/constants/joining';
-import { rateOver } from './rate';
+import { rateOver, type Rate } from './rate';
 
 /**
  * **`ACTIVATION_3M` and `ACTIVATION_3M_PCT`** (ADR-0171 §2, ADR-0173; P18.8-T6 AC-1, AC-2; amended by UI V1, 2026-10-30,
@@ -215,9 +215,8 @@ export function activation3MByJoinMonth(
  * *Activation* card and `/new-hires`' *Activation* tile, beside *Activation 3M* (`activation3MShare`), which counts only
  * the hires whose result is known. `pct` is a whole percent, `null` over nobody.
  */
-export function activationOverall(statuses: readonly NewHireStatus[]): { count: number; of: number; pct: number | null } {
-  const rate = rateOver(statuses.filter((s) => s !== 'not_yet').length, statuses.length);
-  return { count: rate.count, of: rate.of, pct: rate.pct };
+export function activationOverall(statuses: readonly NewHireStatus[]): Rate {
+  return rateOver(statuses.filter((s) => s !== 'not_yet').length, statuses.length);
 }
 
 /**
