@@ -13,6 +13,7 @@ type Share = { activated: number; notActivated: number; late: number; inProgress
 type Figures = { all: Share; byMonth: (Share & { month: string })[] };
 type Roster = {
   today: string; window: { from: string; to: string }; days: number; activation3M: Figures;
+  activation: { count: number; of: number; pct: number | null };
   units: { kind: string; leader: { name: string } | null; activation3M: Figures }[];
   sections: Record<'inProgress' | 'activated' | 'notActivated', Row[]>;
 };
@@ -153,6 +154,8 @@ describe('P18.8-T6 — 3M activation and /new-hires (ADR-0171 §2, ADR-0173)', (
       // Teraktivasi — by day 90 or after it — by join date, newest first; ties by name.
       expect(names(r.sections.activated)).toEqual(['Budi Santoso', 'Indah Permatasari', 'Tari Anggraini']);
       expect(names(r.sections.notActivated)).toEqual(['Dimas Pratama']);
+      // Activation, the KPM Overview's rate (owner, 23 December 2026): every first sale, late ones too, over every hire.
+      expect(r.activation).toEqual({ count: 3, of: 4, pct: 75 });
       // Budi sold on day 37: Teraktivasi the day it was recorded (rule A), not on day 91.
       expect(row(r, 'BUDI')).toMatchObject({
         day: 62, firstSaleDate: '2026-08-20', firstSaleDay: 37, firstSaleSource: 'sales', status: 'activated',

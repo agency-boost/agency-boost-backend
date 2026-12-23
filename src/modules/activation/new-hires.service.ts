@@ -8,7 +8,7 @@ import { addDays, isLocalDate, type LocalDate } from '@/common/time/local-day';
 import { refuseWith } from '@/common/validation/fields';
 import { ACTIVATION, ACTIVATION_3M } from '@/domain/constants';
 import {
-  activation3MByJoinMonth, activation3MDay, activation3MFirstSaleDay, activation3MShare, inSpan, newHireStatusOf,
+  activation3MByJoinMonth, activation3MDay, activation3MFirstSaleDay, activation3MShare, activationOverall, inSpan, newHireStatusOf,
   newHiresReach, newHiresYear, type NewHireYear,
 } from '@/domain/metrics/activation-3m';
 import type { FirstSaleSource } from '@/domain/metrics/first-sale';
@@ -198,6 +198,7 @@ export class NewHiresService {
       window,
       days: ACTIVATION_3M.DAYS,
       activation3M: figuresOf(rows),
+      activation: activationOverall(rows.filter((r) => r.leftOn === null).map((r) => r.status)),
       units: orderedUnits.map((u) => ({ ...u.ref, activation3M: figuresOf(u.rows) })),
       sections: {
         inProgress: of('inProgress').sort((a, b) => b.day - a.day || byName(a, b)),

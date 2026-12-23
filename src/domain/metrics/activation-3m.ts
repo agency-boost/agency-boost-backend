@@ -210,6 +210,17 @@ export function activation3MByJoinMonth(
 }
 
 /**
+ * **Activation over every new hire of a set** (23 December 2026): how many have made a first sale — by day 90 or after it
+ * (`activated`, `activated_late`) — of all of them, those still inside their 90 days included. The KPM Overview's
+ * *Activation* card and `/new-hires`' *Activation* tile, beside *Activation 3M* (`activation3MShare`), which counts only
+ * the hires whose result is known. `pct` is a whole percent, `null` over nobody.
+ */
+export function activationOverall(statuses: readonly NewHireStatus[]): { count: number; of: number; pct: number | null } {
+  const rate = rateOver(statuses.filter((s) => s !== 'not_yet').length, statuses.length);
+  return { count: rate.count, of: rate.of, pct: rate.pct };
+}
+
+/**
  * **`NEW_HIRES_ACTIVATED` — one activation count** (P19.33-T3; UI-226 of 24 November, ADR-0292 §5): of the new hires who
  * joined in a span — the office's calendar year to its today, `/new-hires`' *Tahun berjalan* — how many read
  * ***Teraktivasi*** there: a first sale, by day 90 or after it (`newHireStatusOf` not `not_yet`). The KPM Overview's
@@ -226,6 +237,6 @@ export function newHiresActivated(
     const result = activation3MOf(hire, today);
     rows.set(hire.membershipId, { result, status: newHireStatusOf(result, hire.firstSaleDate) });
   }
-  const count = [...rows.values()].filter((r) => r.status !== 'not_yet').length;
-  return { count, of: rows.size, rows };
+  const { count, of } = activationOverall([...rows.values()].map((r) => r.status));
+  return { count, of, rows };
 }

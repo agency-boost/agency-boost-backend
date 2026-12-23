@@ -227,6 +227,11 @@ export interface NewHiresRosterView {
   days: number;
   /** The reader's scope: every new hire listed. */
   activation3M: Activation3MFiguresView;
+  /**
+   * *Activation* (23 December 2026): of the listed new hires still in the office, how many have made a first sale, at any
+   * time (`activationOverall`) — the KPM Overview's *Activation* card's count. Who left is listed, and not counted here.
+   */
+  activation: { count: number; of: number; pct: number | null };
   /** Each unit with a new hire listed — *Direct Unit* first, then the leaders A to Z. */
   units: NewHireUnitView[];
   /** By status (UI V1, D-24), each by join date, newest first, ties by name — except `inProgress`, by day. */
