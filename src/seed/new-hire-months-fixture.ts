@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { joinedAsFor, type JoinedAs } from '@/domain/constants';
 
 /** A company join month as `users.companyJoinMonth` stores it, `YYYY-MM`. */
 const MONTH = /^\d{4}-\d{2}$/;
@@ -18,8 +19,8 @@ export interface NewHireMonthsFixture {
  *
  * - **a new hire** whose month is in another year than their join date takes **their join date's month** — *Bergabung
  *   di Prudential* reads the month they joined 0417, as it does for a real recruit;
- * - **an existing agent** whose month is in their join date's year takes **the same month a year before their
- *   join date** — they were with the insurer before the office.
+ * - **an existing agent** whose month makes a new hire takes **the same month two years before their join date** —
+ *   they were with the insurer long before the office, under any rule `joinedAsFor` applies.
  *
  * A blank month is left blank: *Lengkapi data*'s demo (`member-page-fixture.ts`) blanks one on purpose, and runs after.
  * Run **after every placement**, since the seed's `user()` gives an earlier run's account its derived month back first.
@@ -49,12 +50,11 @@ export async function seedNewHireMonthsFixture(deps: { kpmIds: readonly string[]
     // One account, one month: the first membership read decides for somebody in two offices.
     if (written.has(userId) || typeof month !== 'string' || !MONTH.test(month)) continue;
     const joinDate = String(row.joinDate);
-    const joinYear = Number(joinDate.slice(0, 4));
-    const monthYear = Number(month.slice(0, 4));
-    let next: string | null = null;
-    if (row.joinedAs === 'new_hire' && monthYear !== joinYear) next = joinDate.slice(0, 7);
-    if (row.joinedAs === 'existing_agent' && monthYear === joinYear) next = `${joinYear - 1}-${joinDate.slice(5, 7)}`;
-    if (next === null) continue;
+    // Whatever the rule says (`joinedAsFor`): where it disagrees with the seed's placement, the month moves.
+    if (joinedAsFor(joinDate, joinDate, month) === (row.joinedAs as JoinedAs)) continue;
+    const next = row.joinedAs === 'new_hire'
+      ? joinDate.slice(0, 7)
+      : `${Number(joinDate.slice(0, 4)) - 2}-${joinDate.slice(5, 7)}`;
     await db.collection('users').updateOne({ _id: accounts.find((a) => String(a._id) === userId)!._id }, { $set: { companyJoinMonth: next } });
     monthOf.set(userId, next);
     written.add(userId);
@@ -63,6 +63,6 @@ export async function seedNewHireMonthsFixture(deps: { kpmIds: readonly string[]
   return {
     aligned,
     guide: `New hires and company join months (ADR-0264): ${aligned} account(s) aligned — every seeded new hire joined `
-      + 'Prudential the month they joined the office, every existing agent a year or more before.',
+      + 'Prudential the month they joined the office, every existing agent two years before.',
   };
 }

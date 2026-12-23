@@ -26,7 +26,7 @@ describe('the new hires’ company join months (P19.16-T2 AC-3)', () => {
     for (const { name } of await db().listCollections({}, { nameOnly: true }).toArray()) await db().collection(name).drop();
   });
 
-  it('P19.16-T2 AC-3 moves a new hire’s month to their join month and an existing agent’s a year back; blanks and other offices stay; runs once', async () => {
+  it('P19.16-T2 AC-3 moves a new hire’s month to their join month and an existing agent’s two years back; blanks and other offices stay; runs once', async () => {
     const hire = account('2019-04');
     const fitting = account('2026-02');
     const veteran = account('2026-07');
@@ -46,7 +46,7 @@ describe('the new hires’ company join months (P19.16-T2 AC-3)', () => {
 
     expect(await monthOf(hire)).toBe('2026-10');
     expect(await monthOf(fitting)).toBe('2026-02');
-    expect(await monthOf(veteran)).toBe('2025-08');
+    expect(await monthOf(veteran)).toBe('2024-08');
     expect(await monthOf(blank)).toBeNull();
     expect(await monthOf(elsewhere)).toBe('2018-01');
     // Each now classifies as the seed placed it.
