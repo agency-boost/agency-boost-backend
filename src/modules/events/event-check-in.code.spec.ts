@@ -19,16 +19,27 @@ describe('CheckInCodeSigner (P19.34-T2 AC-2; ADR-0293 §2)', () => {
     expect(signer.open(KPM, code, AT)).toEqual({ ok: true, claims: { eventId: EVENT, window: CheckInCodeSigner.windowOf(AT) } });
   });
 
-  it('rotates every 30 seconds: the next window draws another code', () => {
+  it('rotates every 15 seconds: the next window draws another code', () => {
     const now = signer.sign(KPM, EVENT, AT);
-    expect(signer.sign(KPM, EVENT, plus(10))).toBe(now);
-    expect(signer.sign(KPM, EVENT, plus(30))).not.toBe(now);
-    expect(CheckInCodeSigner.windowEndsAt(AT).getTime() - AT.getTime()).toBeLessThanOrEqual(30_000);
+    expect(signer.sign(KPM, EVENT, plus(9.999))).toBe(now);
+    expect(signer.sign(KPM, EVENT, plus(10))).not.toBe(now);
+    expect(CheckInCodeSigner.windowEndsAt(AT).getTime() - AT.getTime()).toBeLessThanOrEqual(15_000);
   });
 
-  it('takes a code read at the end of its window and sent in the next one (one window of grace)', () => {
+  // AT is 5 s into its window, so the window began at plus(-5), ends at plus(10), and the grace ends at plus(15).
+  it.each([
+    ['the first second the QR is drawn', -5, true],
+    ['the middle of its window', 2.5, true],
+    ['the last instant of its window', 9.999, true],
+    ['the first second of the next window', 10, true],
+    ['the last instant of the 5-second grace', 14.999, true],
+    ['the grace just over (20 s after it was drawn)', 15, false],
+    ['the window after next', 25, false],
+  ])('a code scanned at %s is %s', (_when, seconds, taken) => {
     const code = signer.sign(KPM, EVENT, AT);
-    expect(signer.open(KPM, code, plus(30)).ok).toBe(true);
+    expect(signer.open(KPM, code, plus(seconds))).toEqual(
+      taken ? { ok: true, claims: { eventId: EVENT, window: CheckInCodeSigner.windowOf(AT) } } : { ok: false, reason: 'expired' },
+    );
   });
 
   it('Case 9: a screenshot scanned two minutes later is expired', () => {

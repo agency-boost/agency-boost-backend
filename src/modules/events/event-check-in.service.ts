@@ -85,7 +85,7 @@ const NOT_INVITED: Record<EventAudienceScope, keyof typeof EVENTS_REFUSALS.EVENT
 /**
  * **QR check-in** (P19.34-T2; ADR-0293 §1–§5; the 24 Nov brief R9; UI-239): *RSVP = the plan, check-in = actually came*.
  *
- * - **Show** (`event_check_in:show`, the KPM Owner and the KPM Admins only): the code of this 30-second window and the
+ * - **Show** (`event_check_in:show`, the KPM Owner and the KPM Admins only): the code of this 15-second window and the
  *   check-ins so far, newest first. Polled by the screen that draws the QR.
  * - **Scan** (`event:check_in`): the member's own check-in, by the code — **whoever the event's audience holds,
  *   whatever they answered** (Hadir, Tolak or nothing). A code another office signed, or altered, is

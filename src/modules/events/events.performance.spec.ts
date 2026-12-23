@@ -1,7 +1,10 @@
 import mongoose from 'mongoose';
 import { RequestContext } from '@/common/context/request-context';
 import { clearCollections, startMongo, stopMongo } from '../../../test/mongo';
-import { configModule, provisionOffice } from '../../../test/config-module';
+import { FixedClock } from '@/common/clock/clock.port';
+import { EVENT_CHECK_IN } from '@/domain/constants';
+import { CHECK_IN_TEST_SECRET, configModule, provisionOffice } from '../../../test/config-module';
+import { CheckInCodeSigner } from './event-check-in.code';
 
 /** 10:00 on 14 September in Jakarta. */
 const NOW = new Date('2026-09-14T03:00:00Z');
@@ -17,6 +20,9 @@ interface Office {
   agent: RequestContext;
   /** The event the Owner's *View feedback* is measured on: the past, office-wide one with the most answers. */
   biggest: string;
+  /** The office-wide event running now, and its agents, for the QR check-in rush. */
+  running: string;
+  agents: RequestContext[];
 }
 
 /**
@@ -124,7 +130,10 @@ describe('events, measured (P18.2-T11 AC-3)', () => {
     }
     await db.collection('eventRsvps').insertMany(rsvps);
     await db.collection('eventFeedback').insertMany(answers);
-    return { kpmId, owner, agent: context(kpmId, agents[agents.length - 1], 'AGENT'), biggest: ids.PAST_ALL_1 };
+    return {
+      kpmId, owner, agent: context(kpmId, agents[agents.length - 1], 'AGENT'), biggest: ids.PAST_ALL_1,
+      running: ids.RUN_ALL, agents: agents.map((id) => context(kpmId, id, 'AGENT')),
+    };
   };
 
   beforeAll(async () => {
@@ -241,5 +250,56 @@ describe('events, measured (P18.2-T11 AC-3)', () => {
     expect(list).toBeLessThan(2000);
     expect(call).toBeLessThan(2000);
     expect(summary).toBeLessThan(2000);
+  }, 120_000);
+
+  /**
+   * **A hundred people scan the QR at the same instant** (the 22 Dec 2026 rotation: 15 s and 5 s of grace): one code,
+   * drawn at the start of its window, scanned by a hundred different agents at once — the instant it is drawn, the
+   * middle of its window, its last second, the last second of the grace — every one checked in, once; and at 20 s,
+   * when the grace is over, the rest of the office refused. The verdict reads the clock as the scan arrives, before any read or
+   * write, so a slow answer never turns a scan that arrived in time into `expired`; each rush is still timed, recorded,
+   * and bounded to catch a check-in gone slow.
+   */
+  it('QR check-in: 100 scans at once, at the start, the middle, the end of a window and in its grace', async () => {
+    const clock = wired.clock as FixedClock;
+    const signer = new CheckInCodeSigner(CHECK_IN_TEST_SECRET);
+    const office = offices.big;
+    const drawn = CheckInCodeSigner.windowEndsAt(NOW);
+    const code = signer.sign(office.kpmId, office.running, drawn);
+    const after = (seconds: number) => new Date(drawn.getTime() + seconds * 1000);
+    const rush = async (at: Date, who: RequestContext[]) => {
+      clock.set(at);
+      const started = process.hrtime.bigint();
+      const results = await Promise.allSettled(who.map((ctx) => wired.eventCheckIns.checkIn(ctx, { code })));
+      return { results, ms: Number(process.hrtime.bigint() - started) / 1e6 };
+    };
+    const end = EVENT_CHECK_IN.ROTATE_SECONDS;
+    const grace = end + EVENT_CHECK_IN.GRACE_SECONDS;
+    const moments = [['start', 0], ['middle', end / 2], ['last second', end - 0.001], ['end of grace', grace - 0.001]] as const;
+    // One agent warms the caches, so the first rush is not the one that pays for it; a hundred per moment; the rest late.
+    const [warm, ...others] = office.agents;
+    const batches = moments.map((_, i) => others.slice(i * 100, (i + 1) * 100));
+    const rest = others.slice(moments.length * 100);
+    try {
+      await rush(after(0), [warm]);
+      for (const [i, [label, seconds]] of moments.entries()) {
+        const { results, ms } = await rush(after(seconds), batches[i]);
+        // eslint-disable-next-line no-console
+        console.log(`  QR check-in, 100 at once at the ${label} (+${seconds}s): ${ms.toFixed(0)} ms`);
+        expect(results.filter((r) => r.status === 'rejected')).toEqual([]);
+        expect(ms).toBeLessThan(20_000);
+      }
+      const late = await rush(after(grace), rest);
+      expect(rest.length).toBeGreaterThan(0);
+      expect(late.results.every((r) => r.status === 'rejected' && (r.reason as { code?: string }).code === 'EVENT_CHECK_IN_CODE_EXPIRED')).toBe(true);
+      // The same hundred again, at once: each is already in, and nobody is counted twice.
+      const again = await rush(after(1), batches[0]);
+      expect(again.results.filter((r) => r.status === 'rejected')).toEqual([]);
+      const checkedIn = await mongoose.connection.db!.collection('eventRsvps')
+        .countDocuments({ eventId: office.running, checkedInAt: { $ne: null } });
+      expect(checkedIn).toBe(1 + moments.length * 100);
+    } finally {
+      clock.set(NOW);
+    }
   }, 120_000);
 });
