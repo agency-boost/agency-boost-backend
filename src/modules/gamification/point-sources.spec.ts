@@ -1,5 +1,5 @@
 import {
-  activityEntries, checkInEntries, closingEntries, coachingEntries, leadEntries, reconcile, recruitEntries, trainingEntries,
+  activityEntries, checkInEntries, closingEntries, coachingEntries, countedAsOf, leadEntries, reconcile, recruitEntries, trainingEntries,
 } from './point-sources';
 
 const day = (localDate: string, entries: [string, number][], membershipId = 'm1') => ({
@@ -25,6 +25,17 @@ describe('what each source earns (P19.35-T1 AC-1; R5)', () => {
     const [row] = leadEntries([{ id: 'l1', ownerMembershipId: 'm1', createdAt: new Date('2026-11-23T18:30:00Z') }], 'Asia/Jakarta');
     expect(row).toEqual({
       membershipId: 'm1', source: 'lead', sourceKey: 'lead:l1', points: 2, localDate: '2026-11-24', refId: 'l1', detail: null,
+      at: new Date('2026-11-23T18:30:00Z'),
+    });
+  });
+
+  it('a Final counts rows earned before its moment, not voided then, nor inside a void a later revive ended (countedAsOf)', () => {
+    const asOf = new Date('2026-12-04T17:05:00Z');
+    expect(countedAsOf(null)).toEqual({ voidedAt: null });
+    expect(countedAsOf(asOf)).toEqual({
+      earnedAt: { $lt: asOf },
+      $or: [{ voidedAt: null }, { voidedAt: { $gte: asOf } }],
+      $nor: [{ lastVoidedAt: { $lte: asOf }, revivedAt: { $gt: asOf } }],
     });
   });
 

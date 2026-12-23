@@ -19,6 +19,7 @@ import { TenantDay } from '@/modules/tenants/tenant-day.service';
 import { GamificationService, type PersonView, type StarView } from './gamification.service';
 import type { ResultRow, ResultStar } from './leaderboard-result.schema';
 import { LeaderboardResultRepository, PointLedgerRepository, PointSettlementRepository } from './point-ledger.repository';
+import { countedAsOf } from './point-sources';
 import { PointsLedger } from './points-ledger.service';
 
 export interface PeriodQuery { period?: LeaderboardPeriod; on?: LocalDate }
@@ -83,9 +84,10 @@ export class LeaderboardService {
 
   /** `GET /gamification/leaderboard`. */
   async leaderboard(ctx: RequestContext, query: PeriodQuery) {
-    const { today } = await this.tenantDay.for(ctx);
+    const day = await this.tenantDay.for(ctx);
+    const { today } = day;
     const startedOn = await this.startedOn(ctx);
-    const board = await this.boardOf(ctx, query, startedOn);
+    const board = await this.boardOf(ctx, query, startedOn, { day });
     const { span, rows, members } = board;
     const meAt = ctx.membershipId ? rows.findIndex((r) => r.membershipId === ctx.membershipId) : -1;
     const shown = rows.slice(0, LEADERBOARD.LIST);
@@ -121,8 +123,10 @@ export class LeaderboardService {
 
   /** *Bintang KPM* of a month (UI-304): frozen with it; the running month's own route adds *Naik tier*. */
   async stars(ctx: RequestContext, month: string) {
-    const board = await this.boardOf(ctx, { period: 'month', on: `${month}-01` }, await this.startedOn(ctx));
-    return { ...board.span, month, recognitions: await this.starViews(ctx, board) };
+    // Only the stars: a month still open has no ranking to build for them.
+    const board = await this.boardOf(ctx, { period: 'month', on: `${month}-01` }, await this.startedOn(ctx), { rows: false });
+    // The month answered, not the one asked: a month past `HISTORY_MONTHS` (or still to come) is clamped by `boardOf`.
+    return { ...board.span, month: board.span.from.slice(0, 7), recognitions: await this.starViews(ctx, board) };
   }
 
   /**
@@ -130,10 +134,13 @@ export class LeaderboardService {
    * day to the `CHAMPIONS_UNTIL_DAY`th, `provisional` before it, `null` otherwise or when nobody earned a point.
    */
   async champions(ctx: RequestContext) {
-    const { today } = await this.tenantDay.for(ctx);
+    const day = await this.tenantDay.for(ctx);
+    const { today } = day;
     if (Number(today.slice(8)) > LEADERBOARD.CHAMPIONS_UNTIL_DAY) return { champions: null };
     const startedOn = await this.startedOn(ctx);
-    const { span, rows, members } = await this.boardOf(ctx, { period: 'month', on: addDays(`${today.slice(0, 7)}-01`, -1) }, startedOn);
+    const { span, rows, members } = await this.boardOf(
+      ctx, { period: 'month', on: addDays(`${today.slice(0, 7)}-01`, -1) }, startedOn, { day },
+    );
     if (span.status === 'empty' || rows.length === 0) return { champions: null };
     const top = rows.slice(0, LEADERBOARD.PODIUM);
     return { champions: { ...span, rows: top.map(await this.viewer(ctx, span, members, top)) } };
@@ -167,8 +174,12 @@ export class LeaderboardService {
     return first.localDate > LEADERBOARD.STARTED_ON ? first.localDate : LEADERBOARD.STARTED_ON;
   }
 
-  private async boardOf(ctx: RequestContext, query: PeriodQuery, startedOn: LocalDate | null): Promise<Board> {
-    const { today, timezone } = await this.tenantDay.for(ctx);
+  /** `day`: the office's day when the caller has read it already; `rows: false` skips a running period's ranking. */
+  private async boardOf(
+    ctx: RequestContext, query: PeriodQuery, startedOn: LocalDate | null,
+    options: { day?: { today: LocalDate; timezone: string }; rows?: boolean } = {},
+  ): Promise<Board> {
+    const { today, timezone } = options.day ?? await this.tenantDay.for(ctx);
     const period = query.period ?? 'month';
     const asked = query.on && query.on < today ? query.on : today;
     const oldest = monthsBack(today, LEADERBOARD.HISTORY_MONTHS);
@@ -182,7 +193,10 @@ export class LeaderboardService {
       return { span: { ...span, status: 'empty', finalOn }, rows: [], stars: null, members };
     }
     const view: PeriodView = { ...span, status, finalOn };
-    if (status !== 'final') return { span: view, rows: await this.standings(ctx, span, members, null), stars: null, members };
+    if (status !== 'final') {
+      const rows = options.rows === false ? [] : await this.standings(ctx, span, members, null);
+      return { span: view, rows, stars: null, members };
+    }
     const result = await this.finalOf(ctx, span, finalAt, members);
     return { span: view, rows: result.rows, stars: result.stars, members };
   }
@@ -196,7 +210,7 @@ export class LeaderboardService {
     const settled = await this.settlements.findOne(ctx, { year: Number(span.to.slice(0, 4)) });
     const asOf = settled?.backfilledAt && settled.backfilledAt < finalAt ? finalAt : null;
     const rows = await this.standings(ctx, span, members, asOf);
-    const stars = span.period !== 'month' ? [] : (await this.gamification.starsBetween(ctx, span.from, span.to))
+    const stars = span.period !== 'month' ? [] : (await this.gamification.starsBetween(ctx, span.from, span.to, asOf))
       .map((s) => ({ code: s.code, value: s.value, membershipId: s.winner?.membershipId ?? null }));
     if (ctx.impersonationReadOnly) return { rows, stars };
     const saved = await this.results.writeOnce(ctx, key, { to: span.to, finalAt, rows, stars });
@@ -211,7 +225,7 @@ export class LeaderboardService {
       {
         $match: {
           localDate: { $gte: span.from, $lte: span.to },
-          ...(asOf ? { earnedAt: { $lt: asOf }, $or: [{ voidedAt: null }, { voidedAt: { $gte: asOf } }] } : { voidedAt: null }),
+          ...countedAsOf(asOf),
         },
       },
       {

@@ -196,20 +196,31 @@ export class PointsLedger extends PointsEvents implements OnModuleInit {
     const existing = (existingFilter.$or as unknown[]).length === 0
       ? []
       : await this.ledger.find(ctx, existingFilter, { projection: { membershipId: 1, sourceKey: 1, voidedAt: 1 } });
+    const voidedAtOf = new Map(existing.map((row) => [String(row._id), row.voidedAt]));
     const plan = reconcile(desired, existing.map((row) => ({
       id: String(row._id), membershipId: row.membershipId, sourceKey: row.sourceKey, voided: row.voidedAt !== null,
     })));
 
     const now = this.clock.now();
-    result.inserted = await this.ledger.insertMissing(ctx, plan.insert.map((d) => ({
-      ...d, year: Number(d.localDate.slice(0, 4)), earnedAt: now,
+    // Earned at the source's own time when it keeps one, never later than now: a *Final* compares this (its moment).
+    result.inserted = await this.ledger.insertMissing(ctx, plan.insert.map(({ at, ...d }) => ({
+      ...d, year: Number(d.localDate.slice(0, 4)), earnedAt: at && at < now ? at : now,
     })));
     if (plan.voidIds.length > 0) {
       result.voided = await this.ledger.updateMany(ctx, { _id: { $in: plan.voidIds }, voidedAt: null }, { $set: { voidedAt: now } });
     }
-    if (plan.reviveIds.length > 0) {
-      result.revived = await this.ledger.updateMany(ctx, { _id: { $in: plan.reviveIds } }, { $set: { voidedAt: null } });
+    // A revive keeps when it was voided (`lastVoidedAt`, `revivedAt`), so a *Final* written later still leaves the row
+    // out if its moment fell in between. One update per void time (a revived row was voided: it has one), together.
+    const byVoid = new Map<number, string[]>();
+    for (const id of plan.reviveIds) {
+      const at = voidedAtOf.get(id)!.getTime();
+      const ids = byVoid.get(at);
+      if (ids) ids.push(id); else byVoid.set(at, [id]);
     }
+    const revived = await Promise.all([...byVoid].map(([at, ids]) => this.ledger.updateMany(
+      ctx, { _id: { $in: ids } }, { $set: { voidedAt: null, lastVoidedAt: new Date(at), revivedAt: now } },
+    )));
+    result.revived = revived.reduce((sum, n) => sum + n, 0);
     return result;
   }
 
@@ -227,7 +238,7 @@ export class PointsLedger extends PointsEvents implements OnModuleInit {
       sources.has('activity_day') || sources.has('sales_meeting')
         ? this.logs.find(ctx, {
           ...mine('membershipId'), localDate: { $gte: from, $lte: to }, totalCount: { $gte: 1 },
-        } as FilterQuery<ActivityLogDocument>, { projection: { membershipId: 1, localDate: 1, totalCount: 1, entries: 1 } })
+        } as FilterQuery<ActivityLogDocument>, { projection: { membershipId: 1, localDate: 1, totalCount: 1, entries: 1, updatedAt: 1 } })
           .then((rows) => activityEntries(rows as unknown as LogRow[])
             .filter((r) => sources.has(r.source)))
         : [],
@@ -243,9 +254,10 @@ export class PointsLedger extends PointsEvents implements OnModuleInit {
         ? this.sessions.find(ctx, {
           frozenAt: { $ne: null }, date: { $gte: from, $lte: to },
           ...(members ? { $or: [{ coachMembershipId: { $in: members } }, { coacheeMembershipId: { $in: members } }] } : {}),
-        } as FilterQuery<CoachingSessionDocument>, { projection: { coachMembershipId: 1, coacheeMembershipId: 1, date: 1 } })
+        } as FilterQuery<CoachingSessionDocument>, { projection: { coachMembershipId: 1, coacheeMembershipId: 1, date: 1, frozenAt: 1 } })
           .then((rows) => coachingEntries(rows.map((r) => ({
             id: String(r._id), coachMembershipId: r.coachMembershipId, coacheeMembershipId: r.coacheeMembershipId, date: r.date!,
+            at: r.frozenAt,
           }))).filter((r) => !members || members.includes(r.membershipId)))
         : [],
       sources.has('event_check_in') ? this.checkInsOf(ctx, members, from, to, timezone).then(inWindow) : [],
@@ -280,7 +292,7 @@ export class PointsLedger extends PointsEvents implements OnModuleInit {
         $gte: this.clock.startOfLocalDay(timezone, addDays(from, -1)),
         $lt: this.clock.endOfLocalDay(timezone, addDays(to, 1)),
       },
-    } as FilterQuery<EventRsvpDocument>, { projection: { eventId: 1, membershipId: 1 } });
+    } as FilterQuery<EventRsvpDocument>, { projection: { eventId: 1, membershipId: 1, checkedInAt: 1 } });
     if (rows.length === 0) return [];
     const events = await this.events.find(
       ctx, { _id: { $in: [...new Set(rows.map((r) => r.eventId))].filter((id) => isValidObjectId(id)) } } as FilterQuery<EventDocument>,
@@ -290,6 +302,7 @@ export class PointsLedger extends PointsEvents implements OnModuleInit {
     return checkInEntries(rows.filter((r) => startOf.has(r.eventId)).map((r) => ({
       membershipId: r.membershipId, eventId: r.eventId,
       localDate: localDayOf(startOf.get(r.eventId)!, timezone), sourceKey: checkInSourceKey(r.eventId, r.membershipId),
+      at: r.checkedInAt,
     })));
   }
 
@@ -321,7 +334,10 @@ export class PointsLedger extends PointsEvents implements OnModuleInit {
       const at = cell.provenance === 'corrected' && cell.correctedAt
         ? cell.correctedAt
         : (cell.sourceBatchId ? committed.get(cell.sourceBatchId) : null) ?? (row as unknown as { updatedAt?: Date }).updatedAt ?? null;
-      return { membershipId: row.membershipId, month: row.month, policies: Number(cell.value ?? 0), namedOn: at ? localDayOf(at, timezone) : today };
+      return {
+        membershipId: row.membershipId, month: row.month, policies: Number(cell.value ?? 0),
+        namedOn: at ? localDayOf(at, timezone) : today, at,
+      };
     });
     return closingEntries(cells);
   }

@@ -16,6 +16,22 @@ export interface DerivedEntry {
   localDate: LocalDate;
   refId: string | null;
   detail: string | null;
+  /** The source's own time, when it keeps one: becomes the row's `earnedAt` if earlier than its writing. */
+  at?: Date | null;
+}
+
+/**
+ * **Which ledger rows count**: now, those not voided; **as of** a moment (a *Final*), those earned before it and not voided
+ * then — nor inside a void that a later revive ended (`lastVoidedAt` … `revivedAt`). One filter for the ranking and the
+ * month's stars, so a stored *Final* and its *Bintang KPM* read the same rows.
+ */
+export function countedAsOf(asOf: Date | null): Record<string, unknown> {
+  if (!asOf) return { voidedAt: null };
+  return {
+    earnedAt: { $lt: asOf },
+    $or: [{ voidedAt: null }, { voidedAt: { $gte: asOf } }],
+    $nor: [{ lastVoidedAt: { $lte: asOf }, revivedAt: { $gt: asOf } }],
+  };
 }
 
 /** A day's log, as `activityLogs` holds it. */
@@ -24,6 +40,11 @@ export interface LogRow {
   localDate: LocalDate;
   totalCount: number;
   entries: readonly { activityTypeCode: string; count: number }[];
+  /**
+   * When the day's log was last written: its `activity_day` row's `at`. Never earlier than the moment the day first had
+   * an activity (a log can exist with none before one is added), so a *Final* never counts a day that qualified later.
+   */
+  updatedAt?: Date | null;
 }
 
 /**
@@ -38,7 +59,7 @@ export function activityEntries(logs: readonly LogRow[]): DerivedEntry[] {
     if ((log.totalCount ?? 0) < 1) continue;
     out.push({
       membershipId: log.membershipId, source: 'activity_day', sourceKey: `activity_day:${log.localDate}`,
-      points: POINTS.ACTIVITY_DAY, localDate: log.localDate, refId: null, detail: null,
+      points: POINTS.ACTIVITY_DAY, localDate: log.localDate, refId: null, detail: null, at: log.updatedAt,
     });
     const meetings = log.entries
       .filter((e) => e.activityTypeCode === GAMIFICATION_ACTIVITY.SALES_MEETING_CODE)
@@ -46,6 +67,7 @@ export function activityEntries(logs: readonly LogRow[]): DerivedEntry[] {
     for (let k = 1; k <= meetings; k += 1) {
       out.push({
         membershipId: log.membershipId, source: 'sales_meeting', sourceKey: `sales_meeting:${log.localDate}:${k}`,
+        // No `at`: a meeting added to an older day is written when it is added, not when the day was first logged.
         points: POINTS.SALES_MEETING, localDate: log.localDate, refId: null, detail: null,
       });
     }
@@ -57,7 +79,7 @@ export function activityEntries(logs: readonly LogRow[]): DerivedEntry[] {
 export function leadEntries(leads: readonly { id: string; ownerMembershipId: string; createdAt: Date }[], timezone: string): DerivedEntry[] {
   return leads.map((lead) => ({
     membershipId: lead.ownerMembershipId, source: 'lead' as const, sourceKey: `lead:${lead.id}`,
-    points: POINTS.NEW_LEAD, localDate: localDayOf(lead.createdAt, timezone), refId: lead.id, detail: null,
+    points: POINTS.NEW_LEAD, localDate: localDayOf(lead.createdAt, timezone), refId: lead.id, detail: null, at: lead.createdAt,
   }));
 }
 
@@ -66,27 +88,27 @@ export function leadEntries(leads: readonly { id: string; ownerMembershipId: str
  * on its day (the first finalize's, ADR-0079) — `held` for its coach, `attended` for its coachee.
  */
 export function coachingEntries(
-  sessions: readonly { id: string; coachMembershipId: string; coacheeMembershipId: string; date: LocalDate }[],
+  sessions: readonly { id: string; coachMembershipId: string; coacheeMembershipId: string; date: LocalDate; at?: Date | null }[],
 ): DerivedEntry[] {
   return sessions.flatMap((s) => [
     {
       membershipId: s.coachMembershipId, source: 'coaching' as const, sourceKey: `coaching:${s.id}:held`,
-      points: POINTS.COACHING_SESSION, localDate: s.date, refId: s.id, detail: 'held',
+      points: POINTS.COACHING_SESSION, localDate: s.date, refId: s.id, detail: 'held', at: s.at,
     },
     {
       membershipId: s.coacheeMembershipId, source: 'coaching' as const, sourceKey: `coaching:${s.id}:attended`,
-      points: POINTS.COACHING_SESSION, localDate: s.date, refId: s.id, detail: 'attended',
+      points: POINTS.COACHING_SESSION, localDate: s.date, refId: s.id, detail: 'attended', at: s.at,
     },
   ]);
 }
 
 /** **+5 per event checked in** (R5, R9: *"not RSVP"*), keyed as the check-in hands itself over (`sourceKey`). */
 export function checkInEntries(
-  records: readonly { membershipId: string; eventId: string; localDate: LocalDate; sourceKey: string }[],
+  records: readonly { membershipId: string; eventId: string; localDate: LocalDate; sourceKey: string; at?: Date | null }[],
 ): DerivedEntry[] {
   return records.map((r) => ({
     membershipId: r.membershipId, source: 'event_check_in' as const, sourceKey: r.sourceKey,
-    points: POINTS.EVENT_CHECK_IN, localDate: r.localDate, refId: r.eventId, detail: null,
+    points: POINTS.EVENT_CHECK_IN, localDate: r.localDate, refId: r.eventId, detail: null, at: r.at,
   }));
 }
 
@@ -97,6 +119,7 @@ export function trainingEntries(
   return rows.map((row) => ({
     membershipId: row.membershipId, source: 'training_module' as const, sourceKey: `training_module:${row.moduleCode}`,
     points: POINTS.TRAINING_MODULE, localDate: localDayOf(row.completedAt, timezone), refId: row.moduleCode, detail: null,
+    at: row.completedAt,
   }));
 }
 
@@ -119,6 +142,8 @@ export interface ClosingCell {
   policies: number;
   /** The office day of the upload — or the correction — that wrote the figure. */
   namedOn: LocalDate;
+  /** That upload's — or correction's — own time. */
+  at?: Date | null;
 }
 
 /**
@@ -134,7 +159,7 @@ export function closingEntries(cells: readonly ClosingCell[]): DerivedEntry[] {
     for (let k = 1; k <= count; k += 1) {
       out.push({
         membershipId: cell.membershipId, source: 'closing', sourceKey: `closing:${cell.month}:${k}`,
-        points: POINTS.CLOSING, localDate: cell.namedOn, refId: null, detail: cell.month,
+        points: POINTS.CLOSING, localDate: cell.namedOn, refId: null, detail: cell.month, at: cell.at,
       });
     }
   }

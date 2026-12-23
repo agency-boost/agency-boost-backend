@@ -60,9 +60,24 @@ export class PointEntry {
   @Prop({ type: Date, default: null })
   voidedAt!: Date | null;
 
-  /** When it was written — by a signal, a settle or the year's backfill. */
+  /**
+   * When it was earned: its source's own time where the source keeps one — the lead's creation, the module's completion,
+   * the session's finalize, the check-in, the day's log, the upload's commit — never later than when it was written
+   * (by a signal, a settle or the year's backfill). A *Final* compares this with its moment, so a source written before
+   * it and settled after still counts.
+   */
   @Prop({ type: Date, required: true })
   earnedAt!: Date;
+
+  /**
+   * The last time it was voided before being revived, and when it was revived: the stretch it did not count. A *Final*
+   * written later leaves it out if its moment falls inside (`voidedAt` alone is `null` again after a revive).
+   */
+  @Prop({ type: Date, default: null })
+  lastVoidedAt!: Date | null;
+
+  @Prop({ type: Date, default: null })
+  revivedAt!: Date | null;
 
   @Prop({ type: Date, default: null })
   deletedAt!: Date | null;
