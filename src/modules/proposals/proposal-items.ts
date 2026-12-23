@@ -103,7 +103,7 @@ export interface StoredItem {
    * A `chips` field's option label; a `money` field's minor units of the item's currency; a `derived` field's value.
    * Missing on an item saved as a proposal's first product before the schema's `minimize: false`: read it with `?.`.
    */
-  fieldValues: Record<string, string | number>;
+  fieldValues?: Record<string, string | number>;
   /** **The chosen pay term's `key`** in `snapshot.payTerms`, or `null` where the product has none (ADR-0255 §2). */
   payTerm: string | null;
   /** *Cara bayar*: one of `snapshot.frequencies`, or `single` while a single pay term is chosen. */
@@ -516,11 +516,9 @@ export function settlePayTerm(item: StoredItem, clientAge: number | null): Store
  *   (`MONEY_MAX_MINOR` for the sum assured), or `null`.
  */
 export function applyItemPatch(item: StoredItem, patch: ItemPatch, clientAge: number | null): StoredItem {
-  let next: StoredItem = {
-    ...item,
-    insured: { ...item.insured },
-    fieldValues: { ...item.fieldValues },
-  };
+  // A first product's item saved before `minimize: false` has none: the patch starts from an empty set.
+  const values: Record<string, string | number> = { ...item.fieldValues };
+  let next: StoredItem = { ...item, insured: { ...item.insured }, fieldValues: values };
 
   if (patch.fieldValues !== undefined) {
     const before = currencyOf(item.snapshot, item.fieldValues);
@@ -533,22 +531,22 @@ export function applyItemPatch(item: StoredItem, patch: ItemPatch, clientAge: nu
         if (typeof value !== 'string' || !field.options.some((o) => o.label === value)) {
           throw new InvalidRequestException(SAY.chipsValue({ key }), { field: at });
         }
-        next.fieldValues[key] = value;
+        values[key] = value;
         continue;
       }
       // money
       if (value === null) {
-        delete next.fieldValues[key];
+        delete values[key];
         continue;
       }
       if (!isWholeAmount(value, PROPOSAL.MONEY_MAX_MINOR)) {
         throw new InvalidRequestException(SAY.moneyValue({ key, max: PROPOSAL.MONEY_MAX_MINOR }), { field: at });
       }
-      next.fieldValues[key] = value;
+      values[key] = value;
     }
-    const after = currencyOf(item.snapshot, next.fieldValues);
+    const after = currencyOf(item.snapshot, values);
     if (after !== before) {
-      for (const field of item.snapshot.fields) if (field.type === 'money') delete next.fieldValues[field.key];
+      for (const field of item.snapshot.fields) if (field.type === 'money') delete values[field.key];
       next.up = null;
       next.premium = null;
     }
@@ -556,13 +554,13 @@ export function applyItemPatch(item: StoredItem, patch: ItemPatch, clientAge: nu
     if (after === 'IDR') {
       for (const [key] of Object.entries(patch.fieldValues)) {
         const field = item.snapshot.fields.find((f) => f.key === key)!;
-        const value = next.fieldValues[key];
+        const value = values[key];
         if (field.type === 'money' && field.minMinor !== null && typeof value === 'number' && value < field.minMinor) {
           throw new InvalidRequestException(SAY.belowMinimum({ key, min: field.minMinor }), { field: `fieldValues.${key}` });
         }
       }
     }
-    next.fieldValues = withDerived(item.snapshot, next.fieldValues);
+    next.fieldValues = withDerived(item.snapshot, values);
   }
 
   if (patch.insured !== undefined) {
