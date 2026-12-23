@@ -454,6 +454,14 @@ export const PERMISSIONS = {
     { grantee: SUPER_ADMIN, scope: 'all' },
     { grantee: KPM_OWNER, scope: 'own-kpm' },
   ],
+  // *Ubah jenis anggota* (owner, 23 Dec 2026): correcting new hire / existing agent, which the system otherwise decides
+  // from the month the code was issued. The office — the Owner and, by ADR-0028, an Admin alike — with a reason,
+  // audited; never a leader.
+  'member:change_joined_as': [
+    { grantee: SUPER_ADMIN, scope: 'all' },
+    { grantee: KPM_OWNER, scope: 'own-kpm' },
+    { grantee: KPM_ADMIN, scope: 'own-kpm' },
+  ],
   'kpm_admin:list': [
     { grantee: SUPER_ADMIN, scope: 'all' },
     { grantee: KPM_OWNER, scope: 'own-kpm' },

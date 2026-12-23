@@ -454,6 +454,8 @@ import { TransfersService } from '@/modules/org/transfers.service';
 import { HierarchyService } from '@/modules/org/hierarchy.service';
 import { DirectoryService } from '@/modules/org/directory.service';
 import { OrgController } from '@/modules/org/org.controller';
+import { MemberJoinedAsController } from '@/modules/org/member-joined-as.controller';
+import { MemberJoinedAsService } from '@/modules/org/member-joined-as.service';
 import { MemberPhoneController } from '@/modules/org/member-phone.controller';
 import { LeaderChangeController } from '@/modules/org/leader-change.controller';
 import { LeaderChangeService } from '@/modules/org/leader-change.service';
@@ -795,6 +797,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     OrgController,
     // UI V1 (2026-10-30; UI-081, D-22): a leader saves an agent's WhatsApp number.
     MemberPhoneController,
+    MemberJoinedAsController,
     // ADR-0247: changing who somebody reports to — the picker, a move, a leader's request, withdrawing one.
     LeaderChangeController,
     // ADR-0248 §3: the Owner and the Admins fill a member's blank personal data.
@@ -1211,6 +1214,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     RoleChangeService,
     LeaderChangeService,
     MemberPhoneService,
+    MemberJoinedAsService,
     MemberPersonalService,
     PeopleService,
     RosterImportRecordRepository,

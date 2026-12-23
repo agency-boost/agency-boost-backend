@@ -23,7 +23,7 @@ import {
   canChangeRoleOf, canPromoteToAbOf, DEFAULT_LADDER, readLadder, roleChoices, roleReaderOf, type LadderRung,
 } from './role-rules';
 import { OrgLevelService } from '@/modules/tenants/org-level.service';
-import { isLeaderClass, LEADER_CLASSES, type Gender, type WorkStatus } from '@/domain/constants';
+import { isLeaderClass, LEADER_CLASSES, type Gender, type JoinedAs, type WorkStatus } from '@/domain/constants';
 import { AvatarLinks } from '@/modules/users/avatar.service';
 import { OfficeGroups } from '@/modules/reporting/office-groups';
 import { NOT_A_TEST_ACCOUNT } from './counted-members';
@@ -71,6 +71,8 @@ export interface DirectoryMember {
   isLeader: boolean;
   isKpmOwner: boolean;
   isKpmAdmin: boolean;
+  /** *Jenis*: new hire or existing agent (ADR-0169 §3), the badge on the row; `null` while pending. */
+  joinedAs: JoinedAs | null;
   /**
    * **Their profile photo, signed** (P19.20; the design rules, *Names*: *photo next to the name wherever a person is
    * listed*), or `null` — the row draws their initials. `users.avatarUrl`, linked by `AvatarLinks`.
@@ -556,6 +558,7 @@ export class DirectoryService {
       isLeader: (m.directCounts?.total ?? 0) > 0,
       isKpmOwner: isOwner,
       isKpmAdmin: m.adminAccess?.isKpmAdmin ?? false,
+      joinedAs: m.joinedAs ?? null,
       // ADR-0159 §1: the effective flag — the tag on a leader rung — which is what the row's chip says.
       isCoreLeader: isEffectiveCoreLeader(m),
       // The row's control (P18.5-T5 AC-3): the viewer may tag, and the member leads by rung and has not left.
