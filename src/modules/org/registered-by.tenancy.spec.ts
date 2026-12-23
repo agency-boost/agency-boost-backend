@@ -270,6 +270,20 @@ describe('P19.17-T1 AC-3 who registered each person, and Recruitment', () => {
       expect(await recruitsJoined(members, job(KPM_A), NOVEMBER, { creditedTo: [] })).toEqual([]);
     });
 
+    it('counts a recruit in the month the code was issued; the +20 keeps the day they were entered (owner, 23 Dec 2026)', async () => {
+      const userId = await account('Rina Kartika', '50007', { companyJoinMonth: '2026-10' });
+      const m = await hierarchy.create(job(KPM_A), {
+        userId, role: 'agent', leaderId: id.AGUS, status: 'active', registeredByMembershipId: id.AGUS,
+        joining: { joinDate: '2026-11-05' },
+      });
+      expect(m).toMatchObject({ joinedAs: 'new_hire', codeIssuedOn: '2026-10-01', joinDate: '2026-11-05' });
+      const ids = async (period: { from: string; to: string }, scope = {}) =>
+        (await recruitsJoined(members, job(KPM_A), period, scope)).map((r) => r.membershipId);
+      expect(await ids({ from: '2026-10-01', to: '2026-10-31' })).toEqual([String(m._id)]);
+      expect(await ids(NOVEMBER)).toEqual([]);
+      expect(await ids(NOVEMBER, { byJoinDate: true })).toEqual([String(m._id)]);
+    });
+
     it('never reads another office’s recruits, even credited to a member named from there (cross-tenant)', async () => {
       await recruit('Dewi Anggraini', '50001', '2026-11-03', id.AGUS);
       expect(await recruitsJoined(members, job(KPM_B), NOVEMBER)).toEqual([]);

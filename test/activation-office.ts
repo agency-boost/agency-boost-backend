@@ -185,7 +185,7 @@ export async function startActivationHarness(): Promise<ActivationHarness> {
       // The office's people as built: joined on 2 January, before join dates were written (`start` gives one).
       await col('memberships').updateMany({}, {
         $unset: {
-          joinDate: '', joinedAs: '',
+          joinDate: '', joinedAs: '', codeIssuedOn: '',
           // P18.8-T4: nobody's first sale but what a spec writes.
           firstSaleDate: '', firstSaleSource: '', firstSaleRecordCollection: '', firstSaleRecordId: '',
           // P18.8-T6: nobody has left, and no 3M result is kept.

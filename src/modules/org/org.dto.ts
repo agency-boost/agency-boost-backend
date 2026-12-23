@@ -122,7 +122,7 @@ export class SetMemberPhoneDto {
   phone!: string;
 }
 
-/** *Ubah jenis anggota*: the Owner's correction of new hire / existing agent, and why. */
+/** *Ubah jenis anggota*: the Owner's or an Admin's correction of new hire / existing agent, and why. */
 export class ChangeJoinedAsDto {
   @ApiProperty({ enum: JOINED_AS })
   @IsIn(JOINED_AS)

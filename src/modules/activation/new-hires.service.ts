@@ -6,7 +6,7 @@ import { RequestContext } from '@/common/context/request-context';
 import { NotFoundException } from '@/common/errors/domain.exception';
 import { addDays, isLocalDate, type LocalDate } from '@/common/time/local-day';
 import { refuseWith } from '@/common/validation/fields';
-import { ACTIVATION, ACTIVATION_3M } from '@/domain/constants';
+import { ACTIVATION, ACTIVATION_3M, threeMStart } from '@/domain/constants';
 import {
   activation3MByJoinMonth, activation3MDay, activation3MFirstSaleDay, activation3MShare, activationOverall, inSpan, newHireStatusOf,
   newHiresReach, newHiresYear, type NewHireYear,
@@ -152,9 +152,10 @@ export class NewHiresService {
         hire: status === 'not_yet' ? pictured(membershipId) : { ...person(membershipId), photoUrl: null },
         unit: unitOf(leaders.get(membershipId) ?? null),
         joinDate: m.joinDate!,
-        day: activation3MDay(m.joinDate!, office.today),
+        // *Hari ke-X sebagai agen*: from the day the code was issued (two clocks), the join date where none is on file.
+        day: activation3MDay(threeMStart({ codeIssuedOn: m.codeIssuedOn, joinDate: m.joinDate! }), office.today),
         firstSaleDate: m.firstSaleDate ?? null,
-        firstSaleDay: activation3MFirstSaleDay(m.joinDate!, m.firstSaleDate ?? null),
+        firstSaleDay: activation3MFirstSaleDay(threeMStart({ codeIssuedOn: m.codeIssuedOn, joinDate: m.joinDate! }), m.firstSaleDate ?? null),
         firstSaleSource: saleSourceOf(m.firstSaleDate ? (m.firstSaleSource ?? null) : null),
         status,
         activation3M: results.get(membershipId) ?? 'in_progress',

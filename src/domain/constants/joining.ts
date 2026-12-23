@@ -162,6 +162,14 @@ export function joinedAsFor(joinDate: LocalDate, today: LocalDate, companyJoinMo
 }
 
 /**
+ * **Where 3M and a recruit's month start** (owner, 23 Dec 2026: two clocks): the day the code was issued where it is on
+ * file, else the join date. The activation checklist and the +20 keep the join date.
+ */
+export function threeMStart(member: { codeIssuedOn?: string | null; joinDate: LocalDate }): LocalDate {
+  return member.codeIssuedOn ?? member.joinDate;
+}
+
+/**
  * **What is wrong with a join date a leader gave**, or `null` when nothing is: a real calendar day, not after the
  * office's today, and not before `JOINING.EARLIEST_JOIN_DATE`. The sentence names the field, as the shared envelope's
  * other refusals do, in both languages (P18.10-T5 AC-3).

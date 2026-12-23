@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { newHiresActivated } from '@/domain/metrics/activation-3m';
+import { threeMStart } from '@/domain/constants';
 import { MembershipRepository } from '@/modules/org/membership.repository';
 import { ActivationReadings } from '@/modules/activation/activation-readings';
 import type {
@@ -38,10 +39,10 @@ export class ActivationComplianceCategory implements ComplianceCategory<null> {
   ): Promise<ComplianceCategoryRead<null>> {
     const members = scope.memberIds.length === 0 ? [] : await this.memberships.find(
       scope.ctx, { _id: { $in: [...scope.memberIds] }, joinedAs: 'new_hire' },
-      { projection: { joinDate: 1, firstSaleDate: 1, activation3M: 1 } },
+      { projection: { joinDate: 1, codeIssuedOn: 1, firstSaleDate: 1, activation3M: 1 } },
     );
     const hires = members.flatMap((m) => (m.joinDate ? [{
-      membershipId: String(m._id), joinDate: m.joinDate, firstSaleDate: m.firstSaleDate ?? null, locked: m.activation3M ?? null,
+      membershipId: String(m._id), joinDate: threeMStart({ codeIssuedOn: m.codeIssuedOn, joinDate: m.joinDate }), firstSaleDate: m.firstSaleDate ?? null, locked: m.activation3M ?? null,
     }] : []));
     const counted = newHiresActivated(hires, scope.today, { from: scope.year.from, to: scope.today });
     const chip = { count: counted.count, of: counted.of };

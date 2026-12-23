@@ -40,14 +40,21 @@ export async function recruitsJoined(
   memberships: Pick<MembershipRepository, 'find'>,
   ctx: RequestContext,
   period: { from: LocalDate; to: LocalDate },
-  scope: { creditedTo?: readonly string[] } = {},
+  scope: { creditedTo?: readonly string[]; byJoinDate?: boolean } = {},
 ): Promise<Recruit[]> {
   if (scope.creditedTo !== undefined && scope.creditedTo.length === 0) return [];
   const rows = await memberships.find(
     ctx,
     {
       joinedAs: 'new_hire',
-      joinDate: { $gte: period.from, $lte: period.to },
+      // Counted in the month the code was issued (owner, 23 Dec 2026), the join date where none is on file; the +20
+      // keeps the join date — the day they were entered (`byJoinDate`).
+      ...(scope.byJoinDate
+        ? { joinDate: { $gte: period.from, $lte: period.to } }
+        : { $or: [
+          { codeIssuedOn: { $gte: period.from, $lte: period.to } },
+          { codeIssuedOn: null, joinDate: { $gte: period.from, $lte: period.to } },
+        ] }),
       status: { $in: ['active', 'removed'] },
       ...(scope.creditedTo === undefined ? {} : { registeredByMembershipId: { $in: [...new Set(scope.creditedTo)] } }),
       ...NOT_A_TEST_ACCOUNT,

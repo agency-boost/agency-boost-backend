@@ -82,6 +82,8 @@ export interface JoiningInput {
 export interface JoiningFields {
   joinDate: LocalDate;
   joinedAs: JoinedAs;
+  /** The 1st of the month the code was issued, where one is on file (`memberships.codeIssuedOn`). */
+  codeIssuedOn: LocalDate | null;
 }
 
 /**
@@ -375,11 +377,13 @@ export class HierarchyService {
       if (problem) refuseWith([problem]);
     }
     const joinDate = given.joinDate ?? today;
-    if (given.joinedAs) return { joinDate, joinedAs: given.joinedAs };
+    if (given.joinedAs) return { joinDate, joinedAs: given.joinedAs, codeIssuedOn: null };
     // ADR-0264: the company join month decides when on file — the one given, else the account's.
     const month = given.companyJoinMonth !== undefined ? given.companyJoinMonth : await this.companyJoinMonthOf(userId);
-    if (given.withoutMonth && !isYearMonth(month)) return { joinDate, joinedAs: given.withoutMonth };
-    return { joinDate, joinedAs: joinedAsFor(joinDate, today, month) };
+    if (!isYearMonth(month)) {
+      return { joinDate, joinedAs: given.withoutMonth ?? joinedAsFor(joinDate, today, null), codeIssuedOn: null };
+    }
+    return { joinDate, joinedAs: joinedAsFor(joinDate, today, month), codeIssuedOn: `${month}-01` };
   }
 
   /** `users.companyJoinMonth`, a global record (ADR-0002), or `null` with no account or no month on it. */
@@ -597,6 +601,7 @@ export class HierarchyService {
       joinedAt: status === 'active' ? this.clock.now() : null,
       joinDate: joining?.joinDate ?? null,
       joinedAs: joining?.joinedAs ?? null,
+      codeIssuedOn: joining?.codeIssuedOn ?? null,
       recruitedByMembershipId: input.recruitedByMembershipId ?? null,
       // ADR-0267 §3: the recruiter, as the path that places them names it.
       registeredByMembershipId: input.registeredByMembershipId ?? null,

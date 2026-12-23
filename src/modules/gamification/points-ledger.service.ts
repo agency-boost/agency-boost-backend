@@ -270,7 +270,7 @@ export class PointsLedger extends PointsEvents implements OnModuleInit {
           })), timezone)))
         : [],
       sources.has('recruit')
-        ? recruitsJoined(this.memberships, ctx, { from, to }, members ? { creditedTo: members } : {}).then(recruitEntries)
+        ? recruitsJoined(this.memberships, ctx, { from, to }, { byJoinDate: true, ...(members ? { creditedTo: members } : {}) }).then(recruitEntries)
         : [],
       sources.has('closing') ? this.closings(ctx, members, closingMonths, timezone) : [],
     ]);

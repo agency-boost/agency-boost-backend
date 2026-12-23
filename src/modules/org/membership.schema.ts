@@ -187,6 +187,15 @@ export class Membership {
   joinDate!: string | null;
 
   /**
+   * **The day the agent code was issued** (owner, 23 Dec 2026: two clocks): the 1st of the month the code was issued
+   * (`users.companyJoinMonth`) as it stood when they joined — an estimate until the production file gives the day. 3M
+   * and the month a recruit is counted in run from it; the activation checklist and the +20 from `joinDate`. `null`: no
+   * month on file, so both clocks read `joinDate` (`threeMStart`).
+   */
+  @Prop({ type: String, default: null })
+  codeIssuedOn!: string | null;
+
+  /**
    * ***New hire* or *existing agent*, decided once** (ADR-0169 §3): `new_hire` when `joinDate` was no more than
    * `JOINING.NEW_HIRE_MAX_DAYS_BACK` days before the office's today when it was first set, else `existing_agent`.
    * **Nothing recomputes it**: a later correction of the date does not reclassify. Only a new hire is given an

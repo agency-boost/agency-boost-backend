@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
+import { threeMStart } from '@/domain/constants';
 import { RequestContext } from '@/common/context/request-context';
 import {
   ACTIVATION_3M_LOCKS, activation3MDecided, activation3MOf, type Activation3MInput, type Activation3MLock,
@@ -13,12 +14,12 @@ import { TenantDay, type OfficeDay } from '@/modules/tenants/tenant-day.service'
  * What a membership's 3M result is read from: who they are, and its inputs. `leftAt` is read with them and decides
  * nothing (UI V1, D-24): kept as data since *Mark left* was retired (UI-025).
  */
-export type Activation3MMember = Pick<Membership, 'joinedAs' | 'joinDate' | 'firstSaleDate' | 'leftAt' | 'activation3M'> & {
+export type Activation3MMember = Pick<Membership, 'joinedAs' | 'joinDate' | 'firstSaleDate' | 'leftAt' | 'activation3M'> & Partial<Pick<Membership, 'codeIssuedOn'>> & {
   _id: unknown;
 };
 
 /** The fields `Activation3MMember` names, for a projection. */
-export const ACTIVATION_3M_FIELDS = { joinedAs: 1, joinDate: 1, firstSaleDate: 1, leftAt: 1, activation3M: 1 } as const;
+export const ACTIVATION_3M_FIELDS = { joinedAs: 1, joinDate: 1, codeIssuedOn: 1, firstSaleDate: 1, leftAt: 1, activation3M: 1 } as const;
 
 /**
  * **3M activation, kept once decided** (ADR-0171 §2, ADR-0173 §3; P18.8-T6 AC-1, AC-4; the metric registry,
@@ -54,7 +55,8 @@ export class Activation3MService {
    */
   inputOf(member: Activation3MMember): Activation3MInput | null {
     if (member.joinedAs !== 'new_hire' || !member.joinDate) return null;
-    return { joinDate: member.joinDate, firstSaleDate: member.firstSaleDate ?? null, locked: member.activation3M ?? null };
+    // 3M runs from the day the code was issued (two clocks), the join date where none is on file.
+    return { joinDate: threeMStart({ codeIssuedOn: member.codeIssuedOn, joinDate: member.joinDate }), firstSaleDate: member.firstSaleDate ?? null, locked: member.activation3M ?? null };
   }
 
   /**
