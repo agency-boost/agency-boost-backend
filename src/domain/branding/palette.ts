@@ -145,6 +145,21 @@ export function hoverOf(hex: string, side: ContrastSide): string {
   return mix(hex, side === 'light' ? '#000000' : '#ffffff', BRANDING.HOVER_SHIFT);
 }
 
+/**
+ * **The action button's hover** (brand review, 23 Dec): `hoverOf`, away from its words. A white button (the fallback on a
+ * dark secondary) cannot move further from its words, so it moves toward them — toward the secondary — by the largest
+ * share up to `HOVER_SHIFT` that keeps them at `CONTRAST_MIN`; where none does, it stays.
+ */
+export function actionHoverOf(action: string, words: string): string {
+  const away = hoverOf(action, luminance(words) > luminance(action) ? 'light' : 'dark');
+  if (away !== action) return away;
+  for (let n = Math.round(BRANDING.HOVER_SHIFT / BRANDING.INK_STEP); n >= 1; n -= 1) {
+    const toward = mix(action, words, n * BRANDING.INK_STEP);
+    if (toward !== action && contrastRatio(toward, words) >= BRANDING.CONTRAST_MIN) return toward;
+  }
+  return action;
+}
+
 /** The colour at `t` over white. */
 export const tintOf = (hex: string, t: number): string => mix('#ffffff', hex, t);
 
@@ -253,7 +268,7 @@ export function derivePalette(primaryHex: string, secondaryHex: string): Palette
       onSecondaryLine: on(from.line, BRANDING.LINE_MIN),
       actionOnSecondary: action,
       actionOnSecondaryContrast: actionWords,
-      actionOnSecondaryHover: hoverOf(action, luminance(actionWords) > luminance(action) ? 'light' : 'dark'),
+      actionOnSecondaryHover: actionHoverOf(action, actionWords),
     },
   };
 }
