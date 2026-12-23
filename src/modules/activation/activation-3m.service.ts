@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
 import { threeMStart } from '@/domain/constants';
 import { RequestContext } from '@/common/context/request-context';
@@ -50,7 +50,7 @@ export class Activation3MService {
     private readonly days: TenantDay,
     private readonly clock: Clock,
     // Edge 14 (owner, 23 Dec 2026): which months the office's file holds. Absent, every month counts as held.
-    @Optional() private readonly production: ProductionReadings | null = null,
+    @Optional() @Inject(ProductionReadings) private readonly production: ProductionReadings | null = null,
   ) {}
 
   /**

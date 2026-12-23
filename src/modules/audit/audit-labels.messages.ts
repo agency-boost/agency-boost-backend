@@ -229,6 +229,7 @@ const ACTIONS = {
   // P19.30-T1 (ADR-0288 §3): the *Akun & password* PDF — its count and memberships, never a password.
   'member.temporary_passwords_issued': { en: 'Temporary passwords issued (Akun & password PDF)', id: 'Password sementara dibuat (PDF akun & password)' },
   'member.role_changed': { en: 'Member’s role changed', id: 'Peran anggota diubah' },
+  'member.joined_as_changed': { en: 'Member’s kind changed (new hire / existing agent)', id: 'Jenis anggota diubah (rekrutan baru / agen lama)' },
   'member.tagged': { en: 'Member tagged', id: 'Anggota ditandai' },
   'member.tagged_by_leader': { en: 'Member added to a unit', id: 'Anggota ditambahkan ke unit' },
   // P19.28-T1 AC-2 (ADR-0286 §3): *Masukkan* — an account with no KPM placed in one, a new KPM included; or moved from

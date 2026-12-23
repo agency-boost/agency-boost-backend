@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { inSpan, newHiresActivated } from '@/domain/metrics/activation-3m';
 import { threeMStart } from '@/domain/constants';
 import { MembershipRepository } from '@/modules/org/membership.repository';
@@ -34,7 +34,7 @@ export class ActivationComplianceCategory implements ComplianceCategory<null> {
     readonly activations: ActivationReadings,
     private readonly memberships: MembershipRepository,
     // New Hires' own results (edge 14 included); absent, each is computed from the records alone.
-    @Optional() private readonly results: Activation3MService | null = null,
+    @Optional() @Inject(Activation3MService) private readonly results: Activation3MService | null = null,
   ) {}
 
   async read(
