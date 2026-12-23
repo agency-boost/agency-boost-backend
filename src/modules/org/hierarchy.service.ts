@@ -6,9 +6,10 @@ import { RequestContext } from '@/common/context/request-context';
 import { DomainException, NotFoundException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
 import { refuseWith } from '@/common/validation/fields';
+import { isYearMonth, joinMonthProblem } from '@/modules/users/personal-data';
 import type { LocalDate } from '@/common/time/local-day';
 import {
-  DEFAULT_TENANT_TIMEZONE, isLeaderClass, joinDateViolation, joinedAsFor, roleClassOf, tierOfRung, type JoinedAs, type LeaderTier,
+  codeIssuedOnFor, DEFAULT_TENANT_TIMEZONE, isLeaderClass, joinDateViolation, joinedAsFor, roleClassOf, tierOfRung, type JoinedAs, type LeaderTier,
 } from '@/domain/constants';
 import { ownerUserIdsOf } from '@/modules/tenants/kpm-owners';
 import { Kpm, KpmDocument } from '@/modules/tenants/kpm.schema';
@@ -70,12 +71,19 @@ export interface JoiningInput {
    * read from the person's account when there is one; `null`: none on file.
    */
   companyJoinMonth?: string | null;
+  /**
+   * What is written when no company join month is on file: an add by the office or a roster import names
+   * `existing_agent`, so a person with no month is never taken for a new hire by the date alone. Omitted: the 90-day rule.
+   */
+  withoutMonth?: JoinedAs;
 }
 
 /** The two fields a membership made active is written with (ADR-0169 §1, §3). */
 export interface JoiningFields {
   joinDate: LocalDate;
   joinedAs: JoinedAs;
+  /** The 1st of the month the code was issued, where one is on file (`memberships.codeIssuedOn`). */
+  codeIssuedOn: LocalDate | null;
 }
 
 /**
@@ -363,11 +371,19 @@ export class HierarchyService {
       const violation = joinDateViolation(given.joinDate, today);
       if (violation) refuseWith([violation]);
     }
+    // The month the agent code was issued, where a form gave one: a real month, not one still to come.
+    if (typeof given.companyJoinMonth === 'string') {
+      const problem = joinMonthProblem(given.companyJoinMonth, today);
+      if (problem) refuseWith([problem]);
+    }
     const joinDate = given.joinDate ?? today;
-    if (given.joinedAs) return { joinDate, joinedAs: given.joinedAs };
+    if (given.joinedAs) return { joinDate, joinedAs: given.joinedAs, codeIssuedOn: null };
     // ADR-0264: the company join month decides when on file — the one given, else the account's.
     const month = given.companyJoinMonth !== undefined ? given.companyJoinMonth : await this.companyJoinMonthOf(userId);
-    return { joinDate, joinedAs: joinedAsFor(joinDate, today, month) };
+    if (!isYearMonth(month)) {
+      return { joinDate, joinedAs: given.withoutMonth ?? joinedAsFor(joinDate, today, null), codeIssuedOn: null };
+    }
+    return { joinDate, joinedAs: joinedAsFor(joinDate, today, month), codeIssuedOn: codeIssuedOnFor(month) };
   }
 
   /** `users.companyJoinMonth`, a global record (ADR-0002), or `null` with no account or no month on it. */
@@ -585,6 +601,7 @@ export class HierarchyService {
       joinedAt: status === 'active' ? this.clock.now() : null,
       joinDate: joining?.joinDate ?? null,
       joinedAs: joining?.joinedAs ?? null,
+      codeIssuedOn: joining?.codeIssuedOn ?? null,
       recruitedByMembershipId: input.recruitedByMembershipId ?? null,
       // ADR-0267 §3: the recruiter, as the path that places them names it.
       registeredByMembershipId: input.registeredByMembershipId ?? null,

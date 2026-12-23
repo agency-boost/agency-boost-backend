@@ -105,7 +105,7 @@ export class GamificationController {
   @ApiOperation({
     summary: '*Leaderboard* — the KPM’s points in a week, a month or a year',
     description:
-      'KPM-wide, best first (the first three are the podium), the reader’s own row always given, and the rows around it '
+      'KPM-wide, best first (the first three are the podium), the reader’s own row (`me`, `null` while they have no point in the period) and the rows around it '
       + 'for Home. Everybody with points, somebody who has left included; never the Owner, an Admin or a test account. '
       + '*Final* from 00.05 on the fourth day after the period ends: the stored result, which nothing changes.',
   })

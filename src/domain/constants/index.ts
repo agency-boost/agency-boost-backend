@@ -607,6 +607,8 @@ export {
   type JoinedAs,
   joinedAsFor,
   joinDateViolation,
+  threeMStart,
+  codeIssuedOnFor,
 } from './joining';
 
 /** A named template's name bounds (ADR-0115 §3; P13.2-T6, T7), which the frontend's constant is pinned to. */

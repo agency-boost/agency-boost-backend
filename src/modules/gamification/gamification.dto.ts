@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsMongoId, IsOptional, IsString, Matches } from 'class-validator';
+import { IsIn, IsMongoId, IsOptional, IsString, Matches, ValidateBy } from 'class-validator';
+import { isLocalDate } from '@/common/time/local-day';
 import { field } from '@/common/validation/violations';
 import { LEADERBOARD, TIER_CODES } from '@/domain/constants';
 import { GAMIFICATION_REFUSALS } from './gamification.messages';
@@ -30,7 +31,8 @@ export class LeaderboardQueryDto {
   period?: (typeof LEADERBOARD.PERIODS)[number];
 
   @ApiPropertyOptional({ example: '2026-11-24', description: 'Any day of the period. Omitted: today’s.' })
-  @IsOptional() @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: field(SAY.on) })
+  // A real calendar day (`isLocalDate`): 2026-02-30 and 2026-13-45 are 400, never a 500 or a guess.
+  @IsOptional() @ValidateBy({ name: 'isOfficeDate', validator: { validate: isLocalDate, defaultMessage: () => field(SAY.on) } })
   on?: string;
 }
 

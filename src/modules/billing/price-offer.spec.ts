@@ -1,6 +1,6 @@
 import fixture from './price-offer.fixture.json';
 import {
-  keepPriceTenths, legacyPeriodTotal, OfferInputError, percentTenths, priceOffer, recommendedTenths, type OfferInput,
+  amountTenths, effectiveRateOf, keepPriceTenths, legacyPeriodTotal, OfferInputError, percentTenths, priceOffer, recommendedTenths, type OfferInput,
 } from './price-offer';
 
 /**
@@ -90,9 +90,23 @@ describe('the recommended Diskon (the bulb; Pricing Simple, Volume discount)', (
   });
 });
 
+describe('an amount Diskon as a percent, and the price it leaves', () => {
+  it('is tenths of the Harga, half up: Rp 9.240.000 on Rp 92.400.000 is 10%, Rp 40.000 is 0 — still a Diskon', () => {
+    expect([rp(9_240_000), rp(46_200), rp(46_199), rp(40_000)].map((a) => amountTenths(a, 22, 'annual'))).toEqual([100, 1, 0, 0]);
+    const tiny = priceOffer({ leaders: 22, agents: null, plan: 'annual', discount: { type: 'amount', amountMinor: rp(40_000) } });
+    expect([tiny.discountTenths, tiny.discountMinor, tiny.discount]).toEqual([0, rp(40_000), { type: 'amount', amountMinor: rp(40_000) }]);
+  });
+
+  it('the price stored is Rp 350.000 less the Diskon per leader per month, to the rupiah', () => {
+    const p = (discount: OfferInput['discount']) => effectiveRateOf(priceOffer({ leaders: 22, agents: null, plan: 'annual', discount }));
+    expect([p(null), p({ type: 'percent', percent: 12.2 }), p({ type: 'amount', amountMinor: rp(100 * 22 * 12) })])
+      .toEqual([rp(350_000), rp(307_300), rp(349_900)]);
+  });
+});
+
 describe('a KPM priced before Pricing Simple', () => {
-  it('keeps a lower price on renewal: Rp 300.000 is a Diskon of 14,3%; Rp 350.000 or more is none', () => {
-    expect([rp(300_000), rp(307_300), rp(350_000), rp(400_000), null].map(keepPriceTenths)).toEqual([143, 122, 0, 0, 0]);
+  it('keeps a lower price on renewal: Rp 300.000 is a Diskon of 14,3%, Rp 349.900 one under 0,05%; Rp 350.000 or more is none', () => {
+    expect([rp(300_000), rp(307_300), rp(349_900), rp(350_000), rp(400_000), null].map(keepPriceTenths)).toEqual([143, 122, 0, null, null, null]);
   });
 
   it('its total is its own price × leaders × months, less the annual 5%', () => {

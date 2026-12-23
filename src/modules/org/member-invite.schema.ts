@@ -58,6 +58,13 @@ export class MemberInvite {
   @Prop({ type: String, required: true })
   joinDate!: string;
 
+  /**
+   * `YYYY-MM`: the month the agent code was issued, as the form gave it — written to the account at acceptance where it
+   * has none, and the month the joining reads (`joinedAsFor`). `null`: not given, so the account's own decides.
+   */
+  @Prop({ type: String, default: null })
+  companyJoinMonth!: string | null;
+
   /** The hex SHA-256 of the token. The token itself is never stored. */
   @Prop({ type: String, required: true })
   tokenHash!: string;

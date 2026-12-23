@@ -13105,6 +13105,104 @@
         "x-required-permission": "member:update_phone"
       }
     },
+    "/api/v1/members/{membershipId}/joined-as": {
+      "patch": {
+        "description": "*Ubah jenis anggota* (owner, 23 Dec 2026). The system decides new hire or existing agent from the month the agent code was issued; **the KPM Owner or an Admin** corrects it here, with a required `reason` (3 to 300 characters). A leader is `403 PERM_DENIED`; a member who is not active in the office is `404 NOT_FOUND`. Only `joinedAs` is written: New Hires, the recruit counts and the recruiter's +20 follow from it. One `member.joined_as_changed` audit entry with the before, the after and the reason; the same value again writes nothing. **Refused `403 PERM_DENIED` in any support session.**\n\n**Requires `member:change_joined_as`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "MemberJoinedAsController_change_v1",
+        "parameters": [
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeJoinedAsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberJoinedAsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `member:change_joined_as`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — no such resource, **or** it belongs to another office. The two are deliberately indistinguishable: a `403` here would confirm the id exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct whether a member is a new hire or an existing agent (the Owner or an Admin)",
+        "tags": [
+          "organisation"
+        ],
+        "x-required-permission": "member:change_joined_as"
+      }
+    },
     "/api/v1/members/{membershipId}/leader-choices": {
       "get": {
         "description": "By part of a name or an agent code (`q`). Never the person, anybody below them, their leader now, or anybody who cannot hold a unit (an Agent who leads nobody). The Owner and an Admin: the office, every one `direct`. An AB or an AAB, for a direct report: their own tree `direct` (moved at once), and the office’s ABs and AABs outside it `direct: false` (asked of the Owner or an Admin). Moved-at-once first, then by name; at most 50.\n\n**Requires `member:reassign_leader`.** Who holds it: `src/modules/rbac/permissions.ts`.",
@@ -24909,7 +25007,7 @@
     },
     "/api/v1/kpm/settings/events/{id}/check-in": {
       "get": {
-        "description": "The signed code of this 30-second window (`code`, `expiresAt`) while check-in is open — from 15 minutes before the start to the end — and `null` outside it; the live list of check-ins, newest first; *Akan hadir* and *Sudah check-in*. The screen draws `{origin}/events/check-in?c={code}` as the QR and reads again when the window ends. **The KPM Owner and the KPM Admins only** (R9) — a core leader, a leader and an agent are `403`; another office’s event, an archived one and nobody’s are `404`.\n\n**Requires `event_check_in:show`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "The signed code of this 15-second window (`code`, `expiresAt`) while check-in is open — from 15 minutes before the start to the end — and `null` outside it; the live list of check-ins, newest first; *Akan hadir* and *Sudah check-in*. The screen draws `{origin}/events/check-in?c={code}` as the QR and reads again when the window ends. **The KPM Owner and the KPM Admins only** (R9) — a core leader, a leader and an agent are `403`; another office’s event, an archived one and nobody’s are `404`.\n\n**Requires `event_check_in:show`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "EventCheckInSettingsController_show_v1",
         "parameters": [
           {
@@ -25452,7 +25550,7 @@
     },
     "/api/v1/gamification/leaderboard": {
       "get": {
-        "description": "KPM-wide, best first (the first three are the podium), the reader’s own row always given, and the rows around it for Home. Everybody with points, somebody who has left included; never the Owner, an Admin or a test account. *Final* from 00.05 on the fourth day after the period ends: the stored result, which nothing changes.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "KPM-wide, best first (the first three are the podium), the reader’s own row (`me`, `null` while they have no point in the period) and the rows around it for Home. Everybody with points, somebody who has left included; never the Owner, an Admin or a test account. *Final* from 00.05 on the fourth day after the period ends: the stored result, which nothing changes.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "GamificationController_leaderboard_v1",
         "parameters": [
           {
@@ -47279,75 +47377,6 @@
           "fna"
         ],
         "x-required-permission": "fna:save"
-      },
-      "delete": {
-        "description": "Gone, not soft-deleted.\n\n**Requires `fna:save`.** Who holds it: `src/modules/rbac/permissions.ts`.",
-        "operationId": "FnaController_eraseDraft_v1",
-        "parameters": [
-          {
-            "name": "leadId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Erased (or there was none)."
-          },
-          "401": {
-            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`PERM_DENIED` — the caller does not hold `fna:save`. `details.permission` names it.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Erase the draft",
-        "tags": [
-          "fna"
-        ],
-        "x-required-permission": "fna:save"
       }
     },
     "/api/v1/fna/pdf": {
@@ -50703,6 +50732,11 @@
             "type": "boolean",
             "description": "Whether the figure above is the agent’s own choice or the office’s calendar."
           },
+          "calendarMonthsLeft": {
+            "type": "number",
+            "example": 11.9,
+            "description": "The office’s calendar months, typed over or not: what *Pakai sesuai kalender* names and puts back."
+          },
           "apeAchievedMinor": {
             "type": "number",
             "description": "The typed figure — the agent’s, or a coach’s while the office held none (ADR-0183) — kept, and used while it is newer than the office’s year to date (ADR-0230 §6). 0 is nothing typed."
@@ -50810,6 +50844,7 @@
           "commissionRatePct",
           "monthsLeft",
           "monthsLeftIsOverride",
+          "calendarMonthsLeft",
           "apeAchievedMinor",
           "achieved",
           "official",
@@ -50912,6 +50947,11 @@
             "type": "boolean",
             "description": "Whether `monthsLeft` was typed over (`true`) or is the office’s calendar."
           },
+          "calendarMonthsLeft": {
+            "type": "number",
+            "example": 2.1,
+            "description": "The office’s calendar months, typed over or not: what *Pakai sesuai kalender* names and puts back."
+          },
           "achieved": {
             "description": "The APE the plan is measured against: the newer of the typed figure and the office’s year to date (ADR-0230 §6) — a figure you type on your own plan is typed now, so it is the answer; on anybody else’s the figure typed while the office holds none, else the member’s stored one by the same rule.",
             "allOf": [
@@ -50934,6 +50974,7 @@
           "period",
           "monthsLeft",
           "monthsLeftIsOverride",
+          "calendarMonthsLeft",
           "achieved",
           "projected"
         ]
@@ -53137,6 +53178,11 @@
             "type": "boolean",
             "description": "*Jadikan KPM Owner*, off by default. The Super Admin or an owner of the KPM; a KPM Admin is `403`. Always on with `newKpm`."
           },
+          "companyJoinMonth": {
+            "type": "string",
+            "example": "2026-03",
+            "description": "`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future."
+          },
           "fullName": {
             "type": "string",
             "example": "Rina Kartika",
@@ -53185,6 +53231,11 @@
           "makeOwner": {
             "type": "boolean",
             "description": "*Jadikan KPM Owner*, off by default. The Super Admin or an owner of the KPM; a KPM Admin is `403`. Always on with `newKpm`."
+          },
+          "companyJoinMonth": {
+            "type": "string",
+            "example": "2026-03",
+            "description": "`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future."
           }
         }
       },
@@ -54142,6 +54193,28 @@
         },
         "required": [
           "phone"
+        ]
+      },
+      "ChangeJoinedAsDto": {
+        "type": "object",
+        "properties": {
+          "joinedAs": {
+            "type": "string",
+            "enum": [
+              "new_hire",
+              "existing_agent"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "example": "Sudah jadi agen sejak 2021, pindah dari unit lain",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "joinedAs",
+          "reason"
         ]
       },
       "ChangeLeaderDto": {
@@ -59587,7 +59660,7 @@
           "code": {
             "type": "string",
             "nullable": true,
-            "description": "The signed code of this 30-second window; the screen draws it as a QR of `{origin}/events/check-in?c={code}`, so a phone camera opens the app on the check-in. `null` while check-in is closed."
+            "description": "The signed code of this 15-second window; the screen draws it as a QR of `{origin}/events/check-in?c={code}`, so a phone camera opens the app on the check-in. `null` while check-in is closed."
           },
           "expiresAt": {
             "type": "string",
@@ -59597,7 +59670,7 @@
           },
           "rotateSeconds": {
             "type": "number",
-            "example": 30
+            "example": 15
           },
           "checkIns": {
             "type": "array",
@@ -66989,6 +67062,11 @@
             "example": "2026-10-27",
             "description": "The day they joined, an office date. The office’s today when omitted; never after it, never before 1980."
           },
+          "companyJoinMonth": {
+            "type": "string",
+            "example": "2026-03",
+            "description": "`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future."
+          },
           "leaderMembershipId": {
             "type": "string",
             "description": "The Owner’s or an Admin’s choice of unit: any active member of the office. A leader adds to their own unit, and naming anybody else is 404."
@@ -67119,6 +67197,32 @@
         "required": [
           "all",
           "byMonth"
+        ]
+      },
+      "NewHiresActivationDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "example": 15,
+            "description": "New hires with a first sale, by day 90 or after it."
+          },
+          "of": {
+            "type": "number",
+            "example": 19,
+            "description": "Every listed new hire still in the office, those inside their 90 days included."
+          },
+          "pct": {
+            "type": "number",
+            "nullable": true,
+            "example": 79,
+            "description": "`count ÷ of`, a whole percent; `null` over nobody."
+          }
+        },
+        "required": [
+          "count",
+          "of",
+          "pct"
         ]
       },
       "NewHirePersonDto": {
@@ -67302,6 +67406,10 @@
             ],
             "description": "The 3M result: activated as soon as a first sale on or before day 90 is recorded; not activated once day 90 passes without one; in progress otherwise. Kept from day 91."
           },
+          "dataIncomplete": {
+            "type": "boolean",
+            "description": "*Data belum lengkap*: past day 90 with no first sale while the production file misses a month of the 90 days. The row stays `in_progress`, out of the 3M divisor, until that month is uploaded."
+          },
           "leftOn": {
             "type": "string",
             "nullable": true,
@@ -67327,6 +67435,7 @@
           "firstSaleSource",
           "status",
           "activation3M",
+          "dataIncomplete",
           "leftOn",
           "checklist"
         ]
@@ -67399,6 +67508,14 @@
               }
             ]
           },
+          "activation": {
+            "description": "*Activation*: first sales at any time over every listed new hire still in the office — the KPM Overview’s Activation card.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewHiresActivationDto"
+              }
+            ]
+          },
           "units": {
             "description": "*Direct Unit* first, then each leader below you A to Z; a unit with nobody listed omitted.",
             "type": "array",
@@ -67416,6 +67533,7 @@
           "window",
           "days",
           "activation3M",
+          "activation",
           "units",
           "sections"
         ]
@@ -67920,7 +68038,7 @@
             "type": "number",
             "nullable": true,
             "example": 50,
-            "description": "*Diskon n%* in tenths of a percent: the Diskon confirmed, or the one that keeps an older, lower price."
+            "description": "*Diskon n%* in tenths of a percent: the Diskon confirmed, or the one that keeps an older, lower price. `null`: no Diskon; 0: a Diskon too small to show as a percent (the row says *Diskon* alone)."
           },
           "agents": {
             "type": "number",
@@ -72782,6 +72900,10 @@
           },
           "coaching": {
             "$ref": "#/components/schemas/PersonCoachingDto"
+          },
+          "hasCoach": {
+            "type": "boolean",
+            "description": "Somebody above them can coach them (a leader on their membership). `false` only at the top of the office, usually the Owner: nobody coaches them, so the Coaching tiles count them under none of the three."
           }
         },
         "required": [
@@ -72797,7 +72919,8 @@
           "usage",
           "power",
           "signedIn",
-          "coaching"
+          "coaching",
+          "hasCoach"
         ]
       },
       "ChartMonthDto": {
@@ -85169,7 +85292,7 @@
           },
           "strategy": {
             "nullable": true,
-            "description": "Null: Tangga 2, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.",
+            "description": "Null: Tangga 4, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/FnaStrategyDto"
@@ -85207,7 +85330,7 @@
             ]
           },
           "plan": {
-            "description": "Absent: Tangga 2 and the automatic split.",
+            "description": "Absent: Tangga 4 and the automatic split.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/FnaPlanDto"
@@ -85228,7 +85351,7 @@
             "type": "object",
             "additionalProperties": true,
             "nullable": true,
-            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, steps and allocation. The screens write the words. Null for the Kalkulator alone."
+            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, strategy, ideal, next and allocation. The screens write the words. Null for the Kalkulator alone."
           },
           "allocation": {
             "type": "object",
@@ -85287,7 +85410,7 @@
             "type": "object",
             "additionalProperties": true,
             "nullable": true,
-            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, steps and allocation. The screens write the words. Null for the Kalkulator alone."
+            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, strategy, ideal, next and allocation. The screens write the words. Null for the Kalkulator alone."
           },
           "allocation": {
             "type": "object",
@@ -85399,7 +85522,7 @@
             "type": "object",
             "additionalProperties": true,
             "nullable": true,
-            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, steps and allocation. The screens write the words. Null for the Kalkulator alone."
+            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, strategy, ideal, next and allocation. The screens write the words. Null for the Kalkulator alone."
           },
           "allocation": {
             "type": "object",
@@ -91322,6 +91445,25 @@
           "phone"
         ]
       },
+      "MemberJoinedAsDto": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string"
+          },
+          "joinedAs": {
+            "type": "string",
+            "enum": [
+              "new_hire",
+              "existing_agent"
+            ]
+          }
+        },
+        "required": [
+          "membershipId",
+          "joinedAs"
+        ]
+      },
       "MemberPersonalDto": {
         "type": "object",
         "properties": {
@@ -91504,6 +91646,15 @@
           "isKpmOwner": {
             "type": "boolean"
           },
+          "joinedAs": {
+            "type": "string",
+            "enum": [
+              "new_hire",
+              "existing_agent"
+            ],
+            "nullable": true,
+            "description": "*Jenis*: new hire or existing agent; `null` while pending."
+          },
           "isKpmAdmin": {
             "type": "boolean"
           },
@@ -91662,6 +91813,7 @@
           "subtreeCount",
           "isLeader",
           "isKpmOwner",
+          "joinedAs",
           "isKpmAdmin",
           "isCoreLeader",
           "canTagCoreLeader",

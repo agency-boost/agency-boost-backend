@@ -80,7 +80,7 @@ describe('QR check-in (P19.34-T2)', () => {
     it.each(['OWNER', 'ADMIN'] as const)('%s reads the code of this window and the live list', async (who) => {
       as(who);
       const body = (await http().get(`/kpm/settings/events/${idOf('RUNNING_LEADERS')}/check-in`).expect(200)).body;
-      expect(body).toMatchObject({ open: true, rotateSeconds: 30, checkIns: [], counts: { going: 0, checkedIn: 0 } });
+      expect(body).toMatchObject({ open: true, rotateSeconds: 15, checkIns: [], counts: { going: 0, checkedIn: 0 } });
       expect(signer.open(KPM_A, body.code, clock().now())).toEqual(expect.objectContaining({ ok: true }));
       expect(new Date(body.expiresAt).getTime()).toBe(CheckInCodeSigner.windowEndsAt(clock().now()).getTime());
     });
@@ -153,7 +153,7 @@ describe('QR check-in (P19.34-T2)', () => {
       expect((await scan(code).expect(409)).body.error.code).toBe('EVENT_CHECK_IN_CODE_EXPIRED');
       clock().set(EVENTS_NOW);
       const fresh = codeFor('RUNNING_LEADERS');
-      clock().advance(30_000);
+      clock().advance(15_000);
       await scan(fresh).expect(201);
     });
 

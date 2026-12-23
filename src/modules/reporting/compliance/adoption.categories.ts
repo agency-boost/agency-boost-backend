@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
-import { KPM_REPORTING } from '@/domain/constants';
+import { rollingWindow } from '@/common/time/local-day';
+import { KPM_REPORTING, PERIOD } from '@/domain/constants';
+import { loggedWithin } from '@/domain/metrics/activity-logged';
 import { daysFrom } from '@/domain/metrics/usage';
 import { CalendarReadings } from '@/modules/calendar/calendar-readings';
 import { FnaCounts } from '@/modules/fna/fna-counts';
@@ -25,9 +27,13 @@ type CellOf = (membershipId: string) => ComplianceCell;
  * |---|---|
  * | `homescreen` | opened from the Home Screen icon in the last `HOMESCREEN_DAYS` days, on any device |
  * | `notif` | at least one working push subscription, now |
- * | `calendar` | added a Calendar item themselves, once |
- * | `proposal` | made a Proposal PDF, once |
- * | `fna` | saved a Financial Needs Analysis, once |
+ * | `calendar` | added a Calendar item themselves in the last 30 days |
+ * | `proposal` | made a Proposal PDF in the last 30 days |
+ * | `fna` | saved a Financial Needs Analysis in the last 30 days |
+ *
+ * The last three counted *once, ever* until 23 December 2026 — the spec's Q1 launch choice, "switch to 30 days later";
+ * the owner switched them, so every routine card counts the same 30 days (`ROLLING_30D`, today and the 29 before).
+ * Somebody whose last one is older reads `lapsed`, with its day; `count` stays their total.
  *
  * A cell's `status` says why not, or what they did; `count` and `on` its number and day. *Belum pernah login* is the
  * person's own (`GET /kpm/overview`'s `signedIn`), not a status here. No §3.5 entry: counts and days alone.
@@ -101,28 +107,42 @@ export class AdoptionCategories {
 
   private async calendarItems(scope: ComplianceScope): Promise<CellOf> {
     const items = await this.calendar.addedByMany(scope.ctx, scope.memberIds);
+    const recent = this.recent(scope);
     return (id) => {
       const own = items.get(id);
-      return own ? { status: 'added', done: true, on: this.dayOf(scope, own.lastAt), count: own.added } : { status: 'none', done: false, on: null };
+      if (!own) return { status: 'none', done: false, on: null };
+      return recent('added', this.dayOf(scope, own.lastAt), own.added);
     };
   }
 
   private async proposal(scope: ComplianceScope): Promise<CellOf> {
     const made = await this.proposals.pdfsOfMany(scope.ctx, scope.memberIds);
+    const recent = this.recent(scope);
     return (id) => {
       const own = made.get(id);
-      if (own && own.made > 0) return { status: 'made', done: true, on: own.lastAt ? this.dayOf(scope, own.lastAt) : null, count: own.made };
+      if (own && own.made > 0) return recent('made', own.lastAt ? this.dayOf(scope, own.lastAt) : null, own.made);
       return { status: own && own.drafts > 0 ? 'draft' : 'none', done: false, on: null };
     };
   }
 
   private async analysis(scope: ComplianceScope): Promise<CellOf> {
     const counts = await this.fna.byMany(scope.ctx, scope.memberIds);
+    const recent = this.recent(scope);
     return (id) => {
       const own = counts.get(id);
-      if (own && own.finished > 0) return { status: 'finished', done: true, on: own.lastAt ? this.dayOf(scope, own.lastAt) : null, count: own.finished };
+      if (own && own.finished > 0) return recent('finished', own.lastAt ? this.dayOf(scope, own.lastAt) : null, own.finished);
       return { status: own?.draft === 'hasil' ? 'not_saved' : own?.draft ? 'started' : 'none', done: false, on: null };
     };
+  }
+
+  /**
+   * Done when the last one falls in the last 30 days; `lapsed` with its day when it is older, or when no day is known
+   * (a record from before the day was kept), so a total alone never reads as recent.
+   */
+  private recent(scope: ComplianceScope) {
+    const window = rollingWindow(scope.today, PERIOD.ROLLING_30D_DAYS);
+    return (status: string, on: string | null, count: number): ComplianceCell =>
+      (loggedWithin(on, window) ? { status, done: true, on: on!, count } : { status: 'lapsed', done: false, on, count });
   }
 
   private dayOf(scope: ComplianceScope, at: Date) {

@@ -4,7 +4,7 @@ import type {
 } from './directory.service';
 import type { MemberPhone } from './member-phone.service';
 import type { InvitationState } from './invitation-state';
-import type { Gender, WorkStatus } from '@/domain/constants';
+import { JOINED_AS, type Gender, type JoinedAs, type WorkStatus } from '@/domain/constants';
 import type { MemberTags } from './group.service';
 import type { KpmDirectoryEntry, LeaderChoice, JoinState } from './onboarding.service';
 import type { PendingRequest, RoutingChoice, UntaggedMember } from './approvals.service';
@@ -147,6 +147,9 @@ export class DirectoryMemberDto implements DirectoryMember {
 
   @ApiProperty({ type: Boolean })
   isKpmOwner!: boolean;
+
+  @ApiProperty({ enum: JOINED_AS, nullable: true, description: '*Jenis*: new hire or existing agent; `null` while pending.' })
+  joinedAs!: JoinedAs | null;
 
   @ApiProperty({ type: Boolean })
   isKpmAdmin!: boolean;
@@ -843,6 +846,15 @@ export class MemberSearchHitDto implements MemberSearchHit {
 export class MemberSearchResultDto {
   @ApiProperty({ type: () => MemberSearchHitDto, isArray: true })
   members!: MemberSearchHit[];
+}
+
+/** *Ubah jenis anggota*'s answer: whose, and what they are now. */
+export class MemberJoinedAsDto {
+  @ApiProperty({ type: String })
+  membershipId!: string;
+
+  @ApiProperty({ enum: JOINED_AS })
+  joinedAs!: JoinedAs;
 }
 
 /** A person's WhatsApp number, as their leader saved it (UI V1, 2026-10-30; UI-081, D-22). */

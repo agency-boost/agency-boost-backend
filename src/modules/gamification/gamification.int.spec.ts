@@ -325,11 +325,13 @@ describe('Gamification (P19.35)', () => {
       expect(nextBefore).toBeNull();
       expect(days[0]).toEqual({
         date: '2026-11-25', total: 3,
-        rows: [
+        // In the order earned — each at its source's own time since 23 December 2026, so not pinned here.
+        rows: expect.arrayContaining([
           { source: 'activity_day', detail: null, subject: null, count: 1, points: 1 },
           { source: 'lead', detail: null, subject: 'Pak Haji Isam', count: 1, points: 2 },
-        ],
+        ]),
       });
+      expect(days[0].rows).toHaveLength(2);
       const kickoff = days.find((d: { date: string }) => d.date === '2026-11-20');
       expect(kickoff.rows).toContainEqual({ source: 'event_check_in', detail: null, subject: 'Kickoff 2026', count: 1, points: 5 });
       const coached = days.find((d: { date: string }) => d.date === '2026-11-23');

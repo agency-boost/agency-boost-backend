@@ -31,17 +31,21 @@ describe('the join date and its classification (ADR-0169)', () => {
     expect(joinedAsFor('2015-03-01', today)).toBe('existing_agent');
   });
 
-  it('P19.16-T2 AC-1 with a company join month on file: a new hire when it is in the join date’s year, whatever the 90 days say', () => {
+  it('with the month the code was issued on file: a new hire when it is no more than 12 months before the join month (owner, 23 Dec 2026)', () => {
     const today = '2026-11-17';
-    // Joined Prudential this year, the office today: a new hire.
+    expect(JOINING.NEW_HIRE_MONTHS).toBe(12);
+    // Code issued this year, or late last year: a new hire — the calendar year no longer decides.
     expect(joinedAsFor('2026-11-17', today, '2026-03')).toBe('new_hire');
-    expect(joinedAsFor('2026-11-17', today, '2026-01')).toBe('new_hire');
-    // Joined the office today, Prudential years ago: an existing agent — the 90-day rule would have said new hire.
+    expect(joinedAsFor('2026-11-17', today, '2025-12')).toBe('new_hire');
+    // Twelve months back is still a new hire; thirteen is an existing agent.
+    expect(joinedAsFor('2026-11-17', today, '2025-11')).toBe('new_hire');
+    expect(joinedAsFor('2026-11-17', today, '2025-10')).toBe('existing_agent');
     expect(joinedAsFor('2026-11-17', today, '2019-06')).toBe('existing_agent');
-    expect(joinedAsFor('2026-11-17', today, '2025-12')).toBe('existing_agent');
-    // A join date a leader set back: its own year is the one compared, so a December arrival stays a new hire.
+    // Across the new year: a December code joining in January is a new hire (the old rule said existing agent).
+    expect(joinedAsFor('2027-01-05', '2027-01-05', '2026-12')).toBe('new_hire');
+    // A join date a leader set back is the one counted from.
     expect(joinedAsFor('2025-12-15', today, '2025-12')).toBe('new_hire');
-    // A join date a leader set years before the month: their word that the person has been with them that long.
+    // A join date set before the month: their word that the person has been with them that long.
     expect(joinedAsFor('2009-03-01', today, '2021-07')).toBe('existing_agent');
     expect(joinedAsFor('2025-12-15', today, '2026-01')).toBe('existing_agent');
   });

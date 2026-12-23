@@ -221,3 +221,13 @@ describe('NEW_HIRES_ACTIVATED — one activation count (P19.33-T3; UI-226, ADR-0
     expect(out.rows.has('e')).toBe(false);
   });
 });
+
+describe('Activation on /new-hires — the KPM Overview’s rate (owner, 23 December 2026)', () => {
+  const { activationOverall } = jest.requireActual('./activation-3m') as typeof import('./activation-3m');
+  it('counts every first sale, by day 90 or after it, over every new hire', () => {
+    expect(activationOverall(['activated', 'activated_late', 'not_yet', 'not_yet'])).toEqual({ count: 2, of: 4, pct: 50 });
+  });
+  it('has no % without a new hire', () => {
+    expect(activationOverall([])).toEqual({ count: 0, of: 0, pct: null });
+  });
+});

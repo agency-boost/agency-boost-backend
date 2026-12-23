@@ -1,6 +1,6 @@
 import { addDays, type LocalDate } from '@/common/time/local-day';
 import { ACTIVATION_3M } from '@/domain/constants/joining';
-import { rateOver } from './rate';
+import { rateOver, type Rate } from './rate';
 
 /**
  * **`ACTIVATION_3M` and `ACTIVATION_3M_PCT`** (ADR-0171 §2, ADR-0173; P18.8-T6 AC-1, AC-2; amended by UI V1, 2026-10-30,
@@ -210,6 +210,16 @@ export function activation3MByJoinMonth(
 }
 
 /**
+ * **Activation over every new hire of a set** (23 December 2026): how many have made a first sale — by day 90 or after it
+ * (`activated`, `activated_late`) — of all of them, those still inside their 90 days included. The KPM Overview's
+ * *Activation* card and `/new-hires`' *Activation* tile, beside *Activation 3M* (`activation3MShare`), which counts only
+ * the hires whose result is known. `pct` is a whole percent, `null` over nobody.
+ */
+export function activationOverall(statuses: readonly NewHireStatus[]): Rate {
+  return rateOver(statuses.filter((s) => s !== 'not_yet').length, statuses.length);
+}
+
+/**
  * **`NEW_HIRES_ACTIVATED` — one activation count** (P19.33-T3; UI-226 of 24 November, ADR-0292 §5): of the new hires who
  * joined in a span — the office's calendar year to its today, `/new-hires`' *Tahun berjalan* — how many read
  * ***Teraktivasi*** there: a first sale, by day 90 or after it (`newHireStatusOf` not `not_yet`). The KPM Overview's
@@ -219,13 +229,15 @@ export function activation3MByJoinMonth(
  */
 export function newHiresActivated(
   hires: readonly (Activation3MInput & { membershipId: string })[], today: LocalDate, span: { from: LocalDate; to: LocalDate },
+  /** Results already settled (`Activation3MService.settle`, Data belum lengkap included); each one missing is computed. */
+  settled?: ReadonlyMap<string, Activation3MResult>,
 ): { count: number; of: number; rows: Map<string, { status: NewHireStatus; result: Activation3MResult }> } {
   const rows = new Map<string, { status: NewHireStatus; result: Activation3MResult }>();
   for (const hire of hires) {
     if (hire.joinDate < span.from || hire.joinDate > span.to) continue;
-    const result = activation3MOf(hire, today);
+    const result = settled?.get(hire.membershipId) ?? activation3MOf(hire, today);
     rows.set(hire.membershipId, { result, status: newHireStatusOf(result, hire.firstSaleDate) });
   }
-  const count = [...rows.values()].filter((r) => r.status !== 'not_yet').length;
-  return { count, of: rows.size, rows };
+  const { count, of } = activationOverall([...rows.values()].map((r) => r.status));
+  return { count, of, rows };
 }

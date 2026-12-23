@@ -78,6 +78,12 @@ export interface OverviewPersonView {
   signedIn: boolean;
   /** `never` *Belum pernah coaching* · `lapsed` (> 14 days) · `recent` (≤ 14); `days` since the last 1-on-1. */
   coaching: { status: CoachingStatus; days: number | null };
+  /**
+   * Somebody above them in the office who can coach them: a leader on their membership (`leaderId`). `false` only at the
+   * top of the office — usually the Owner — whom nobody coaches, so *Belum pernah coaching* would be red for good
+   * (23 December 2026): the screen counts them under none of the three tiles.
+   */
+  hasCoach: boolean;
 }
 
 /** **`GET /kpm/overview`** — sections 1 to 4 and 7, the filter's choices, and a new KPM's setup card. */
@@ -253,6 +259,7 @@ export class KpmOverviewService {
         power: { status: u?.powerStatus ?? 'never', lastMonth: u?.powerStatus === 'past' ? u.powerUserLastMonth : null },
         signedIn: person?.signedIn ?? false,
         coaching: { status: c?.status ?? 'never', days: c?.daysSinceLastCoaching ?? null },
+        hasCoach: (partition.members.get(row.membershipId)?.leaderId ?? null) !== null,
       };
     });
 

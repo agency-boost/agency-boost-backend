@@ -140,6 +140,6 @@ describe('P19.39-T3 the Financial Needs Analysis on a lead (service, tenancy)', 
     await mongoose.connection.db!.collection('platformSettings').insertOne({ key: 'platform', fnaPatokan: { livingMaxPct: 60 }, deletedAt: null });
     const out = await fna.service.calculate(agent(), KARTIKA);
     expect(out.patokan.livingMaxPct).toBe(60);
-    expect(out.analysis?.flow.idealLivingJt).toBe(9);
+    expect(out.analysis?.ideal.livingMaxJt).toBe(9);
   });
 });

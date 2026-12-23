@@ -176,7 +176,7 @@ describe('P19.44-T6 AC-6 the Financial Needs Analysis PDF', () => {
     };
     const b = await build(model(fullest, { rates: await realRatesFor(fullest), clientName: 'Bapak Budi Santoso Wicaksono Hadiprawiro' }));
     expect(b.m.analysis.cashflow.fix?.options).toHaveLength(4);
-    expect(b.m.analysis.steps.map((x) => x.kind)).toEqual(['cashflow', 'starter', 'protection', 'goals', 'pension']);
+    expect([...new Set(b.m.analysis.next.map((x) => x.kind))]).toEqual(['cashflow', 'starter', 'health', 'income', 'life', 'goal', 'pension', 'legacy']);
     expect([b.pages, b.read.length]).toEqual([3, 3]);
     expect(b.text[1]).toMatch(new RegExp(`${b.m.analysis.next.length} langkah`));
     expect(b.text[1]).toMatch(/bukan penawaran/);

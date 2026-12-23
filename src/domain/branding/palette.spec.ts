@@ -332,9 +332,9 @@ describe('fix-brand-colors words, status, lines and a button on the secondary', 
   it('keeps the primary as the button at 2:1 apart (BSD City’s red on pink, 2.13), else the secondary’s words', () => {
     expect(BRANDING.ACTION_MIN).toBe(2);
     expect(derivePalette('#f00000', '#f29c9c').palette.actionOnSecondary).toBe('#eb0000');
-    // The demo office: teal on deep blue, 1.86 apart — a white button with deep-blue words.
+    // The demo office: teal on deep blue, 1.86 apart — a white button with deep-blue words, its hover 12 % toward them.
     expect(derivePalette('#0a6e5c', '#1f3a5f').palette).toMatchObject({
-      actionOnSecondary: '#ffffff', actionOnSecondaryContrast: '#1f3a5f', actionOnSecondaryHover: '#ffffff',
+      actionOnSecondary: '#ffffff', actionOnSecondaryContrast: '#1f3a5f', actionOnSecondaryHover: '#e4e7ec',
     });
   });
 
@@ -349,8 +349,14 @@ describe('fix-brand-colors words, status, lines and a button on the secondary', 
         for (const k of T) if (contrastRatio(c[k], c.secondary) < 4.5) wrong.push(`${p}/${q} ${k}`);
         if (contrastRatio(c.onSecondaryLine, c.secondary) < 1.3) wrong.push(`${p}/${q} line`);
         if (contrastRatio(c.actionOnSecondary, c.actionOnSecondaryContrast) < 4.5) wrong.push(`${p}/${q} button`);
-        if (contrastRatio(c.actionOnSecondaryHover, c.actionOnSecondaryContrast)
-          < contrastRatio(c.actionOnSecondary, c.actionOnSecondaryContrast) - 0.01) wrong.push(`${p}/${q} hover`);
+        // The hover moves away from the words, or a white button toward them; either way they still read 4.5:1, and it
+        // stays put only where even one step toward them would not read.
+        const words = c.actionOnSecondaryContrast;
+        if (c.actionOnSecondary !== '#ffffff' && contrastRatio(c.actionOnSecondaryHover, words)
+          < contrastRatio(c.actionOnSecondary, words) - 0.01) wrong.push(`${p}/${q} hover`);
+        if (contrastRatio(c.actionOnSecondaryHover, words) < 4.5) wrong.push(`${p}/${q} hover words`);
+        if (c.actionOnSecondaryHover === c.actionOnSecondary
+          && contrastRatio(mix(c.actionOnSecondary, words, BRANDING.INK_STEP), words) >= 4.5) wrong.push(`${p}/${q} hover stuck`);
         if (c.actionOnSecondary === c.primary && contrastRatio(c.primary, c.secondary) < BRANDING.ACTION_MIN) wrong.push(`${p}/${q} sinks`);
       }
     }

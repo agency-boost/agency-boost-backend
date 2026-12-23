@@ -127,7 +127,7 @@ export function priceOffer(input: OfferInput): OfferPricing {
     }
     if (minor > 0) {
       off = minor / SEN;
-      tenths = halfUp(off * 1000, gross);
+      tenths = amountTenths(minor, leaders, input.plan);
       discount = { type: 'amount', amountMinor: minor };
     }
   }
@@ -165,6 +165,24 @@ export function priceOffer(input: OfferInput): OfferPricing {
 }
 
 /**
+ * The price per leader per month a confirmed package stores (`pricePerLeaderMinor`): Rp 350.000 less the Diskon,
+ * before the annual discount, to the rupiah — *307.300* for 12,2%. What a later renewal keeps (*Existing KPMs*).
+ */
+export function effectiveRateOf(p: OfferPricing): number {
+  return halfUp((p.grossMinor - p.discountMinor) / SEN, p.leaders * p.months) * SEN;
+}
+
+/**
+ * **An amount Diskon as tenths of a percent of the Harga** (leaders × Rp 350.000 × months), half up: what *Diskon n%*
+ * shows beside it. **0 for an amount below 0,05%** — a Diskon that is there all the same, so its label drops the
+ * percent instead (`discountLabel`).
+ */
+export function amountTenths(amountMinor: number, leaders: number, plan: SubscriptionPlan): number {
+  const gross = leaders * (BILLING_PRICE_PER_LEADER_MINOR / SEN) * SUBSCRIPTION_PLAN_MONTHS[plan];
+  return halfUp((amountMinor / SEN) * 1000, gross);
+}
+
+/**
  * **A period's total at a price of its own** — a subscription set before *Pricing Simple*, or through *Edit
  * subscription*, that stored a price and no total: leaders × price × months, less the annual discount. `null` on a
  * price that is not whole rupiah.
@@ -190,10 +208,12 @@ export function recommendedTenths(leaders: number): number {
 }
 
 /**
- * **The Diskon that keeps an old price** (17 Dec 2026, *Existing KPMs*): a KPM that paid less than Rp 350.000 renews
- * with the Diskon that brings the price back to what it paid, in tenths of a percent (Rp 300.000 → 14,3%); 0 at or above.
+ * **The Diskon that keeps an old price** (17 Dec 2026, *Existing KPMs*), as a row's *Diskon n%*: a KPM that paid less
+ * than Rp 350.000 in tenths of a percent (Rp 300.000 → 14,3%; Rp 349.900 → 0, a Diskon too small to show as a percent);
+ * `null` at or above, or without a price. The calculator starts a renewal from the gap in rupiah, which keeps the price
+ * to the rupiah.
  */
-export function keepPriceTenths(rateMinor: number | null): number {
-  if (rateMinor === null || rateMinor >= BILLING_PRICE_PER_LEADER_MINOR) return 0;
+export function keepPriceTenths(rateMinor: number | null): number | null {
+  if (rateMinor === null || rateMinor >= BILLING_PRICE_PER_LEADER_MINOR) return null;
   return Math.round((1 - Math.max(rateMinor, 0) / BILLING_PRICE_PER_LEADER_MINOR) * 1000);
 }

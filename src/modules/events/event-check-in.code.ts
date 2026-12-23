@@ -20,13 +20,14 @@ export type CheckInCodeVerdict =
 
 /**
  * **The rotating check-in code** (P19.34-T2 AC-2; ADR-0293 §2; R9: *"The QR changes every 30 s (a forwarded screenshot
- * does not work)"*): `c1.<eventId>.<window>.<signature>`, the signature HMAC-SHA256 — under a key derived from the API's
- * signing secret for this use alone — over **the office, the event and the window**, cut to 128 bits, base64url.
+ * does not work)"*, 15 s since 22 Dec 2026): `c1.<eventId>.<window>.<signature>`, the signature HMAC-SHA256 — under a
+ * key derived from the API's signing secret for this use alone — over **the office, the event and the window**, cut to
+ * 128 bits, base64url.
  *
  * - **A window** is `floor(seconds since the epoch / EVENT_CHECK_IN.ROTATE_SECONDS)`: the code the steward's screen
- *   shows changes with it, every 30 seconds.
- * - **A code is taken** in its own window and the `GRACE_WINDOWS` after it — 30 to 60 seconds — and never before it: a
- *   screenshot forwarded and scanned two minutes later (Case 9) is `expired`.
+ *   shows changes with it, every 15 seconds.
+ * - **A code is taken** in its own window and for `GRACE_SECONDS` after it ends — 20 seconds from when it is drawn —
+ *   and never before it: a screenshot forwarded and scanned two minutes later (Case 9) is `expired`.
  * - **The office is in the signature, not in the code**: it is checked against the scanner's own office, so a code
  *   from another KPM reads as `invalid` — never a hint that the event exists.
  * - **Stateless**: nothing is stored per code. *Single use per person* is the check-in's own — a member is checked in
@@ -49,7 +50,12 @@ export class CheckInCodeSigner {
 
   /** When the window `at` falls in ends: the moment the screen draws the next code. */
   static windowEndsAt(at: Date): Date {
-    return new Date((CheckInCodeSigner.windowOf(at) + 1) * EVENT_CHECK_IN.ROTATE_SECONDS * 1000);
+    return new Date(CheckInCodeSigner.endOf(CheckInCodeSigner.windowOf(at)));
+  }
+
+  /** When `window` ends, in milliseconds since the epoch. */
+  private static endOf(window: number): number {
+    return (window + 1) * EVENT_CHECK_IN.ROTATE_SECONDS * 1000;
   }
 
   private signature(kpmId: string, eventId: string, window: number): Buffer {
@@ -75,10 +81,11 @@ export class CheckInCodeSigner {
     const given = Buffer.from(rawSignature, 'base64url');
     const wanted = this.signature(kpmId, eventId, window);
     if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return { ok: false, reason: 'invalid' };
-    const current = CheckInCodeSigner.windowOf(now);
     // A window still to come was never shown: the screen draws the current one only.
-    if (window > current) return { ok: false, reason: 'invalid' };
-    if (window < current - EVENT_CHECK_IN.GRACE_WINDOWS) return { ok: false, reason: 'expired' };
+    if (window > CheckInCodeSigner.windowOf(now)) return { ok: false, reason: 'invalid' };
+    if (now.getTime() >= CheckInCodeSigner.endOf(window) + EVENT_CHECK_IN.GRACE_SECONDS * 1000) {
+      return { ok: false, reason: 'expired' };
+    }
     return { ok: true, claims: { eventId, window } };
   }
 }

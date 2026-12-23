@@ -1,11 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
+import { threeMStart } from '@/domain/constants';
 import { RequestContext } from '@/common/context/request-context';
 import {
-  ACTIVATION_3M_LOCKS, activation3MDecided, activation3MOf, type Activation3MInput, type Activation3MLock,
+  ACTIVATION_3M_LOCKS, activation3MDecided, activation3MLastDay, activation3MOf, type Activation3MInput, type Activation3MLock,
   type Activation3MResult,
 } from '@/domain/metrics/activation-3m';
 import { MembershipRepository } from '@/modules/org/membership.repository';
+import { ProductionReadings } from '@/modules/production/production-readings';
+import { monthsBetween } from '@/modules/production/upload-completeness';
 import type { Membership } from '@/modules/org/membership.schema';
 import { TenantDay, type OfficeDay } from '@/modules/tenants/tenant-day.service';
 
@@ -13,12 +16,12 @@ import { TenantDay, type OfficeDay } from '@/modules/tenants/tenant-day.service'
  * What a membership's 3M result is read from: who they are, and its inputs. `leftAt` is read with them and decides
  * nothing (UI V1, D-24): kept as data since *Mark left* was retired (UI-025).
  */
-export type Activation3MMember = Pick<Membership, 'joinedAs' | 'joinDate' | 'firstSaleDate' | 'leftAt' | 'activation3M'> & {
+export type Activation3MMember = Pick<Membership, 'joinedAs' | 'joinDate' | 'firstSaleDate' | 'leftAt' | 'activation3M'> & Partial<Pick<Membership, 'codeIssuedOn' | 'joinedAt'>> & {
   _id: unknown;
 };
 
 /** The fields `Activation3MMember` names, for a projection. */
-export const ACTIVATION_3M_FIELDS = { joinedAs: 1, joinDate: 1, firstSaleDate: 1, leftAt: 1, activation3M: 1 } as const;
+export const ACTIVATION_3M_FIELDS = { joinedAs: 1, joinDate: 1, codeIssuedOn: 1, joinedAt: 1, firstSaleDate: 1, leftAt: 1, activation3M: 1 } as const;
 
 /**
  * **3M activation, kept once decided** (ADR-0171 §2, ADR-0173 §3; P18.8-T6 AC-1, AC-4; the metric registry,
@@ -46,6 +49,8 @@ export class Activation3MService {
     private readonly memberships: MembershipRepository,
     private readonly days: TenantDay,
     private readonly clock: Clock,
+    // Edge 14 (owner, 23 Dec 2026): which months the office's file holds. Absent, every month counts as held.
+    @Optional() @Inject(ProductionReadings) private readonly production: ProductionReadings | null = null,
   ) {}
 
   /**
@@ -54,7 +59,8 @@ export class Activation3MService {
    */
   inputOf(member: Activation3MMember): Activation3MInput | null {
     if (member.joinedAs !== 'new_hire' || !member.joinDate) return null;
-    return { joinDate: member.joinDate, firstSaleDate: member.firstSaleDate ?? null, locked: member.activation3M ?? null };
+    // 3M runs from the day the code was issued (two clocks), the join date where none is on file.
+    return { joinDate: threeMStart(member), firstSaleDate: member.firstSaleDate ?? null, locked: member.activation3M ?? null };
   }
 
   /**
@@ -64,18 +70,47 @@ export class Activation3MService {
    */
   async settle(
     ctx: RequestContext, members: readonly Activation3MMember[], office: OfficeDay,
+    options: {
+      /** Filled with the hires whose *not activated* waits for a month the file does not hold yet (edge 14). */
+      incomplete?: Set<string>;
+      /** `false`: read only, keep no result (a report). */
+      keep?: boolean;
+    } = {},
   ): Promise<Map<string, Activation3MResult>> {
     const results = new Map<string, Activation3MResult>();
     const toKeep: Record<Activation3MLock, string[]> = { activated: [], not_activated: [] };
+    const missed = new Map<string, Activation3MInput>();
     for (const member of members) {
       const input = this.inputOf(member);
       if (!input) continue;
       results.set(String(member._id), activation3MOf(input, office.today));
       const decided = activation3MDecided(input, office.today);
-      if (decided !== null && input.locked === null) toKeep[decided].push(String(member._id));
+      if (decided === 'not_activated' && input.locked === null) missed.set(String(member._id), input);
+      else if (decided !== null && input.locked === null) toKeep[decided].push(String(member._id));
     }
-    if (!ctx.impersonationReadOnly) await this.keep(ctx, toKeep);
+    // Edge 14: *not activated* only once the file holds every month of the 90 days. Until then the hire stays in
+    // progress — out of the 3M divisor, nothing kept — and is named *Data belum lengkap*.
+    const lacking = await this.lackingAMonth(ctx, missed);
+    for (const id of missed.keys()) {
+      if (!lacking.has(id)) toKeep.not_activated.push(id);
+      else {
+        results.set(id, 'in_progress');
+        options.incomplete?.add(id);
+      }
+    }
+    if (options.keep !== false && !ctx.impersonationReadOnly) await this.keep(ctx, toKeep);
     return results;
+  }
+
+  /** The hires whose 90 days hold a month the office's file does not: one read. */
+  private async lackingAMonth(ctx: RequestContext, hires: Map<string, Activation3MInput>): Promise<Set<string>> {
+    if (hires.size === 0 || !this.production) return new Set();
+    const windows = [...hires].map(([id, { joinDate }]) => ({
+      id, months: monthsBetween(joinDate.slice(0, 7), activation3MLastDay(joinDate).slice(0, 7)),
+    }));
+    const all = windows.flatMap((w) => w.months).sort();
+    const held = await this.production.officeMonths(ctx, { from: all[0]!, to: all[all.length - 1]! });
+    return new Set(windows.filter((w) => !w.months.every((m) => held.get(m)?.held)).map((w) => w.id));
   }
 
   /**
@@ -92,7 +127,11 @@ export class Activation3MService {
       ),
       this.days.for(ctx),
     ]);
-    if (members.length > 0) await this.settle(ctx, members, office);
+    // Somebody who joined today has had no result shown yet: the first sale their file brings with them (the held
+    // months moved on joining) decides, not a lock taken a moment before it is written — the code's clock can be past
+    // day 90 already (two clocks, owner 23 Dec 2026).
+    const shown = members.filter((m) => !m.joinedAt || this.clock.localDateFor(office.timezone, m.joinedAt) !== office.today);
+    if (shown.length > 0) await this.settle(ctx, shown, office);
   }
 
   /** The decided results nothing has kept, kept: one conditional write per value, never over one already kept. */

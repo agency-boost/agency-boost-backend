@@ -255,6 +255,18 @@ export class Activation3MMonthDto extends Activation3MShareDto implements Activa
   month!: string;
 }
 
+/** *Activation* on `/new-hires` (23 December 2026): the KPM Overview's Activation card, for the year listed. */
+export class NewHiresActivationDto {
+  @ApiProperty({ type: Number, example: 15, description: 'New hires with a first sale, by day 90 or after it.' })
+  count!: number;
+
+  @ApiProperty({ type: Number, example: 19, description: 'Every listed new hire still in the office, those inside their 90 days included.' })
+  of!: number;
+
+  @ApiProperty({ type: Number, nullable: true, example: 79, description: '`count ÷ of`, a whole percent; `null` over nobody.' })
+  pct!: number | null;
+}
+
 export class Activation3MFiguresDto implements Activation3MFiguresView {
   @ApiProperty({ type: Activation3MShareDto, description: 'Every new hire of the set.' })
   all!: Activation3MShareDto;
@@ -358,6 +370,13 @@ export class NewHireRowDto implements NewHireRowView {
   activation3M!: Activation3MResultView;
 
   @ApiProperty({
+    type: Boolean,
+    description: '*Data belum lengkap*: past day 90 with no first sale while the production file misses a month of the 90 '
+      + 'days. The row stays `in_progress`, out of the 3M divisor, until that month is uploaded.',
+  })
+  dataIncomplete!: boolean;
+
+  @ApiProperty({
     type: String, nullable: true,
     description:
       'The day they were marked left; `null` while not. Kept as data only: it decides nothing and no screen shows it — their '
@@ -409,6 +428,9 @@ export class NewHiresRosterDto implements NewHiresRosterView {
 
   @ApiProperty({ type: Activation3MFiguresDto, description: 'The 3M activation % of every new hire listed.' })
   activation3M!: Activation3MFiguresDto;
+
+  @ApiProperty({ type: NewHiresActivationDto, description: '*Activation*: first sales at any time over every listed new hire still in the office — the KPM Overview’s Activation card.' })
+  activation!: NewHiresActivationDto;
 
   @ApiProperty({ type: [NewHireUnitDto], description: '*Direct Unit* first, then each leader below you A to Z; a unit with nobody listed omitted.' })
   units!: NewHireUnitDto[];

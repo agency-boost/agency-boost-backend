@@ -614,6 +614,19 @@ describe('RosterImportService (P3.2-T4; A3 since P19.3-T4, ADR-0205)', () => {
       expect(bayu).toMatchObject({ joinedAs: 'existing_agent', joinDate: '2026-09-09', status: 'active' });
     });
 
+    it('the system decides from Bulan bergabung di perusahaan: a new hire stays one, a blank month is an existing agent, and no new hire gets +20 (owner, 23 Dec 2026)', async () => {
+      await service.commit(theOwner(), kpmId, a3(
+        person('101', 'Rahmat', 'AB'),
+        line('102', 'Nadia', 'Agent', '101', '0812 1100 2201', '102@k.test', '', '', '', '', '2026-04'),
+        line('103', 'Hendra', 'Agent', '101', '0812 1100 2202', '103@k.test', '', '', '', '', '2018-02'),
+      ));
+      const [rahmat, nadia, hendra] = await Promise.all(['101', '102', '103'].map(byCode));
+      expect(nadia).toMatchObject({ joinedAs: 'new_hire', registeredByMembershipId: null });
+      // An existing agent still says who imported them (ADR-0267 §3).
+      expect(hendra).toMatchObject({ joinedAs: 'existing_agent', registeredByMembershipId: theOwner().membershipId });
+      expect(rahmat).toMatchObject({ joinedAs: 'existing_agent' });
+    });
+
     it('P19.3-T4 AC-11 no password is returned, stored for anybody to read, or owed: the person chooses their own', async () => {
       const result = await service.commit(theOwner(), kpmId, a3(person('101', 'Rahmat', 'AB')));
       expect(JSON.stringify(result)).not.toMatch(/password/i);

@@ -123,6 +123,9 @@ describe('the KPM Overview, second version, over HTTP (P19.19)', () => {
       expect(people.find((p: { membershipId: string }) => p.membershipId === h.id('ORPHAN')))
         .toMatchObject({ groupId: null, abMembershipId: null, leaderIds: [] });
       expect(people.find((p: { membershipId: string }) => p.membershipId === h.id('SARI'))).toMatchObject({ role: 'aab' });
+      // Tidak punya coach (owner, 23 December 2026): nobody above them in the office, so no coaching tile counts them.
+      const coachOf = (who: ComplianceWho) => people.find((p: { membershipId: string }) => p.membershipId === h.id(who)).hasCoach;
+      expect([coachOf('DODI'), coachOf('SARI'), coachOf('OWNER')]).toEqual([true, true, false]);
     });
 
     it('P19.19-T1 AC-3, AC-4 each person’s usage and coaching status, from the 19 November definitions (14 days)', async () => {

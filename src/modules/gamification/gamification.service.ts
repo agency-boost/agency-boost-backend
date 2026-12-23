@@ -30,6 +30,7 @@ import { TrainingModuleRepository } from '@/modules/training/training.repository
 import type { TrainingModuleDocument } from '@/modules/training/training-module.schema';
 import type { PointEntryDocument } from './point-entry.schema';
 import { PointAccountRepository, PointLedgerRepository } from './point-ledger.repository';
+import { countedAsOf } from './point-sources';
 import { PointsLedger } from './points-ledger.service';
 
 /** A tier, as every screen names it. */
@@ -318,10 +319,12 @@ export class GamificationService {
   }
 
   /**
-   * The six *Bintang KPM* over `[from, to]` of one month (R8), from the ledger and the logs as they are now. Nobody who
-   * takes no place on the leaderboard wins one (`unranked`): the next best member does.
+   * The six *Bintang KPM* over `[from, to]` of one month (R8). Nobody who takes no place on the leaderboard wins one
+   * (`unranked`): the next best member does. The ledger is read now, or as a *Final* stood at `asOf` (`countedAsOf`), so
+   * its stored stars read the rows its ranking read; the two stars read from the logs (recruit presentations, the
+   * streak) read them as they are.
    */
-  async starsBetween(ctx: RequestContext, from: LocalDate, until: LocalDate): Promise<StarView[]> {
+  async starsBetween(ctx: RequestContext, from: LocalDate, until: LocalDate, asOf: Date | null = null): Promise<StarView[]> {
     const { today } = await this.tenantDay.for(ctx);
     const to = until < today ? until : today;
     const counted = await this.countedMembers(ctx);
@@ -329,10 +332,10 @@ export class GamificationService {
     const ids = new Set(counted.map((m) => String(m._id)).filter((id) => !unranked.has(id)));
     const [bySource, monthPoints, recruitTalks, logged] = await Promise.all([
       this.ledger.aggregate(ctx, [
-        { $match: { voidedAt: null, localDate: { $gte: from, $lte: to }, source: { $in: ['closing', 'recruit', 'coaching', 'sales_meeting'] } } },
+        { $match: { ...countedAsOf(asOf), localDate: { $gte: from, $lte: to }, source: { $in: ['closing', 'recruit', 'coaching', 'sales_meeting'] } } },
         { $group: { _id: { m: '$membershipId', s: '$source', d: '$detail' }, n: { $sum: 1 } } },
       ]) as Promise<{ _id: { m: string; s: PointSource; d: string | null }; n: number }[]>,
-      this.sumsBetween(ctx, from, to),
+      this.sumsBetween(ctx, from, to, asOf),
       this.logs.aggregate(ctx, [
         { $match: { localDate: { $gte: from, $lte: to } } },
         { $unwind: '$entries' },
@@ -388,10 +391,10 @@ export class GamificationService {
     return this.memberships.find(ctx, countedMembers({}), { projection: { userId: 1, orgLevelCode: 1, role: 1, adminAccess: 1 } });
   }
 
-  /** Each member's points dated in `[from, to]`, voided rows left out. */
-  private async sumsBetween(ctx: RequestContext, from: LocalDate, to: LocalDate): Promise<Map<string, number>> {
+  /** Each member's points dated in `[from, to]`, over the rows that count (`countedAsOf`: now, or at `asOf`). */
+  private async sumsBetween(ctx: RequestContext, from: LocalDate, to: LocalDate, asOf: Date | null = null): Promise<Map<string, number>> {
     const rows = await this.ledger.aggregate(ctx, [
-      { $match: { voidedAt: null, localDate: { $gte: from, $lte: to } } },
+      { $match: { ...countedAsOf(asOf), localDate: { $gte: from, $lte: to } } },
       { $group: { _id: '$membershipId', points: { $sum: '$points' } } },
     ]) as { _id: string; points: number }[];
     return new Map(rows.map((r) => [r._id, r.points]));

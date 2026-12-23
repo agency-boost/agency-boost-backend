@@ -177,6 +177,9 @@ export class GoalResponseDto implements Omit<GoalView, 'id' | 'membershipId' | '
   })
   monthsLeftIsOverride!: boolean;
 
+  @ApiProperty({ type: Number, example: 11.9, description: 'The office’s calendar months, typed over or not: what *Pakai sesuai kalender* names and puts back.' })
+  calendarMonthsLeft!: number;
+
   @ApiProperty({ type: Number, description: 'The typed figure — the agent’s, or a coach’s while the office held none (ADR-0183) — kept, and used while it is newer than the office’s year to date (ADR-0230 §6). 0 is nothing typed.' })
   apeAchievedMinor!: number;
 
@@ -290,6 +293,9 @@ export class GoalPreviewDto implements GoalPreview {
 
   @ApiProperty({ type: Boolean, description: 'Whether `monthsLeft` was typed over (`true`) or is the office’s calendar.' })
   monthsLeftIsOverride!: boolean;
+
+  @ApiProperty({ type: Number, example: 2.1, description: 'The office’s calendar months, typed over or not: what *Pakai sesuai kalender* names and puts back.' })
+  calendarMonthsLeft!: number;
 
   @ApiProperty({
     type: GoalAchievedDto,

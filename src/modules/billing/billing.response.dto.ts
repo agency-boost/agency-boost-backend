@@ -109,7 +109,7 @@ export class BillingKpmRowDto {
   needsAction!: boolean;
   @ApiProperty({
     type: Number, nullable: true, example: 50,
-    description: '*Diskon n%* in tenths of a percent: the Diskon confirmed, or the one that keeps an older, lower price.',
+    description: '*Diskon n%* in tenths of a percent: the Diskon confirmed, or the one that keeps an older, lower price. `null`: no Diskon; 0: a Diskon too small to show as a percent (the row says *Diskon* alone).',
   })
   discountTenths!: number | null;
   @ApiProperty({ type: Number, nullable: true }) agents!: number | null;

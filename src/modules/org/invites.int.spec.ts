@@ -1198,6 +1198,19 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
       expect(await linkOf(lead)).toBe(String(joined!._id));
     });
 
+    it('the month the code was issued, on the form, decides new hire or existing agent at acceptance (owner, 23 Dec 2026)', async () => {
+      const token = tokenOf((await add({ agentCode: '20001', companyJoinMonth: '2015-01' }).expect(200)).body.link);
+      expect(await col('memberInvites').findOne({ agentCode: '20001' })).toMatchObject({ companyJoinMonth: '2015-01' });
+      session.current = new RequestContext(user.LOOSE, 'none', null);
+      await http().post(`/invites/${encodeURIComponent(token)}/accept`).expect(200);
+      expect(await membershipOf(user.LOOSE)).toMatchObject({ joinedAs: 'existing_agent' });
+    });
+
+    it('a month still to come is refused 400 before anything is written', async () => {
+      await add({ agentCode: '20001', companyJoinMonth: '2026-12' }).expect(400);
+      expect(await col('memberInvites').countDocuments({})).toBe(0);
+    });
+
     it('P19.1-T6 AC-12 another office’s lead is refused 404 and nothing is written — no invite, no link', async () => {
       const theirs = await rekrut(id.B_AGENT, KPM_B);
       const res = await add({ agentCode: '80777', recruitLeadId: theirs }).expect(404);

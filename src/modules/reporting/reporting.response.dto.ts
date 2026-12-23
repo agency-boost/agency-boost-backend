@@ -118,6 +118,10 @@ class OverviewPersonDto implements OverviewPersonView {
   @ApiProperty({ type: PersonPowerDto }) power!: OverviewPersonView['power'];
   @ApiProperty({ description: 'They have signed in at least once.' }) signedIn!: boolean;
   @ApiProperty({ type: PersonCoachingDto }) coaching!: OverviewPersonView['coaching'];
+  @ApiProperty({
+    description: 'Somebody above them can coach them (a leader on their membership). `false` only at the top of the office, '
+      + 'usually the Owner: nobody coaches them, so the Coaching tiles count them under none of the three.',
+  }) hasCoach!: boolean;
 }
 
 class ChartMonthDto {

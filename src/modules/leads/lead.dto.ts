@@ -3,7 +3,7 @@ import { Type } from 'class-transformer';
 import {
   Allow, ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsMongoId, IsOptional, IsString, Max, MaxLength, Min,
 } from 'class-validator';
-import { LEAD_GENDERS } from '@/domain/constants';
+import { FNA, FNA_JOBS, LEAD_GENDERS, type FnaJob } from '@/domain/constants';
 import { LEAD_FLAGS, type LeadFlag } from './lead-attention';
 import { LEAD_SORT_KEYS, type LeadSortKey } from './lead-order';
 import { LEAD_OUTCOMES, LEAD_TYPES } from './lead.schema';
@@ -172,13 +172,13 @@ export class SetLeadClientAnswersDto {
   @IsOptional() @IsBoolean()
   married?: boolean | null;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: 10, description: '*Anak*.' })
-  @IsOptional() @IsInt() @Min(0) @Max(10)
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: FNA.CHILDREN_MAX, description: '*Anak*.' })
+  @IsOptional() @IsInt() @Min(0) @Max(FNA.CHILDREN_MAX)
   children?: number | null;
 
-  @ApiPropertyOptional({ enum: ['employee', 'self_employed', 'retired'], nullable: true, description: '*Pekerjaan*.' })
-  @IsOptional() @IsIn(['employee', 'self_employed', 'retired'])
-  job?: 'employee' | 'self_employed' | 'retired' | null;
+  @ApiPropertyOptional({ enum: FNA_JOBS, nullable: true, description: '*Pekerjaan*.' })
+  @IsOptional() @IsIn(FNA_JOBS as unknown as string[])
+  job?: FnaJob | null;
 
   @ApiPropertyOptional({ type: Boolean, nullable: true, description: '*Ada tanggungan?*' })
   @IsOptional() @IsBoolean()

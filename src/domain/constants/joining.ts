@@ -18,6 +18,11 @@ export const JOINING = {
    */
   NEW_HIRE_MAX_DAYS_BACK: 90,
   /**
+   * **A new hire's agent code was issued no more than this many months before the month they join** (owner, 23 Dec 2026;
+   * waiting for Ko Stefan): read with the month the code was issued, `joinedAsFor`.
+   */
+  NEW_HIRE_MONTHS: 12,
+  /**
    * **The earliest join date anybody may give.** An existing agent may have joined decades ago, so there is no
    * bound but a sane one: a date before this is a mistyped year, not a career.
    */
@@ -129,13 +134,15 @@ export type JoinedAs = (typeof JOINED_AS)[number];
 const COMPANY_JOIN_MONTH = /^\d{4}-\d{2}$/;
 
 /**
- * **Who somebody is when they join an office** (ADR-0169 §3, *amended by ADR-0264*; the client's request of 17 November:
- * *"New hire if they joined the company this year"*):
+ * **Who somebody is when they join an office** (ADR-0169 §3, amended by ADR-0264 and by the owner on 23 Dec 2026:
+ * *"rekrutan baru = kode terbit ≤ 12 bulan"*, replacing the client's *"joined the company this year"* of 17 November;
+ * **waiting for Ko Stefan's confirmation**):
  *
- * - **with the month they joined the company on file** (`users.companyJoinMonth`): `new_hire` when that month is in the
- *   **calendar year of the join date** — they joined the insurer the year they joined the office, which on the day they
- *   join is *this year* — else `existing_agent`, a month in another year either way: an earlier one is a tenured agent,
- *   and a join date a leader set years before the month is their word that the person has been with them that long;
+ * - **with the month the agent code was issued on file** (`users.companyJoinMonth`): `new_hire` when that month is **no
+ *   more than 12 months before the join date's month** — counted in whole months, both ends included, so a code issued
+ *   in November 2025 makes a new hire of somebody joining in November 2026, and one from October 2025 does not. A rolling
+ *   window rather than the calendar year: a code issued in December is not "old" in January. A month after the join
+ *   date's (a leader's join date set years back) is an existing agent: their word that the person has been with them;
  * - **with none**: the 90-day rule — `new_hire` when the join date is no more than `JOINING.NEW_HIRE_MAX_DAYS_BACK` days
  *   before today.
  *
@@ -146,9 +153,28 @@ const COMPANY_JOIN_MONTH = /^\d{4}-\d{2}$/;
  */
 export function joinedAsFor(joinDate: LocalDate, today: LocalDate, companyJoinMonth: string | null = null): JoinedAs {
   if (companyJoinMonth !== null && COMPANY_JOIN_MONTH.test(companyJoinMonth)) {
-    return companyJoinMonth.slice(0, 4) === joinDate.slice(0, 4) ? 'new_hire' : 'existing_agent';
+    const join = joinDate.slice(0, 7);
+    const back = Number(join.slice(0, 4)) * 12 + Number(join.slice(5, 7)) - 1 - JOINING.NEW_HIRE_MONTHS;
+    const earliest = `${Math.floor(back / 12)}-${String((back % 12) + 1).padStart(2, '0')}`;
+    return companyJoinMonth >= earliest && companyJoinMonth <= join ? 'new_hire' : 'existing_agent';
   }
   return joinDate >= addDays(today, -JOINING.NEW_HIRE_MAX_DAYS_BACK) ? 'new_hire' : 'existing_agent';
+}
+
+/**
+ * **Where 3M and a recruit's month start** (owner, 23 Dec 2026: two clocks): the day the code was issued where it is on
+ * file, else the join date. The activation checklist and the +20 keep the join date.
+ */
+export function threeMStart(member: { codeIssuedOn?: string | null; joinDate?: string | null }): LocalDate {
+  return (member.codeIssuedOn ?? member.joinDate) as LocalDate;
+}
+
+/**
+ * **`memberships.codeIssuedOn` for the month the code was issued**: its 1st — an estimate until the production file
+ * gives the day — or `null` for no month, or one that is not `YYYY-MM`.
+ */
+export function codeIssuedOnFor(month: string | null | undefined): LocalDate | null {
+  return typeof month === 'string' && COMPANY_JOIN_MONTH.test(month) ? `${month}-01` : null;
 }
 
 /**

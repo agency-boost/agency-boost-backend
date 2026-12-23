@@ -260,6 +260,16 @@ describe('Langganan & akses per KPM (P19.23-T5)', () => {
       });
     });
 
+    it('a Diskon too small for a percent still reads as one: 0, not null — Rp 10.000 on 10 leaders, 6 bulan, or an old price of Rp 349.900', async () => {
+      const pru = String((await company('Prudential'))._id);
+      const tiny = await office(pru, { subscription: sub({ discount: { type: 'amount', amountMinor: rp(10_000) }, pricePerLeaderMinor: rp(349_900) }) });
+      const near = await office(pru, { subscription: sub({ pricePerLeaderMinor: rp(349_900) }) });
+      const full = await office(pru, { subscription: sub({ pricePerLeaderMinor: rp(350_000) }) });
+      const res = await http().get('/api/admin/billing/kpms').expect(200);
+      const tenths = (id: unknown) => res.body.rows.find((r: { kpmId: string }) => r.kpmId === String(id)).discountTenths;
+      expect([tenths(tiny._id), tenths(near._id), tenths(full._id)]).toEqual([0, 0, null]);
+    });
+
     it('P19.23-T5 AC-4 audits the subscription before and after', async () => {
       const kpm = await office(String((await company('Prudential'))._id), { subscription: sub({}) });
       await confirm(String(kpm._id)).expect(200);

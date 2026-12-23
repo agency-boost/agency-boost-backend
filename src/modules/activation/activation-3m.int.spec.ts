@@ -13,6 +13,7 @@ type Share = { activated: number; notActivated: number; late: number; inProgress
 type Figures = { all: Share; byMonth: (Share & { month: string })[] };
 type Roster = {
   today: string; window: { from: string; to: string }; days: number; activation3M: Figures;
+  activation: { count: number; of: number; pct: number | null };
   units: { kind: string; leader: { name: string } | null; activation3M: Figures }[];
   sections: Record<'inProgress' | 'activated' | 'notActivated', Row[]>;
 };
@@ -153,6 +154,8 @@ describe('P18.8-T6 — 3M activation and /new-hires (ADR-0171 §2, ADR-0173)', (
       // Teraktivasi — by day 90 or after it — by join date, newest first; ties by name.
       expect(names(r.sections.activated)).toEqual(['Budi Santoso', 'Indah Permatasari', 'Tari Anggraini']);
       expect(names(r.sections.notActivated)).toEqual(['Dimas Pratama']);
+      // Activation, the KPM Overview's rate (owner, 23 December 2026): every first sale, late ones too, over every hire.
+      expect(r.activation).toEqual({ count: 3, of: 4, pct: 75 });
       // Budi sold on day 37: Teraktivasi the day it was recorded (rule A), not on day 91.
       expect(row(r, 'BUDI')).toMatchObject({
         day: 62, firstSaleDate: '2026-08-20', firstSaleDay: 37, firstSaleSource: 'sales', status: 'activated',
@@ -164,6 +167,19 @@ describe('P18.8-T6 — 3M activation and /new-hires (ADR-0171 §2, ADR-0173)', (
       });
       expect(row(r, 'DIMAS')).toMatchObject({ status: 'not_yet', firstSaleDay: null, firstSaleSource: null, activation3M: 'not_activated' });
       expect(row(r, 'INDAH').checklist).toMatchObject({ state: 'open', overdue: true, total: 16 });
+    });
+
+    it('two clocks (owner, 23 Dec 2026): 3M and Hari ke-X run from the day the code was issued, not the day they were entered', async () => {
+      // Entered on 15 August (day 31 by the join date), code issued 1 June: day 106, past the 90 days.
+      await h.start('BUDI', '2026-08-15');
+      await h.col('memberships').updateOne({ _id: oid('BUDI') }, { $set: { codeIssuedOn: '2026-06-01' } });
+      await sold('BUDI', 'Ibu Ratna', '2026-09-10T03:00:00Z');
+      // No code date on file: the join date, as before.
+      await h.start('RINA', '2026-08-15');
+      await sold('RINA', 'Pak Hendro', '2026-09-10T03:00:00Z');
+      const r = await roster();
+      expect(row(r, 'BUDI')).toMatchObject({ day: 106, firstSaleDay: 102, status: 'activated_late', activation3M: 'not_activated' });
+      expect(row(r, 'RINA')).toMatchObject({ day: 31, status: 'activated', activation3M: 'activated' });
     });
 
     it('P18.8-T6 AC-1 a first sale on day 90 activates, on the office’s day; one at 00:30 on day 91 in Jakarta does not', async () => {

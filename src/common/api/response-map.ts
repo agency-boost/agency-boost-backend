@@ -41,7 +41,7 @@ import {
   DelegatedAdminDto, DirectoryMemberDto, DirectoryPageDto, InvitePreviewDto,
   JoinStateDto, KpmDirectoryEntryDto, LeaderChoiceDto, LeaderLimitRequestRowDto, MemberTagsDto,
   MyLeaderCodeDto, OrgTreeDto, PendingRequestDto, RoleChangeEntryDto, RoutingChoiceDto, TeamMemberDto,
-  UntaggedMemberDto, MemberPhoneDto, MemberSearchResultDto, WaitingRequestCountDto,
+  UntaggedMemberDto, MemberJoinedAsDto, MemberPhoneDto, MemberSearchResultDto, WaitingRequestCountDto,
 } from '@/modules/org/org.response.dto';
 import { CancelledTransferDto, LeaderMoveChoiceDto, PendingMoveDto } from '@/modules/org/leader-change.response.dto';
 import { InformalGroupCreatedDto, InformalGroupsViewDto } from '@/modules/org/informal-groups.dto';
@@ -698,6 +698,7 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   // UI V1 (2026-10-30): *Search agent* (UI-012, D-14), and a leader saving an agent's WhatsApp number (UI-081, D-22).
   OrgController_search: { type: MemberSearchResultDto },
   MemberPhoneController_set: { type: MemberPhoneDto },
+  MemberJoinedAsController_change: { type: MemberJoinedAsDto },
   // ADR-0273 §3 (amending ADR-0248 §3): the member sheet changes any field of a member's details.
   MemberPersonalController_complete: { type: MemberPersonalCompletedDto },
   // P19.20 (ADR-0273): People's Riwayat, KPM admins' tiles, Pilih leader, Riwayat unggah.
@@ -858,10 +859,9 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   FnaController_calculate: { type: FnaCalculationDto },
   FnaController_read: { type: FnaSavedDto },
   FnaController_save: { type: FnaSavedDto },
-  // 14 Dec flow fixes (R1): the draft, saved as the agent goes; the erase is a 204.
+  // 14 Dec flow fixes (R1): the draft, saved as the agent goes.
   FnaController_readDraft: { type: FnaDraftDto },
   FnaController_saveDraft: { type: FnaDraftSavedDto },
-  FnaController_eraseDraft: { type: StatusAckDto },
   FnaController_pdf: { files: ['application/pdf'] },
   FnaPatokanController_read: { type: FnaPatokanDto },
   FnaPatokanController_update: { type: FnaPatokanDto },
