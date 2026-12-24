@@ -132,8 +132,9 @@ export type JoinedAs = (typeof JOINED_AS)[number];
 
 /** A company join month as `users.companyJoinMonth` stores it, `YYYY-MM`. */
 const COMPANY_JOIN_MONTH = /^\d{4}-\d{2}$/;
-/** The day the agent code was issued, `YYYY-MM-DD` (`users.codeIssuedOn`, owner 24 Dec 2026). */
-const CODE_ISSUED_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A real `YYYY-MM-DD` day, as a plain test: `isLocalDate` narrows, and a month must still read as a string after it. */
+const isDay = (value: string): boolean => isLocalDate(value);
 
 /**
  * **Who somebody is when they join an office** (ADR-0169 §3, amended by ADR-0264 and by the owner on 23 Dec 2026:
@@ -155,7 +156,7 @@ const CODE_ISSUED_DAY = /^\d{4}-\d{2}-\d{2}$/;
  * no zone is involved here.
  */
 export function joinedAsFor(joinDate: LocalDate, today: LocalDate, codeIssued: string | null = null): JoinedAs {
-  if (codeIssued !== null && CODE_ISSUED_DAY.test(codeIssued)) {
+  if (codeIssued !== null && isDay(codeIssued)) {
     const earliest = `${Number(joinDate.slice(0, 4)) - JOINING.NEW_HIRE_MONTHS / 12}${joinDate.slice(4)}`;
     return codeIssued >= earliest && codeIssued <= joinDate ? 'new_hire' : 'existing_agent';
   }
@@ -182,7 +183,7 @@ export function threeMStart(member: { codeIssuedOn?: string | null; joinDate?: s
  */
 export function codeIssuedOnFor(issued: string | null | undefined): LocalDate | null {
   if (typeof issued !== 'string') return null;
-  if (CODE_ISSUED_DAY.test(issued)) return issued as LocalDate;
+  if (isLocalDate(issued)) return issued;
   return COMPANY_JOIN_MONTH.test(issued) ? `${issued}-01` : null;
 }
 

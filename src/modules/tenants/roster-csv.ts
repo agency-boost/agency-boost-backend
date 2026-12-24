@@ -61,6 +61,9 @@ export const ROSTER_TEMPLATE_HEADER = ROSTER_COLUMNS.join(',');
 /** A row cannot be read without these three: who, what code, which rung (the A3 mockup's own check). */
 export const ROSTER_REQUIRED_FIELDS: readonly RosterField[] = ['agentCode', 'fullName', 'role'];
 
+/** The names the code column had while it held a month: a workbook under one of them holds months, not days. */
+const MONTH_ALIASES = ['bulan bergabung di perusahaan', 'companyjoinmonth', 'company join month', 'bulan bergabung'] as const;
+
 /**
  * **Old files still import** (ADR-0205 §5; ADR-0184 §1): a header cell is read by its name, in any case, A3's words
  * or today's — the nine names the template carried until P19.3-T4 (`fullName`, `email`, `agentCode`, `role`,
@@ -78,10 +81,7 @@ const ALIASES: Readonly<Record<RosterField, readonly string[]>> = {
   workStatus: ['waktu', 'workstatus', 'work status', 'status kerja', 'penuh/paruh waktu'],
   dateOfBirth: ['tanggal lahir', 'dateofbirth', 'date of birth'],
   gender: ['jenis kelamin', 'gender'],
-  companyJoinMonth: [
-    'tanggal kode agen terbit', 'codeissuedon', 'code issued on', 'bulan bergabung di perusahaan', 'companyjoinmonth',
-    'company join month', 'bulan bergabung',
-  ],
+  companyJoinMonth: ['tanggal kode agen terbit', 'codeissuedon', 'code issued on', ...MONTH_ALIASES],
 };
 
 const FIELD_OF_NAME = new Map<string, RosterField>(
@@ -93,8 +93,7 @@ function headerKey(cell: string): string {
   return cell.replace(/^﻿/, '').replace(/\*+$/, '').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-/** The names the code column had while it held a month: a workbook under one of them holds months, not days. */
-const MONTH_HEADERS = new Set(['bulan bergabung di perusahaan', 'companyjoinmonth', 'company join month', 'bulan bergabung']);
+const MONTH_HEADERS = new Set<string>(MONTH_ALIASES);
 
 /** Whether a header cell is the code column under its old, month name (owner, 24 Dec 2026). */
 export function isMonthHeader(cell: string): boolean {
@@ -410,9 +409,9 @@ export function parseRoster(text: string, today: LocalDate, codeRule?: AgentCode
     }
     // *Tanggal kode agen terbit*: a day (owner, 24 Dec 2026), or a month as an old file holds it.
     const issuedTyped = value('companyJoinMonth');
-    const issuedDay = issuedTyped ? isoDay(issuedTyped) : '';
-    let codeIssuedOn: string | null = /^\d{4}-\d{2}-\d{2}$/.test(issuedDay) ? issuedDay : null;
-    let companyJoinMonth: string | null = codeIssuedOn ? codeIssuedOn.slice(0, 7) : issuedTyped ? isoMonth(issuedTyped) : null;
+    const issuedDay = issuedTyped ? isoDay(issuedTyped) : null;
+    let codeIssuedOn: string | null = issuedDay && isLocalDate(issuedDay) ? issuedDay : null;
+    let companyJoinMonth: string | null = issuedTyped ? isoMonth(issuedTyped) : null;
     if (companyJoinMonth !== null) {
       const problem = codeIssuedOn ? codeDateProblem(codeIssuedOn, today) : joinMonthProblem(companyJoinMonth, today);
       if (problem) { blank('companyJoinMonth', problem); companyJoinMonth = null; codeIssuedOn = null; }

@@ -28,7 +28,7 @@ import { AccessTokenDto, RegisterAnswerDto } from '@/modules/auth/session.respon
 import { can, PERMISSIONS, Permission } from '@/modules/rbac/permissions';
 import { ActivationNav, activationNavFor } from '@/modules/activation/activation-nav.port';
 import { ProfileLineReader, profileLineFor } from '@/modules/org/profile-line';
-import { monthAloneFields } from '@/modules/users/code-issued';
+import { codeIssuedSet } from '@/modules/users/code-issued';
 import { InvitesService } from '@/modules/org/invites.service';
 import { LeaderCodeService } from '@/modules/org/leader-code.service';
 import { StaffAdminsService } from '@/modules/org/staff-admins.service';
@@ -834,11 +834,10 @@ export class AuthController {
 
     // The account's own fields, the language among them (`users.locale`, ADR-0179 §2): the person's, never an office's.
     // A day the code was issued brings its month (owner, 24 Dec 2026); a month alone leaves the day as it was.
-    const issued = account.codeIssuedOn
-      ? { companyJoinMonth: account.codeIssuedOn.slice(0, 7) }
-      : account.companyJoinMonth
-        ? monthAloneFields(account.companyJoinMonth, (await this.users.findById(ctx.userId).select('codeIssuedOn').lean<{ codeIssuedOn?: string | null }>().exec())?.codeIssuedOn)
-        : {};
+    const accountDay = account.companyJoinMonth && !account.codeIssuedOn
+      ? (await this.users.findById(ctx.userId).select('codeIssuedOn').lean<{ codeIssuedOn?: string | null }>().exec())?.codeIssuedOn
+      : null;
+    const issued = codeIssuedSet(account, accountDay);
     await this.users.updateOne({ _id: ctx.userId }, { $set: { ...account, ...issued } }).exec();
     if (workStatus !== undefined) {
       if (ctx.membershipId) {

@@ -8,12 +8,17 @@ export interface CodeIssued {
 }
 
 /**
- * **The day and month to write onto an account** for what a form gave: the day with its month, a month alone, or `null`
- * for nothing given.
+ * **The one rule for writing the code's day and month onto an account** (owner, 24 Dec 2026): a day brings its month; a
+ * month alone is written, and drops the account's day (`accountDay`) when that day is of another month — a stale day
+ * would outrank the month wherever the account is read. Nothing given: nothing to write.
  */
-export function codeIssuedFields(given: CodeIssued): { codeIssuedOn: string | null; companyJoinMonth: string } | null {
+export function codeIssuedSet(
+  given: CodeIssued, accountDay?: string | null,
+): { companyJoinMonth?: string; codeIssuedOn?: string | null } {
   if (given.codeIssuedOn) return { codeIssuedOn: given.codeIssuedOn, companyJoinMonth: given.codeIssuedOn.slice(0, 7) };
-  return given.companyJoinMonth ? { codeIssuedOn: null, companyJoinMonth: given.companyJoinMonth } : null;
+  const month = given.companyJoinMonth;
+  if (!month) return {};
+  return accountDay && accountDay.slice(0, 7) !== month ? { companyJoinMonth: month, codeIssuedOn: null } : { companyJoinMonth: month };
 }
 
 /**
@@ -22,8 +27,8 @@ export function codeIssuedFields(given: CodeIssued): { codeIssuedOn: string | nu
  * overwritten: the person's word, or the office's on the member page, stands.
  */
 export async function fillCodeIssued(users: Model<UserDocument>, userId: string, given: CodeIssued): Promise<void> {
-  const fields = codeIssuedFields(given);
-  if (!fields) return;
+  const fields = codeIssuedSet(given);
+  if (!fields.companyJoinMonth) return;
   const knowsLess = fields.codeIssuedOn
     ? { codeIssuedOn: null, companyJoinMonth: { $in: [null, fields.companyJoinMonth] } }
     : { companyJoinMonth: null };
@@ -36,10 +41,3 @@ export function joiningIssued(given: CodeIssued): { codeIssuedOn: string } | { c
   return given.companyJoinMonth ? { companyJoinMonth: given.companyJoinMonth } : {};
 }
 
-/**
- * **What to write for a month given alone, over an account that may hold a day** (owner, 24 Dec 2026): the month, and the
- * day cleared when it is of another month — a stale day would outrank the month wherever the account is read.
- */
-export function monthAloneFields(month: string, accountDay: string | null | undefined): { companyJoinMonth: string; codeIssuedOn?: null } {
-  return accountDay && accountDay.slice(0, 7) !== month ? { companyJoinMonth: month, codeIssuedOn: null } : { companyJoinMonth: month };
-}

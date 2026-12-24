@@ -36,7 +36,7 @@ import { ONBOARDING_MESSAGES, ONBOARDING_REFUSALS } from './onboarding.messages'
 import { JoinRequestRepository, MemberInviteRepository } from './org.repositories';
 import { TransfersService, type RequestedTransferView } from './transfers.service';
 import { BrandingReader } from '@/modules/branding/branding-reader';
-import { fillCodeIssued, type CodeIssued } from '@/modules/users/code-issued';
+import { codeIssuedSet, fillCodeIssued, joiningIssued, type CodeIssued } from '@/modules/users/code-issued';
 import type { BrandingPalette } from '@/domain/branding/palette';
 
 const DAY_MS = 86_400_000;
@@ -241,16 +241,19 @@ export class InvitesService {
    */
   async checkAgentCode(ctx: RequestContext, typed: string, leaderMembershipId?: string): Promise<AgentCodeCheck> {
     const agentCode = typed.trim();
-    if (ctx.kpmId) await this.checkCode(ctx.kpmId, agentCode);
-    const leader = await this.leaderFor(ctx, leaderMembershipId);
-    const kpm = await this.office(ctx);
+    const [, leader, kpm] = await Promise.all([
+      ctx.kpmId ? this.checkCode(ctx.kpmId, agentCode) : null, this.leaderFor(ctx, leaderMembershipId), this.office(ctx),
+    ]);
     const holder = await this.users.findOne({ companyId: kpm.companyId, agentCode, deletedAt: null }).exec();
     if (holder && String(holder._id) === ctx.userId) return { outcome: 'own_code' };
     if (holder) {
       const membership = await this.members.findOne(ctx, { userId: String(holder._id), status: { $in: ['active', 'pending'] } });
       const fullName = displayNameOf(holder) ?? holder.fullName;
       if (membership?.leaderId === null) {
-        const refused = await this.approvals.assertTaggable(ctx, membership, String(leader._id)).then(() => false, () => true);
+        const refused = await this.approvals.assertTaggable(ctx, membership, String(leader._id)).then(() => false, (err: unknown) => {
+          if (err instanceof DomainException) return true;
+          throw err;
+        });
         return refused ? { outcome: 'not_taggable' } : { outcome: 'will_link', fullName };
       }
       if (membership?.leaderId === String(leader._id)) return { outcome: 'in_your_unit', fullName };
@@ -350,7 +353,7 @@ export class InvitesService {
         fullName: input.fullName.trim(),
         phone: input.phone.trim(),
         joinDate: input.joinDate,
-        companyJoinMonth: input.codeIssuedOn ? input.codeIssuedOn.slice(0, 7) : input.companyJoinMonth ?? null,
+        companyJoinMonth: codeIssuedSet(input).companyJoinMonth ?? null,
         codeIssuedOn: input.codeIssuedOn ?? null,
         tokenHash: inviteTokenHash(token),
         status: 'pending',
@@ -507,7 +510,7 @@ export class InvitesService {
     const { row, kpm } = await this.open(token);
     const scoped = RequestContext.joiningTenant(new RequestContext(userId, 'none', null), String(kpm._id));
     // The form showed the leader's date filled in and the person may have changed it (owner, 24 Dec 2026): theirs decides.
-    await this.join(scoped, row, userId, { ownCodeDate: true });
+    await this.join(scoped, row, userId, {});
   }
 
   /**
@@ -540,7 +543,9 @@ export class InvitesService {
    * accepted, the leader told, and a new hire's activation started.
    */
   private async join(
-    scoped: RequestContext, row: MemberInviteDocument, userId: string, { ownCodeDate = false } = {},
+    scoped: RequestContext, row: MemberInviteDocument, userId: string,
+    /** What decides about the code: the invite's; `{}` on sign-up, where the person wrote theirs on the account. */
+    issued: CodeIssued = row,
   ): Promise<string> {
     const leader = await this.members.findById(scoped, row.leaderMembershipId);
     if (!leader || leader.status !== 'active') {
@@ -591,10 +596,7 @@ export class InvitesService {
         // ADR-0267 §3: the recruiter is whoever sent the invitation — the leader, or the office adding someone for them.
         registeredByMembershipId: row.invitedByMembershipId ?? String(leader._id),
         // What the leader gave decides; with nothing, or on sign-up where the person may have changed it, the account's.
-        joining: {
-          joinDate: row.joinDate,
-          ...(ownCodeDate ? {} : row.codeIssuedOn ? { codeIssuedOn: row.codeIssuedOn } : row.companyJoinMonth ? { companyJoinMonth: row.companyJoinMonth } : {}),
-        },
+        joining: { joinDate: row.joinDate, ...joiningIssued(issued) },
       });
     } catch (err) {
       await this.invites.updateMany(
@@ -620,7 +622,7 @@ export class InvitesService {
     // Their number, from the invite, where the account has none yet.
     await this.users.updateOne({ _id: userId, phone: null }, { $set: { phone: row.phone } }).exec();
     // And what the leader gave about the code, where the account knows less — not on sign-up, where the person wrote theirs.
-    if (!ownCodeDate) await fillCodeIssued(this.users, userId, row);
+    await fillCodeIssued(this.users, userId, issued);
     await this.requests.updateMany(
       scoped, { membershipId, status: 'pending' }, { $set: { status: 'cancelled', decidedAt: this.clock.now() } },
     );

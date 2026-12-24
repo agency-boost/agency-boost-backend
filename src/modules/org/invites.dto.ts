@@ -11,7 +11,6 @@ const SAY = ONBOARDING_REFUSALS.VALIDATION_FAILED;
 
 const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_SHAPE = /^\d{4}-\d{2}$/;
-const CODE_DAY_SHAPE = DATE_SHAPE;
 /** What a person types for a WhatsApp number: digits, spaces and dashes, a `+` in front at most. */
 const PHONE_SHAPE = /^\+?\d[\d -]{7,22}$/;
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -72,7 +71,7 @@ export class AddAgentDto {
   })
   @IsOptional()
   @IsString()
-  @Matches(CODE_DAY_SHAPE, { message: field(AUTH_REFUSALS.VALIDATION_FAILED.codeIssuedOnShape) })
+  @Matches(DATE_SHAPE, { message: field(AUTH_REFUSALS.VALIDATION_FAILED.codeIssuedOnShape) })
   codeIssuedOn?: string;
 
   @ApiPropertyOptional({

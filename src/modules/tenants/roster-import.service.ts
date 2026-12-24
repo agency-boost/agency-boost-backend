@@ -13,7 +13,7 @@ import { localDayOf } from '@/common/time/local-day';
 import {
   codeIssuedOnFor, isLeaderClass, roleClassOf, ROSTER_INVITATION, shortOfRung, tierOfRung, type RoleClass,
 } from '@/domain/constants';
-import { monthAloneFields } from '@/modules/users/code-issued';
+import { codeIssuedSet } from '@/modules/users/code-issued';
 import { AuditService } from '@/modules/audit/audit.service';
 import { agentCodePattern } from '@/modules/config/analytics-config';
 import { AnalyticsConfigReader } from '@/modules/config/analytics-config.reader';
@@ -1038,7 +1038,7 @@ export class RosterImportService {
     if (account) {
       const userSet: Record<string, unknown> = {};
       const userBefore: Record<string, unknown> = {};
-      const give = (field: 'dateOfBirth' | 'companyJoinMonth' | 'codeIssuedOn' | 'gender' | 'phone', value: string | null) => {
+      const give = (field: 'dateOfBirth' | 'gender' | 'phone', value: string | null) => {
         if (value === null || value === (account[field] ?? null)) return;
         if (field === 'phone' && account.phone) return;
         userSet[field] = value;
@@ -1046,12 +1046,11 @@ export class RosterImportService {
       };
       give('phone', row.phone);
       give('dateOfBirth', row.dateOfBirth);
-      give('companyJoinMonth', row.companyJoinMonth);
-      give('codeIssuedOn', row.codeIssuedOn);
-      // A month alone of another month: the account's day of the old month goes with it.
-      if (!row.codeIssuedOn && row.companyJoinMonth && 'codeIssuedOn' in monthAloneFields(row.companyJoinMonth, account.codeIssuedOn)) {
-        userSet.codeIssuedOn = null;
-        userBefore.codeIssuedOn = account.codeIssuedOn ?? null;
+      // The code's day and month, by the one rule (`codeIssuedSet`): a month alone of another month drops the old day.
+      for (const [field, value] of Object.entries(codeIssuedSet(row, account.codeIssuedOn)) as ['companyJoinMonth' | 'codeIssuedOn', string | null][]) {
+        if (value === (account[field] ?? null)) continue;
+        userSet[field] = value;
+        userBefore[field] = account[field] ?? null;
       }
       give('gender', row.gender);
       if (Object.keys(userSet).length > 0) {

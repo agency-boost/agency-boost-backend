@@ -33,7 +33,7 @@ import { refuseWith } from '@/common/validation/fields';
 import { localDayOf } from '@/common/time/local-day';
 import { DEFAULT_TENANT_TIMEZONE } from '@/domain/constants';
 import { codeDateProblem, joinMonthProblem } from '@/modules/users/personal-data';
-import { codeIssuedFields, fillCodeIssued, joiningIssued, type CodeIssued } from '@/modules/users/code-issued';
+import { codeIssuedSet, fillCodeIssued, joiningIssued, type CodeIssued } from '@/modules/users/code-issued';
 import { ADD_USER_REFUSALS } from './add-user.messages';
 import { Company, type CompanyDocument } from './company.schema';
 import { isOwnerOf } from './kpm-owners';
@@ -500,7 +500,7 @@ export class AddUserService {
         roleClass: placement.rung.class,
         leaderMembershipId: placement.leader ? String(placement.leader._id) : null,
         makeOwner: placement.makeOwner,
-        companyJoinMonth: codeIssuedFields(input)?.companyJoinMonth ?? null,
+        companyJoinMonth: codeIssuedSet(input).companyJoinMonth ?? null,
         codeIssuedOn: input.codeIssuedOn ?? null,
         newKpm: created,
         invitedByUserId: ctx.auditActors.actorUserId,

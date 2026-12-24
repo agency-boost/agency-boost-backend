@@ -7,7 +7,7 @@ import { RequestContext } from '@/common/context/request-context';
 import { localDayOf } from '@/common/time/local-day';
 import { DEFAULT_TENANT_TIMEZONE, type Gender, type WorkStatus } from '@/domain/constants';
 import { birthDateProblem, joinMonthProblem, codeDateProblem } from '@/modules/users/personal-data';
-import { codeIssuedFields } from '@/modules/users/code-issued';
+import { codeIssuedSet } from '@/modules/users/code-issued';
 import { DomainException, NotFoundException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
 import type { Reader } from '@/common/i18n/reader';
@@ -183,7 +183,7 @@ export class AuthService {
       agentCode,
       // ADR-0158: theirs, on the account. How they work waits here for the office that takes them on.
       dateOfBirth: input.dateOfBirth,
-      ...(codeIssuedFields(input) ?? {}),
+      ...codeIssuedSet(input),
       gender: input.gender,
       registeredWorkStatus: input.workStatus,
       status: 'invited',

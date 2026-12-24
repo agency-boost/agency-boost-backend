@@ -194,9 +194,6 @@ export class InviteLinkController {
     private readonly limiter: RateLimiter,
   ) {}
 
-  private limit(key: string, max: number): void {
-    limitPerHour(this.limiter, key, max);
-  }
 
   @Public()
   @Get(':token')
@@ -213,7 +210,7 @@ export class InviteLinkController {
   @ApiResponse(refusal(404, '`NOT_FOUND` — the link opens nothing: unknown, cancelled, used, expired, or an office that has stopped — answered as a link into another office is.'))
   @ApiResponse(refusal(429, '`AUTH_RATE_LIMITED` — too many link openings from this address.'))
   async banner(@Param('token') token: string, @Req() req: Request) {
-    this.limit(`invite-link:ip:${req.ip ?? 'unknown'}`, 60);
+    limitPerHour(this.limiter, `invite-link:ip:${req.ip ?? 'unknown'}`, 60);
     // A public route has no context, and still a reader: the one `AuthGuard` read off the request's header.
     return this.invites.banner(token, readerOfRequest(req));
   }
@@ -239,7 +236,7 @@ export class InviteLinkController {
   @ApiResponse(refusal(422, '`ORG_LEADER_NOT_IN_KPM` — the leader who invited you has left the office.'))
   @ApiResponse(refusal(429, '`AUTH_RATE_LIMITED` — too many attempts from this account.'))
   async accept(@Ctx() ctx: RequestContext, @Param('token') token: string) {
-    this.limit(`invite-accept:${ctx.userId}`, 20);
+    limitPerHour(this.limiter, `invite-accept:${ctx.userId}`, 20);
     return this.invites.acceptSignedIn(ctx, token);
   }
 }

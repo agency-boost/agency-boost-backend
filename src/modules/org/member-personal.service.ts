@@ -10,6 +10,7 @@ import { AuditService } from '@/modules/audit/audit.service';
 import { AUTH_REFUSALS } from '@/modules/auth/auth.messages';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
 import { birthDateProblem, joinMonthProblem, codeDateProblem } from '@/modules/users/personal-data';
+import { codeIssuedSet } from '@/modules/users/code-issued';
 import { User, UserDocument } from '@/modules/users/user.schema';
 import { DirectoryService, type DirectoryMember, type MemberPersonal } from './directory.service';
 import { MEMBER_PERSONAL_REFUSALS } from './member-personal.messages';
@@ -166,9 +167,9 @@ export class MemberPersonalService {
     const account = ACCOUNT_FIELDS.filter((f): f is AccountField => changed.includes(f));
     if (account.length > 0) {
       const set: Record<string, unknown> = Object.fromEntries(account.map((f) => [f, input[f]]));
-      // A day the code was issued brings its month (owner, 24 Dec 2026); a month alone drops a day of another month.
-      if (changed.includes('codeIssuedOn')) set.companyJoinMonth = (input.codeIssuedOn as string).slice(0, 7);
-      else if (changed.includes('companyJoinMonth') && before.codeIssuedOn?.slice(0, 7) !== input.companyJoinMonth) set.codeIssuedOn = null;
+      // A day the code was issued brings its month; a month alone drops a day of another month (`codeIssuedSet`).
+      if (changed.includes('codeIssuedOn')) Object.assign(set, codeIssuedSet({ codeIssuedOn: input.codeIssuedOn }));
+      else if (changed.includes('companyJoinMonth')) Object.assign(set, codeIssuedSet({ companyJoinMonth: input.companyJoinMonth }, before.codeIssuedOn));
       await this.users.updateOne({ _id: member.userId }, { $set: set }).exec();
     }
     const onMembership: Record<string, unknown> = Object.fromEntries(
