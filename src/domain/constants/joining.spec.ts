@@ -8,6 +8,7 @@ import {
   LEADER_CODE_REDEEMS,
   REGISTRATION,
   STAFF_INVITES,
+  codeIssuedOnFor,
   joinDateViolation,
   joinedAsFor,
 } from './index';
@@ -74,6 +75,28 @@ describe('the join date and its classification (ADR-0169)', () => {
     for (const no of ['2026-02-30', '27/10/2026', '', 20261027, null]) {
       expect(english(joinDateViolation(no, today))).toBe('joinDate must be a real date, written YYYY-MM-DD.');
     }
+  });
+
+  it('owner 24 Dec 2026: with the day the code was issued, new hire up to the same day a year back, both ends in', () => {
+    const today = '2026-12-24';
+    expect(joinedAsFor('2026-12-24', today, '2025-12-24')).toBe('new_hire');
+    expect(joinedAsFor('2026-12-24', today, '2025-12-23')).toBe('existing_agent');
+    expect(joinedAsFor('2026-12-24', today, '2026-12-24')).toBe('new_hire');
+    // A code issued after the join date (a leader's join date set back): an existing agent.
+    expect(joinedAsFor('2026-12-01', today, '2026-12-02')).toBe('existing_agent');
+    // A leap day a year back has no twin: the 28th still counts, the 29th of the year before the join date's is gone.
+    expect(joinedAsFor('2029-02-28', '2029-03-01', '2028-02-28')).toBe('new_hire');
+    expect(joinedAsFor('2029-02-28', '2029-03-01', '2028-02-27')).toBe('existing_agent');
+    // The month alone still decides by whole months.
+    expect(joinedAsFor('2026-12-24', today, '2025-12')).toBe('new_hire');
+    expect(joinedAsFor('2026-12-24', today, '2025-11')).toBe('existing_agent');
+  });
+
+  it('owner 24 Dec 2026: memberships.codeIssuedOn is the day where given, the month’s 1st where only the month is', () => {
+    expect(codeIssuedOnFor('2025-11-03')).toBe('2025-11-03');
+    expect(codeIssuedOnFor('2025-11')).toBe('2025-11-01');
+    expect(codeIssuedOnFor(null)).toBeNull();
+    expect(codeIssuedOnFor('03/11/2025')).toBeNull();
   });
 
   it('P18.10-T5 AC-3 says each refusal in Indonesian too, the field named as the API names it', () => {

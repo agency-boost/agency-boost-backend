@@ -32,7 +32,8 @@ import { User, type UserDocument } from '@/modules/users/user.schema';
 import { refuseWith } from '@/common/validation/fields';
 import { localDayOf } from '@/common/time/local-day';
 import { DEFAULT_TENANT_TIMEZONE } from '@/domain/constants';
-import { joinMonthProblem } from '@/modules/users/personal-data';
+import { codeDateProblem, joinMonthProblem } from '@/modules/users/personal-data';
+import { codeIssuedSet, fillCodeIssued, joiningIssued, type CodeIssued } from '@/modules/users/code-issued';
 import { ADD_USER_REFUSALS } from './add-user.messages';
 import { Company, type CompanyDocument } from './company.schema';
 import { isOwnerOf } from './kpm-owners';
@@ -158,6 +159,8 @@ interface PlacementInput {
   makeOwner?: boolean;
   /** `YYYY-MM`, the month the agent code was issued: what decides new hire or existing agent, whoever adds them. */
   companyJoinMonth?: string;
+  /** `YYYY-MM-DD`, the day the agent code was issued (owner, 24 Dec 2026): decides before the month. */
+  codeIssuedOn?: string;
 }
 
 export const userInviteTokenHash = (token: string): string => createHash('sha256').update(token).digest('hex');
@@ -209,16 +212,16 @@ export class AddUserService {
 
   // ------------------------------------------------------------------ who may, and where
 
-  /** A month the form gave for the agent code: a real month, not one still to come — refused before anything is written. */
-  private checkMonth(month: string | undefined): void {
-    if (month === undefined) return;
-    const problem = joinMonthProblem(month, localDayOf(this.clock.now(), DEFAULT_TENANT_TIMEZONE));
+  /**
+   * The day or month the form gave for the agent code: a real one, not still to come — refused before anything is
+   * written.
+   */
+  private checkIssued(given: CodeIssued): void {
+    const today = localDayOf(this.clock.now(), DEFAULT_TENANT_TIMEZONE);
+    const problem = given.codeIssuedOn !== undefined && given.codeIssuedOn !== null
+      ? codeDateProblem(given.codeIssuedOn, today)
+      : given.companyJoinMonth ? joinMonthProblem(given.companyJoinMonth, today) : null;
     if (problem) refuseWith([problem]);
-  }
-
-  /** The month the agent code was issued, written to an account that has none: the profile then shows what decided. */
-  private async fillMonth(userId: string, month: string | null): Promise<void> {
-    if (month) await this.users.updateOne({ _id: userId, companyJoinMonth: null }, { $set: { companyJoinMonth: month } }).exec();
   }
 
   /** The Super Admin as themselves — never in a support session, which only looks. */
@@ -452,7 +455,7 @@ export class AddUserService {
   ): Promise<UserInvited> {
     const phone = normalisePhone(input.phone);
     if (!phone) throw new InvalidRequestException(SAY.VALIDATION_FAILED.phone, { field: 'phone' });
-    this.checkMonth(input.companyJoinMonth);
+    this.checkIssued(input);
     const email = input.email?.trim().toLowerCase() || null;
     if (input.kpmId && input.newKpm) throw new InvalidRequestException(SAY.VALIDATION_FAILED.kpmOrNewKpm, { field: 'newKpm' });
     if (input.newKpm && !(this.platform(ctx) && can(ctx, 'kpm:create'))) {
@@ -497,7 +500,8 @@ export class AddUserService {
         roleClass: placement.rung.class,
         leaderMembershipId: placement.leader ? String(placement.leader._id) : null,
         makeOwner: placement.makeOwner,
-        companyJoinMonth: input.companyJoinMonth ?? null,
+        companyJoinMonth: codeIssuedSet(input).companyJoinMonth ?? null,
+        codeIssuedOn: input.codeIssuedOn ?? null,
         newKpm: created,
         invitedByUserId: ctx.auditActors.actorUserId,
         invitedByMembershipId: ctx.membershipId,
@@ -573,7 +577,7 @@ export class AddUserService {
     if (input.newKpm && !can(ctx, 'kpm:create')) throw new PermissionDeniedException('kpm:create');
     const account = isValidObjectId(userId) ? await this.users.findOne({ _id: userId, deletedAt: null }).exec() : null;
     if (!account) throw new NotFoundException('User');
-    this.checkMonth(input.companyJoinMonth);
+    this.checkIssued(input);
 
     let kpm: KpmDocument | null = null;
     let companyId: string;
@@ -605,7 +609,7 @@ export class AddUserService {
         await this.memberships.updateById(waitingCtx, String(waiting._id), { $set: { status: 'removed', removedAt: now } });
         undo.push(() => this.memberships.updateById(waitingCtx, String(waiting._id), { $set: { status: 'pending', removedAt: null } }));
       }
-      membership = await this.join(scoped, String(account._id), placement, null, undo, {}, input.companyJoinMonth ?? null);
+      membership = await this.join(scoped, String(account._id), placement, null, undo, {}, input);
     } catch (err) {
       await this.rollBack(undo);
       if (created && kpm) await this.tenants.discardHalfMade(ctx, String(kpm._id), 'member.place_failed');
@@ -615,7 +619,7 @@ export class AddUserService {
     const kpmId = String(kpm!._id);
     const scoped = this.inKpm(ctx, kpmId);
     if (waiting && waitingCtx) await this.retireWaiting(waitingCtx, waiting, now);
-    await this.fillMonth(String(account._id), input.companyJoinMonth ?? null);
+    await fillCodeIssued(this.users, String(account._id), input);
     // A new hire's activation starts once the placement stands, as on every other join, failing open.
     await startActivation(this.activations, scoped, String(membership._id));
     await this.notifyPlaced(String(account._id), kpm!);
@@ -651,8 +655,8 @@ export class AddUserService {
     undo: Array<() => Promise<unknown>>,
     /** For an owner granted through an invitation: who granted it, and the audit row's `via` (ADR-0286 §2). */
     granted: Pick<AddOwnerOptions, 'addedByUserId' | 'auditAfter'> = {},
-    /** The month the agent code was issued, as the form gave it; `null`: the account's decides. */
-    month: string | null = null,
+    /** What the form gave about the code: the day or the month; neither, the account's decides. */
+    issued: CodeIssued = {},
   ): Promise<MembershipDocument> {
     const leaderId = placement.leader ? String(placement.leader._id) : null;
     const membership = await this.hierarchy.create(scoped, {
@@ -667,7 +671,7 @@ export class AddUserService {
       // issued** — the form's, else the account's — as for a leader's add; with no month on file, an existing agent.
       joining: placement.makeOwner
         ? { joinedAs: 'existing_agent' }
-        : { withoutMonth: 'existing_agent', ...(month ? { companyJoinMonth: month } : {}) },
+        : { withoutMonth: 'existing_agent', ...joiningIssued(issued) },
     });
     const id = String(membership._id);
     if (membership.joinedAs === 'new_hire' && leaderId) {
@@ -888,7 +892,7 @@ export class AddUserService {
       membership = await this.join(
         scoped, userId, { rung: this.rungOf(rung), leader, makeOwner }, row.invitedByMembershipId, undo,
         { addedByUserId: row.invitedByUserId, auditAfter: { via: 'user_invitation', invitationId: String(row._id), invitedByUserId: row.invitedByUserId } },
-        row.companyJoinMonth ?? null,
+        row,
       );
     } catch (err) {
       await this.rollBack(undo);
@@ -899,7 +903,7 @@ export class AddUserService {
     if (live && waitingCtx) await this.retireWaiting(waitingCtx, live, now);
     // Their number, where the account has none: the one the invitation was sent to.
     if (!user.phone) await this.users.updateOne({ _id: userId, phone: null }, { $set: { phone: row.phone } }).exec();
-    await this.fillMonth(userId, row.companyJoinMonth);
+    await fillCodeIssued(this.users, userId, row);
     await startActivation(this.activations, scoped, String(membership._id));
     await this.audit.record(scoped, {
       action: 'user_invitation.accepted',

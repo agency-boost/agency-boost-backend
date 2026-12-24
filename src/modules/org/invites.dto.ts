@@ -65,6 +65,16 @@ export class AddAgentDto {
   companyJoinMonth?: string;
 
   @ApiPropertyOptional({
+    example: '2026-11-03',
+    description: '`YYYY-MM-DD`: the day the agent code was issued (*Tanggal kode agen terbit*, owner 24 Dec 2026). **The '
+      + 'system decides new hire or existing agent from it** (`joinedAsFor`), before any `companyJoinMonth`. Not after today.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(DATE_SHAPE, { message: field(AUTH_REFUSALS.VALIDATION_FAILED.codeIssuedOnShape) })
+  codeIssuedOn?: string;
+
+  @ApiPropertyOptional({
     description:
       'The Owner’s or an Admin’s choice of unit: any active member of the office. A leader adds to their own unit, '
       + 'and naming anybody else is 404.',
@@ -93,4 +103,19 @@ export class DeclineTransferDto {
   @IsString()
   @MaxLength(300)
   reason?: string;
+}
+
+/** *+ Tambah anggota*'s check of a code before it is saved (owner, 24 Dec 2026): the code, and whose unit as on the form. */
+export class CheckAgentCodeQueryDto {
+  @ApiProperty({ example: '80777', description: 'The agent code as typed. Its shape is checked as on the form.' })
+  @Transform(trimmed)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(32)
+  agentCode!: string;
+
+  @ApiPropertyOptional({ description: 'The Owner’s or an Admin’s choice of unit, as on the form. A leader’s own when omitted.' })
+  @IsOptional()
+  @IsMongoId()
+  leaderMembershipId?: string;
 }

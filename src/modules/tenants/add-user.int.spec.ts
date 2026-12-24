@@ -559,6 +559,22 @@ describe('P19.28-T1 Tambah user and Masukkan (ADR-0286)', () => {
       expect((await accepted({})).m).toMatchObject({ joinedAs: 'existing_agent' });
     });
 
+    it('the code day decides before any month, and is written to the account with its month (owner, 24 Dec 2026)', async () => {
+      const recent = await accepted({ codeIssuedOn: '2025-11-22' });
+      expect(recent.m).toMatchObject({ joinedAs: 'new_hire', codeIssuedOn: '2025-11-22' });
+      expect(recent.user).toMatchObject({ codeIssuedOn: '2025-11-22', companyJoinMonth: '2025-11' });
+    });
+
+    it('a code day more than 12 months before joining makes an existing agent (owner, 24 Dec 2026)', async () => {
+      expect((await accepted({ codeIssuedOn: '2025-11-21' })).m).toMatchObject({ joinedAs: 'existing_agent' });
+    });
+
+    it('a code day after today is refused 400, and nothing is written', async () => {
+      const bekasi = await office('Bekasi Barat Branch');
+      await add(rina(bekasi.kpmId, bekasi.aab.membershipId, { codeIssuedOn: '2026-12-31' })).expect(400);
+      expect(await col('userInvitations').countDocuments({})).toBe(0);
+    });
+
     it('a month still to come is refused 400 naming the field, and nothing is written', async () => {
       const bekasi = await office('Bekasi Barat Branch');
       const res = await add(rina(bekasi.kpmId, bekasi.aab.membershipId, { companyJoinMonth: '2027-01' })).expect(400);

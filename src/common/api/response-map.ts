@@ -114,7 +114,7 @@ import {
 import { CapabilityCatalogDto } from '@/modules/capability/capability.response.dto';
 import { BillingKpmListDto, BillingKpmRowDto, BillingPricesDto } from '@/modules/billing/billing.response.dto';
 import {
-  AcceptedInviteDto, AddAgentResultDto, InviteBannerDto, InviteListDto, RequestedTransferDto, SharedInviteDto,
+  AcceptedInviteDto, AddAgentResultDto, AgentCodeCheckDto, InviteBannerDto, InviteListDto, RequestedTransferDto, SharedInviteDto,
   TransferDto,
 } from '@/modules/org/invites.response.dto';
 import {
@@ -371,6 +371,7 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   OnboardingController_tag: { type: UntaggedMemberDto, isArray: true },
   // P18.8-T3 (ADR-0170): + Add agent, its invites and transfers; an invite's link; the office's transfer requests.
   NewHireAgentsController_add: { type: AddAgentResultDto },
+  NewHireAgentsController_check: { type: AgentCodeCheckDto },
   NewHireAgentsController_list: { type: InviteListDto },
   NewHireAgentsController_resend: { type: SharedInviteDto },
   NewHireAgentsController_cancel: { type: InviteListDto },

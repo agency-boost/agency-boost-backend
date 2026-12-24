@@ -142,6 +142,10 @@ export const AUTH_REFUSALS = refusals('modules/auth', {
       en: 'companyJoinMonth must be a month, YYYY-MM',
       id: 'companyJoinMonth harus berupa bulan, YYYY-MM',
     },
+    codeIssuedOnShape: {
+      en: 'codeIssuedOn must be a date, YYYY-MM-DD',
+      id: 'codeIssuedOn harus berupa tanggal, YYYY-MM-DD',
+    },
     workStatusShape: {
       en: 'workStatus must be full_time or part_time',
       id: 'workStatus harus full_time atau part_time',

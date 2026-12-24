@@ -538,7 +538,7 @@ export class RosterTemplateDto {
   @ApiProperty({
     type: String,
     example: 'Kode agen,Nama,Peran,Kode upline,No. WhatsApp,Email,Tanggal bergabung,Waktu,Tanggal lahir,Jenis kelamin,'
-      + 'Bulan bergabung di perusahaan',
+      + 'Tanggal kode agen terbit',
     description: 'A3\'s nine columns, then the two other demographic columns (ADR-0205 §5). Only *Kode agen*, '
       + '*Nama* and *Peran* are required; today\'s English names are read as aliases, so an old file still imports.',
   })

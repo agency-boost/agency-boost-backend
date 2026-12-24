@@ -1,7 +1,7 @@
 import { isLocalDate, type LocalDate } from '@/common/time/local-day';
 import type { Message } from '@/common/i18n/sentence';
 import { AGENT_CODE_PATTERN, JOINING, normalisePhone, type Gender, type WorkStatus } from '@/domain/constants';
-import { birthDateProblem, joinMonthProblem } from '@/modules/users/personal-data';
+import { birthDateProblem, joinMonthProblem, codeDateProblem } from '@/modules/users/personal-data';
 import { ROSTER_ROW_WORDS } from './roster-import.messages';
 import { TENANTS_REFUSALS } from './tenants.messages';
 
@@ -50,7 +50,8 @@ export const ROSTER_HEADER_NAMES: Readonly<Record<RosterField, string>> = {
   workStatus: 'Waktu',
   dateOfBirth: 'Tanggal lahir',
   gender: 'Jenis kelamin',
-  companyJoinMonth: 'Bulan bergabung di perusahaan',
+  // Owner, 24 Dec 2026: the day the code was issued; a month alone, as old files hold, is still read.
+  companyJoinMonth: 'Tanggal kode agen terbit',
 };
 
 /** The columns, in the template's order, by their header names. The template download writes exactly this header. */
@@ -59,6 +60,9 @@ export const ROSTER_TEMPLATE_HEADER = ROSTER_COLUMNS.join(',');
 
 /** A row cannot be read without these three: who, what code, which rung (the A3 mockup's own check). */
 export const ROSTER_REQUIRED_FIELDS: readonly RosterField[] = ['agentCode', 'fullName', 'role'];
+
+/** The names the code column had while it held a month: a workbook under one of them holds months, not days. */
+const MONTH_ALIASES = ['bulan bergabung di perusahaan', 'companyjoinmonth', 'company join month', 'bulan bergabung'] as const;
 
 /**
  * **Old files still import** (ADR-0205 §5; ADR-0184 §1): a header cell is read by its name, in any case, A3's words
@@ -77,7 +81,7 @@ const ALIASES: Readonly<Record<RosterField, readonly string[]>> = {
   workStatus: ['waktu', 'workstatus', 'work status', 'status kerja', 'penuh/paruh waktu'],
   dateOfBirth: ['tanggal lahir', 'dateofbirth', 'date of birth'],
   gender: ['jenis kelamin', 'gender'],
-  companyJoinMonth: ['bulan bergabung di perusahaan', 'companyjoinmonth', 'company join month', 'bulan bergabung'],
+  companyJoinMonth: ['tanggal kode agen terbit', 'codeissuedon', 'code issued on', ...MONTH_ALIASES],
 };
 
 const FIELD_OF_NAME = new Map<string, RosterField>(
@@ -87,6 +91,13 @@ const FIELD_OF_NAME = new Map<string, RosterField>(
 /** A header cell as its name is compared: the byte-order mark, a trailing `*` and runs of spaces gone, any case. */
 function headerKey(cell: string): string {
   return cell.replace(/^﻿/, '').replace(/\*+$/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+const MONTH_HEADERS = new Set<string>(MONTH_ALIASES);
+
+/** Whether a header cell is the code column under its old, month name (owner, 24 Dec 2026). */
+export function isMonthHeader(cell: string): boolean {
+  return MONTH_HEADERS.has(headerKey(cell));
 }
 
 /** The field a header cell names, or `null`. */
@@ -139,9 +150,9 @@ export const COMMENT_PREFIX = '#';
  * not a name in the upline column, a chain of three, a name with a comma, and one with no WhatsApp number.
  */
 export const ROSTER_EXAMPLES: readonly (readonly string[])[] = [
-  ['88001', 'Agus Prasetyo', 'AB', '', '0812 1100 8801', 'agus@example.test', '02/03/2015', 'Full-time', '12/05/1984', 'male', '2012-03'],
-  ['88002', 'Puspita, Sari', 'AAB', '88001', '0812 1100 8802', 'sari@example.test', '01/07/2019', 'Full-time', '02/11/1990', 'female', '2016-08'],
-  ['88003', 'Rina Wijaya', 'Agent', '88002', '', 'rina@example.test', '15/01/2026', 'Part-time', '21/07/1998', 'female', '2024-01'],
+  ['88001', 'Agus Prasetyo', 'AB', '', '0812 1100 8801', 'agus@example.test', '02/03/2015', 'Full-time', '12/05/1984', 'male', '01/03/2012'],
+  ['88002', 'Puspita, Sari', 'AAB', '88001', '0812 1100 8802', 'sari@example.test', '01/07/2019', 'Full-time', '02/11/1990', 'female', '15/08/2016'],
+  ['88003', 'Rina Wijaya', 'Agent', '88002', '', 'rina@example.test', '15/01/2026', 'Part-time', '21/07/1998', 'female', '08/01/2024'],
 ];
 
 /** **The CSV template: the header, and nothing else** (ADR-0184). The guide is the Excel template's *Petunjuk* sheet. */
@@ -177,8 +188,10 @@ export interface RosterRow {
   workStatus: WorkStatus | null;
   dateOfBirth: LocalDate | null;
   gender: Gender | null;
-  /** `YYYY-MM`. */
+  /** `YYYY-MM`: the month the code was issued — the day's month where the cell holds a day. */
   companyJoinMonth: string | null;
+  /** `YYYY-MM-DD`: the day the code was issued, where the cell holds a day (owner, 24 Dec 2026); else `null`. */
+  codeIssuedOn: string | null;
   /**
    * What is wrong with the row's **required** cells — *Kode agen*, *Nama*, *Peran* — and its *Email*, or with the line.
    * A row with any is skipped for them, each naming its cell; an *Email* problem only on a new person's row, since an
@@ -394,11 +407,14 @@ export function parseRoster(text: string, today: LocalDate, codeRule?: AgentCode
       const problem = birthDateProblem(dateOfBirth, today);
       if (problem) { blank('dateOfBirth', problem); dateOfBirth = null; }
     }
-    const monthTyped = value('companyJoinMonth');
-    let companyJoinMonth: string | null = monthTyped ? isoMonth(monthTyped) : null;
+    // *Tanggal kode agen terbit*: a day (owner, 24 Dec 2026), or a month as an old file holds it.
+    const issuedTyped = value('companyJoinMonth');
+    const issuedDay = issuedTyped ? isoDay(issuedTyped) : null;
+    let codeIssuedOn: string | null = issuedDay && isLocalDate(issuedDay) ? issuedDay : null;
+    let companyJoinMonth: string | null = issuedTyped ? isoMonth(issuedTyped) : null;
     if (companyJoinMonth !== null) {
-      const problem = joinMonthProblem(companyJoinMonth, today);
-      if (problem) { blank('companyJoinMonth', problem); companyJoinMonth = null; }
+      const problem = codeIssuedOn ? codeDateProblem(codeIssuedOn, today) : joinMonthProblem(companyJoinMonth, today);
+      if (problem) { blank('companyJoinMonth', problem); companyJoinMonth = null; codeIssuedOn = null; }
     }
     const workTyped = value('workStatus');
     const workStatus = workTyped ? WORK_STATUS_WORDS[workTyped.toLowerCase()] ?? null : null;
@@ -414,7 +430,7 @@ export function parseRoster(text: string, today: LocalDate, codeRule?: AgentCode
     rows.push({
       line, cells, agentCode, fullName, role, leaderAgentCode, phone, email,
       joinDate: joinDate as LocalDate | null, workStatus, dateOfBirth: dateOfBirth as LocalDate | null, gender,
-      companyJoinMonth, problems, warnings,
+      companyJoinMonth, codeIssuedOn, problems, warnings,
     });
   }
 

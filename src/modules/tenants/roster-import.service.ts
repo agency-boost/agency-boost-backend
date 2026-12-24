@@ -13,6 +13,7 @@ import { localDayOf } from '@/common/time/local-day';
 import {
   codeIssuedOnFor, isLeaderClass, roleClassOf, ROSTER_INVITATION, shortOfRung, tierOfRung, type RoleClass,
 } from '@/domain/constants';
+import { codeIssuedSet } from '@/modules/users/code-issued';
 import { AuditService } from '@/modules/audit/audit.service';
 import { agentCodePattern } from '@/modules/config/analytics-config';
 import { AnalyticsConfigReader } from '@/modules/config/analytics-config.reader';
@@ -882,11 +883,12 @@ export class RosterImportService {
       // ADR-0267 §3: who imported them. A new hire among them is credited to nobody just below.
       registeredByMembershipId: scoped.membershipId ?? null,
       workStatus: row.workStatus,
-      // **The system decides from *Bulan bergabung di perusahaan*** — the month the code was issued — as for any add
+      // **The system decides from *Tanggal kode agen terbit*** — the month the code was issued — as for any add
       // (`joinedAsFor`; owner, 23 Dec 2026): a new hire stays a new hire whoever imports them. A blank month: an existing
       // agent. An import still starts no activation (P13-T1).
       joining: {
         companyJoinMonth: row.companyJoinMonth,
+        codeIssuedOn: row.codeIssuedOn,
         withoutMonth: 'existing_agent',
         ...(row.joinDate ? { joinDate: row.joinDate } : {}),
       },
@@ -901,6 +903,7 @@ export class RosterImportService {
         // ADR-0158: optional in an import; a blank one is completed on `/profile`, as an existing person's is.
         dateOfBirth: row.dateOfBirth,
         companyJoinMonth: row.companyJoinMonth,
+        codeIssuedOn: row.codeIssuedOn,
         gender: row.gender,
         // Nobody holds this account's password, so there is none to replace: the invitation, or a reset, sets the first.
         mustChangePassword: false,
@@ -1015,8 +1018,12 @@ export class RosterImportService {
       membershipBefore.joinDate = member.joinDate ?? null;
     }
     // The month the code was issued, corrected on the account below: 3M and the recruit month follow it (two clocks).
-    const issuedOn = codeIssuedOnFor(row.companyJoinMonth);
-    if (member.joinedAs && issuedOn && plan.account && row.companyJoinMonth !== (plan.account.companyJoinMonth ?? null)) {
+    // A month alone that is the account's own month changes nothing: it must not round a day on file down to the 1st.
+    const issuedOn = codeIssuedOnFor(row.codeIssuedOn ?? row.companyJoinMonth);
+    const issuedChanged = plan.account && (row.codeIssuedOn
+      ? row.codeIssuedOn !== (plan.account.codeIssuedOn ?? null)
+      : row.companyJoinMonth !== (plan.account.companyJoinMonth ?? null));
+    if (member.joinedAs && issuedOn && issuedChanged) {
       membershipSet.codeIssuedOn = issuedOn;
       membershipBefore.codeIssuedOn = member.codeIssuedOn ?? null;
     }
@@ -1031,7 +1038,7 @@ export class RosterImportService {
     if (account) {
       const userSet: Record<string, unknown> = {};
       const userBefore: Record<string, unknown> = {};
-      const give = (field: 'dateOfBirth' | 'companyJoinMonth' | 'gender' | 'phone', value: string | null) => {
+      const give = (field: 'dateOfBirth' | 'gender' | 'phone', value: string | null) => {
         if (value === null || value === (account[field] ?? null)) return;
         if (field === 'phone' && account.phone) return;
         userSet[field] = value;
@@ -1039,7 +1046,12 @@ export class RosterImportService {
       };
       give('phone', row.phone);
       give('dateOfBirth', row.dateOfBirth);
-      give('companyJoinMonth', row.companyJoinMonth);
+      // The code's day and month, by the one rule (`codeIssuedSet`): a month alone of another month drops the old day.
+      for (const [field, value] of Object.entries(codeIssuedSet(row, account.codeIssuedOn)) as ['companyJoinMonth' | 'codeIssuedOn', string | null][]) {
+        if (value === (account[field] ?? null)) continue;
+        userSet[field] = value;
+        userBefore[field] = account[field] ?? null;
+      }
       give('gender', row.gender);
       if (Object.keys(userSet).length > 0) {
         await this.users.updateOne({ _id: account._id }, { $set: userSet }).exec();

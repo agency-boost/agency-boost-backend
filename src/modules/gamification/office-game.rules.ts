@@ -28,9 +28,10 @@ export const OFFICE_GAME = {
 export const OFFICE_STAGES = [
   { code: 'KIOS', name: 'Kios', cost: 0 },
   { code: 'RUKO', name: 'Ruko', cost: 10 },
-  { code: 'KANTOR', name: 'Kantor', cost: 40 },
-  { code: 'CABANG', name: 'Kantor Cabang', cost: 100 },
-  { code: 'PUSAT', name: 'Kantor Pusat', cost: 200 },
+  // Owner, 24 Dec 2026: harder from Ruko on (was 40 / 100 / 200): 840 coins to Kantor Pusat, some 4–5 months of steady work.
+  { code: 'KANTOR', name: 'Kantor', cost: 80 },
+  { code: 'CABANG', name: 'Kantor Cabang', cost: 250 },
+  { code: 'PUSAT', name: 'Kantor Pusat', cost: 500 },
 ] as const;
 export const LAST_STAGE = OFFICE_STAGES.length - 1;
 
