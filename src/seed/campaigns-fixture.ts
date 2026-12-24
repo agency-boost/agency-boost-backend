@@ -21,7 +21,7 @@ import { seedObjectId } from './coaching-fixture';
  * | `APE_SPRINT` | seasonal; M−2 to M (the month before last is the office's empty one) | APE ≥ Rp X; New Hire ≥ Rina's + 1 | Running; Rina's dialog: APE ✓, New Hire *Not uploaded yet* |
  * | `NEW_HIRE_BLITZ` | seasonal; M | New Hire ≥ 3 | Running |
  * | `APE_CHALLENGE_NEXT` | seasonal; the next calendar quarter | APE ≥ Rp 300 Jt | Upcoming, chaseable |
- * | `PERSISTENCY_PUSH` | seasonal; last month, locked from the 8th | persistency ≥ Rina's — or the first of APE, New Hire, new active agents and touches on which she is above Budi; the title says which | Ended; **final** on the first read: Rina qualified, Budi not met |
+ * | `PERSISTENCY_PUSH` | seasonal; last month, locked by hand by the compliance seed (a month stays open thirty days) | persistency ≥ Rina's — or the first of APE, New Hire, new active agents and touches on which she is above Budi; the title says which | Ended; **final** on the first read: Rina qualified, Budi not met |
  * | `YEAR_END_DRIVE` | Phase 5's, its dates snapped to whole months, M−1 to M+1 | APE ≥ Rp 500 Jt | Running |
  * | `RECRUIT_SPRINT` | Phase 5's | Recruitment success rate ≥ 0.3 | Ended |
  * | `PROMOTION_AGENT_AAB` | structural promotion; rolling 12 months; `AGENT` | APE ≥ Rp 1.200 Jt; New active agents ≥ 3 | Never final |

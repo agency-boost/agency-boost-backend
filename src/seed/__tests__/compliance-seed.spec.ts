@@ -26,7 +26,7 @@ async function as(email: string, flags: { owner?: boolean } = {}): Promise<Reque
 /**
  * **Phase 18.3 — the compliance fixture** (P18.3-T3 AC-1; `compliance-fixture.ts`, whose header says which account
  * shows what): training for Phase 18's cast, and D-seed's override of Budi's final persistency standing. The seed run
- * as the command runs it, at 10:00 on Saturday 10 October 2026 in Jakarta — September locked on the 8th — read back
+ * as the command runs it, at 10:00 on Saturday 10 October 2026 in Jakarta — September locked by hand by the seed — read back
  * through the owning modules' own readings, and run a second time to prove it writes nothing.
  */
 describe('Phase 18.3 the compliance seed — a run at 10:00 on 10 October 2026 in Jakarta', () => {
@@ -195,7 +195,7 @@ describe('Phase 18.3 the compliance seed — a run at 10:00 on 10 October 2026 i
  * **Before the month locks**, D-seed's override is not written — nothing is final to correct — and the run says so;
  * nothing is frozen either. The training rows are written all the same.
  */
-describe('Phase 18.3 the compliance seed — a run on 5 October 2026, before September locks', () => {
+describe('Phase 18.3 the compliance seed — a run on 5 October 2026, September still open on its schedule', () => {
   const clock = new FixedClock(new Date('2026-10-05T03:00:00Z'));
   let seeded: SeedResult;
 
@@ -206,11 +206,13 @@ describe('Phase 18.3 the compliance seed — a run on 5 October 2026, before Sep
   }, RUN_MS);
   afterAll(stopMongo);
 
-  it('P18.3-T3 AC-1 skips the override and says why, freezing nothing', async () => {
-    expect(seeded.compliance.written).toBe(25);
-    expect(seeded.compliance.override).toMatch(/^skipped: .* is not final until its month locks/);
-    expect(seeded.compliance.guide).toContain('no override this run');
-    expect(await col('campaignStandings').countDocuments({})).toBe(0);
-    expect(await col('auditLog').countDocuments({ action: { $in: ['campaign_standing.finalised', 'campaign_standing.overridden'] } })).toBe(0);
+  // Owner, 24 Dec 2026: a month stays open thirty days after it ends, so September is open until 30 October. Changed:
+  // this run skipped the override; the seed now locks the push's month by hand as the Owner, audited, then writes it.
+  it('P18.3-T3 AC-1 locks the push’s month by hand as the Owner, audited, then writes the override', async () => {
+    expect(seeded.compliance.written).toBe(25 + 1);
+    expect(seeded.compliance.override).toBe('set');
+    expect(await col('productionMonths').findOne({ month: '2026-09', lockOverride: 'locked' })).not.toBeNull();
+    expect(await col('auditLog').countDocuments({ action: 'upload.month_locked', targetId: '2026-09' })).toBe(1);
+    expect(await col('auditLog').countDocuments({ action: 'campaign_standing.overridden' })).toBe(1);
   });
 });

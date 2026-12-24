@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { clearCollections, startMongo, stopMongo } from '../../test/mongo';
+import { PRODUCTION } from '@/domain/constants';
 import { up } from './0020-kpm-production-lock-grace';
 
 /** P9-T4. The office's own row gets the window ADR-0050 set, and an office that chose one keeps it. */
@@ -18,7 +19,7 @@ describe('0020 — every office gets a production lock window', () => {
     await kpms().insertOne({ code: '0417', settings: { activityBackdateGraceDays: 7 } } as never);
     expect(await up(mongoose.connection.db as mongoose.mongo.Db)).toEqual({ updated: 1 });
     expect((await kpms().findOne({ code: '0417' }))!.settings).toEqual({
-      activityBackdateGraceDays: 7, productionLockGraceDays: 7,
+      activityBackdateGraceDays: 7, productionLockGraceDays: PRODUCTION.LOCK_GRACE_DAYS,
     });
   });
 

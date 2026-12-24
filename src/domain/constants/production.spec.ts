@@ -5,7 +5,7 @@ describe('PRODUCTION (P19.21-T1; ADR-0274 §3)', () => {
     expect(PRODUCTION.HISTORY_FROM).toBe('2024-01');
   });
 
-  it('P19.21-T1 AC-8 keeps a month open until the 7th of the next month', () => {
-    expect(PRODUCTION.LOCK_GRACE_DAYS).toBe(7);
+  it('keeps a month open for thirty days after it ends (owner, 24 Dec 2026; was the 7th of the next month)', () => {
+    expect(PRODUCTION.LOCK_GRACE_DAYS).toBe(30);
   });
 });

@@ -181,7 +181,7 @@ describe('P19.3-T2 the KPM setup card and the months still open', () => {
         branchFilled: false,
         members: 1,
         // Step 6: Nov 2026, *"Terbuka sampai 7 Des 2026"*.
-        openMonth: { month: '2026-11', closesOn: '2026-12-07' },
+        openMonth: { month: '2026-11', closesOn: '2026-12-30' },
         target: null,
       });
       expect(SETUP_STEPS).toEqual([
@@ -383,12 +383,13 @@ describe('P19.3-T2 the KPM setup card and the months still open', () => {
     /*
      * *Changed 2026-11-06 (P19.5-T3; ADR-0214 §11, amending ADR-0050):* this read *"once 7 November has passed, October
      * closes and only November is named"*. A month of the required history that was never written stays open past its
-     * schedule until its first upload — as Data upload keeps it — so the Overview names it still.
+     * schedule until its first upload — as Data upload keeps it — so the Overview names it still. *Changed 2026-12-24:*
+     * the schedule is thirty days (owner), so October's closes on 30 November.
      */
-    it('P19.5-T3 ADR-0214 §11 once 7 November has passed, a never-written October stays named, as Data upload keeps it open', async () => {
-      (wired.clock as FixedClock).set(new Date('2026-11-08T03:00:00Z'));
+    it('P19.5-T3 ADR-0214 §11 once 30 November has passed, a never-written October stays named, as Data upload keeps it open', async () => {
+      (wired.clock as FixedClock).set(new Date('2026-12-01T03:00:00Z'));
       try {
-        expect((await setupOf(runningOwner())).missing.map((m) => m.month)).toEqual(['2026-10', '2026-11']);
+        expect((await setupOf(runningOwner())).missing.map((m) => m.month)).toEqual(['2026-10', '2026-11', '2026-12']);
         expect((await wired.productionMonths.state(runningOwner(), '2026-10')).reason).toBe('history');
       } finally {
         (wired.clock as FixedClock).set(NOW);
@@ -397,13 +398,13 @@ describe('P19.3-T2 the KPM setup card and the months still open', () => {
 
     it('P19.5-T3 ADR-0214 §11 a month first written after its schedule closes its grace days after that write', async () => {
       await db().collection('productionMonths').insertOne({
-        kpmId: RUNNING, month: '2026-10', revision: 1, firstWrittenOn: '2026-11-10', lockOverride: null, deletedAt: null,
+        kpmId: RUNNING, month: '2026-10', revision: 1, firstWrittenOn: '2026-12-03', lockOverride: null, deletedAt: null,
       });
       try {
-        // October's schedule closed on 7 November; its first write, on the 10th, opened it until the 17th.
-        (wired.clock as FixedClock).set(new Date('2026-11-15T03:00:00Z'));
+        // October's schedule closed on 30 November; its first write, on 3 December, opened it until 2 January.
+        (wired.clock as FixedClock).set(new Date('2026-12-20T03:00:00Z'));
         expect((await setupOf(runningOwner())).missing.map((m) => m.month)).toContain('2026-10');
-        (wired.clock as FixedClock).set(new Date('2026-11-20T03:00:00Z'));
+        (wired.clock as FixedClock).set(new Date('2027-01-05T03:00:00Z'));
         expect((await setupOf(runningOwner())).missing.map((m) => m.month)).not.toContain('2026-10');
       } finally {
         (wired.clock as FixedClock).set(NOW);
