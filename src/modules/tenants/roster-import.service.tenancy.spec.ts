@@ -627,6 +627,22 @@ describe('RosterImportService (P3.2-T4; A3 since P19.3-T4, ADR-0205)', () => {
       expect(rahmat).toMatchObject({ joinedAs: 'existing_agent' });
     });
 
+    it('owner 24 Dec 2026: an old file’s month keeps a day of that month on file; another month drops it', async () => {
+      await service.commit(theOwner(), kpmId, a3(
+        person('101', 'Rahmat', 'AB'),
+        line('102', 'Nadia', 'Agent', '101', '0812 1100 2201', '102@k.test', '', '', '', '', '03/04/2026'),
+      ));
+      const users = mongoose.model(User.name);
+      expect(await users.findOne({ agentCode: '102' }).lean()).toMatchObject({ codeIssuedOn: '2026-04-03', companyJoinMonth: '2026-04' });
+      expect(await byCode('102')).toMatchObject({ joinedAs: 'new_hire', codeIssuedOn: '2026-04-03' });
+      await service.commit(theOwner(), kpmId, a3(line('102', 'Nadia', 'Agent', '101', '', '', '', '', '', '', '2026-04')));
+      expect(await byCode('102')).toMatchObject({ codeIssuedOn: '2026-04-03' });
+      expect(await users.findOne({ agentCode: '102' }).lean()).toMatchObject({ codeIssuedOn: '2026-04-03' });
+      await service.commit(theOwner(), kpmId, a3(line('102', 'Nadia', 'Agent', '101', '', '', '', '', '', '', '2026-02')));
+      expect(await byCode('102')).toMatchObject({ codeIssuedOn: '2026-02-01' });
+      expect(await users.findOne({ agentCode: '102' }).lean()).toMatchObject({ codeIssuedOn: null, companyJoinMonth: '2026-02' });
+    });
+
     it('P19.3-T4 AC-11 no password is returned, stored for anybody to read, or owed: the person chooses their own', async () => {
       const result = await service.commit(theOwner(), kpmId, a3(person('101', 'Rahmat', 'AB')));
       expect(JSON.stringify(result)).not.toMatch(/password/i);

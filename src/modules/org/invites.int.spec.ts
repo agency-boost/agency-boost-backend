@@ -451,6 +451,15 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
       expect(await col('transferRequests').countDocuments({})).toBe(0);
     });
 
+    it('says not_taggable for somebody under nobody whom no add places: the office’s root or Owner', async () => {
+      for (const code of ['10001', '10010']) expect((await check(code).expect(200)).body).toEqual({ outcome: 'not_taggable' });
+    });
+
+    it('is rate limited per person: the 121st check in an hour is 429', async () => {
+      for (let n = 0; n < 120; n += 1) await check('80777').expect(200);
+      expect((await check('80777').expect(429)).body.error.code).toBe('AUTH_RATE_LIMITED');
+    });
+
     it('checks the shape as the form does, and keeps a leader to their own unit', async () => {
       expect((await check('abc').expect(400)).body.error.code).toBe('VALIDATION_FAILED');
       await check('80777', `&leaderMembershipId=${id.PEER}`).expect(404);
@@ -1179,7 +1188,7 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
   describe('permissions, per role (AC-7)', () => {
     it('P18.8-T3 AC-7 declares one permission per route, and the link’s banner none', () => {
       expect(declaredPermissions(NewHireAgentsController)).toEqual({
-        add: 'member:invite', list: 'member:invite', resend: 'member:invite', cancel: 'member:invite', myTransfers: 'member:invite',
+        add: 'member:invite', check: 'member:invite', list: 'member:invite', resend: 'member:invite', cancel: 'member:invite', myTransfers: 'member:invite',
       });
       expect(declaredPermissions(TransferRequestsController)).toEqual({
         queue: 'member:transfer_approve', approve: 'member:transfer_approve', decline: 'member:transfer_approve',

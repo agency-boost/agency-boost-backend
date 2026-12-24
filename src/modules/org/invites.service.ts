@@ -99,12 +99,13 @@ export type AddAgentResult =
  *   accept signed in.
  * - `own_code` — the asker's own. `invite_pending` — an invite for it is already waiting.
  * - `in_your_unit` — already under the leader chosen, with their name. `will_link` — in this office, under nobody: placed
- *   at once, with their name. `transfer` — under another leader here: a transfer request, and no name (the P18.8 exit
+ *   at once, with their name. `not_taggable` — under nobody, but nobody adds them to a unit: the office's root or Owner,
+ *   an orphan who still leads a unit, a staff admin (`ApprovalsService.assertTaggable`, the refusals the save meets). `transfer` — under another leader here: a transfer request, and no name (the P18.8 exit
  *   review, M3: nothing of another unit is the asker's to learn).
  * - `in_another_kpm` — a member of another office: the invite would be refused when they accept. No office is named.
  */
 export type AgentCodeCheck =
-  | { outcome: 'free' | 'has_account' | 'own_code' | 'invite_pending' | 'transfer' | 'in_another_kpm' }
+  | { outcome: 'free' | 'has_account' | 'own_code' | 'invite_pending' | 'transfer' | 'not_taggable' | 'in_another_kpm' }
   | { outcome: 'in_your_unit' | 'will_link'; fullName: string };
 
 /** The banner a link opens (AC-4), before anybody is signed in: who, where, and what is filled in for them. */
@@ -248,7 +249,10 @@ export class InvitesService {
     if (holder) {
       const membership = await this.members.findOne(ctx, { userId: String(holder._id), status: { $in: ['active', 'pending'] } });
       const fullName = displayNameOf(holder) ?? holder.fullName;
-      if (membership?.leaderId === null) return { outcome: 'will_link', fullName };
+      if (membership?.leaderId === null) {
+        const refused = await this.approvals.assertTaggable(ctx, membership, String(leader._id)).then(() => false, () => true);
+        return refused ? { outcome: 'not_taggable' } : { outcome: 'will_link', fullName };
+      }
       if (membership?.leaderId === String(leader._id)) return { outcome: 'in_your_unit', fullName };
       if (membership) return { outcome: 'transfer' };
     }

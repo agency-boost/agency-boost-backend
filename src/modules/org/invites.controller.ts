@@ -27,6 +27,22 @@ const OUTSIDE =
   '`NOT_FOUND` — an invite outside your reach: another leader’s unit for an AB or an AAB, an id that is nobody’s, '
   + 'or one in another office, which is answered exactly alike.';
 
+/** Rate limited as the other public routes are (`AuthController.limit`): `max` an hour against one key. */
+function limitPerHour(limiter: RateLimiter, key: string, max: number): void {
+  const retryAfter = limiter.check(key, max, 60 * 60);
+  if (retryAfter !== null) {
+    throw new DomainException(
+      ErrorCode.AUTH_RATE_LIMITED,
+      ONBOARDING_REFUSALS.AUTH_RATE_LIMITED.tooMany({ minutes: Math.ceil(retryAfter / 60) }),
+      HttpStatus.TOO_MANY_REQUESTS,
+      { retryAfterSeconds: retryAfter },
+    );
+  }
+}
+
+/** How many codes one person may check in an hour: a form typed by hand, never a walk over a range of codes. */
+const CODE_CHECKS_PER_HOUR = 120;
+
 /**
  * Where a shared link points: the app's origin, not the API's — a person opens a page, not an endpoint. From
  * configuration because it differs per environment, falling back to the local dev server.
@@ -51,6 +67,7 @@ export class NewHireAgentsController {
     private readonly invites: InvitesService,
     private readonly transfers: TransfersService,
     private readonly config: ConfigService,
+    private readonly limiter: RateLimiter,
   ) {}
 
   @Post('agents')
@@ -94,12 +111,14 @@ export class NewHireAgentsController {
       'What *+ Tambah anggota* would do with the code, writing nothing (owner, 24 Dec 2026): `free` or `has_account` '
       + '(an invite), `will_link` (placed at once, with their name), `in_your_unit` (already there, with their name), '
       + '`transfer` (under another leader here; no name), `invite_pending`, `own_code`, or `in_another_kpm` (no office '
-      + 'named). The same reach as the form.',
+      + 'named). The same reach as the form. Rate limited per person, ' + CODE_CHECKS_PER_HOUR + ' an hour.',
   })
   @ApiResponse(OK)
   @ApiResponse(refusal(400, '`VALIDATION_FAILED` — the code’s shape.'))
   @ApiResponse(refusal(404, OUTSIDE))
+  @ApiResponse(refusal(429, '`AUTH_RATE_LIMITED` — too many checks in the hour; `details.retryAfterSeconds`.'))
   async check(@Ctx() ctx: RequestContext, @Query() query: CheckAgentCodeQueryDto) {
+    limitPerHour(this.limiter, `agent-code-check:${ctx.userId}`, CODE_CHECKS_PER_HOUR);
     return this.invites.checkAgentCode(ctx, query.agentCode, query.leaderMembershipId);
   }
 
@@ -175,17 +194,8 @@ export class InviteLinkController {
     private readonly limiter: RateLimiter,
   ) {}
 
-  /** Rate limited as the other public routes are (`AuthController.limit`): `max` an hour against one key. */
   private limit(key: string, max: number): void {
-    const retryAfter = this.limiter.check(key, max, 60 * 60);
-    if (retryAfter !== null) {
-      throw new DomainException(
-        ErrorCode.AUTH_RATE_LIMITED,
-        ONBOARDING_REFUSALS.AUTH_RATE_LIMITED.tooMany({ minutes: Math.ceil(retryAfter / 60) }),
-        HttpStatus.TOO_MANY_REQUESTS,
-        { retryAfterSeconds: retryAfter },
-      );
-    }
+    limitPerHour(this.limiter, key, max);
   }
 
   @Public()

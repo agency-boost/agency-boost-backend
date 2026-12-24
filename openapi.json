@@ -31581,7 +31581,7 @@
     },
     "/api/v1/new-hires/agents/check": {
       "get": {
-        "description": "What *+ Tambah anggota* would do with the code, writing nothing (owner, 24 Dec 2026): `free` or `has_account` (an invite), `will_link` (placed at once, with their name), `in_your_unit` (already there, with their name), `transfer` (under another leader here; no name), `invite_pending`, `own_code`, or `in_another_kpm` (no office named). The same reach as the form.\n\n**Requires `member:invite`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "What *+ Tambah anggota* would do with the code, writing nothing (owner, 24 Dec 2026): `free` or `has_account` (an invite), `will_link` (placed at once, with their name), `in_your_unit` (already there, with their name), `transfer` (under another leader here; no name), `invite_pending`, `own_code`, or `in_another_kpm` (no office named). The same reach as the form. Rate limited per person, 120 an hour.\n\n**Requires `member:invite`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "NewHireAgentsController_check_v1",
         "parameters": [
           {
@@ -31647,6 +31647,16 @@
           },
           "404": {
             "description": "`NOT_FOUND` — an invite outside your reach: another leader’s unit for an AB or an AAB, an id that is nobody’s, or one in another office, which is answered exactly alike.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`AUTH_RATE_LIMITED` — too many checks in the hour; `details.retryAfterSeconds`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -88564,9 +88574,10 @@
               "in_your_unit",
               "will_link",
               "transfer",
+              "not_taggable",
               "in_another_kpm"
             ],
-            "description": "`free`/`has_account`: an invite. `will_link`: placed at once. `transfer`: a transfer request. `own_code`, `invite_pending`, `in_your_unit`: refused on save. `in_another_kpm`: refused when they accept."
+            "description": "`free`/`has_account`: an invite. `will_link`: placed at once. `transfer`: a transfer request. `own_code`, `invite_pending`, `in_your_unit`, `not_taggable`: refused on save. `in_another_kpm`: refused when they accept."
           },
           "fullName": {
             "type": "string",

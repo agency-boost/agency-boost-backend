@@ -5,7 +5,7 @@ import { decodeText } from '@/common/spreadsheet/text';
 import { writeWorkbook } from '@/common/spreadsheet/write-xlsx';
 import { looksLikeZip } from '@/common/spreadsheet/zip-guard';
 import {
-  fieldOfHeader, ROSTER_COLUMNS, ROSTER_EXAMPLES, ROSTER_FIELDS, ROSTER_HEADER_NAMES, ROSTER_REQUIRED_FIELDS,
+  fieldOfHeader, isMonthHeader, ROSTER_COLUMNS, ROSTER_EXAMPLES, ROSTER_FIELDS, ROSTER_HEADER_NAMES, ROSTER_REQUIRED_FIELDS,
   type RosterField,
 } from './roster-csv';
 import { ROSTER_TEMPLATE_WORDS } from './roster-template.messages';
@@ -42,8 +42,11 @@ function isRosterHeader(cells: readonly string[]): boolean {
  */
 export async function rosterTextOf(bytes: Uint8Array): Promise<string> {
   if (!looksLikeZip(bytes)) return decodeText(bytes).text;
-  // *Tanggal kode agen terbit* is a day now (owner, 24 Dec 2026), read as the other date columns are.
-  const { rows } = await readXlsx(bytes, { isHeader: isRosterHeader });
+  // *Tanggal kode agen terbit* is a day now (owner, 24 Dec 2026), read as the other date columns are — except in a workbook
+  // whose header still names the month column, whose date cells are months: read again with that column as months.
+  const read = await readXlsx(bytes, { isHeader: isRosterHeader });
+  const monthAt = read.rows.find(isRosterHeader)?.findIndex(isMonthHeader) ?? -1;
+  const { rows } = monthAt < 0 ? read : await readXlsx(bytes, { isHeader: isRosterHeader, monthColumns: [monthAt] });
   return rows.map(csvLineOf).join('\n');
 }
 

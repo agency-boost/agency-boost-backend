@@ -13,6 +13,7 @@ import { localDayOf } from '@/common/time/local-day';
 import {
   codeIssuedOnFor, isLeaderClass, roleClassOf, ROSTER_INVITATION, shortOfRung, tierOfRung, type RoleClass,
 } from '@/domain/constants';
+import { monthAloneFields } from '@/modules/users/code-issued';
 import { AuditService } from '@/modules/audit/audit.service';
 import { agentCodePattern } from '@/modules/config/analytics-config';
 import { AnalyticsConfigReader } from '@/modules/config/analytics-config.reader';
@@ -1017,9 +1018,12 @@ export class RosterImportService {
       membershipBefore.joinDate = member.joinDate ?? null;
     }
     // The month the code was issued, corrected on the account below: 3M and the recruit month follow it (two clocks).
+    // A month alone that is the account's own month changes nothing: it must not round a day on file down to the 1st.
     const issuedOn = codeIssuedOnFor(row.codeIssuedOn ?? row.companyJoinMonth);
-    const accountIssued = plan.account ? plan.account.codeIssuedOn ?? plan.account.companyJoinMonth ?? null : null;
-    if (member.joinedAs && issuedOn && plan.account && (row.codeIssuedOn ?? row.companyJoinMonth) !== accountIssued) {
+    const issuedChanged = plan.account && (row.codeIssuedOn
+      ? row.codeIssuedOn !== (plan.account.codeIssuedOn ?? null)
+      : row.companyJoinMonth !== (plan.account.companyJoinMonth ?? null));
+    if (member.joinedAs && issuedOn && issuedChanged) {
       membershipSet.codeIssuedOn = issuedOn;
       membershipBefore.codeIssuedOn = member.codeIssuedOn ?? null;
     }
@@ -1044,6 +1048,11 @@ export class RosterImportService {
       give('dateOfBirth', row.dateOfBirth);
       give('companyJoinMonth', row.companyJoinMonth);
       give('codeIssuedOn', row.codeIssuedOn);
+      // A month alone of another month: the account's day of the old month goes with it.
+      if (!row.codeIssuedOn && row.companyJoinMonth && 'codeIssuedOn' in monthAloneFields(row.companyJoinMonth, account.codeIssuedOn)) {
+        userSet.codeIssuedOn = null;
+        userBefore.codeIssuedOn = account.codeIssuedOn ?? null;
+      }
       give('gender', row.gender);
       if (Object.keys(userSet).length > 0) {
         await this.users.updateOne({ _id: account._id }, { $set: userSet }).exec();

@@ -35,3 +35,11 @@ export function joiningIssued(given: CodeIssued): { codeIssuedOn: string } | { c
   if (given.codeIssuedOn) return { codeIssuedOn: given.codeIssuedOn };
   return given.companyJoinMonth ? { companyJoinMonth: given.companyJoinMonth } : {};
 }
+
+/**
+ * **What to write for a month given alone, over an account that may hold a day** (owner, 24 Dec 2026): the month, and the
+ * day cleared when it is of another month — a stale day would outrank the month wherever the account is read.
+ */
+export function monthAloneFields(month: string, accountDay: string | null | undefined): { companyJoinMonth: string; codeIssuedOn?: null } {
+  return accountDay && accountDay.slice(0, 7) !== month ? { companyJoinMonth: month, codeIssuedOn: null } : { companyJoinMonth: month };
+}

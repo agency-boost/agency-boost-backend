@@ -157,6 +157,18 @@ describe('the roster as a file (ADR-0184; A3’s columns since P19.3-T4)', () =>
       expect(rows.map((r) => [r.line, r.agentCode, r.problems])).toEqual([[2, '88001', []]]);
     });
 
+    it('owner 24 Dec 2026: a workbook under the old month header reads its date cells as months, the new one as days', async () => {
+      const read = async (header: string) => {
+        const workbook = new Workbook();
+        const sheet = workbook.addWorksheet('Data');
+        sheet.addRow(['Kode agen', 'Nama', 'Peran', header]);
+        sheet.addRow(['88001', 'Agus', 'AB', new Date(Date.UTC(2021, 6, 1))]);
+        return parseRoster(await rosterTextOf(new Uint8Array(await workbook.xlsx.writeBuffer())), TODAY).rows[0];
+      };
+      expect(await read('Bulan bergabung di perusahaan')).toMatchObject({ companyJoinMonth: '2021-07', codeIssuedOn: null });
+      expect(await read('Tanggal kode agen terbit')).toMatchObject({ companyJoinMonth: '2021-07', codeIssuedOn: '2021-07-01' });
+    });
+
     it('answers a row’s problem on the row the sheet shows, naming its cell', async () => {
       const workbook = await open(await rosterWorkbook(readerIn('en'), null));
       workbook.getWorksheet('Data')!.getRow(7).values = ['88003', 'Rina', 'Agent', '88002', '', 'not-an-email'];

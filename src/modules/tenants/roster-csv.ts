@@ -93,6 +93,14 @@ function headerKey(cell: string): string {
   return cell.replace(/^﻿/, '').replace(/\*+$/, '').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
+/** The names the code column had while it held a month: a workbook under one of them holds months, not days. */
+const MONTH_HEADERS = new Set(['bulan bergabung di perusahaan', 'companyjoinmonth', 'company join month', 'bulan bergabung']);
+
+/** Whether a header cell is the code column under its old, month name (owner, 24 Dec 2026). */
+export function isMonthHeader(cell: string): boolean {
+  return MONTH_HEADERS.has(headerKey(cell));
+}
+
 /** The field a header cell names, or `null`. */
 export function fieldOfHeader(cell: string): RosterField | null {
   return FIELD_OF_NAME.get(headerKey(cell)) ?? null;

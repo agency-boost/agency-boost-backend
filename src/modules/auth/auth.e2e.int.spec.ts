@@ -3604,6 +3604,19 @@ describe('auth and admin over HTTP', () => {
       await api().patch('/api/v1/auth/me').set(theirs).send({ preferredName: 42 }).expect(400);
     });
 
+    it('owner 24 Dec 2026: a code day brings its month; a month alone of another month drops the old day', async () => {
+      const person = await makeUser(`day-${Math.random()}@kpm.test`);
+      const theirs = { Authorization: `Bearer ${person.accessToken}` };
+      await api().patch('/api/v1/auth/me').set(theirs).send({ codeIssuedOn: '2025-11-03' }).expect(200);
+      expect((await api().get('/api/v1/auth/me').set(theirs).expect(200)).body.user)
+        .toMatchObject({ codeIssuedOn: '2025-11-03', companyJoinMonth: '2025-11' });
+      await api().patch('/api/v1/auth/me').set(theirs).send({ companyJoinMonth: '2025-11' }).expect(200);
+      expect((await api().get('/api/v1/auth/me').set(theirs).expect(200)).body.user.codeIssuedOn).toBe('2025-11-03');
+      await api().patch('/api/v1/auth/me').set(theirs).send({ companyJoinMonth: '2023-01' }).expect(200);
+      expect((await api().get('/api/v1/auth/me').set(theirs).expect(200)).body.user)
+        .toMatchObject({ codeIssuedOn: null, companyJoinMonth: '2023-01' });
+    });
+
     it('AC-4, AC-6: refuses a profile birth date under 18, a future join month, a null and a malformed value', async () => {
       const person = await makeUser(`bad-${Math.random()}@kpm.test`);
       const theirs = { Authorization: `Bearer ${person.accessToken}` };
