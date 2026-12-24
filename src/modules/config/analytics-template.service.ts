@@ -136,7 +136,7 @@ export class AnalyticsTemplateService {
     const previous = (await this.published(companyId, templateId))?.payload ?? platformAnalyticsConfig();
     const offices = await this.reader.officesReading(companyId, templateId);
     const held = await this.held(ctx, offices);
-    return normaliseAnalyticsDraft(payload as unknown as AdvancedAnalyticsConfig, previous, new Set(held.keys())) as unknown as
+    return normaliseAnalyticsDraft(payload as unknown as AdvancedAnalyticsConfig, previous, held) as unknown as
       Record<string, unknown>;
   }
 
