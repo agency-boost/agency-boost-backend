@@ -6,7 +6,7 @@ import {
 type Row = {
   hire: { membershipId: string; name: string }; unit: { kind: string; leader: { membershipId: string; name: string } | null };
   joinDate: string; day: number; firstSaleDate: string | null; firstSaleDay: number | null; firstSaleSource: string | null;
-  status: string; activation3M: string; leftOn: string | null;
+  status: string; activation3M: string; dataIncomplete: boolean; leftOn: string | null;
   checklist: { state: string; done: number; total: number; pct: number; overdue: boolean } | null;
 };
 type Share = { activated: number; notActivated: number; late: number; inProgress: number; pct: number | null };
@@ -287,7 +287,7 @@ describe('P18.8-T6 — 3M activation and /new-hires (ADR-0171 §2, ADR-0173)', (
         return (await h.http().get(`/new-hires/${id(who)}`).expect(200)).body.newHire;
       };
       expect(await strip('SARI', 'BUDI')).toEqual({
-        status: 'activated', activation3M: 'activated', joinDate: '2026-07-15', day: 62,
+        status: 'activated', activation3M: 'activated', dataIncomplete: false, joinDate: '2026-07-15', day: 62,
         firstSaleDate: '2026-08-20', firstSaleDay: 37, firstSaleSource: 'sales',
         // UI-027: the header's leader and the WhatsApp number (none on file here).
         leader: { membershipId: id('SARI'), name: 'Sari Puspita', role: 'aab' }, phone: null,
@@ -296,6 +296,18 @@ describe('P18.8-T6 — 3M activation and /new-hires (ADR-0171 §2, ADR-0173)', (
       // The row and the strip are one function.
       const row = (await roster()).sections.activated.find((r) => r.hire.membershipId === id('BUDI'))!;
       expect([row.status, row.firstSaleDay]).toEqual(['activated', 37]);
+    });
+
+    it('edge 14 (owner, 24 Dec 2026): the detail says Data belum lengkap exactly when the row does', async () => {
+      await h.start('TARI', '2026-06-01'); // day 106, no first sale
+      await h.start('BUDI', '2026-07-15'); // day 62
+      const r = await roster('LUKAS');
+      h.as('LUKAS');
+      const tari = (await h.http().get(`/new-hires/${id('TARI')}`).expect(200)).body.newHire;
+      expect(tari.dataIncomplete).toBe(row(r, 'TARI').dataIncomplete);
+      expect(tari.activation3M).toBe(row(r, 'TARI').activation3M);
+      h.as('SARI');
+      expect((await h.http().get(`/new-hires/${id('BUDI')}`).expect(200)).body.newHire.dataIncomplete).toBe(false);
     });
 
     it('UI-027 (D-26) a pecah telor date alone, from the leader: a closing logged that day, the strip Teraktivasi, recorded by them', async () => {

@@ -455,6 +455,9 @@ export class NewHireStandingDto implements NewHireStandingView {
   @ApiProperty({ type: String, enum: RESULTS, description: 'The 3M result, as on the row.' })
   activation3M!: Activation3MResultView;
 
+  @ApiProperty({ type: Boolean, description: '*Data belum lengkap*, as on the row.' })
+  dataIncomplete!: boolean;
+
   @ApiProperty({ type: String, example: '2026-08-03', description: 'The join date, day 1.' })
   joinDate!: string;
 

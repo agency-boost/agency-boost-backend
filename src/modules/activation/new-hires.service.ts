@@ -279,11 +279,14 @@ export class NewHiresService {
   ): Promise<NewHireDetailView> {
     const member = await this.memberships.findById(ctx, view.hire.membershipId);
     if (!member || member.joinedAs !== 'new_hire' || !member.joinDate) return { ...view, newHire: null, readOnly: left };
-    const result = (await this.results.settle(ctx, [member], office)).get(view.hire.membershipId) ?? 'in_progress';
+    const incomplete = new Set<string>();
+    const result = (await this.results.settle(ctx, [member], office, { incomplete })).get(view.hire.membershipId) ?? 'in_progress';
     const firstSaleDate = member.firstSaleDate ?? null;
     const newHire: NewHireStandingView = {
       status: newHireStatusOf(result, firstSaleDate),
       activation3M: result,
+      // The same flag as the row (edge 14): the detail says why 3M is still counting past day 90.
+      dataIncomplete: incomplete.has(view.hire.membershipId),
       joinDate: member.joinDate,
       // From the day the code was issued, as the list row (two clocks).
       day: activation3MDay(threeMStart(member), office.today),

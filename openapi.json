@@ -68526,6 +68526,10 @@
             ],
             "description": "The 3M result, as on the row."
           },
+          "dataIncomplete": {
+            "type": "boolean",
+            "description": "*Data belum lengkap*, as on the row."
+          },
           "joinDate": {
             "type": "string",
             "example": "2026-08-03",
@@ -68575,6 +68579,7 @@
         "required": [
           "status",
           "activation3M",
+          "dataIncomplete",
           "joinDate",
           "day",
           "firstSaleDate",

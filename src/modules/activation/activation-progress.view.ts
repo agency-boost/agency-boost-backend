@@ -259,6 +259,8 @@ export interface NewHiresRosterView {
 export interface NewHireStandingView {
   status: NewHireStatusView;
   activation3M: Activation3MResultView;
+  /** ***Data belum lengkap***, as on their row (edge 14): past day 90, no first sale, a month of the 90 days not uploaded. */
+  dataIncomplete: boolean;
   joinDate: LocalDate;
   /** Today's day since joining: *Hari ke-X* — the *Hari 88 /90* tile, *3M selesai* past 90. */
   day: number;
