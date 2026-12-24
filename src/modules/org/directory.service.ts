@@ -167,6 +167,8 @@ export interface MemberPersonal {
   dateOfBirth: string | null;
   gender: Gender | null;
   companyJoinMonth: string | null;
+  /** `YYYY-MM-DD`: the day the agent code was issued (owner, 24 Dec 2026), or `null` where only the month is on file. */
+  codeIssuedOn: string | null;
   workStatus: WorkStatus | null;
   /**
    * **Their WhatsApp number** (P19.12-T5 AC-2; ADR-0248 §2), as stored — `+62` and its digits — or `null`: the account's,
@@ -676,13 +678,14 @@ export class DirectoryService {
    */
   async personalOf(ctx: RequestContext, membership: MembershipDocument): Promise<MemberPersonal> {
     const [user, companyName] = await Promise.all([
-      this.users.findOne({ _id: membership.userId }).select('dateOfBirth gender companyJoinMonth phone').exec(),
+      this.users.findOne({ _id: membership.userId }).select('dateOfBirth gender companyJoinMonth codeIssuedOn phone').exec(),
       this.companyName(ctx),
     ]);
     return {
       dateOfBirth: user?.dateOfBirth ?? null,
       gender: user?.gender ?? null,
       companyJoinMonth: user?.companyJoinMonth ?? null,
+      codeIssuedOn: user?.codeIssuedOn ?? null,
       workStatus: membership.workStatus ?? null,
       // An empty string on file is no number (`MemberPhoneService` reads it the same way).
       phone: user?.phone || null,

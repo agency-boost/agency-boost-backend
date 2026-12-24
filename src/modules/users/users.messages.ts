@@ -26,6 +26,18 @@ export const USERS_REFUSALS = refusals('modules/users', {
       en: 'The company join month cannot be in the future.',
       id: 'Bulan bergabung dengan perusahaan tidak boleh di masa depan.',
     },
+    codeDateNotADate: ({ value }: { value: string }) => ({
+      en: `"${value}" is not the date the agent code was issued. Write it YYYY-MM-DD, like 2026-11-03.`,
+      id: `"${value}" bukan tanggal kode agen terbit. Tulis dengan format YYYY-MM-DD, misalnya 2026-11-03.`,
+    }),
+    codeDateFuture: {
+      en: 'The date the agent code was issued cannot be after today.',
+      id: 'Tanggal kode agen terbit tidak boleh setelah hari ini.',
+    },
+    codeDateBeforeEarliest: ({ year }: { year: string }) => ({
+      en: `The date the agent code was issued cannot be before ${year}.`,
+      id: `Tanggal kode agen terbit tidak boleh sebelum tahun ${year}.`,
+    }),
   },
   /** *Profil saya*'s photo (UI-111): its own ceiling, `AVATAR.MAX_BYTES`, said in KB. */
   ASSET_TOO_LARGE: {

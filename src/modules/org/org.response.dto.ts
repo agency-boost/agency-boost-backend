@@ -66,6 +66,12 @@ export class MemberPersonalDto implements MemberPersonal {
   @ApiProperty({ type: String, nullable: true, example: '2021-07', description: '`YYYY-MM`: the month they joined the insurer.' })
   companyJoinMonth!: string | null;
 
+  @ApiProperty({
+    type: String, nullable: true, example: '2026-11-03',
+    description: '`YYYY-MM-DD`: the day the agent code was issued. `null` where only the month is on file.',
+  })
+  codeIssuedOn!: string | null;
+
   @ApiProperty({ type: String, nullable: true, enum: ['full_time', 'part_time'], description: 'How they work in this office.' })
   workStatus!: WorkStatus | null;
 

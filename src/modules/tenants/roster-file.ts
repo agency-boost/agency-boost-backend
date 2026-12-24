@@ -42,11 +42,8 @@ function isRosterHeader(cells: readonly string[]): boolean {
  */
 export async function rosterTextOf(bytes: Uint8Array): Promise<string> {
   if (!looksLikeZip(bytes)) return decodeText(bytes).text;
-  const { rows } = await readXlsx(bytes, {
-    isHeader: isRosterHeader,
-    // The template's own month column; a workbook with its columns elsewhere is read by the parser's `isoMonth`.
-    monthColumns: [at('companyJoinMonth')],
-  });
+  // *Tanggal kode agen terbit* is a day now (owner, 24 Dec 2026), read as the other date columns are.
+  const { rows } = await readXlsx(bytes, { isHeader: isRosterHeader });
   return rows.map(csvLineOf).join('\n');
 }
 

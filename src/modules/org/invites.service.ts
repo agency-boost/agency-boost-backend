@@ -36,6 +36,7 @@ import { ONBOARDING_MESSAGES, ONBOARDING_REFUSALS } from './onboarding.messages'
 import { JoinRequestRepository, MemberInviteRepository } from './org.repositories';
 import { TransfersService, type RequestedTransferView } from './transfers.service';
 import { BrandingReader } from '@/modules/branding/branding-reader';
+import { fillCodeIssued, type CodeIssued } from '@/modules/users/code-issued';
 import type { BrandingPalette } from '@/domain/branding/palette';
 
 const DAY_MS = 86_400_000;
@@ -59,6 +60,8 @@ export interface AddAgentInput {
   recruitLeadId?: string;
   /** `YYYY-MM`, the month the agent code was issued: what decides new hire or existing agent (`joinedAsFor`). */
   companyJoinMonth?: string;
+  /** `YYYY-MM-DD`, the day the agent code was issued (owner, 24 Dec 2026): decides before the month. */
+  codeIssuedOn?: string;
 }
 
 /** One invite as `/new-hires` draws it, *Invited, waiting to join* or *Invite expired*. Never its link. */
@@ -97,6 +100,12 @@ export interface InviteBanner {
   agentCode: string;
   joinDate: LocalDate;
   fullName: string;
+  /**
+   * **What the leader gave about the code** (owner, 24 Dec 2026): the day, or `null` for an invite made before the day
+   * was asked — which may carry only `companyJoinMonth`. The sign-up form shows it filled in, and the person may change it.
+   */
+  codeIssuedOn: LocalDate | null;
+  companyJoinMonth: string | null;
   existingAccount: boolean;
   expiresAt: string;
   /** **Who invites** (P19.32-T1 AC-1; ADR-0291 §1): the inviter's class and rung code — the orange AB / AAB label. */
@@ -196,7 +205,9 @@ export class InvitesService {
     const leader = await this.leaderFor(ctx, input.leaderMembershipId);
     // The join date first, so a refused date leaves nothing behind (ADR-0169): the office's today when omitted.
     // The month too, checked here: a month still to come is refused before anything is written.
-    const { joinDate } = await this.hierarchy.joining(ctx, { joinDate: input.joinDate, companyJoinMonth: input.companyJoinMonth });
+    const { joinDate } = await this.hierarchy.joining(ctx, {
+      joinDate: input.joinDate, companyJoinMonth: input.companyJoinMonth, codeIssuedOn: input.codeIssuedOn,
+    });
     // P19.1-T6 AC-12: the lead it came from, checked before anything is written — another office's is 404.
     const recruitLeadId = input.recruitLeadId && this.recruitLeads ? input.recruitLeadId : null;
     if (recruitLeadId) await this.recruitLeads!.check(ctx, recruitLeadId);
@@ -227,14 +238,9 @@ export class InvitesService {
       const membership = await this.members.findOne(ctx, {
         userId: String(holder._id), status: { $in: ['active', 'pending'] },
       });
-      if (membership) return this.forMember(ctx, membership, leader, joinDate, holder, input.fullName, input.companyJoinMonth);
+      if (membership) return this.forMember(ctx, membership, leader, joinDate, holder, input.fullName, input);
     }
     return this.invite(ctx, kpm, leader, { ...input, agentCode, joinDate }, Boolean(holder), appOrigin, recruitLeadId);
-  }
-
-  /** The month the agent code was issued, written to an account that has none. */
-  private async fillMonth(userId: string, month: string | null | undefined): Promise<void> {
-    if (month) await this.users.updateOne({ _id: userId, companyJoinMonth: null }, { $set: { companyJoinMonth: month } }).exec();
   }
 
   /**
@@ -249,13 +255,13 @@ export class InvitesService {
     joinDate: LocalDate,
     holder: UserDocument,
     typedName: string,
-    month?: string,
+    issued: CodeIssued = {},
   ): Promise<AddAgentResult> {
     const membershipId = String(membership._id);
     const leaderId = String(leader._id);
     if (membership.leaderId === null) {
-      // The month the form gave, onto an account that has none, so the placement below decides from it (`joinedAsFor`).
-      await this.fillMonth(String(holder._id), month);
+      // What the form gave about the code, onto an account that knows less, so the placement below decides from it.
+      await fillCodeIssued(this.users, String(holder._id), issued);
       // No leader here: linked at once, as a tag is — every refusal a tag meets, the leader in the tagger's place.
       await this.approvals.placeUnder(ctx, membershipId, leaderId, joinDate, 'add_agent');
       return { outcome: 'linked', member: { membershipId, fullName: displayNameOf(holder) ?? holder.fullName } };
@@ -300,7 +306,8 @@ export class InvitesService {
         fullName: input.fullName.trim(),
         phone: input.phone.trim(),
         joinDate: input.joinDate,
-        companyJoinMonth: input.companyJoinMonth ?? null,
+        companyJoinMonth: input.codeIssuedOn ? input.codeIssuedOn.slice(0, 7) : input.companyJoinMonth ?? null,
+        codeIssuedOn: input.codeIssuedOn ?? null,
         tokenHash: inviteTokenHash(token),
         status: 'pending',
         expiresAt: new Date(now.getTime() + INVITES.EXPIRY_DAYS * DAY_MS),
@@ -416,6 +423,8 @@ export class InvitesService {
       agentCode: row.agentCode,
       joinDate: row.joinDate as LocalDate,
       fullName: row.fullName,
+      codeIssuedOn: row.codeIssuedOn ?? null,
+      companyJoinMonth: row.companyJoinMonth ?? null,
       existingAccount: row.existingAccount,
       expiresAt: row.expiresAt.toISOString(),
       leaderRole: leader?.role ?? null,
@@ -453,7 +462,8 @@ export class InvitesService {
   async acceptForNewAccount(token: string, userId: string): Promise<void> {
     const { row, kpm } = await this.open(token);
     const scoped = RequestContext.joiningTenant(new RequestContext(userId, 'none', null), String(kpm._id));
-    await this.join(scoped, row, userId);
+    // The form showed the leader's date filled in and the person may have changed it (owner, 24 Dec 2026): theirs decides.
+    await this.join(scoped, row, userId, { ownCodeDate: true });
   }
 
   /**
@@ -485,7 +495,9 @@ export class InvitesService {
    * `HierarchyService.create` — the one path that writes a membership and its first edge. Then the invite is
    * accepted, the leader told, and a new hire's activation started.
    */
-  private async join(scoped: RequestContext, row: MemberInviteDocument, userId: string): Promise<string> {
+  private async join(
+    scoped: RequestContext, row: MemberInviteDocument, userId: string, { ownCodeDate = false } = {},
+  ): Promise<string> {
     const leader = await this.members.findById(scoped, row.leaderMembershipId);
     if (!leader || leader.status !== 'active') {
       throw new DomainException(
@@ -534,8 +546,11 @@ export class InvitesService {
         recruitedByMembershipId: String(leader._id),
         // ADR-0267 §3: the recruiter is whoever sent the invitation — the leader, or the office adding someone for them.
         registeredByMembershipId: row.invitedByMembershipId ?? String(leader._id),
-        // The month the form gave decides; with none, the one the person gave when they registered.
-        joining: { joinDate: row.joinDate, ...(row.companyJoinMonth ? { companyJoinMonth: row.companyJoinMonth } : {}) },
+        // What the leader gave decides; with nothing, or on sign-up where the person may have changed it, the account's.
+        joining: {
+          joinDate: row.joinDate,
+          ...(ownCodeDate ? {} : row.codeIssuedOn ? { codeIssuedOn: row.codeIssuedOn } : row.companyJoinMonth ? { companyJoinMonth: row.companyJoinMonth } : {}),
+        },
       });
     } catch (err) {
       await this.invites.updateMany(
@@ -560,8 +575,8 @@ export class InvitesService {
     if (row.recruitLeadId && this.recruitLeads) await this.recruitLeads.link(scoped, row.recruitLeadId, membershipId);
     // Their number, from the invite, where the account has none yet.
     await this.users.updateOne({ _id: userId, phone: null }, { $set: { phone: row.phone } }).exec();
-    // And the month the code was issued, where the account has none.
-    await this.fillMonth(userId, row.companyJoinMonth);
+    // And what the leader gave about the code, where the account knows less — not on sign-up, where the person wrote theirs.
+    if (!ownCodeDate) await fillCodeIssued(this.users, userId, row);
     await this.requests.updateMany(
       scoped, { membershipId, status: 'pending' }, { $set: { status: 'cancelled', decidedAt: this.clock.now() } },
     );

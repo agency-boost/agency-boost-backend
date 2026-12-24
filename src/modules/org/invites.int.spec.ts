@@ -511,6 +511,7 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
       expect(res.body).toEqual({
         leaderName: 'Agus Prasetyo', kpm: { code: '0417', branchName: 'BSD City' }, companyId, companyName: 'Prudential',
         agentCode: '80777', joinDate: '2026-10-25', fullName: 'Hendra Wijaya', existingAccount: false,
+        codeIssuedOn: null, companyJoinMonth: null,
         expiresAt: new Date(NOW.getTime() + 14 * DAY_MS).toISOString(),
         // P19.32-T1 AC-1 (ADR-0291 §1): who invites — the class and rung for the label; no photo reader here, so `null`.
         leaderRole: 'ab', leaderLevelCode: 'AB', leaderPhotoUrl: null,
@@ -520,6 +521,25 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
       for (const bad of ['nonsense', `${KPM_A}.wrong`, `${KPM_B}.${token.split('.')[1]}`, `not-an-id.${token.split('.')[1]}`]) {
         expect([bad, (await http().get(`/invites/${encodeURIComponent(bad)}`)).status]).toEqual([bad, 404]);
       }
+    });
+
+    it('owner 24 Dec 2026: the leader’s code day is on the banner; the person may change it, and theirs decides', async () => {
+      const token = tokenOf((await add({ agentCode: '80777', joinDate: '2026-10-20', codeIssuedOn: '2026-10-03' }).expect(200)).body.link);
+      expect(await col('memberInvites').findOne({})).toMatchObject({ codeIssuedOn: '2026-10-03', companyJoinMonth: '2026-10' });
+      session.current = RequestContext.platform('nobody');
+      const banner = await http().get(`/invites/${encodeURIComponent(token)}`).expect(200);
+      expect(banner.body).toMatchObject({ codeIssuedOn: '2026-10-03', companyJoinMonth: '2026-10' });
+      // The leader wrote a day of this year; the person corrects it to more than a year back: an existing agent.
+      await register(token, { companyJoinMonth: undefined, codeIssuedOn: '2024-05-17' }).expect(201);
+      const account = (await col('users').findOne({ email: 'hendra@new.test' }))!;
+      expect(account).toMatchObject({ codeIssuedOn: '2024-05-17', companyJoinMonth: '2024-05' });
+      expect(await membershipOf(String(account._id))).toMatchObject({ joinedAs: 'existing_agent', codeIssuedOn: '2024-05-17' });
+    });
+
+    it('owner 24 Dec 2026: + Add agent decides from the code day: a day more than 12 months before joining is an existing agent', async () => {
+      await add({ agentCode: '80778', joinDate: '2026-10-20', codeIssuedOn: '2025-10-19' }).expect(200);
+      await add({ agentCode: '80779', joinDate: '2026-10-20', codeIssuedOn: '2026-10-28' }).expect(400);
+      expect(await col('memberInvites').countDocuments({})).toBe(1);
     });
 
     it('P18.8-T3 AC-4 the banner is rate limited per address: the sixty-first opening in an hour is 429', async () => {

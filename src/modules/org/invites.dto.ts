@@ -11,6 +11,7 @@ const SAY = ONBOARDING_REFUSALS.VALIDATION_FAILED;
 
 const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_SHAPE = /^\d{4}-\d{2}$/;
+const CODE_DAY_SHAPE = DATE_SHAPE;
 /** What a person types for a WhatsApp number: digits, spaces and dashes, a `+` in front at most. */
 const PHONE_SHAPE = /^\+?\d[\d -]{7,22}$/;
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -63,6 +64,16 @@ export class AddAgentDto {
   @IsString()
   @Matches(MONTH_SHAPE, { message: field(AUTH_REFUSALS.VALIDATION_FAILED.companyJoinMonthShape) })
   companyJoinMonth?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-11-03',
+    description: '`YYYY-MM-DD`: the day the agent code was issued (*Tanggal kode agen terbit*, owner 24 Dec 2026). **The '
+      + 'system decides new hire or existing agent from it** (`joinedAsFor`), before any `companyJoinMonth`. Not after today.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(CODE_DAY_SHAPE, { message: field(AUTH_REFUSALS.VALIDATION_FAILED.codeIssuedOnShape) })
+  codeIssuedOn?: string;
 
   @ApiPropertyOptional({
     description:

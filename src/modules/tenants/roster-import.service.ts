@@ -882,11 +882,12 @@ export class RosterImportService {
       // ADR-0267 §3: who imported them. A new hire among them is credited to nobody just below.
       registeredByMembershipId: scoped.membershipId ?? null,
       workStatus: row.workStatus,
-      // **The system decides from *Bulan bergabung di perusahaan*** — the month the code was issued — as for any add
+      // **The system decides from *Tanggal kode agen terbit*** — the month the code was issued — as for any add
       // (`joinedAsFor`; owner, 23 Dec 2026): a new hire stays a new hire whoever imports them. A blank month: an existing
       // agent. An import still starts no activation (P13-T1).
       joining: {
         companyJoinMonth: row.companyJoinMonth,
+        codeIssuedOn: row.codeIssuedOn,
         withoutMonth: 'existing_agent',
         ...(row.joinDate ? { joinDate: row.joinDate } : {}),
       },
@@ -901,6 +902,7 @@ export class RosterImportService {
         // ADR-0158: optional in an import; a blank one is completed on `/profile`, as an existing person's is.
         dateOfBirth: row.dateOfBirth,
         companyJoinMonth: row.companyJoinMonth,
+        codeIssuedOn: row.codeIssuedOn,
         gender: row.gender,
         // Nobody holds this account's password, so there is none to replace: the invitation, or a reset, sets the first.
         mustChangePassword: false,
@@ -1015,8 +1017,9 @@ export class RosterImportService {
       membershipBefore.joinDate = member.joinDate ?? null;
     }
     // The month the code was issued, corrected on the account below: 3M and the recruit month follow it (two clocks).
-    const issuedOn = codeIssuedOnFor(row.companyJoinMonth);
-    if (member.joinedAs && issuedOn && plan.account && row.companyJoinMonth !== (plan.account.companyJoinMonth ?? null)) {
+    const issuedOn = codeIssuedOnFor(row.codeIssuedOn ?? row.companyJoinMonth);
+    const accountIssued = plan.account ? plan.account.codeIssuedOn ?? plan.account.companyJoinMonth ?? null : null;
+    if (member.joinedAs && issuedOn && plan.account && (row.codeIssuedOn ?? row.companyJoinMonth) !== accountIssued) {
       membershipSet.codeIssuedOn = issuedOn;
       membershipBefore.codeIssuedOn = member.codeIssuedOn ?? null;
     }
@@ -1031,7 +1034,7 @@ export class RosterImportService {
     if (account) {
       const userSet: Record<string, unknown> = {};
       const userBefore: Record<string, unknown> = {};
-      const give = (field: 'dateOfBirth' | 'companyJoinMonth' | 'gender' | 'phone', value: string | null) => {
+      const give = (field: 'dateOfBirth' | 'companyJoinMonth' | 'codeIssuedOn' | 'gender' | 'phone', value: string | null) => {
         if (value === null || value === (account[field] ?? null)) return;
         if (field === 'phone' && account.phone) return;
         userSet[field] = value;
@@ -1040,6 +1043,7 @@ export class RosterImportService {
       give('phone', row.phone);
       give('dateOfBirth', row.dateOfBirth);
       give('companyJoinMonth', row.companyJoinMonth);
+      give('codeIssuedOn', row.codeIssuedOn);
       give('gender', row.gender);
       if (Object.keys(userSet).length > 0) {
         await this.users.updateOne({ _id: account._id }, { $set: userSet }).exec();

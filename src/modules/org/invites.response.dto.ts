@@ -211,6 +211,16 @@ export class InviteBannerDto implements InviteBanner {
   @ApiProperty({ type: String, description: 'The name the leader typed: filled in, and theirs to correct.' })
   fullName!: string;
 
+  @ApiProperty({
+    type: String, nullable: true, example: '2026-11-03',
+    description: '`YYYY-MM-DD`: the day the agent code was issued, as the leader gave it — filled in on the sign-up form, '
+      + 'which the person may change (owner, 24 Dec 2026). `null` for an invite made before the day was asked.',
+  })
+  codeIssuedOn!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: '2026-11', description: '`YYYY-MM`: the month the leader gave, or `null`.' })
+  companyJoinMonth!: string | null;
+
   @ApiProperty({ type: Boolean, description: 'An account holds the code: sign in and accept rather than register.' })
   existingAccount!: boolean;
 

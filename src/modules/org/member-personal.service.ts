@@ -9,7 +9,7 @@ import { codeIssuedOnFor, joinDateViolation, type Gender, type WorkStatus } from
 import { AuditService } from '@/modules/audit/audit.service';
 import { AUTH_REFUSALS } from '@/modules/auth/auth.messages';
 import { TenantDay } from '@/modules/tenants/tenant-day.service';
-import { birthDateProblem, joinMonthProblem } from '@/modules/users/personal-data';
+import { birthDateProblem, joinMonthProblem, codeDateProblem } from '@/modules/users/personal-data';
 import { User, UserDocument } from '@/modules/users/user.schema';
 import { DirectoryService, type DirectoryMember, type MemberPersonal } from './directory.service';
 import { MEMBER_PERSONAL_REFUSALS } from './member-personal.messages';
@@ -22,12 +22,12 @@ import { MembershipRepository } from './membership.repository';
  * AB's (`PUT …/group`), and *Unit* is counted from the tree, never typed.
  */
 export const PERSONAL_FIELDS = [
-  'joinDate', 'companyJoinMonth', 'workStatus', 'agentCode', 'dateOfBirth', 'gender', 'phone', 'email',
+  'joinDate', 'companyJoinMonth', 'codeIssuedOn', 'workStatus', 'agentCode', 'dateOfBirth', 'gender', 'phone', 'email',
 ] as const;
 export type PersonalField = (typeof PERSONAL_FIELDS)[number];
 
 /** The ones on the person's account (`users`, global — ADR-0002); `joinDate` and `workStatus` are the membership's. */
-const ACCOUNT_FIELDS = ['companyJoinMonth', 'agentCode', 'dateOfBirth', 'gender', 'phone', 'email'] as const satisfies readonly PersonalField[];
+const ACCOUNT_FIELDS = ['companyJoinMonth', 'codeIssuedOn', 'agentCode', 'dateOfBirth', 'gender', 'phone', 'email'] as const satisfies readonly PersonalField[];
 type AccountField = (typeof ACCOUNT_FIELDS)[number];
 /** On the membership: the join date and the work status, and the copy of the agent code the roster searches. */
 const MEMBERSHIP_FIELDS = ['joinDate', 'workStatus'] as const satisfies readonly PersonalField[];
@@ -36,6 +36,8 @@ const MEMBERSHIP_FIELDS = ['joinDate', 'workStatus'] as const satisfies readonly
 export interface CompletePersonalInput {
   joinDate?: string;
   companyJoinMonth?: string;
+  /** `YYYY-MM-DD`, the day the agent code was issued; its month is written as `companyJoinMonth` too. */
+  codeIssuedOn?: string;
   workStatus?: WorkStatus;
   /** Digits, as the insurer issued it (`AGENT_CODE_PATTERN`); stored upper-cased and trimmed. */
   agentCode?: string;
@@ -110,6 +112,7 @@ export class MemberPersonalService {
     const checks = [
       ['dateOfBirth', input.dateOfBirth === undefined ? null : birthDateProblem(input.dateOfBirth, today)],
       ['companyJoinMonth', input.companyJoinMonth === undefined ? null : joinMonthProblem(input.companyJoinMonth, today)],
+      ['codeIssuedOn', input.codeIssuedOn === undefined ? null : codeDateProblem(input.codeIssuedOn, today)],
       ['joinDate', input.joinDate === undefined ? null : joinDateViolation(input.joinDate, today)],
     ] as const;
     for (const [field, problem] of checks) {
@@ -118,7 +121,7 @@ export class MemberPersonalService {
 
     const user = await this.users
       .findOne({ _id: member.userId })
-      .select('companyJoinMonth agentCode dateOfBirth gender phone email companyId lastLoginAt')
+      .select('companyJoinMonth codeIssuedOn agentCode dateOfBirth gender phone email companyId lastLoginAt')
       .lean<Stored & { companyId?: string | null; lastLoginAt?: Date | null }>()
       .exec();
     const before: Stored = {
@@ -162,15 +165,20 @@ export class MemberPersonalService {
 
     const account = ACCOUNT_FIELDS.filter((f): f is AccountField => changed.includes(f));
     if (account.length > 0) {
-      await this.users.updateOne({ _id: member.userId }, { $set: Object.fromEntries(account.map((f) => [f, input[f]])) }).exec();
+      const set: Record<string, unknown> = Object.fromEntries(account.map((f) => [f, input[f]]));
+      // A day the code was issued brings its month (owner, 24 Dec 2026); a month alone drops a day of another month.
+      if (changed.includes('codeIssuedOn')) set.companyJoinMonth = (input.codeIssuedOn as string).slice(0, 7);
+      else if (changed.includes('companyJoinMonth') && before.codeIssuedOn?.slice(0, 7) !== input.companyJoinMonth) set.codeIssuedOn = null;
+      await this.users.updateOne({ _id: member.userId }, { $set: set }).exec();
     }
     const onMembership: Record<string, unknown> = Object.fromEntries(
       MEMBERSHIP_FIELDS.filter((f) => changed.includes(f)).map((f) => [f, input[f]]),
     );
     // The roster searches this office's copy of the code (`memberships.agentCode`, ADR-0017).
     if (changed.includes('agentCode')) onMembership.agentCode = input.agentCode;
-    // The month the code was issued, corrected: 3M and the recruit month follow it (two clocks, owner 23 Dec 2026).
-    if (changed.includes('companyJoinMonth') && member.joinedAs) onMembership.codeIssuedOn = codeIssuedOnFor(input.companyJoinMonth);
+    // The day or month the code was issued, corrected: 3M and the recruit month follow it (two clocks, owner 23 Dec 2026).
+    const issued = changed.includes('codeIssuedOn') ? input.codeIssuedOn : changed.includes('companyJoinMonth') ? input.companyJoinMonth : undefined;
+    if (issued !== undefined && member.joinedAs) onMembership.codeIssuedOn = codeIssuedOnFor(issued);
     if (Object.keys(onMembership).length > 0) {
       await this.members.updateMany(ctx, { _id: membershipId }, { $set: onMembership });
     }

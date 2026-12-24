@@ -394,7 +394,7 @@ export class AdminController {
       + 'else**, ADR-0184) and `examples`, three worked rows as cells, which is what the paste box shows; a screen '
       + 'splitting a CSV itself would be a second parser. **The header is A3\'s** (ADR-0205 §5): *Kode agen, '
       + 'Nama, Peran, Kode upline, No. WhatsApp, Email, Tanggal bergabung, Waktu, Tanggal lahir*, then *Jenis kelamin* '
-      + 'and *Bulan bergabung di perusahaan*. `format=csv`: that CSV as the file itself, `roster-template.csv`. '
+      + 'and *Tanggal kode agen terbit*. `format=csv`: that CSV as the file itself, `roster-template.csv`. '
       + '`format=xlsx`: the template as an Excel workbook, `roster-template.xlsx` — a guide sheet in the reader’s '
       + 'language (*Petunjuk*, *Guide*: the steps, each column, the rules, the examples) apart from the *Data* sheet, '
       + 'which holds the header alone, its code, phone and date columns as text and its fixed choices as dropdowns. '

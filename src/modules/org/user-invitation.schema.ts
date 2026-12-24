@@ -77,6 +77,13 @@ export class UserInvitation {
   @Prop({ type: String, default: null })
   companyJoinMonth!: string | null;
 
+  /**
+   * `YYYY-MM-DD`: the day the agent code was issued, as the form gave it (owner, 24 Dec 2026) — `companyJoinMonth` then
+   * holds its month. Decides before the month at acceptance, and is written to the account where it knows less.
+   */
+  @Prop({ type: String, default: null })
+  codeIssuedOn!: string | null;
+
   /** The KPM was made with this invitation (*＋ KPM baru*): its first owner is whoever accepts. */
   @Prop({ type: Boolean, default: false })
   newKpm!: boolean;

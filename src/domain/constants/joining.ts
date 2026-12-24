@@ -132,31 +132,38 @@ export type JoinedAs = (typeof JOINED_AS)[number];
 
 /** A company join month as `users.companyJoinMonth` stores it, `YYYY-MM`. */
 const COMPANY_JOIN_MONTH = /^\d{4}-\d{2}$/;
+/** The day the agent code was issued, `YYYY-MM-DD` (`users.codeIssuedOn`, owner 24 Dec 2026). */
+const CODE_ISSUED_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * **Who somebody is when they join an office** (ADR-0169 §3, amended by ADR-0264 and by the owner on 23 Dec 2026:
  * *"rekrutan baru = kode terbit ≤ 12 bulan"*, replacing the client's *"joined the company this year"* of 17 November;
  * **waiting for Ko Stefan's confirmation**):
  *
- * - **with the month the agent code was issued on file** (`users.companyJoinMonth`): `new_hire` when that month is **no
- *   more than 12 months before the join date's month** — counted in whole months, both ends included, so a code issued
- *   in November 2025 makes a new hire of somebody joining in November 2026, and one from October 2025 does not. A rolling
- *   window rather than the calendar year: a code issued in December is not "old" in January. A month after the join
- *   date's (a leader's join date set years back) is an existing agent: their word that the person has been with them;
- * - **with none**: the 90-day rule — `new_hire` when the join date is no more than `JOINING.NEW_HIRE_MAX_DAYS_BACK` days
- *   before today.
+ * - **with the day the agent code was issued on file** (`users.codeIssuedOn`, owner 24 Dec 2026): `new_hire` when that
+ *   day is **no more than 12 months before the join date** — the same day a year back counts, both ends included, so a
+ *   code issued on 24 December 2025 makes a new hire of somebody joining on 24 December 2026 and one issued on the 23rd
+ *   does not. A day after the join date (a leader's join date set years back) is an existing agent;
+ * - **with only the month on file** (`users.companyJoinMonth`, written before the day was asked): the same rule in whole
+ *   months — a code issued in November 2025 makes a new hire of somebody joining in November 2026, October 2025 does not;
+ * - **with neither**: the 90-day rule — `new_hire` when the join date is no more than `JOINING.NEW_HIRE_MAX_DAYS_BACK`
+ *   days before today.
  *
  * A roster import and a KPM's Owner never reach here: they are `existing_agent`, forced (ADR-0169 §6, ADR-0264 §1).
  *
  * Office dates and a month compared as strings — `YYYY-MM-DD` and `YYYY-MM` sort as the calendar does — so no instant and
  * no zone is involved here.
  */
-export function joinedAsFor(joinDate: LocalDate, today: LocalDate, companyJoinMonth: string | null = null): JoinedAs {
-  if (companyJoinMonth !== null && COMPANY_JOIN_MONTH.test(companyJoinMonth)) {
+export function joinedAsFor(joinDate: LocalDate, today: LocalDate, codeIssued: string | null = null): JoinedAs {
+  if (codeIssued !== null && CODE_ISSUED_DAY.test(codeIssued)) {
+    const earliest = `${Number(joinDate.slice(0, 4)) - JOINING.NEW_HIRE_MONTHS / 12}${joinDate.slice(4)}`;
+    return codeIssued >= earliest && codeIssued <= joinDate ? 'new_hire' : 'existing_agent';
+  }
+  if (codeIssued !== null && COMPANY_JOIN_MONTH.test(codeIssued)) {
     const join = joinDate.slice(0, 7);
     const back = Number(join.slice(0, 4)) * 12 + Number(join.slice(5, 7)) - 1 - JOINING.NEW_HIRE_MONTHS;
     const earliest = `${Math.floor(back / 12)}-${String((back % 12) + 1).padStart(2, '0')}`;
-    return companyJoinMonth >= earliest && companyJoinMonth <= join ? 'new_hire' : 'existing_agent';
+    return codeIssued >= earliest && codeIssued <= join ? 'new_hire' : 'existing_agent';
   }
   return joinDate >= addDays(today, -JOINING.NEW_HIRE_MAX_DAYS_BACK) ? 'new_hire' : 'existing_agent';
 }
@@ -170,11 +177,13 @@ export function threeMStart(member: { codeIssuedOn?: string | null; joinDate?: s
 }
 
 /**
- * **`memberships.codeIssuedOn` for the month the code was issued**: its 1st — an estimate until the production file
- * gives the day — or `null` for no month, or one that is not `YYYY-MM`.
+ * **`memberships.codeIssuedOn` for what is on file about the code**: the day itself where one is given (owner,
+ * 24 Dec 2026), the month's 1st where only the month is — an estimate — or `null` for neither.
  */
-export function codeIssuedOnFor(month: string | null | undefined): LocalDate | null {
-  return typeof month === 'string' && COMPANY_JOIN_MONTH.test(month) ? `${month}-01` : null;
+export function codeIssuedOnFor(issued: string | null | undefined): LocalDate | null {
+  if (typeof issued !== 'string') return null;
+  if (CODE_ISSUED_DAY.test(issued)) return issued as LocalDate;
+  return COMPANY_JOIN_MONTH.test(issued) ? `${issued}-01` : null;
 }
 
 /**

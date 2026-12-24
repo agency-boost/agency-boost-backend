@@ -2007,7 +2007,7 @@ describe('auth and admin over HTTP', () => {
     }
 
     const HEADER = 'Kode agen,Nama,Peran,Kode upline,No. WhatsApp,Email,Tanggal bergabung,Waktu,Tanggal lahir,Jenis kelamin,'
-      + 'Bulan bergabung di perusahaan';
+      + 'Tanggal kode agen terbit';
     /** A3's columns (ADR-0205 §5): only the code, the name and the rung are required; a new person needs an email. */
     const file = (...rows: string[]) => [HEADER, ...rows].join('\n');
     const row = (code: string, name: string, rung: string, email: string, up = '') => `${code},${name},${rung},${up},,${email}`;

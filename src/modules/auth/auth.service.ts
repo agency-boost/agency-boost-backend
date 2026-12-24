@@ -6,7 +6,8 @@ import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
 import { localDayOf } from '@/common/time/local-day';
 import { DEFAULT_TENANT_TIMEZONE, type Gender, type WorkStatus } from '@/domain/constants';
-import { birthDateProblem, joinMonthProblem } from '@/modules/users/personal-data';
+import { birthDateProblem, joinMonthProblem, codeDateProblem } from '@/modules/users/personal-data';
+import { codeIssuedFields } from '@/modules/users/code-issued';
 import { DomainException, NotFoundException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
 import type { Reader } from '@/common/i18n/reader';
@@ -53,7 +54,10 @@ export interface RegistrationInput {
   companyId: string;
   agentCode: string;
   dateOfBirth: string;
-  companyJoinMonth: string;
+  /** `YYYY-MM`; with `codeIssuedOn` given, its month is stored instead. */
+  companyJoinMonth?: string;
+  /** `YYYY-MM-DD`, the day the agent code was issued (owner, 24 Dec 2026). */
+  codeIssuedOn?: string;
   workStatus: WorkStatus;
   gender: Gender;
 }
@@ -179,7 +183,7 @@ export class AuthService {
       agentCode,
       // ADR-0158: theirs, on the account. How they work waits here for the office that takes them on.
       dateOfBirth: input.dateOfBirth,
-      companyJoinMonth: input.companyJoinMonth,
+      ...(codeIssuedFields(input) ?? {}),
       gender: input.gender,
       registeredWorkStatus: input.workStatus,
       status: 'invited',
@@ -199,11 +203,12 @@ export class AuthService {
    * registering belongs to no office yet, so there is no `kpms.timezone` to read, and the clock is the
    * injected one, never the server's (invariant §9).
    */
-  refusePersonalData(input: { dateOfBirth?: string; companyJoinMonth?: string }): void {
+  refusePersonalData(input: { dateOfBirth?: string; companyJoinMonth?: string; codeIssuedOn?: string }): void {
     const today = localDayOf(this.clock.now(), DEFAULT_TENANT_TIMEZONE);
     const checks = [
       ['dateOfBirth', input.dateOfBirth === undefined ? null : birthDateProblem(input.dateOfBirth, today)],
       ['companyJoinMonth', input.companyJoinMonth === undefined ? null : joinMonthProblem(input.companyJoinMonth, today)],
+      ['codeIssuedOn', input.codeIssuedOn === undefined ? null : codeDateProblem(input.codeIssuedOn, today)],
     ] as const;
     for (const [field, problem] of checks) {
       if (problem) {

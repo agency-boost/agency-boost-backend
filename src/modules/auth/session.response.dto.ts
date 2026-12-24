@@ -171,6 +171,12 @@ export class MeUserDto {
   companyJoinMonth!: string | null;
 
   @ApiProperty({
+    type: String, nullable: true, example: '2026-11-03',
+    description: '`YYYY-MM-DD`: the day the agent code was issued (owner, 24 Dec 2026). `null` for an account that has only the month.',
+  })
+  codeIssuedOn!: string | null;
+
+  @ApiProperty({
     type: String, nullable: true, enum: ['full_time', 'part_time'],
     description: 'Their membership\'s, in the office this session is in; until they have one, what they registered with.',
   })

@@ -1,5 +1,5 @@
 import { isLocalDate, type LocalDate } from '@/common/time/local-day';
-import { PERSONAL_DATA } from '@/domain/constants';
+import { JOINING, PERSONAL_DATA } from '@/domain/constants';
 import type { Sentence } from '@/common/i18n/sentence';
 import { USERS_REFUSALS } from './users.messages';
 
@@ -51,5 +51,16 @@ export function birthDateProblem(value: string, today: LocalDate): Sentence<'VAL
 export function joinMonthProblem(value: string, today: LocalDate): Sentence<'VALIDATION_FAILED'> | null {
   if (!isYearMonth(value)) return SAY.joinMonthNotAMonth({ value });
   if (value > today.slice(0, 7)) return SAY.joinMonthFuture;
+  return null;
+}
+
+/**
+ * **The day the agent code was issued** (`users.codeIssuedOn`, owner 24 Dec 2026): a real day, not after today, and not
+ * before `JOINING.EARLIEST_JOIN_DATE` — a year before that is a mistyped one, not a career.
+ */
+export function codeDateProblem(value: string, today: LocalDate): Sentence<'VALIDATION_FAILED'> | null {
+  if (!isLocalDate(value)) return SAY.codeDateNotADate({ value });
+  if (value > today) return SAY.codeDateFuture;
+  if (value < JOINING.EARLIEST_JOIN_DATE) return SAY.codeDateBeforeEarliest({ year: JOINING.EARLIEST_JOIN_DATE.slice(0, 4) });
   return null;
 }

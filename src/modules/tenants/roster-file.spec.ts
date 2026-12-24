@@ -74,7 +74,7 @@ describe('the roster as a file (ADR-0184; A3’s columns since P19.3-T4)', () =>
         'AgencyBoost — the member template',
         'Their rung on your company’s ladder: Agent, AAB or AB, or a rung the company added.',
         'DD/MM/YYYY, like 15/03/1990. They must be at least 18.',
-        'YYYY-MM, like 2021-07: the month they joined the insurer.',
+        'DD/MM/YYYY, like 03/11/2021: the day their agent code was issued. It decides new hire or existing agent.',
         '• One person per row: an agent code or an email appears once in the file.',
       ]));
       const all = guide.join(' ');
