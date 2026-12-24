@@ -310,6 +310,11 @@ import {
   LeaderboardResultRepository, PointAccountRepository, PointLedgerRepository, PointSettlementRepository,
 } from '@/modules/gamification/point-ledger.repository';
 import { PointsLedger } from '@/modules/gamification/points-ledger.service';
+// The office game *Kantor Agency Saya* (owner, 24 Dec 2026): Boost Coin build the reader's office.
+import { OfficeGameController } from '@/modules/gamification/office-game.controller';
+import { OfficeGameRepository } from '@/modules/gamification/office-game.repository';
+import { OfficeGame, OfficeGameSchema } from '@/modules/gamification/office-game.schema';
+import { OfficeGameService } from '@/modules/gamification/office-game.service';
 import { PointsEvents } from '@/modules/gamification/points-events.port';
 import { EventAnalyticsController } from '@/modules/events/event-analytics.controller';
 import { EventAnalytics } from '@/modules/events/event-analytics.service';
@@ -534,6 +539,8 @@ import { MemberTour, MemberTourSchema } from '@/modules/home/member-tour.schema'
 import { MemberTourRepository } from '@/modules/home/member-tour.repository';
 import { TourController } from '@/modules/home/tour.controller';
 import { TourService } from '@/modules/home/tour.service';
+import { TutorialController } from '@/modules/tutorials/tutorial.controller';
+import { TutorialService } from '@/modules/tutorials/tutorial.service';
 import {
   RecruitmentController, RecruitmentPitchController,
 } from '@/modules/recruitment/recruitment.controller';
@@ -697,6 +704,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
       { name: PointAccount.name, schema: PointAccountSchema },
       { name: PointSettlement.name, schema: PointSettlementSchema },
       { name: LeaderboardResult.name, schema: LeaderboardResultSchema },
+      { name: OfficeGame.name, schema: OfficeGameSchema },
       { name: Campaign.name, schema: CampaignSchema },
       { name: QualificationRule.name, schema: QualificationRuleSchema },
       // Phase 18.2: a member's chase of a campaign, and a final standing once its window is final.
@@ -836,6 +844,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     EventCheckInSettingsController,
     // P19.35 (ADR-0294): Pencapaian, Leaderboard, the Streak sheet, Bintang KPM and the celebration.
     GamificationController,
+    OfficeGameController,
     // P19.25-T1, T2 (ADR-0281): Advanced analytics › Event — Kehadiran and Feedback.
     EventAnalyticsController,
     ActivityController,
@@ -880,6 +889,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     HomeController,
     // P19.36-T2 (ADR-0295 §5): the welcome tour, `GET` / `POST /home/tour`.
     TourController,
+    TutorialController,
     // Phase 17: the agents' Recruitment and the office's pitch settings. The playbook is a template section since
     // P19.4-T5 (ADR-0210), written through the template's kind routes.
     RecruitmentController,
@@ -1040,6 +1050,8 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     { provide: PointsEvents, useExisting: PointsLedger },
     GamificationService,
     LeaderboardService,
+    OfficeGameRepository,
+    OfficeGameService,
     ActivityService,
     ActivityReadings,
     // UI-301: *Pakai* as any action of the person's own, one reading for every page.
@@ -1303,6 +1315,7 @@ import { FnaRecord, FnaRecordSchema } from '@/modules/fna/fna.schema';
     HomeService,
     MemberTourRepository,
     TourService,
+    TutorialService,
     /*
      * Phase 17: recruitment tools — the company's playbook (read live, written by the Super Admin, given to a
      * company started from the defaults by `TenantService`), the plan built from it, and an office's pitch.

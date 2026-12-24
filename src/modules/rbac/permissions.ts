@@ -1828,8 +1828,9 @@ export const PERMISSIONS = {
    * the Streak sheet, *Bintang KPM* and *Naik tier*: **everybody with a membership** (the owner: *"for everyone"*),
    * their own points and the office's lists, which count members only (`countedMembers`). The Super Admin inside the KPM
    * reads the office's lists; *Pencapaian* needs a membership (`TENANT_NO_MEMBERSHIP`). `gamification:acknowledge` —
-   * *the tier celebration was shown*: the member's own, on `BLOCKED_WHILE_IMPERSONATING` (an elevated session would
-   * spend the member's one celebration).
+   * *the tier celebration was shown*, and the office game's taps (*Kantor Agency Saya*: start, *Bangun*, *Beli*): the
+   * member's own, on `BLOCKED_WHILE_IMPERSONATING` (an elevated session would spend the member's one celebration, or
+   * their coins).
    */
   'gamification:read': [
     { grantee: SUPER_ADMIN, scope: 'all' },
@@ -1865,6 +1866,16 @@ export const PERMISSIONS = {
     { grantee: AGENT, scope: 'own' },
   ],
   'tour:update': [
+    { grantee: AB, scope: 'own' },
+    { grantee: AAB, scope: 'own' },
+    { grantee: AGENT, scope: 'own' },
+  ],
+  /*
+   * **The tutorial videos** (feat-tutorial-video, 23 Dec 2026): links to the app's own short videos per feature, shown on
+   * Home's card, the *Panduan* page and a feature's *▶ Cara …* button. The field rungs, as the welcome tour: the same
+   * list for each, so `own` only says it is read for oneself.
+   */
+  'tutorial:read': [
     { grantee: AB, scope: 'own' },
     { grantee: AAB, scope: 'own' },
     { grantee: AGENT, scope: 'own' },

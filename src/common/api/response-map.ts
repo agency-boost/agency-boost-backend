@@ -15,6 +15,7 @@ import {
   AcknowledgedTierDto, ChampionsDto, LeaderboardBreakdownDto, LeaderboardDto, MonthStarsDto, MyPointsDto, PointRulesDto, PointsHistoryDto,
   RecognitionsDto, StreakSheetDto,
 } from '@/modules/gamification/gamification.response.dto';
+import { OfficeGameDto, OfficeTapDto } from '@/modules/gamification/office-game.response.dto';
 import { XLSX_MIME_TYPE } from '@/domain/constants';
 import {
   BrandingPreviewAnswerDto, BrandingSettingsDto, ConfirmedBrandingImageDto, PublicBrandingDto,
@@ -165,6 +166,7 @@ import { UnitActivitiesDto } from '@/modules/unit-dashboard/unit-activities.resp
 import { UnitPotensiDto, UnitPotensiPersonDto } from '@/modules/unit-dashboard/unit-potensi.response.dto';
 import { HomeDto } from '@/modules/home/home.response.dto';
 import { TourDto } from '@/modules/home/tour.response.dto';
+import { TutorialListDto } from '@/modules/tutorials/tutorial.response.dto';
 import {
   KpmOverviewDto, OverviewPerformanceDto, ReviewedDto,
 } from '@/modules/reporting/reporting.response.dto';
@@ -233,6 +235,7 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   // P19.36-T2 (ADR-0295 §5): the welcome tour.
   TourController_read: { type: TourDto },
   TourController_act: { type: TourDto },
+  TutorialController_list: { type: TutorialListDto },
   // Phase 18: the Owner's reporting — since P19.19 (ADR-0272) the Overview's second version and its *Performa vs target*;
   // the first version's not-logged list and recruitment target, and KPM analytics, are gone.
   KpmOverviewController_read: { type: KpmOverviewDto },
@@ -659,6 +662,11 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   GamificationController_acknowledge: { type: AcknowledgedTierDto },
   GamificationController_history: { type: PointsHistoryDto },
   GamificationController_rules: { type: PointRulesDto },
+  // The office game (owner, 24 Dec 2026): *Kantor Agency Saya*.
+  OfficeGameController_read: { type: OfficeGameDto },
+  OfficeGameController_start: { type: OfficeTapDto },
+  OfficeGameController_build: { type: OfficeTapDto },
+  OfficeGameController_buy: { type: OfficeTapDto },
   GamificationController_streak: { type: StreakSheetDto },
   GamificationController_leaderboard: { type: LeaderboardDto },
   // UI-300 to UI-304: *Rincian poin*, *Juara bulan lalu*, *Unduh* (a file and nothing else), and a month's *Bintang KPM*.

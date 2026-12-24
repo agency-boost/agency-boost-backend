@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { FilterQuery, Model } from 'mongoose';
 import { RequestContext } from '@/common/context/request-context';
+import type { LocalDate } from '@/common/time/local-day';
 import { TenantScopedRepository } from '@/common/tenancy/tenant-scoped.repository';
 import { PointAccount, PointAccountDocument, PointSettlement, PointSettlementDocument } from './point-account.schema';
 import { LeaderboardResult, LeaderboardResultDocument } from './leaderboard-result.schema';
@@ -17,6 +18,19 @@ export type NewPointEntry = Pick<
 export class PointLedgerRepository extends TenantScopedRepository<PointEntryDocument> {
   constructor(@InjectModel(PointEntry.name) model: Model<PointEntryDocument>) {
     super(model, 'pointLedger');
+  }
+
+  /**
+   * **`POINTS_YEAR`**: a member's points of the calendar year, to today (R6) — what *Pencapaian* shows and what the
+   * office game's coins count from. Bounded to the year on `localDate`, so the `(kpmId, membershipId, localDate)` index
+   * walks one year only.
+   */
+  async yearPoints(ctx: RequestContext, membershipId: string, year: number, today: LocalDate): Promise<number> {
+    const [row] = await this.aggregate(ctx, [
+      { $match: { membershipId, voidedAt: null, year, localDate: { $gte: `${year}-01-01`, $lte: today } } },
+      { $group: { _id: null, points: { $sum: '$points' } } },
+    ]) as { points: number }[];
+    return row?.points ?? 0;
   }
 
   /**

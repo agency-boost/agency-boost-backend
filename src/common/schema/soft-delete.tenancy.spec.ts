@@ -61,6 +61,7 @@ import { ActivityCreditSchema } from '@/modules/activity/activity-credit.schema'
 import { PointEntrySchema } from '@/modules/gamification/point-entry.schema';
 import { LeaderboardResultSchema } from '@/modules/gamification/leaderboard-result.schema';
 import { PointAccountSchema, PointSettlementSchema } from '@/modules/gamification/point-account.schema';
+import { OfficeGameSchema } from '@/modules/gamification/office-game.schema';
 import { MemberTourSchema } from '@/modules/home/member-tour.schema';
 import {
   ActivityLogCorrectionSchema, ActivityLogEntrySchema, ActivityLogSchema,
@@ -191,6 +192,8 @@ const SOFT_DELETABLE: ReadonlyArray<[string, Schema]> = [
   ['pointLedger', PointEntrySchema],
   ['pointAccounts', PointAccountSchema],
   ['pointSettlements', PointSettlementSchema],
+  // The office game (24 Dec 2026): a member's year of *Kantor Agency Saya*.
+  ['officeGames', OfficeGameSchema],
   ['leaderboardResults', LeaderboardResultSchema],
   // P19.36-T2 (ADR-0295 §5): the welcome tour, one per membership.
   ['memberTours', MemberTourSchema],
@@ -598,6 +601,7 @@ const EXPORT_NAMES = new Map<Schema, string>([
   [PointEntrySchema, 'PointEntrySchema'],
   [PointAccountSchema, 'PointAccountSchema'],
   [PointSettlementSchema, 'PointSettlementSchema'],
+  [OfficeGameSchema, 'OfficeGameSchema'],
   [LeaderboardResultSchema, 'LeaderboardResultSchema'],
   [MemberTourSchema, 'MemberTourSchema'],
   [LeadSchema, 'LeadSchema'],

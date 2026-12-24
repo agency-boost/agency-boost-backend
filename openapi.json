@@ -26088,6 +26088,332 @@
         "x-required-permission": "gamification:read"
       }
     },
+    "/api/v1/gamification/office": {
+      "get": {
+        "description": "Charges the upkeep owed since the last read first: from the third day without a log −1 coin a day, and every 30th day down one stage, keeping half its coins.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "OfficeGameController_read_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeGameDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`TENANT_NO_MEMBERSHIP` — no membership in the KPM.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your office: coins, stage, condition and decorations",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:read"
+      }
+    },
+    "/api/v1/gamification/office/start": {
+      "post": {
+        "description": "Once a year, with the opening gift.\n\n**Requires `gamification:acknowledge`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "OfficeGameController_start_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoOfficeGameBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeTapDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `gamification:acknowledge`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFICE_GAME_REFUSED` — the office’s state does not allow it; `details.reason` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "*Ambil +10 coin & main* — start this year’s office",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:acknowledge"
+      }
+    },
+    "/api/v1/gamification/office/build": {
+      "post": {
+        "description": "A full stage moves the office up.\n\n**Requires `gamification:acknowledge`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "OfficeGameController_build_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoOfficeGameBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeTapDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `gamification:acknowledge`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFICE_GAME_REFUSED` — the office’s state does not allow it; `details.reason` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "*Bangun* — lay up to five coins toward the next stage",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:acknowledge"
+      }
+    },
+    "/api/v1/gamification/office/decos": {
+      "post": {
+        "description": "Unlocked by the highest stage reached this year; kept until 1 January.\n\n**Requires `gamification:acknowledge`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "OfficeGameController_buy_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyOfficeDecoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeTapDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — not a decoration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `gamification:acknowledge`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFICE_GAME_REFUSED` — the office’s state does not allow it; `details.reason` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "*Beli* — buy one decoration",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:acknowledge"
+      }
+    },
     "/api/v1/kpm/advanced-analytics/events/attendance": {
       "get": {
         "description": "The period’s past events — each hadir of its audience as at its start, from the roll call; one whose roll call has not been taken is in no average — the informal groups’ attendance over the period, the last 15 recorded events and each event, every member’s marks, and the events not yet ended with the answers to their invitation (*Akan ikut*, *Tidak ikut* with the reason, *Belum jawab*). Test accounts are never counted.\n\n**Requires `advanced_analytics:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
@@ -35187,6 +35513,75 @@
           "home"
         ],
         "x-required-permission": "tour:update"
+      }
+    },
+    "/api/v1/tutorials": {
+      "get": {
+        "description": "The same list for every member; which videos a person is offered, and whether they watched them, is the screens’. Links last one hour.\n\n**Requires `tutorial:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "TutorialController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorialListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — a staff admin, or no field rung; `NO_MEMBERSHIP` — no office.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`STORAGE_NOT_CONFIGURED` — this API has no bucket (a developer’s machine).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tutorial videos: a signed link to each video and its poster",
+        "tags": [
+          "tutorials"
+        ],
+        "x-required-permission": "tutorial:read"
       }
     },
     "/api/v1/recruitment/attack-plan": {
@@ -60814,6 +61209,423 @@
           "naikTier"
         ]
       },
+      "OfficeDropDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "number",
+            "example": 3,
+            "description": "The stage it fell from."
+          },
+          "on": {
+            "type": "string",
+            "example": "2026-12-20"
+          }
+        },
+        "required": [
+          "from",
+          "on"
+        ]
+      },
+      "OfficeStageDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CABANG"
+          },
+          "name": {
+            "type": "string",
+            "example": "Kantor Cabang"
+          },
+          "cost": {
+            "type": "number",
+            "example": 100,
+            "description": "Coins that build it from the stage before."
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "cost"
+        ]
+      },
+      "OfficeDecoDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "papan",
+              "pot",
+              "bangku",
+              "taman",
+              "lampu",
+              "motor",
+              "bendera",
+              "kopi",
+              "mobil",
+              "hias",
+              "kolam",
+              "atap",
+              "gerbang"
+            ],
+            "example": "taman"
+          },
+          "name": {
+            "type": "string",
+            "example": "Taman"
+          },
+          "price": {
+            "type": "number",
+            "example": 20
+          },
+          "min": {
+            "type": "number",
+            "example": 1,
+            "description": "The stage (0–4) the office must have reached this year."
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "price",
+          "min"
+        ]
+      },
+      "OfficeGameDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "started": {
+            "type": "boolean",
+            "description": "The intro was taken this year."
+          },
+          "coins": {
+            "type": "number",
+            "example": 120,
+            "description": "Boost Coin to spend: the year’s points, less spent and lost, plus bonuses."
+          },
+          "points": {
+            "type": "number",
+            "example": 320,
+            "description": "The year’s points; the game never lowers them."
+          },
+          "stage": {
+            "type": "number",
+            "example": 2,
+            "description": "0 Kios · 1 Ruko · 2 Kantor · 3 Kantor Cabang · 4 Kantor Pusat."
+          },
+          "best": {
+            "type": "number",
+            "example": 2,
+            "description": "The highest stage reached this year."
+          },
+          "built": {
+            "type": "number",
+            "example": 30,
+            "description": "Coins laid toward the next stage."
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true,
+            "example": 100,
+            "description": "Coins to build the next stage; `null` once finished."
+          },
+          "step": {
+            "type": "number",
+            "example": 5,
+            "description": "Coins one *Bangun* lays."
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "clean",
+              "dusty",
+              "dirty",
+              "broken"
+            ],
+            "description": "*Bersih* · *Berdebu* · *Kotor* · *Perlu perbaikan*."
+          },
+          "idleDays": {
+            "type": "number",
+            "example": 0,
+            "description": "Full days without a log."
+          },
+          "daysToDrop": {
+            "type": "number",
+            "nullable": true,
+            "example": null,
+            "description": "Days left before the office drops a stage; only while it needs repair."
+          },
+          "dropped": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OfficeDropDto"
+              }
+            ]
+          },
+          "owned": {
+            "type": "array",
+            "example": [
+              "papan",
+              "taman"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "papan",
+                "pot",
+                "bangku",
+                "taman",
+                "lampu",
+                "motor",
+                "bendera",
+                "kopi",
+                "mobil",
+                "hias",
+                "kolam",
+                "atap",
+                "gerbang"
+              ]
+            }
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficeStageDto"
+            }
+          },
+          "decos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficeDecoDto"
+            }
+          },
+          "starter": {
+            "type": "number",
+            "example": 10,
+            "description": "The opening gift."
+          },
+          "returnBonus": {
+            "type": "number",
+            "example": 5,
+            "description": "The come-back bonus after ≥ 7 days away, once a month."
+          }
+        },
+        "required": [
+          "year",
+          "started",
+          "coins",
+          "points",
+          "stage",
+          "best",
+          "built",
+          "cost",
+          "step",
+          "condition",
+          "idleDays",
+          "daysToDrop",
+          "dropped",
+          "owned",
+          "stages",
+          "decos",
+          "starter",
+          "returnBonus"
+        ]
+      },
+      "NoOfficeGameBodyDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "OfficeTapDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "started": {
+            "type": "boolean",
+            "description": "The intro was taken this year."
+          },
+          "coins": {
+            "type": "number",
+            "example": 120,
+            "description": "Boost Coin to spend: the year’s points, less spent and lost, plus bonuses."
+          },
+          "points": {
+            "type": "number",
+            "example": 320,
+            "description": "The year’s points; the game never lowers them."
+          },
+          "stage": {
+            "type": "number",
+            "example": 2,
+            "description": "0 Kios · 1 Ruko · 2 Kantor · 3 Kantor Cabang · 4 Kantor Pusat."
+          },
+          "best": {
+            "type": "number",
+            "example": 2,
+            "description": "The highest stage reached this year."
+          },
+          "built": {
+            "type": "number",
+            "example": 30,
+            "description": "Coins laid toward the next stage."
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true,
+            "example": 100,
+            "description": "Coins to build the next stage; `null` once finished."
+          },
+          "step": {
+            "type": "number",
+            "example": 5,
+            "description": "Coins one *Bangun* lays."
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "clean",
+              "dusty",
+              "dirty",
+              "broken"
+            ],
+            "description": "*Bersih* · *Berdebu* · *Kotor* · *Perlu perbaikan*."
+          },
+          "idleDays": {
+            "type": "number",
+            "example": 0,
+            "description": "Full days without a log."
+          },
+          "daysToDrop": {
+            "type": "number",
+            "nullable": true,
+            "example": null,
+            "description": "Days left before the office drops a stage; only while it needs repair."
+          },
+          "dropped": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OfficeDropDto"
+              }
+            ]
+          },
+          "owned": {
+            "type": "array",
+            "example": [
+              "papan",
+              "taman"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "papan",
+                "pot",
+                "bangku",
+                "taman",
+                "lampu",
+                "motor",
+                "bendera",
+                "kopi",
+                "mobil",
+                "hias",
+                "kolam",
+                "atap",
+                "gerbang"
+              ]
+            }
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficeStageDto"
+            }
+          },
+          "decos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficeDecoDto"
+            }
+          },
+          "starter": {
+            "type": "number",
+            "example": 10,
+            "description": "The opening gift."
+          },
+          "returnBonus": {
+            "type": "number",
+            "example": 5,
+            "description": "The come-back bonus after ≥ 7 days away, once a month."
+          },
+          "used": {
+            "type": "number",
+            "example": 5,
+            "description": "Coins *Bangun* laid; 0 for the other taps."
+          },
+          "leveledUp": {
+            "type": "boolean",
+            "description": "The tap finished a stage."
+          }
+        },
+        "required": [
+          "year",
+          "started",
+          "coins",
+          "points",
+          "stage",
+          "best",
+          "built",
+          "cost",
+          "step",
+          "condition",
+          "idleDays",
+          "daysToDrop",
+          "dropped",
+          "owned",
+          "stages",
+          "decos",
+          "starter",
+          "returnBonus",
+          "used",
+          "leveledUp"
+        ]
+      },
+      "BuyOfficeDecoDto": {
+        "type": "object",
+        "properties": {
+          "deco": {
+            "type": "string",
+            "enum": [
+              "papan",
+              "pot",
+              "bangku",
+              "taman",
+              "lampu",
+              "motor",
+              "bendera",
+              "kopi",
+              "mobil",
+              "hias",
+              "kolam",
+              "atap",
+              "gerbang"
+            ],
+            "example": "taman",
+            "description": "The decoration to buy."
+          }
+        },
+        "required": [
+          "deco"
+        ]
+      },
       "EventPeriodDto": {
         "type": "object",
         "properties": {
@@ -72087,6 +72899,48 @@
         },
         "required": [
           "action"
+        ]
+      },
+      "TutorialLinkDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "coaching",
+              "log-activity"
+            ],
+            "example": "coaching",
+            "description": "Which feature the video shows."
+          },
+          "videoUrl": {
+            "type": "string",
+            "description": "A signed link to the MP4, valid one hour."
+          },
+          "posterUrl": {
+            "type": "string",
+            "description": "A signed link to the poster JPEG, valid one hour."
+          }
+        },
+        "required": [
+          "code",
+          "videoUrl",
+          "posterUrl"
+        ]
+      },
+      "TutorialListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Every tutorial video, in the order of `TUTORIALS`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TutorialLinkDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "RecruitmentChoiceDto": {

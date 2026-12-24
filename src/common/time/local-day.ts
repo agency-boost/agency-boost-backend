@@ -52,6 +52,11 @@ export function addDays(date: LocalDate, days: number): LocalDate {
   return moved.toISOString().slice(0, 10);
 }
 
+/** **Whole days from `from` to `to`**, negative when `to` is earlier: `2026-12-01` to `2026-12-10` is 9. */
+export function daysApart(from: LocalDate, to: LocalDate): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
 /** The last calendar day of the month `date` belongs to. */
 export function endOfMonth(date: LocalDate): LocalDate {
   const [y, m] = date.split('-').map(Number);
