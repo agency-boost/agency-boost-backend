@@ -1,5 +1,6 @@
 import type { LocalDate } from '@/common/time/local-day';
 import type { NewHireYear } from '@/domain/metrics/activation-3m';
+import type { Rate } from '@/domain/metrics/rate';
 import type { ActivationLinkView } from './activation.service';
 import type { ActivationItemSource, ActivationRecordCollection } from './activation-progress.schema';
 import type { ActivationState, AspectStatus } from './activation-rules';
@@ -168,6 +169,11 @@ export interface NewHireRowView {
   /** `ACTIVATION_3M`: the 3M result itself — `activated` by day 90, `not_activated` past it, else `in_progress`. */
   activation3M: Activation3MResultView;
   /**
+   * ***Data belum lengkap*** (edge 14, owner 23 Dec 2026): past day 90 with no first sale, but the file misses a month of
+   * the 90 days — `in_progress`, out of the 3M divisor, until it is uploaded.
+   */
+  dataIncomplete: boolean;
+  /**
    * The office day they were marked left; `null` while not. **Stored, not a status** (UI V1, D-24, UI-025): nothing on
    * the page reads it, and it decides nothing — their row opens as anybody's (P19.11-T2 AC-1), their detail read-only.
    */
@@ -227,6 +233,11 @@ export interface NewHiresRosterView {
   days: number;
   /** The reader's scope: every new hire listed. */
   activation3M: Activation3MFiguresView;
+  /**
+   * *Activation* (23 December 2026): of the listed new hires still in the office, how many have made a first sale, at any
+   * time (`activationOverall`) — the KPM Overview's *Activation* card's count. Who left is listed, and not counted here.
+   */
+  activation: Rate;
   /** Each unit with a new hire listed — *Direct Unit* first, then the leaders A to Z. */
   units: NewHireUnitView[];
   /** By status (UI V1, D-24), each by join date, newest first, ties by name — except `inProgress`, by day. */
@@ -248,6 +259,8 @@ export interface NewHiresRosterView {
 export interface NewHireStandingView {
   status: NewHireStatusView;
   activation3M: Activation3MResultView;
+  /** ***Data belum lengkap***, as on their row (edge 14): past day 90, no first sale, a month of the 90 days not uploaded. */
+  dataIncomplete: boolean;
   joinDate: LocalDate;
   /** Today's day since joining: *Hari ke-X* — the *Hari 88 /90* tile, *3M selesai* past 90. */
   day: number;

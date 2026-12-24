@@ -6,9 +6,9 @@ import { RequestContext } from '@/common/context/request-context';
 import { NotFoundException } from '@/common/errors/domain.exception';
 import { addDays, isLocalDate, type LocalDate } from '@/common/time/local-day';
 import { refuseWith } from '@/common/validation/fields';
-import { ACTIVATION, ACTIVATION_3M } from '@/domain/constants';
+import { ACTIVATION, ACTIVATION_3M, threeMStart } from '@/domain/constants';
 import {
-  activation3MByJoinMonth, activation3MDay, activation3MFirstSaleDay, activation3MShare, inSpan, newHireStatusOf,
+  activation3MByJoinMonth, activation3MDay, activation3MFirstSaleDay, activation3MShare, activationOverall, inSpan, newHireStatusOf,
   newHiresReach, newHiresYear, type NewHireYear,
 } from '@/domain/metrics/activation-3m';
 import type { FirstSaleSource } from '@/domain/metrics/first-sale';
@@ -120,8 +120,9 @@ export class NewHiresService {
     const listed = either.filter(({ membership: m }) => inSpan(m.joinDate, window));
 
     const ids = listed.map((c) => c.membershipId);
+    const incomplete = new Set<string>();
     const [results, activations] = await Promise.all([
-      this.results.settle(ctx, listed.map((c) => c.membership), office),
+      this.results.settle(ctx, listed.map((c) => c.membership), office, { incomplete }),
       this.latestActivations(ctx, ids),
     ]);
     const checklists = new Map((await this.activations.resolve(ctx, activations, office)).map((r) => [r.doc.membershipId, r]));
@@ -152,12 +153,14 @@ export class NewHiresService {
         hire: status === 'not_yet' ? pictured(membershipId) : { ...person(membershipId), photoUrl: null },
         unit: unitOf(leaders.get(membershipId) ?? null),
         joinDate: m.joinDate!,
-        day: activation3MDay(m.joinDate!, office.today),
+        // *Hari ke-X sebagai agen*: from the day the code was issued (two clocks), the join date where none is on file.
+        day: activation3MDay(threeMStart(m), office.today),
         firstSaleDate: m.firstSaleDate ?? null,
-        firstSaleDay: activation3MFirstSaleDay(m.joinDate!, m.firstSaleDate ?? null),
+        firstSaleDay: activation3MFirstSaleDay(threeMStart(m), m.firstSaleDate ?? null),
         firstSaleSource: saleSourceOf(m.firstSaleDate ? (m.firstSaleSource ?? null) : null),
         status,
         activation3M: results.get(membershipId) ?? 'in_progress',
+        dataIncomplete: incomplete.has(membershipId),
         leftOn: m.leftAt ? this.clock.localDateFor(office.timezone, m.leftAt) : null,
         checklist: checklist
           ? {
@@ -198,6 +201,7 @@ export class NewHiresService {
       window,
       days: ACTIVATION_3M.DAYS,
       activation3M: figuresOf(rows),
+      activation: activationOverall(rows.filter((r) => r.leftOn === null).map((r) => r.status)),
       units: orderedUnits.map((u) => ({ ...u.ref, activation3M: figuresOf(u.rows) })),
       sections: {
         inProgress: of('inProgress').sort((a, b) => b.day - a.day || byName(a, b)),
@@ -275,15 +279,19 @@ export class NewHiresService {
   ): Promise<NewHireDetailView> {
     const member = await this.memberships.findById(ctx, view.hire.membershipId);
     if (!member || member.joinedAs !== 'new_hire' || !member.joinDate) return { ...view, newHire: null, readOnly: left };
-    const result = (await this.results.settle(ctx, [member], office)).get(view.hire.membershipId) ?? 'in_progress';
+    const incomplete = new Set<string>();
+    const result = (await this.results.settle(ctx, [member], office, { incomplete })).get(view.hire.membershipId) ?? 'in_progress';
     const firstSaleDate = member.firstSaleDate ?? null;
     const newHire: NewHireStandingView = {
       status: newHireStatusOf(result, firstSaleDate),
       activation3M: result,
+      // The same flag as the row (edge 14): the detail says why 3M is still counting past day 90.
+      dataIncomplete: incomplete.has(view.hire.membershipId),
       joinDate: member.joinDate,
-      day: activation3MDay(member.joinDate, office.today),
+      // From the day the code was issued, as the list row (two clocks).
+      day: activation3MDay(threeMStart(member), office.today),
       firstSaleDate,
-      firstSaleDay: activation3MFirstSaleDay(member.joinDate, firstSaleDate),
+      firstSaleDay: activation3MFirstSaleDay(threeMStart(member), firstSaleDate),
       firstSaleSource: saleSourceOf(firstSaleDate ? (member.firstSaleSource ?? null) : null),
       leader: await this.leaderOf(ctx, member),
       phone: left ? null : await this.phoneOf(member),

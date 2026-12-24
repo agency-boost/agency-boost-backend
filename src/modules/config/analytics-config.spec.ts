@@ -264,7 +264,7 @@ describe('the Advanced analytics payload (ADR-0214 §2)', () => {
   });
 
   describe('409: the system columns, the locks, a kode taken', () => {
-    const none = new Set<string>();
+    const none = new Map<string, string>();
 
     it('P19.5-T1 AC-5 refuses a draft without a system column (ANALYTICS_SYSTEM_COLUMN), naming it', () => {
       const draft = v1();
@@ -309,23 +309,34 @@ describe('the Advanced analytics payload (ADR-0214 §2)', () => {
     it('P19.5-T1 AC-7 locks the unit of a kode a KPM holds data for (ANALYTICS_UNIT_LOCKED), and leaves one without data free', () => {
       const draft = v1();
       draft.uploadFields[1] = { ...draft.uploadFields[1], unit: 'count', max: null };
-      const r = refusal(() => normaliseAnalyticsDraft(draft, v1(), new Set(['PERSISTENCY'])));
+      const r = refusal(() => normaliseAnalyticsDraft(draft, v1(), new Map([['PERSISTENCY', '2025-01']])));
       expect(r).toMatchObject({ code: 'ANALYTICS_UNIT_LOCKED', details: { field: 'uploadFields.1.unit', kode: 'PERSISTENCY' } });
       expect(r.message).toContain('Make a new column for another unit');
       expect(normaliseAnalyticsDraft(draft, v1(), none).uploadFields[1].unit).toBe('count');
     });
 
-    it('P19.5-T1 AC-6 locks the start month of a kode with data (ANALYTICS_EFFECTIVE_FROM_LOCKED)', () => {
+    it('refuses a start month after the earliest month with data (ANALYTICS_EFFECTIVE_FROM_LOCKED), naming that month', () => {
       const draft = v1();
-      draft.uploadFields[4] = { ...draft.uploadFields[4], effectiveFrom: '2026-01' };
-      expect(refusal(() => normaliseAnalyticsDraft(draft, v1(), new Set(['FYP'])))).toMatchObject({
-        code: 'ANALYTICS_EFFECTIVE_FROM_LOCKED', details: { field: 'uploadFields.4.effectiveFrom', kode: 'FYP' },
+      draft.uploadFields[4] = { ...draft.uploadFields[4], effectiveFrom: '2025-04' };
+      const r = refusal(() => normaliseAnalyticsDraft(draft, v1(), new Map([['FYP', '2025-03']])));
+      expect(r).toMatchObject({
+        code: 'ANALYTICS_EFFECTIVE_FROM_LOCKED', details: { field: 'uploadFields.4.effectiveFrom', kode: 'FYP', latest: '2025-03' },
       });
+      expect(r.message).toContain('Mar 2025');
+    });
+
+    it('owner, 24 Dec 2026: moves the start month of a kode with data earlier, or later up to its earliest month with data', () => {
+      const held = new Map([['FYP', '2025-03']]);
+      for (const month of ['2024-01', '2025-02', '2025-03']) {
+        const draft = v1();
+        draft.uploadFields[4] = { ...draft.uploadFields[4], effectiveFrom: month };
+        expect(normaliseAnalyticsDraft(draft, v1(), held).uploadFields[4].effectiveFrom).toBe(month);
+      }
     });
   });
 
   describe('what a draft keeps without asking', () => {
-    const none = new Set<string>();
+    const none = new Map<string, string>();
 
     it('P19.5-T1 AC-9 keeps a rename’s previous ID and EN labels as aliases, case-folded, never trusting the editor’s', () => {
       const draft = v1();
@@ -348,7 +359,7 @@ describe('the Advanced analytics payload (ADR-0214 §2)', () => {
     it('P19.5-T1 AC-8 archives a custom column dropped from the list, and never loses a kode', () => {
       const draft = v1();
       draft.uploadFields = draft.uploadFields.filter((f) => f.kode !== 'FYP');
-      const saved = normaliseAnalyticsDraft(draft, v1(), new Set(['FYP']));
+      const saved = normaliseAnalyticsDraft(draft, v1(), new Map([['FYP', '2025-01']]));
       expect(saved.uploadFields.map((f) => f.kode)).not.toContain('FYP');
       expect(saved.archivedFields.map((f) => f.kode)).toEqual(['FYP']);
     });
@@ -382,13 +393,13 @@ describe('the Advanced analytics payload (ADR-0214 §2)', () => {
       published.archivedFields = [fyp];
       const draft = structuredClone(published);
       draft.uploadFields.push({ ...fyp, label: { id: 'FYP lagi', en: '' } });
-      const saved = normaliseAnalyticsDraft(draft, published, new Set(['FYP']));
+      const saved = normaliseAnalyticsDraft(draft, published, new Map([['FYP', '2025-01']]));
       expect(saved.uploadFields.map((f) => f.kode)).toContain('FYP');
       expect(saved.archivedFields).toEqual([]);
       expect(saved.uploadFields.find((f) => f.kode === 'FYP')!.labelAliases).toContain('FYP');
       // Its unit stays locked while it holds data.
       draft.uploadFields[draft.uploadFields.length - 1] = { ...fyp, unit: 'count' };
-      expect(refusal(() => normaliseAnalyticsDraft(draft, published, new Set(['FYP']))).code).toBe('ANALYTICS_UNIT_LOCKED');
+      expect(refusal(() => normaliseAnalyticsDraft(draft, published, new Map([['FYP', '2025-01']]))).code).toBe('ANALYTICS_UNIT_LOCKED');
     });
   });
 

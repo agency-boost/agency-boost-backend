@@ -23,7 +23,7 @@ import {
   canChangeRoleOf, canPromoteToAbOf, DEFAULT_LADDER, readLadder, roleChoices, roleReaderOf, type LadderRung,
 } from './role-rules';
 import { OrgLevelService } from '@/modules/tenants/org-level.service';
-import { isLeaderClass, LEADER_CLASSES, type Gender, type WorkStatus } from '@/domain/constants';
+import { isLeaderClass, LEADER_CLASSES, type Gender, type JoinedAs, type WorkStatus } from '@/domain/constants';
 import { AvatarLinks } from '@/modules/users/avatar.service';
 import { OfficeGroups } from '@/modules/reporting/office-groups';
 import { NOT_A_TEST_ACCOUNT } from './counted-members';
@@ -71,6 +71,8 @@ export interface DirectoryMember {
   isLeader: boolean;
   isKpmOwner: boolean;
   isKpmAdmin: boolean;
+  /** *Jenis*: new hire or existing agent (ADR-0169 §3), the badge on the row; `null` while pending. */
+  joinedAs: JoinedAs | null;
   /**
    * **Their profile photo, signed** (P19.20; the design rules, *Names*: *photo next to the name wherever a person is
    * listed*), or `null` — the row draws their initials. `users.avatarUrl`, linked by `AvatarLinks`.
@@ -165,6 +167,8 @@ export interface MemberPersonal {
   dateOfBirth: string | null;
   gender: Gender | null;
   companyJoinMonth: string | null;
+  /** `YYYY-MM-DD`: the day the agent code was issued (owner, 24 Dec 2026), or `null` where only the month is on file. */
+  codeIssuedOn: string | null;
   workStatus: WorkStatus | null;
   /**
    * **Their WhatsApp number** (P19.12-T5 AC-2; ADR-0248 §2), as stored — `+62` and its digits — or `null`: the account's,
@@ -556,6 +560,7 @@ export class DirectoryService {
       isLeader: (m.directCounts?.total ?? 0) > 0,
       isKpmOwner: isOwner,
       isKpmAdmin: m.adminAccess?.isKpmAdmin ?? false,
+      joinedAs: m.joinedAs ?? null,
       // ADR-0159 §1: the effective flag — the tag on a leader rung — which is what the row's chip says.
       isCoreLeader: isEffectiveCoreLeader(m),
       // The row's control (P18.5-T5 AC-3): the viewer may tag, and the member leads by rung and has not left.
@@ -673,13 +678,14 @@ export class DirectoryService {
    */
   async personalOf(ctx: RequestContext, membership: MembershipDocument): Promise<MemberPersonal> {
     const [user, companyName] = await Promise.all([
-      this.users.findOne({ _id: membership.userId }).select('dateOfBirth gender companyJoinMonth phone').exec(),
+      this.users.findOne({ _id: membership.userId }).select('dateOfBirth gender companyJoinMonth codeIssuedOn phone').exec(),
       this.companyName(ctx),
     ]);
     return {
       dateOfBirth: user?.dateOfBirth ?? null,
       gender: user?.gender ?? null,
       companyJoinMonth: user?.companyJoinMonth ?? null,
+      codeIssuedOn: user?.codeIssuedOn ?? null,
       workStatus: membership.workStatus ?? null,
       // An empty string on file is no number (`MemberPhoneService` reads it the same way).
       phone: user?.phone || null,

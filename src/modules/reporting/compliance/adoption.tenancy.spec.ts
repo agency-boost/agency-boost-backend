@@ -117,4 +117,25 @@ describe('the adoption cards (the Compliance spec, 2026-12-17)', () => {
     expect(of(A)).toEqual({ status: 'finished', done: true, on: '2026-12-09', count: 1 });
     expect([B, C, D].map((id) => of(id)?.status)).toEqual(['started', 'not_saved', 'none']);
   });
+
+  it('Calendar, Proposal, FNA: 30 days (owner, 23 December 2026) — the 30th day back is in, the day before has lapsed', async () => {
+    await put('calendarEvents', [
+      { organiserMembershipId: A, type: 'task', createdAt: at('2026-11-18'), attendees: [] },
+      { organiserMembershipId: B, type: 'task', createdAt: at('2026-11-17'), attendees: [] },
+    ]);
+    await put('proposals', [
+      { ownerMembershipId: A, leadId: 'l', items: [{ id: 1 }], status: 'done', firstDoneAt: at('2026-11-18'), doneAt: at('2026-11-18') },
+      { ownerMembershipId: B, leadId: 'l', items: [{ id: 1 }], status: 'done', firstDoneAt: at('2026-11-17'), doneAt: at('2026-11-17') },
+    ]);
+    await put('fnaAnalyses', [
+      { ownerMembershipId: A, leadId: 'l1', savedAt: at('2026-11-18') },
+      { ownerMembershipId: B, leadId: 'l2', savedAt: at('2026-11-17') },
+    ]);
+    for (const key of ['calendar', 'proposal', 'fna'] as const) {
+      const { chip, of } = await read(key, [A, B]);
+      expect([key, chip]).toEqual([key, { count: 1, of: 2 }]);
+      expect([key, of(A)?.done]).toEqual([key, true]);
+      expect([key, of(B)]).toEqual([key, { status: 'lapsed', done: false, on: '2026-11-17', count: 1 }]);
+    }
+  });
 });

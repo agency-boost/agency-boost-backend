@@ -8,15 +8,16 @@ import type {
 } from './compliance-category';
 
 /**
- * **Activity Mgmt** in the Owner's compliance tree (P18.3-T1 AC-6): one item, *"Activity log — last 7 days"*.
+ * **Activity Mgmt** in the Owner's compliance tree (P18.3-T1 AC-6): one item, *"Activity log — last 30 days"* since
+ * 23 December 2026 (the owner: every routine card counts the same 30 days; it was 7).
  *
  * - **The Overview's own functions** (*Settled already*): each member's latest day logged
  *   (`ActivityReadings.lastLoggedOnMany`, one aggregate for everybody, bounded to the window) and `loggedWithin` over
- *   `ROLLING_7D` — today and the six days before it **in the office's calendar**, so a day saved at 23:59 Jakarta time
+ *   `ROLLING_30D` — today and the 29 days before it **in the office's calendar**, so a day saved at 23:59 Jakarta time
  *   is that day's and one at 00:01 the next's. *Logged* carries the latest day; *Missed* nothing. No *Partial*: the
  *   prototype's tooltip says there is none.
- * - **The chip** is `ACTIVITY_COMPLIANCE_RATE`'s count over the tree's members — the Overview's
- *   `loggedThisWeek.logged`, less the members the tree places nowhere (`compliance.reconciliation.int.spec.ts`).
+ * - **The chip** is `ACTIVITY_COMPLIANCE_RATE`'s count over the tree's members, over the same 30 days — no longer the
+ *   Overview's 7-day `loggedThisWeek`, which other screens keep.
  * - **Disclosure** (D-audit-tree): selected, every member listed, surface `kpm_compliance`, `from: null` — the latest
  *   day logged is disclosed whenever it was, as the Overview's not-logged list records it.
  */
@@ -28,14 +29,14 @@ export class ActivityComplianceCategory implements ComplianceCategory<null> {
     scope: ComplianceScope, selection: { selected: boolean; item: string | null },
   ): Promise<ComplianceCategoryRead<null>> {
     const { ctx, memberIds } = scope;
-    const week = rollingWindow(scope.today, PERIOD.ROLLING_7D_DAYS);
-    const latest = await this.activity.lastLoggedOnMany(ctx, memberIds, week);
-    const chip = { count: activityComplianceRate(memberIds, latest, week).logged, of: memberIds.length };
+    const window = rollingWindow(scope.today, PERIOD.ROLLING_30D_DAYS);
+    const latest = await this.activity.lastLoggedOnMany(ctx, memberIds, window);
+    const chip = { count: activityComplianceRate(memberIds, latest, window).logged, of: memberIds.length };
     if (!selection.selected) return { catalog: null, chip, item: null, cells: null };
 
     const cells = new Map<string, ComplianceCell>(memberIds.map((id): [string, ComplianceCell] => {
       const last = latest.get(id);
-      return loggedWithin(last, week)
+      return loggedWithin(last, window)
         ? [id, { status: 'logged', done: true, on: last! }]
         : [id, { status: 'missed', done: false, on: null }];
     }));

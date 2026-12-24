@@ -728,7 +728,7 @@ export class ApprovalsService {
    * asking AgencyBoost to approve one past the leader limit (`activationFor`), so the ask is refused exactly
    * where the tag would be.
    */
-  private async assertTaggable(ctx: RequestContext, target: MembershipDocument, me: string): Promise<void> {
+  async assertTaggable(ctx: RequestContext, target: MembershipDocument, me: string): Promise<void> {
     const membershipId = String(target._id);
     // A KPM's staff admin is never put in a unit (ADR-0291 §4): not in the pool, and not reachable by its id either —
     // the same `404` as a membership that is not there, so the answer says nothing of who is staff.

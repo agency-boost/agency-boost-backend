@@ -6,9 +6,10 @@ import { RequestContext } from '@/common/context/request-context';
 import { DomainException, NotFoundException } from '@/common/errors/domain.exception';
 import { ErrorCode } from '@/common/errors/error-codes';
 import { refuseWith } from '@/common/validation/fields';
+import { codeDateProblem, joinMonthProblem } from '@/modules/users/personal-data';
 import type { LocalDate } from '@/common/time/local-day';
 import {
-  DEFAULT_TENANT_TIMEZONE, isLeaderClass, joinDateViolation, joinedAsFor, roleClassOf, tierOfRung, type JoinedAs, type LeaderTier,
+  codeIssuedOnFor, DEFAULT_TENANT_TIMEZONE, isLeaderClass, joinDateViolation, joinedAsFor, roleClassOf, tierOfRung, type JoinedAs, type LeaderTier,
 } from '@/domain/constants';
 import { ownerUserIdsOf } from '@/modules/tenants/kpm-owners';
 import { Kpm, KpmDocument } from '@/modules/tenants/kpm.schema';
@@ -70,12 +71,24 @@ export interface JoiningInput {
    * read from the person's account when there is one; `null`: none on file.
    */
   companyJoinMonth?: string | null;
+  /**
+   * The day the agent code was issued, `YYYY-MM-DD` (owner, 24 Dec 2026), which decides before any month. Omitted: the
+   * month above, else the account's day or month.
+   */
+  codeIssuedOn?: string | null;
+  /**
+   * What is written when no company join month is on file: an add by the office or a roster import names
+   * `existing_agent`, so a person with no month is never taken for a new hire by the date alone. Omitted: the 90-day rule.
+   */
+  withoutMonth?: JoinedAs;
 }
 
 /** The two fields a membership made active is written with (ADR-0169 §1, §3). */
 export interface JoiningFields {
   joinDate: LocalDate;
   joinedAs: JoinedAs;
+  /** The 1st of the month the code was issued, where one is on file (`memberships.codeIssuedOn`). */
+  codeIssuedOn: LocalDate | null;
 }
 
 /**
@@ -363,18 +376,37 @@ export class HierarchyService {
       const violation = joinDateViolation(given.joinDate, today);
       if (violation) refuseWith([violation]);
     }
+    // The month the agent code was issued, where a form gave one: a real month, not one still to come.
+    if (typeof given.companyJoinMonth === 'string') {
+      const problem = joinMonthProblem(given.companyJoinMonth, today);
+      if (problem) refuseWith([problem]);
+    }
+    if (typeof given.codeIssuedOn === 'string') {
+      const problem = codeDateProblem(given.codeIssuedOn, today);
+      if (problem) refuseWith([problem]);
+    }
     const joinDate = given.joinDate ?? today;
-    if (given.joinedAs) return { joinDate, joinedAs: given.joinedAs };
-    // ADR-0264: the company join month decides when on file — the one given, else the account's.
-    const month = given.companyJoinMonth !== undefined ? given.companyJoinMonth : await this.companyJoinMonthOf(userId);
-    return { joinDate, joinedAs: joinedAsFor(joinDate, today, month) };
+    if (given.joinedAs) return { joinDate, joinedAs: given.joinedAs, codeIssuedOn: null };
+    // The day the code was issued decides when on file, else the month (ADR-0264) — the ones given, else the account's.
+    const issued = typeof given.codeIssuedOn === 'string'
+      ? given.codeIssuedOn
+      : given.companyJoinMonth !== undefined ? given.companyJoinMonth : await this.codeIssuedOf(userId);
+    const on = codeIssuedOnFor(issued);
+    if (on === null) {
+      return { joinDate, joinedAs: given.withoutMonth ?? joinedAsFor(joinDate, today, null), codeIssuedOn: null };
+    }
+    return { joinDate, joinedAs: joinedAsFor(joinDate, today, issued), codeIssuedOn: on };
   }
 
-  /** `users.companyJoinMonth`, a global record (ADR-0002), or `null` with no account or no month on it. */
-  private async companyJoinMonthOf(userId: string | null): Promise<string | null> {
+  /**
+   * What the account has about its code, a global record (ADR-0002): `users.codeIssuedOn`, else `users.companyJoinMonth`,
+   * else `null` with no account or neither on it.
+   */
+  private async codeIssuedOf(userId: string | null): Promise<string | null> {
     if (!userId) return null;
-    const user = await this.users.findOne({ _id: userId }).select('companyJoinMonth').lean<{ companyJoinMonth?: string | null }>().exec();
-    return user?.companyJoinMonth ?? null;
+    const user = await this.users.findOne({ _id: userId }).select('companyJoinMonth codeIssuedOn')
+      .lean<{ companyJoinMonth?: string | null; codeIssuedOn?: string | null }>().exec();
+    return user?.codeIssuedOn ?? user?.companyJoinMonth ?? null;
   }
 
   /** The office's today, in its own zone. A row that names none reads the platform's (ADR-0016). */
@@ -585,6 +617,7 @@ export class HierarchyService {
       joinedAt: status === 'active' ? this.clock.now() : null,
       joinDate: joining?.joinDate ?? null,
       joinedAs: joining?.joinedAs ?? null,
+      codeIssuedOn: joining?.codeIssuedOn ?? null,
       recruitedByMembershipId: input.recruitedByMembershipId ?? null,
       // ADR-0267 §3: the recruiter, as the path that places them names it.
       registeredByMembershipId: input.registeredByMembershipId ?? null,

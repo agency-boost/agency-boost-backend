@@ -74,6 +74,7 @@ import { up as proposalsSent } from './0084-proposals-sent';
 import { up as premiumTables20261202 } from './0085-premium-tables-2026-12-02';
 import { up as productLessDrafts } from './0086-product-less-drafts';
 import { up as fnaP0 } from './0087-fna-p0';
+import { up as productionLockThirtyDays } from './0088-production-lock-thirty-days';
 
 /*
  * The list on its own (P18.4-T3), so a spec can run every migration against an empty database without
@@ -243,4 +244,7 @@ export const MIGRATIONS: ReadonlyArray<[string, (db: mongoose.mongo.Db, now: Dat
   // saved Financial Needs Analysis rewritten in P0's answers (Pekerjaan, tanggungan, the cicilan rows) — its age and its
   // stored result kept. `down` puts back what it took.
   ['0087-fna-p0', fnaP0],
+  // Owner, 24 Dec 2026: a month's production stays open thirty days after it ends, not seven — every office still on
+  // the old seven moved, marked `migrated0088`; an office with any other number kept. `down` puts back the seven.
+  ['0088-production-lock-thirty-days', productionLockThirtyDays],
 ];

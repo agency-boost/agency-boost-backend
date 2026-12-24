@@ -4,8 +4,8 @@ import type { FnaWhys } from './fna-explain';
 import type { FnaAllocation, FnaAnalysis, FnaAnswers, FnaPlan } from './fna.formulas';
 
 const ANALYSIS = 'The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, '
-  + 'protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, '
-  + 'steps and allocation. The screens write the words.';
+  + 'protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, strategy, ideal, '
+  + 'next and allocation. The screens write the words.';
 
 /** **`POST /fna/calculate`**. */
 export class FnaCalculationDto {

@@ -643,7 +643,7 @@ export function configModule(
   // P19.5-T2 (ADR-0214 §8, §11): the held *Belum terdaftar* rows, and each month's completeness.
   const unregisteredRows = new UnregisteredAgentDataRepository(model(UnregisteredAgentData.name, UnregisteredAgentDataSchema) as never);
   const uploadCompleteness = new UploadCompleteness(monthRows, memberships, kpms as never, clock, analyticsConfig);
-  const heldRows = new HeldProductionRows(unregisteredRows, monthRows, audit, clock);
+  const heldRows = new HeldProductionRows(unregisteredRows, monthRows, audit, clock, firstSale);
   // P19.5-T3 (ADR-0215 §6): the Quant runs, told of every production write — frozen before one past their 15th.
   const quantRunRows = new QuantRunRepository(model(QuantRun.name, QuantRunSchema) as never, kpms as never);
   const quantRuns = new QuantRuns(quantRunRows, memberships, monthRows, productionReadings, uploadCompleteness, clock);

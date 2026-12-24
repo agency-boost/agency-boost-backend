@@ -612,7 +612,7 @@ describe('organisation', () => {
       await members.updateById(ctx(KPM_A), agent, { $set: { workStatus: 'part_time' } });
       // `companyName` null: this directory is built without the company model, as the roster's specs build it.
       const recorded = {
-        dateOfBirth: '1990-03-15', gender: 'female', companyJoinMonth: '2021-07', workStatus: 'part_time',
+        dateOfBirth: '1990-03-15', gender: 'female', companyJoinMonth: '2021-07', codeIssuedOn: null, workStatus: 'part_time',
         phone: '+6281211002200', companyName: null,
       };
 
@@ -648,7 +648,7 @@ describe('organisation', () => {
     it('P18.5-T4 AC-6: reads as not recorded for somebody who arrived before it was asked', async () => {
       const agent = await join(KPM_A, 'agent');
       expect((await directory.read(ctx(KPM_A), agent)).personal).toEqual({
-        dateOfBirth: null, gender: null, companyJoinMonth: null, workStatus: null, phone: null, companyName: null,
+        dateOfBirth: null, gender: null, companyJoinMonth: null, codeIssuedOn: null, workStatus: null, phone: null, companyName: null,
       });
     });
 

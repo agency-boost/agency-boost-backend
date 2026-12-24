@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import type { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
-import type { TrainingStatus } from '@/domain/constants';
+import { DEFAULT_TENANT_TIMEZONE, type TrainingStatus } from '@/domain/constants';
 import { ActivityLog, ActivityLogSchema } from '@/modules/activity/activity-log.schema';
 import { ActivityLogRepository } from '@/modules/activity/activity-log.repository';
 import { ActivityReadings } from '@/modules/activity/activity-readings';
@@ -51,11 +51,11 @@ import { SALES } from './training-fixture';
  * | `admin@kpm0417.test` at `/admin/audit` | `campaign_standing.finalised` for the push's window and `campaign_standing.overridden` for Budi, both by the Owner |
  * | `budi@kpm0417.test` | The push's dialog **unchanged** — its rows, no status (ADR-0147) |
  *
- * **D-seed's override** (option *a*) is written only once the push is final — its month locked, from the office's 8th
- * (ADR-0144) — **through the campaigns module's own write** (`CampaignStandingOverrides`), audited, as the Owner. Being
- * the first read after the lock, it freezes the window first, as any reader would: Rina's and Budi's standings are
- * stored then rather than on the first walk's read, with the same values. Before the 8th it is skipped and the guide
- * says so. **A standing with any override history is left as it is** — the row's `version` moves with every override
+ * **D-seed's override** (option *a*) is written only once the push is final — its month locked: the push is last month's,
+ * open for thirty days on its schedule, so the seed locks it by hand as the Owner, audited (ADR-0144) — **through the
+ * campaigns module's own write** (`CampaignStandingOverrides`), audited, as the Owner. Being the first read after the
+ * lock, it freezes the window first, as any reader would: Rina's and Budi's standings are stored then rather than on
+ * the first walk's read, with the same values. **A standing with any override history is left as it is** — the row's `version` moves with every override
  * write, so one a walk set, changed or cleared since is never restored or audited again by a re-run without `--reset`
  * (the exit review's L1), and the guide says which. **The one visible change**
  * is the Owner's view of the push (flagged in the local-development guide); Budi's own screens do not move.
@@ -164,9 +164,10 @@ export async function seedComplianceFixture(deps: ComplianceFixtureDeps): Promis
   const names = new MemberNames(memberships, model(User.name, UserSchema));
   const campaigns = new CampaignRepository(model(Campaign.name, CampaignSchema));
   const standings = new CampaignStandingRepository(model(CampaignStanding.name, CampaignStandingSchema));
+  const months = new ProductionMonths(new ProductionMonthRepository(model(ProductionMonth.name, ProductionMonthSchema)), kpms, clock, names, audit);
   const evaluation = new CampaignEvaluation(
     new ProductionReadings(new MonthlyAgentDataRepository(model(MonthlyAgentData.name, MonthlyAgentDataSchema))),
-    new ProductionMonths(new ProductionMonthRepository(model(ProductionMonth.name, ProductionMonthSchema)), kpms, clock, names, audit),
+    months,
     new ActivityReadings(
       new ActivityLogRepository(model(ActivityLog.name, ActivityLogSchema)),
       new ActivityCategoryRepository(model(ActivityCategory.name, ActivityCategorySchema)),
@@ -196,12 +197,19 @@ export async function seedComplianceFixture(deps: ComplianceFixtureDeps): Promis
   } else {
     title = push.title;
     // The first read after the lock freezes the window, as any reader's would; before the lock it writes nothing.
-    const evaluated = (await evaluation.evaluate(ctx, [evaluationInput(push)], [deps.budi])).get(push.code)!;
+    const read = async () => (await evaluation.evaluate(ctx, [evaluationInput(push)], [deps.budi])).get(push.code)!;
+    let evaluated = await read();
+    if (!evaluated.final && evaluated.window.finalisable && evaluated.window.lastDay < clock.localDateFor(DEFAULT_TENANT_TIMEZONE)) {
+      // A month stays open thirty days after it ends (owner, 24 Dec 2026), so last month is still open on its
+      // schedule: the Owner locks it by hand, as an office does once the month's file is in — audited, as any lock.
+      await months.lock(ctx, evaluated.window.months[evaluated.window.months.length - 1]);
+      evaluated = await read();
+    }
     const stored = evaluated.final
       ? await standings.findOne(ctx, { campaignCode, windowKey: evaluated.window.key, membershipId: deps.budi })
       : null;
     if (!evaluated.final) {
-      override = `skipped: ${title} is not final until its month locks, on the office's 8th — re-run the seed then`;
+      override = `skipped: ${title} is not final: its window has not ended`;
     } else if (!stored) {
       override = `skipped: Budi has no final standing in ${title}`;
     } else if (((stored.get('version') as number | undefined) ?? 0) > 0 || stored.override !== null) {

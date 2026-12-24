@@ -74,7 +74,7 @@ describe('the roster as a file (ADR-0184; A3’s columns since P19.3-T4)', () =>
         'AgencyBoost — the member template',
         'Their rung on your company’s ladder: Agent, AAB or AB, or a rung the company added.',
         'DD/MM/YYYY, like 15/03/1990. They must be at least 18.',
-        'YYYY-MM, like 2021-07: the month they joined the insurer.',
+        'DD/MM/YYYY, like 03/11/2021: the day their agent code was issued. It decides new hire or existing agent.',
         '• One person per row: an agent code or an email appears once in the file.',
       ]));
       const all = guide.join(' ');
@@ -155,6 +155,18 @@ describe('the roster as a file (ADR-0184; A3’s columns since P19.3-T4)', () =>
       const { rows, issues } = parseRoster(await rosterTextOf(new Uint8Array(await workbook.xlsx.writeBuffer())), TODAY);
       expect(issues).toEqual([]);
       expect(rows.map((r) => [r.line, r.agentCode, r.problems])).toEqual([[2, '88001', []]]);
+    });
+
+    it('owner 24 Dec 2026: a workbook under the old month header reads its date cells as months, the new one as days', async () => {
+      const read = async (header: string) => {
+        const workbook = new Workbook();
+        const sheet = workbook.addWorksheet('Data');
+        sheet.addRow(['Kode agen', 'Nama', 'Peran', header]);
+        sheet.addRow(['88001', 'Agus', 'AB', new Date(Date.UTC(2021, 6, 1))]);
+        return parseRoster(await rosterTextOf(new Uint8Array(await workbook.xlsx.writeBuffer())), TODAY).rows[0];
+      };
+      expect(await read('Bulan bergabung di perusahaan')).toMatchObject({ companyJoinMonth: '2021-07', codeIssuedOn: null });
+      expect(await read('Tanggal kode agen terbit')).toMatchObject({ companyJoinMonth: '2021-07', codeIssuedOn: '2021-07-01' });
     });
 
     it('answers a row’s problem on the row the sheet shows, naming its cell', async () => {

@@ -490,6 +490,14 @@ export async function seedReportingFixture(deps: ReportingFixtureDeps): Promise<
   for (const [i, userId] of (await officeUsers('0417')).entries()) {
     await signIn(userId, i % 7 === 6 ? null : i % 5 === 4 ? 12 + (i % 15) : 1 + (i % 6));
   }
+  // Members the seed writes acts of their own for — Budi's leads, Wahyu's activity — have signed in: the every-seventh
+  // rule left them *Belum pernah login* beside cards that count their own work (23 December 2026). Winda stays never
+  // signed in: with Raka she is one of the two *Diundang* the member page needs (`member-page-fixture.ts`), and every
+  // other 0417 member who never signed in is spared for a walk. Lukman, Hilmy and Zahra stay never signed in too.
+  for (const email of ['budi@kpm0417.test', 'wahyu@kpm0417.test']) {
+    const account = await db.collection('users').findOne({ email, deletedAt: null }, { projection: { _id: 1 } });
+    if (account) await signIn(String(account._id), 2);
+  }
   for (const [i, userId] of (await officeUsers('0555')).entries()) await signIn(userId, i === 0 ? 2 : 12);
   // 0601's subscription ended ten days ago: nobody there within thirty days.
   for (const [i, userId] of (await officeUsers('0601')).entries()) await signIn(userId, i === 0 ? 45 : null);

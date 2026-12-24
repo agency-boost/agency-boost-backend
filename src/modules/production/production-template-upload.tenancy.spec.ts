@@ -225,6 +225,8 @@ describe('P19.5-T2 the Data upload from the template', () => {
         targetMembershipId: NEW, after: { agentCode: '70088888', months: ['2026-11'] },
       });
       expect((await wired.production.readMonth(A, '2026-11')).unregistered).toEqual([]);
+      // The months moved count for their first sale at once, as an import's do (owner, 23 Dec 2026).
+      expect(await col('memberships').findOne({ _id: new mongoose.Types.ObjectId(NEW) })).toMatchObject({ firstSaleSource: 'monthly_file' });
     });
 
     it('AC-5 a revert of the import that held a row soft-deletes it', async () => {

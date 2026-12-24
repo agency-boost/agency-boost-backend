@@ -220,6 +220,8 @@ export interface GoalPreview {
   period: string;
   monthsLeft: number;
   monthsLeftIsOverride: boolean;
+  /** The office's calendar months, typed over or not: what *Pakai sesuai kalender* puts back. */
+  calendarMonthsLeft: number;
   achieved: GoalAchieved;
   /** `null` when the inputs cannot make a plan, as a read answers it. */
   projected: CascadeResult | null;
@@ -302,6 +304,8 @@ export interface GoalView {
   monthsLeft: number;
   /** Whether the number above is the agent's own choice or the office's calendar. */
   monthsLeftIsOverride: boolean;
+  /** **The office's calendar months**, typed over or not (2026-12-23): what *Pakai sesuai kalender* names and puts back. */
+  calendarMonthsLeft: number;
   /** **The agent's own figure**, as they typed it — kept, and used only until production arrives. */
   apeAchievedMinor: number;
   /** The figure `projected` is computed from, and which writer it came from (P9-T6). */
@@ -834,7 +838,8 @@ export class GoalService {
     const membershipId = await this.subject(ctx, forMembershipId, 'goal:read');
     const input = checkGoal(body);
     const day = await this.days.for(ctx);
-    const monthsLeft = input.monthsLeft ?? defaultMonthsLeft(period, this.clock.now(), day.timezone);
+    const calendarMonthsLeft = defaultMonthsLeft(period, this.clock.now(), day.timezone);
+    const monthsLeft = input.monthsLeft ?? calendarMonthsLeft;
     const own = membershipId === ctx.membershipId;
     const held = await this.production.apeYearToDate(ctx, membershipId, period);
     // The stored plan is read only where it can decide the answer: the member typing their own needs none.
@@ -856,6 +861,7 @@ export class GoalService {
       period,
       monthsLeft,
       monthsLeftIsOverride: input.monthsLeft !== null && input.monthsLeft !== undefined,
+      calendarMonthsLeft,
       achieved,
       projected: projectionOf({ ...input, monthsLeft, apeAchievedMinor: achieved.minor }),
     };
@@ -1041,6 +1047,7 @@ export class GoalService {
     period: string, day: OfficeDay, { achieved, official }: Achieved, activity: ActivityWindow | null,
     rates: Pick<CascadeInputs, 'leadsToApptPct' | 'closingRatePct'>, binding: CascadeBinding,
   ): Omit<GoalView, 'id' | 'membershipId' | 'version'> {
+    const calendarMonthsLeft = defaultMonthsLeft(period, this.clock.now(), day.timezone);
     const inputs = {
       mode: 'direct' as const,
       annualApeTargetMinor: GOAL_DEFAULTS.ANNUAL_APE_TARGET_MINOR,
@@ -1048,8 +1055,9 @@ export class GoalService {
       commissionRatePct: GOAL_DEFAULTS.COMMISSION_RATE_PCT,
       // Derived in the **office's** timezone (AC-5, invariant §9), and overridable the moment the
       // agent types over it: somebody starting in November knows something the calendar does not.
-      monthsLeft: defaultMonthsLeft(period, this.clock.now(), day.timezone),
+      monthsLeft: calendarMonthsLeft,
       monthsLeftIsOverride: false,
+      calendarMonthsLeft,
       apeAchievedMinor: 0,
       caseSizeMinor: GOAL_DEFAULTS.CASE_SIZE_MINOR,
       // The office's benchmarks, or `GOAL_DEFAULTS` (ADR-0160 §3): the agent's to change from here (ADR-0048).
@@ -1088,8 +1096,8 @@ export class GoalService {
      * way a bad one reaches here is a row older than the rule — and a read that threw would lock
      * its agent out of the screen they would fix it on. `null`, and the inputs come back regardless.
      */
-    const monthsLeft = doc.monthsLeftOverride
-      ?? defaultMonthsLeft(doc.period, this.clock.now(), day.timezone);
+    const calendarMonthsLeft = defaultMonthsLeft(doc.period, this.clock.now(), day.timezone);
+    const monthsLeft = doc.monthsLeftOverride ?? calendarMonthsLeft;
     const projected = projectionOf({ ...doc.toObject(), monthsLeft, apeAchievedMinor: achieved.minor });
 
     return {
@@ -1102,6 +1110,7 @@ export class GoalService {
       commissionRatePct: doc.commissionRatePct,
       monthsLeft,
       monthsLeftIsOverride: doc.monthsLeftOverride !== null,
+      calendarMonthsLeft,
       apeAchievedMinor: doc.apeAchievedMinor,
       achieved,
       official,

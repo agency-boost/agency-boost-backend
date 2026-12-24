@@ -841,8 +841,10 @@ function conflict<C extends ErrorCodeValue>(code: C, sentence: Sentence<C>, deta
  * - `ANALYTICS_SYSTEM_COLUMN`: a system column missing, marked otherwise, another kode marked system, or a system
  *   column's unit or YTD changed (R1);
  * - `ANALYTICS_KODE_TAKEN`: two current columns with one kode;
- * - `ANALYTICS_UNIT_LOCKED`, `ANALYTICS_EFFECTIVE_FROM_LOCKED`: the unit or the start month of a kode with data
- *   changed (AA UI-017).
+ * - `ANALYTICS_UNIT_LOCKED`: the unit of a kode with data changed (AA UI-017);
+ * - `ANALYTICS_EFFECTIVE_FROM_LOCKED`: the start month of a kode with data moved after the earliest month holding it
+ *   (owner, 24 Dec 2026: it was any move). An earlier start, or a later one up to that month, leaves every stored
+ *   figure in force; after it, a stored figure would read *—*.
  *
  * And keeps, without asking:
  *
@@ -855,7 +857,8 @@ function conflict<C extends ErrorCodeValue>(code: C, sentence: Sentence<C>, deta
 export function normaliseAnalyticsDraft(
   draft: AdvancedAnalyticsConfig,
   previous: AdvancedAnalyticsConfig,
-  kodesWithData: ReadonlySet<string>,
+  /** Each kode some KPM on the template holds a value for, with the earliest month it does. */
+  kodesWithData: ReadonlyMap<string, string>,
 ): AdvancedAnalyticsConfig {
   const before = new Map<string, UploadField>();
   for (const f of previous.archivedFields ?? []) before.set(f.kode, f);
@@ -900,20 +903,21 @@ export function normaliseAnalyticsDraft(
     }
   });
 
-  // The locks: a kode some KPM holds data for keeps its unit and its start month.
+  // The locks: a kode some KPM holds data for keeps its unit, and starts no later than its earliest month with data.
   draft.uploadFields.forEach((f, i) => {
     const was = before.get(f.kode);
-    if (!was || !kodesWithData.has(f.kode)) return;
+    const earliest = kodesWithData.get(f.kode);
+    if (!was || earliest === undefined) return;
     if (was.unit !== f.unit) {
       throw conflict(ErrorCode.ANALYTICS_UNIT_LOCKED, ANALYTICS_TEMPLATE_REFUSALS.ANALYTICS_UNIT_LOCKED.locked({ kode: f.kode }), {
         field: `uploadFields.${i}.unit`, kode: f.kode,
       });
     }
-    if (was.effectiveFrom !== f.effectiveFrom) {
+    if (was.effectiveFrom !== f.effectiveFrom && f.effectiveFrom > earliest) {
       throw conflict(
         'ANALYTICS_EFFECTIVE_FROM_LOCKED',
-        ANALYTICS_TEMPLATE_REFUSALS.ANALYTICS_EFFECTIVE_FROM_LOCKED.locked({ kode: f.kode }),
-        { field: `uploadFields.${i}.effectiveFrom`, kode: f.kode },
+        ANALYTICS_TEMPLATE_REFUSALS.ANALYTICS_EFFECTIVE_FROM_LOCKED.locked({ kode: f.kode, month: earliest }),
+        { field: `uploadFields.${i}.effectiveFrom`, kode: f.kode, latest: earliest },
       );
     }
   });

@@ -3,12 +3,14 @@ import { Transform } from 'class-transformer';
 import { IsMongoId, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { field } from '@/common/validation/violations';
 import { AGENT_CODE_PATTERN, INVITES } from '@/domain/constants';
+import { AUTH_REFUSALS } from '@/modules/auth/auth.messages';
 import { ONBOARDING_REFUSALS } from './onboarding.messages';
 
 /** The form's own sentences, in both languages (`field`, P18.10-T5 AC-3). */
 const SAY = ONBOARDING_REFUSALS.VALIDATION_FAILED;
 
 const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_SHAPE = /^\d{4}-\d{2}$/;
 /** What a person types for a WhatsApp number: digits, spaces and dashes, a `+` in front at most. */
 const PHONE_SHAPE = /^\+?\d[\d -]{7,22}$/;
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -53,6 +55,26 @@ export class AddAgentDto {
   joinDate?: string;
 
   @ApiPropertyOptional({
+    example: '2026-03',
+    description: '`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire '
+      + 'or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(MONTH_SHAPE, { message: field(AUTH_REFUSALS.VALIDATION_FAILED.companyJoinMonthShape) })
+  companyJoinMonth?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-11-03',
+    description: '`YYYY-MM-DD`: the day the agent code was issued (*Tanggal kode agen terbit*, owner 24 Dec 2026). **The '
+      + 'system decides new hire or existing agent from it** (`joinedAsFor`), before any `companyJoinMonth`. Not after today.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(DATE_SHAPE, { message: field(AUTH_REFUSALS.VALIDATION_FAILED.codeIssuedOnShape) })
+  codeIssuedOn?: string;
+
+  @ApiPropertyOptional({
     description:
       'The Owner’s or an Admin’s choice of unit: any active member of the office. A leader adds to their own unit, '
       + 'and naming anybody else is 404.',
@@ -81,4 +103,19 @@ export class DeclineTransferDto {
   @IsString()
   @MaxLength(300)
   reason?: string;
+}
+
+/** *+ Tambah anggota*'s check of a code before it is saved (owner, 24 Dec 2026): the code, and whose unit as on the form. */
+export class CheckAgentCodeQueryDto {
+  @ApiProperty({ example: '80777', description: 'The agent code as typed. Its shape is checked as on the form.' })
+  @Transform(trimmed)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(32)
+  agentCode!: string;
+
+  @ApiPropertyOptional({ description: 'The Owner’s or an Admin’s choice of unit, as on the form. A leader’s own when omitted.' })
+  @IsOptional()
+  @IsMongoId()
+  leaderMembershipId?: string;
 }

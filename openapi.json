@@ -5422,7 +5422,7 @@
     },
     "/api/v1/admin/tenants/roster-template": {
       "get": {
-        "description": "Absent `format`: the JSON below — the header, the columns, `template` (the CSV: **the header and nothing else**, ADR-0184) and `examples`, three worked rows as cells, which is what the paste box shows; a screen splitting a CSV itself would be a second parser. **The header is A3's** (ADR-0205 §5): *Kode agen, Nama, Peran, Kode upline, No. WhatsApp, Email, Tanggal bergabung, Waktu, Tanggal lahir*, then *Jenis kelamin* and *Bulan bergabung di perusahaan*. `format=csv`: that CSV as the file itself, `roster-template.csv`. `format=xlsx`: the template as an Excel workbook, `roster-template.xlsx` — a guide sheet in the reader’s language (*Petunjuk*, *Guide*: the steps, each column, the rules, the examples) apart from the *Data* sheet, which holds the header alone, its code, phone and date columns as text and its fixed choices as dropdowns. With `kpmId` (or, for an Owner or an Admin, their own office) *Peran* is a dropdown of the company ladder's rungs; another office's id is 404. Any other `format`, a `kpmId` that is not an id, or any other query field is `400 VALIDATION_FAILED`. Declared above the routes that take an `:id`, because Nest would otherwise read \"roster-template\" as one.\n\n**Requires `kpm:import_roster`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "Absent `format`: the JSON below — the header, the columns, `template` (the CSV: **the header and nothing else**, ADR-0184) and `examples`, three worked rows as cells, which is what the paste box shows; a screen splitting a CSV itself would be a second parser. **The header is A3's** (ADR-0205 §5): *Kode agen, Nama, Peran, Kode upline, No. WhatsApp, Email, Tanggal bergabung, Waktu, Tanggal lahir*, then *Jenis kelamin* and *Tanggal kode agen terbit*. `format=csv`: that CSV as the file itself, `roster-template.csv`. `format=xlsx`: the template as an Excel workbook, `roster-template.xlsx` — a guide sheet in the reader’s language (*Petunjuk*, *Guide*: the steps, each column, the rules, the examples) apart from the *Data* sheet, which holds the header alone, its code, phone and date columns as text and its fixed choices as dropdowns. With `kpmId` (or, for an Owner or an Admin, their own office) *Peran* is a dropdown of the company ladder's rungs; another office's id is 404. Any other `format`, a `kpmId` that is not an id, or any other query field is `400 VALIDATION_FAILED`. Declared above the routes that take an `:id`, because Nest would otherwise read \"roster-template\" as one.\n\n**Requires `kpm:import_roster`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "AdminController_rosterTemplate_v1",
         "parameters": [
           {
@@ -13103,6 +13103,104 @@
           "organisation"
         ],
         "x-required-permission": "member:update_phone"
+      }
+    },
+    "/api/v1/members/{membershipId}/joined-as": {
+      "patch": {
+        "description": "*Ubah jenis anggota* (owner, 23 Dec 2026). The system decides new hire or existing agent from the month the agent code was issued; **the KPM Owner or an Admin** corrects it here, with a required `reason` (3 to 300 characters). A leader is `403 PERM_DENIED`; a member who is not active in the office is `404 NOT_FOUND`. Only `joinedAs` is written: New Hires, the recruit counts and the recruiter's +20 follow from it. One `member.joined_as_changed` audit entry with the before, the after and the reason; the same value again writes nothing. **Refused `403 PERM_DENIED` in any support session.**\n\n**Requires `member:change_joined_as`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "MemberJoinedAsController_change_v1",
+        "parameters": [
+          {
+            "name": "membershipId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeJoinedAsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberJoinedAsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `member:change_joined_as`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — no such resource, **or** it belongs to another office. The two are deliberately indistinguishable: a `403` here would confirm the id exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct whether a member is a new hire or an existing agent (the Owner or an Admin)",
+        "tags": [
+          "organisation"
+        ],
+        "x-required-permission": "member:change_joined_as"
       }
     },
     "/api/v1/members/{membershipId}/leader-choices": {
@@ -24909,7 +25007,7 @@
     },
     "/api/v1/kpm/settings/events/{id}/check-in": {
       "get": {
-        "description": "The signed code of this 30-second window (`code`, `expiresAt`) while check-in is open — from 15 minutes before the start to the end — and `null` outside it; the live list of check-ins, newest first; *Akan hadir* and *Sudah check-in*. The screen draws `{origin}/events/check-in?c={code}` as the QR and reads again when the window ends. **The KPM Owner and the KPM Admins only** (R9) — a core leader, a leader and an agent are `403`; another office’s event, an archived one and nobody’s are `404`.\n\n**Requires `event_check_in:show`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "The signed code of this 15-second window (`code`, `expiresAt`) while check-in is open — from 15 minutes before the start to the end — and `null` outside it; the live list of check-ins, newest first; *Akan hadir* and *Sudah check-in*. The screen draws `{origin}/events/check-in?c={code}` as the QR and reads again when the window ends. **The KPM Owner and the KPM Admins only** (R9) — a core leader, a leader and an agent are `403`; another office’s event, an archived one and nobody’s are `404`.\n\n**Requires `event_check_in:show`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "EventCheckInSettingsController_show_v1",
         "parameters": [
           {
@@ -25452,7 +25550,7 @@
     },
     "/api/v1/gamification/leaderboard": {
       "get": {
-        "description": "KPM-wide, best first (the first three are the podium), the reader’s own row always given, and the rows around it for Home. Everybody with points, somebody who has left included; never the Owner, an Admin or a test account. *Final* from 00.05 on the fourth day after the period ends: the stored result, which nothing changes.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "description": "KPM-wide, best first (the first three are the podium), the reader’s own row (`me`, `null` while they have no point in the period) and the rows around it for Home. Everybody with points, somebody who has left included; never the Owner, an Admin or a test account. *Final* from 00.05 on the fourth day after the period ends: the stored result, which nothing changes.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
         "operationId": "GamificationController_leaderboard_v1",
         "parameters": [
           {
@@ -25988,6 +26086,332 @@
           "gamification"
         ],
         "x-required-permission": "gamification:read"
+      }
+    },
+    "/api/v1/gamification/office": {
+      "get": {
+        "description": "Charges the upkeep owed since the last read first: from the third day without a log −1 coin a day, and every 30th day down one stage, keeping half its coins.\n\n**Requires `gamification:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "OfficeGameController_read_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeGameDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`TENANT_NO_MEMBERSHIP` — no membership in the KPM.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your office: coins, stage, condition and decorations",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:read"
+      }
+    },
+    "/api/v1/gamification/office/start": {
+      "post": {
+        "description": "Once a year, with the opening gift.\n\n**Requires `gamification:acknowledge`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "OfficeGameController_start_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoOfficeGameBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeTapDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `gamification:acknowledge`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFICE_GAME_REFUSED` — the office’s state does not allow it; `details.reason` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "*Ambil +10 coin & main* — start this year’s office",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:acknowledge"
+      }
+    },
+    "/api/v1/gamification/office/build": {
+      "post": {
+        "description": "A full stage moves the office up.\n\n**Requires `gamification:acknowledge`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "OfficeGameController_build_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoOfficeGameBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeTapDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — a field is missing, malformed, or not on the DTO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `gamification:acknowledge`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFICE_GAME_REFUSED` — the office’s state does not allow it; `details.reason` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "*Bangun* — lay up to five coins toward the next stage",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:acknowledge"
+      }
+    },
+    "/api/v1/gamification/office/decos": {
+      "post": {
+        "description": "Unlocked by the highest stage reached this year; kept until 1 January.\n\n**Requires `gamification:acknowledge`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "OfficeGameController_buy_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyOfficeDecoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeTapDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — not a decoration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `gamification:acknowledge`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFICE_GAME_REFUSED` — the office’s state does not allow it; `details.reason` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "*Beli* — buy one decoration",
+        "tags": [
+          "gamification"
+        ],
+        "x-required-permission": "gamification:acknowledge"
       }
     },
     "/api/v1/kpm/advanced-analytics/events/attendance": {
@@ -31155,6 +31579,115 @@
         "x-required-permission": "member:invite"
       }
     },
+    "/api/v1/new-hires/agents/check": {
+      "get": {
+        "description": "What *+ Tambah anggota* would do with the code, writing nothing (owner, 24 Dec 2026): `free` or `has_account` (an invite), `will_link` (placed at once, with their name), `in_your_unit` (already there, with their name), `transfer` (under another leader here; no name), `invite_pending`, `own_code`, or `in_another_kpm` (no office named). The same reach as the form. Rate limited per person, 120 an hour.\n\n**Requires `member:invite`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "NewHireAgentsController_check_v1",
+        "parameters": [
+          {
+            "name": "agentCode",
+            "required": true,
+            "in": "query",
+            "description": "The agent code as typed. Its shape is checked as on the form.",
+            "schema": {
+              "example": "80777",
+              "type": "string"
+            }
+          },
+          {
+            "name": "leaderMembershipId",
+            "required": false,
+            "in": "query",
+            "description": "The Owner’s or an Admin’s choice of unit, as on the form. A leader’s own when omitted.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCodeCheckDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED` — the code’s shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — the caller does not hold `member:invite`. `details.permission` names it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND` — an invite outside your reach: another leader’s unit for an AB or an AAB, an id that is nobody’s, or one in another office, which is answered exactly alike.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`AUTH_RATE_LIMITED` — too many checks in the hour; `details.retryAfterSeconds`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check an agent code before adding",
+        "tags": [
+          "joining an office"
+        ],
+        "x-required-permission": "member:invite"
+      }
+    },
     "/api/v1/new-hires/invites": {
       "get": {
         "description": "Pending and expired invites into your unit — the office’s, for the Owner or an Admin — newest first, with the office’s today. Never a link: only a token’s hash is kept, so *Resend* makes a new one. An invite counts in nothing until it is accepted.\n\n**Requires `member:invite`.** Who holds it: `src/modules/rbac/permissions.ts`.",
@@ -35089,6 +35622,75 @@
           "home"
         ],
         "x-required-permission": "tour:update"
+      }
+    },
+    "/api/v1/tutorials": {
+      "get": {
+        "description": "The same list for every member; which videos a person is offered, and whether they watched them, is the screens’. Links last one hour.\n\n**Requires `tutorial:read`.** Who holds it: `src/modules/rbac/permissions.ts`.",
+        "operationId": "TutorialController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorialListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`PERM_DENIED` — a staff admin, or no field rung; `NO_MEMBERSHIP` — no office.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`STORAGE_NOT_CONFIGURED` — this API has no bucket (a developer’s machine).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tutorial videos: a signed link to each video and its poster",
+        "tags": [
+          "tutorials"
+        ],
+        "x-required-permission": "tutorial:read"
       }
     },
     "/api/v1/recruitment/attack-plan": {
@@ -47279,75 +47881,6 @@
           "fna"
         ],
         "x-required-permission": "fna:save"
-      },
-      "delete": {
-        "description": "Gone, not soft-deleted.\n\n**Requires `fna:save`.** Who holds it: `src/modules/rbac/permissions.ts`.",
-        "operationId": "FnaController_eraseDraft_v1",
-        "parameters": [
-          {
-            "name": "leadId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Erased (or there was none)."
-          },
-          "401": {
-            "description": "`AUTH_TOKEN_EXPIRED` or `AUTH_TOKEN_INVALID` — no bearer token, or one that is spent.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`PERM_DENIED` — the caller does not hold `fna:save`. `details.permission` names it.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`NOT_FOUND` — not one of the caller’s leads (another member’s, another office’s).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "`INTERNAL_ERROR` — quote `requestId`; the detail is in the log.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Erase the draft",
-        "tags": [
-          "fna"
-        ],
-        "x-required-permission": "fna:save"
       }
     },
     "/api/v1/fna/pdf": {
@@ -50703,6 +51236,11 @@
             "type": "boolean",
             "description": "Whether the figure above is the agent’s own choice or the office’s calendar."
           },
+          "calendarMonthsLeft": {
+            "type": "number",
+            "example": 11.9,
+            "description": "The office’s calendar months, typed over or not: what *Pakai sesuai kalender* names and puts back."
+          },
           "apeAchievedMinor": {
             "type": "number",
             "description": "The typed figure — the agent’s, or a coach’s while the office held none (ADR-0183) — kept, and used while it is newer than the office’s year to date (ADR-0230 §6). 0 is nothing typed."
@@ -50810,6 +51348,7 @@
           "commissionRatePct",
           "monthsLeft",
           "monthsLeftIsOverride",
+          "calendarMonthsLeft",
           "apeAchievedMinor",
           "achieved",
           "official",
@@ -50912,6 +51451,11 @@
             "type": "boolean",
             "description": "Whether `monthsLeft` was typed over (`true`) or is the office’s calendar."
           },
+          "calendarMonthsLeft": {
+            "type": "number",
+            "example": 2.1,
+            "description": "The office’s calendar months, typed over or not: what *Pakai sesuai kalender* names and puts back."
+          },
           "achieved": {
             "description": "The APE the plan is measured against: the newer of the typed figure and the office’s year to date (ADR-0230 §6) — a figure you type on your own plan is typed now, so it is the answer; on anybody else’s the figure typed while the office holds none, else the member’s stored one by the same rule.",
             "allOf": [
@@ -50934,6 +51478,7 @@
           "period",
           "monthsLeft",
           "monthsLeftIsOverride",
+          "calendarMonthsLeft",
           "achieved",
           "projected"
         ]
@@ -52320,7 +52865,12 @@
           "companyJoinMonth": {
             "type": "string",
             "example": "2021-07",
-            "description": "`YYYY-MM`: the month they joined the insurer chosen in `companyId` (*Joined Prudential*). Not in the future."
+            "description": "`YYYY-MM`: the month the agent code was issued (*Joined Prudential*). Not in the future. Required without `codeIssuedOn`, which replaces it (owner, 24 Dec 2026); its month is stored here when that is given."
+          },
+          "codeIssuedOn": {
+            "type": "string",
+            "example": "2026-11-03",
+            "description": "`YYYY-MM-DD`: the day the agent code was issued (*Tanggal kode agen terbit*, owner 24 Dec 2026). Not after today. On an invite's link the form shows the leader's date filled in, and what arrives here decides."
           },
           "workStatus": {
             "type": "string",
@@ -52345,7 +52895,6 @@
           "companyId",
           "agentCode",
           "dateOfBirth",
-          "companyJoinMonth",
           "workStatus",
           "gender"
         ]
@@ -52545,6 +53094,11 @@
             "type": "string",
             "example": "2021-07",
             "description": "`YYYY-MM`: the month you joined your insurer. Not in the future."
+          },
+          "codeIssuedOn": {
+            "type": "string",
+            "example": "2026-11-03",
+            "description": "`YYYY-MM-DD`: the day your agent code was issued. Not after today. Its month is written to `companyJoinMonth` too."
           },
           "workStatus": {
             "type": "string",
@@ -53137,6 +53691,16 @@
             "type": "boolean",
             "description": "*Jadikan KPM Owner*, off by default. The Super Admin or an owner of the KPM; a KPM Admin is `403`. Always on with `newKpm`."
           },
+          "companyJoinMonth": {
+            "type": "string",
+            "example": "2026-03",
+            "description": "`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future."
+          },
+          "codeIssuedOn": {
+            "type": "string",
+            "example": "2026-11-03",
+            "description": "`YYYY-MM-DD`: the day the agent code was issued (*Tanggal kode agen terbit*, owner 24 Dec 2026). **The system decides new hire or existing agent from it** (`joinedAsFor`), before any `companyJoinMonth`. Not after today."
+          },
           "fullName": {
             "type": "string",
             "example": "Rina Kartika",
@@ -53185,6 +53749,16 @@
           "makeOwner": {
             "type": "boolean",
             "description": "*Jadikan KPM Owner*, off by default. The Super Admin or an owner of the KPM; a KPM Admin is `403`. Always on with `newKpm`."
+          },
+          "companyJoinMonth": {
+            "type": "string",
+            "example": "2026-03",
+            "description": "`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future."
+          },
+          "codeIssuedOn": {
+            "type": "string",
+            "example": "2026-11-03",
+            "description": "`YYYY-MM-DD`: the day the agent code was issued (*Tanggal kode agen terbit*, owner 24 Dec 2026). **The system decides new hire or existing agent from it** (`joinedAsFor`), before any `companyJoinMonth`. Not after today."
           }
         }
       },
@@ -54144,6 +54718,28 @@
           "phone"
         ]
       },
+      "ChangeJoinedAsDto": {
+        "type": "object",
+        "properties": {
+          "joinedAs": {
+            "type": "string",
+            "enum": [
+              "new_hire",
+              "existing_agent"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "example": "Sudah jadi agen sejak 2021, pindah dari unit lain",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "joinedAs",
+          "reason"
+        ]
+      },
       "ChangeLeaderDto": {
         "type": "object",
         "properties": {
@@ -54197,6 +54793,11 @@
             "type": "string",
             "example": "2021-07",
             "description": "`YYYY-MM`: the month they joined the insurer. Not in the future."
+          },
+          "codeIssuedOn": {
+            "type": "string",
+            "example": "2026-11-03",
+            "description": "`YYYY-MM-DD`: the day the agent code was issued (owner, 24 Dec 2026). Not after today. Its month is written as `companyJoinMonth` too, and 3M counts from it."
           },
           "workStatus": {
             "type": "string",
@@ -59587,7 +60188,7 @@
           "code": {
             "type": "string",
             "nullable": true,
-            "description": "The signed code of this 30-second window; the screen draws it as a QR of `{origin}/events/check-in?c={code}`, so a phone camera opens the app on the check-in. `null` while check-in is closed."
+            "description": "The signed code of this 15-second window; the screen draws it as a QR of `{origin}/events/check-in?c={code}`, so a phone camera opens the app on the check-in. `null` while check-in is closed."
           },
           "expiresAt": {
             "type": "string",
@@ -59597,7 +60198,7 @@
           },
           "rotateSeconds": {
             "type": "number",
-            "example": 30
+            "example": 15
           },
           "checkIns": {
             "type": "array",
@@ -60739,6 +61340,423 @@
           "month",
           "recognitions",
           "naikTier"
+        ]
+      },
+      "OfficeDropDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "number",
+            "example": 3,
+            "description": "The stage it fell from."
+          },
+          "on": {
+            "type": "string",
+            "example": "2026-12-20"
+          }
+        },
+        "required": [
+          "from",
+          "on"
+        ]
+      },
+      "OfficeStageDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CABANG"
+          },
+          "name": {
+            "type": "string",
+            "example": "Kantor Cabang"
+          },
+          "cost": {
+            "type": "number",
+            "example": 100,
+            "description": "Coins that build it from the stage before."
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "cost"
+        ]
+      },
+      "OfficeDecoDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "papan",
+              "pot",
+              "bangku",
+              "taman",
+              "lampu",
+              "motor",
+              "bendera",
+              "kopi",
+              "mobil",
+              "hias",
+              "kolam",
+              "atap",
+              "gerbang"
+            ],
+            "example": "taman"
+          },
+          "name": {
+            "type": "string",
+            "example": "Taman"
+          },
+          "price": {
+            "type": "number",
+            "example": 20
+          },
+          "min": {
+            "type": "number",
+            "example": 1,
+            "description": "The stage (0–4) the office must have reached this year."
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "price",
+          "min"
+        ]
+      },
+      "OfficeGameDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "started": {
+            "type": "boolean",
+            "description": "The intro was taken this year."
+          },
+          "coins": {
+            "type": "number",
+            "example": 120,
+            "description": "Boost Coin to spend: the year’s points, less spent and lost, plus bonuses."
+          },
+          "points": {
+            "type": "number",
+            "example": 320,
+            "description": "The year’s points; the game never lowers them."
+          },
+          "stage": {
+            "type": "number",
+            "example": 2,
+            "description": "0 Kios · 1 Ruko · 2 Kantor · 3 Kantor Cabang · 4 Kantor Pusat."
+          },
+          "best": {
+            "type": "number",
+            "example": 2,
+            "description": "The highest stage reached this year."
+          },
+          "built": {
+            "type": "number",
+            "example": 30,
+            "description": "Coins laid toward the next stage."
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true,
+            "example": 100,
+            "description": "Coins to build the next stage; `null` once finished."
+          },
+          "step": {
+            "type": "number",
+            "example": 5,
+            "description": "Coins one *Bangun* lays."
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "clean",
+              "dusty",
+              "dirty",
+              "broken"
+            ],
+            "description": "*Bersih* · *Berdebu* · *Kotor* · *Perlu perbaikan*."
+          },
+          "idleDays": {
+            "type": "number",
+            "example": 0,
+            "description": "Full days without a log."
+          },
+          "daysToDrop": {
+            "type": "number",
+            "nullable": true,
+            "example": null,
+            "description": "Days left before the office drops a stage; only while it needs repair."
+          },
+          "dropped": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OfficeDropDto"
+              }
+            ]
+          },
+          "owned": {
+            "type": "array",
+            "example": [
+              "papan",
+              "taman"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "papan",
+                "pot",
+                "bangku",
+                "taman",
+                "lampu",
+                "motor",
+                "bendera",
+                "kopi",
+                "mobil",
+                "hias",
+                "kolam",
+                "atap",
+                "gerbang"
+              ]
+            }
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficeStageDto"
+            }
+          },
+          "decos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficeDecoDto"
+            }
+          },
+          "starter": {
+            "type": "number",
+            "example": 10,
+            "description": "The opening gift."
+          },
+          "returnBonus": {
+            "type": "number",
+            "example": 5,
+            "description": "The come-back bonus after ≥ 7 days away, once a month."
+          }
+        },
+        "required": [
+          "year",
+          "started",
+          "coins",
+          "points",
+          "stage",
+          "best",
+          "built",
+          "cost",
+          "step",
+          "condition",
+          "idleDays",
+          "daysToDrop",
+          "dropped",
+          "owned",
+          "stages",
+          "decos",
+          "starter",
+          "returnBonus"
+        ]
+      },
+      "NoOfficeGameBodyDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "OfficeTapDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "started": {
+            "type": "boolean",
+            "description": "The intro was taken this year."
+          },
+          "coins": {
+            "type": "number",
+            "example": 120,
+            "description": "Boost Coin to spend: the year’s points, less spent and lost, plus bonuses."
+          },
+          "points": {
+            "type": "number",
+            "example": 320,
+            "description": "The year’s points; the game never lowers them."
+          },
+          "stage": {
+            "type": "number",
+            "example": 2,
+            "description": "0 Kios · 1 Ruko · 2 Kantor · 3 Kantor Cabang · 4 Kantor Pusat."
+          },
+          "best": {
+            "type": "number",
+            "example": 2,
+            "description": "The highest stage reached this year."
+          },
+          "built": {
+            "type": "number",
+            "example": 30,
+            "description": "Coins laid toward the next stage."
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true,
+            "example": 100,
+            "description": "Coins to build the next stage; `null` once finished."
+          },
+          "step": {
+            "type": "number",
+            "example": 5,
+            "description": "Coins one *Bangun* lays."
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "clean",
+              "dusty",
+              "dirty",
+              "broken"
+            ],
+            "description": "*Bersih* · *Berdebu* · *Kotor* · *Perlu perbaikan*."
+          },
+          "idleDays": {
+            "type": "number",
+            "example": 0,
+            "description": "Full days without a log."
+          },
+          "daysToDrop": {
+            "type": "number",
+            "nullable": true,
+            "example": null,
+            "description": "Days left before the office drops a stage; only while it needs repair."
+          },
+          "dropped": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OfficeDropDto"
+              }
+            ]
+          },
+          "owned": {
+            "type": "array",
+            "example": [
+              "papan",
+              "taman"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "papan",
+                "pot",
+                "bangku",
+                "taman",
+                "lampu",
+                "motor",
+                "bendera",
+                "kopi",
+                "mobil",
+                "hias",
+                "kolam",
+                "atap",
+                "gerbang"
+              ]
+            }
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficeStageDto"
+            }
+          },
+          "decos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficeDecoDto"
+            }
+          },
+          "starter": {
+            "type": "number",
+            "example": 10,
+            "description": "The opening gift."
+          },
+          "returnBonus": {
+            "type": "number",
+            "example": 5,
+            "description": "The come-back bonus after ≥ 7 days away, once a month."
+          },
+          "used": {
+            "type": "number",
+            "example": 5,
+            "description": "Coins *Bangun* laid; 0 for the other taps."
+          },
+          "leveledUp": {
+            "type": "boolean",
+            "description": "The tap finished a stage."
+          }
+        },
+        "required": [
+          "year",
+          "started",
+          "coins",
+          "points",
+          "stage",
+          "best",
+          "built",
+          "cost",
+          "step",
+          "condition",
+          "idleDays",
+          "daysToDrop",
+          "dropped",
+          "owned",
+          "stages",
+          "decos",
+          "starter",
+          "returnBonus",
+          "used",
+          "leveledUp"
+        ]
+      },
+      "BuyOfficeDecoDto": {
+        "type": "object",
+        "properties": {
+          "deco": {
+            "type": "string",
+            "enum": [
+              "papan",
+              "pot",
+              "bangku",
+              "taman",
+              "lampu",
+              "motor",
+              "bendera",
+              "kopi",
+              "mobil",
+              "hias",
+              "kolam",
+              "atap",
+              "gerbang"
+            ],
+            "example": "taman",
+            "description": "The decoration to buy."
+          }
+        },
+        "required": [
+          "deco"
         ]
       },
       "EventPeriodDto": {
@@ -66989,6 +68007,16 @@
             "example": "2026-10-27",
             "description": "The day they joined, an office date. The office’s today when omitted; never after it, never before 1980."
           },
+          "companyJoinMonth": {
+            "type": "string",
+            "example": "2026-03",
+            "description": "`YYYY-MM`: the month the agent code was issued (*Bulan kode agen terbit*). **The system decides new hire or existing agent from it** (`joinedAsFor`), whoever enters the person. Not in the future."
+          },
+          "codeIssuedOn": {
+            "type": "string",
+            "example": "2026-11-03",
+            "description": "`YYYY-MM-DD`: the day the agent code was issued (*Tanggal kode agen terbit*, owner 24 Dec 2026). **The system decides new hire or existing agent from it** (`joinedAsFor`), before any `companyJoinMonth`. Not after today."
+          },
           "leaderMembershipId": {
             "type": "string",
             "description": "The Owner’s or an Admin’s choice of unit: any active member of the office. A leader adds to their own unit, and naming anybody else is 404."
@@ -67119,6 +68147,32 @@
         "required": [
           "all",
           "byMonth"
+        ]
+      },
+      "NewHiresActivationDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "example": 15,
+            "description": "New hires with a first sale, by day 90 or after it."
+          },
+          "of": {
+            "type": "number",
+            "example": 19,
+            "description": "Every listed new hire still in the office, those inside their 90 days included."
+          },
+          "pct": {
+            "type": "number",
+            "nullable": true,
+            "example": 79,
+            "description": "`count ÷ of`, a whole percent; `null` over nobody."
+          }
+        },
+        "required": [
+          "count",
+          "of",
+          "pct"
         ]
       },
       "NewHirePersonDto": {
@@ -67302,6 +68356,10 @@
             ],
             "description": "The 3M result: activated as soon as a first sale on or before day 90 is recorded; not activated once day 90 passes without one; in progress otherwise. Kept from day 91."
           },
+          "dataIncomplete": {
+            "type": "boolean",
+            "description": "*Data belum lengkap*: past day 90 with no first sale while the production file misses a month of the 90 days. The row stays `in_progress`, out of the 3M divisor, until that month is uploaded."
+          },
           "leftOn": {
             "type": "string",
             "nullable": true,
@@ -67327,6 +68385,7 @@
           "firstSaleSource",
           "status",
           "activation3M",
+          "dataIncomplete",
           "leftOn",
           "checklist"
         ]
@@ -67399,6 +68458,14 @@
               }
             ]
           },
+          "activation": {
+            "description": "*Activation*: first sales at any time over every listed new hire still in the office — the KPM Overview’s Activation card.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewHiresActivationDto"
+              }
+            ]
+          },
           "units": {
             "description": "*Direct Unit* first, then each leader below you A to Z; a unit with nobody listed omitted.",
             "type": "array",
@@ -67416,6 +68483,7 @@
           "window",
           "days",
           "activation3M",
+          "activation",
           "units",
           "sections"
         ]
@@ -67468,6 +68536,10 @@
             ],
             "description": "The 3M result, as on the row."
           },
+          "dataIncomplete": {
+            "type": "boolean",
+            "description": "*Data belum lengkap*, as on the row."
+          },
           "joinDate": {
             "type": "string",
             "example": "2026-08-03",
@@ -67517,6 +68589,7 @@
         "required": [
           "status",
           "activation3M",
+          "dataIncomplete",
           "joinDate",
           "day",
           "firstSaleDate",
@@ -67920,7 +68993,7 @@
             "type": "number",
             "nullable": true,
             "example": 50,
-            "description": "*Diskon n%* in tenths of a percent: the Diskon confirmed, or the one that keeps an older, lower price."
+            "description": "*Diskon n%* in tenths of a percent: the Diskon confirmed, or the one that keeps an older, lower price. `null`: no Diskon; 0: a Diskon too small to show as a percent (the row says *Diskon* alone)."
           },
           "agents": {
             "type": "number",
@@ -71971,6 +73044,48 @@
           "action"
         ]
       },
+      "TutorialLinkDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "coaching",
+              "log-activity"
+            ],
+            "example": "coaching",
+            "description": "Which feature the video shows."
+          },
+          "videoUrl": {
+            "type": "string",
+            "description": "A signed link to the MP4, valid one hour."
+          },
+          "posterUrl": {
+            "type": "string",
+            "description": "A signed link to the poster JPEG, valid one hour."
+          }
+        },
+        "required": [
+          "code",
+          "videoUrl",
+          "posterUrl"
+        ]
+      },
+      "TutorialListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Every tutorial video, in the order of `TUTORIALS`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TutorialLinkDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "RecruitmentChoiceDto": {
         "type": "object",
         "properties": {
@@ -72782,6 +73897,10 @@
           },
           "coaching": {
             "$ref": "#/components/schemas/PersonCoachingDto"
+          },
+          "hasCoach": {
+            "type": "boolean",
+            "description": "Somebody above them can coach them (a leader on their membership). `false` only at the top of the office, usually the Owner: nobody coaches them, so the Coaching tiles count them under none of the three."
           }
         },
         "required": [
@@ -72797,7 +73916,8 @@
           "usage",
           "power",
           "signedIn",
-          "coaching"
+          "coaching",
+          "hasCoach"
         ]
       },
       "ChartMonthDto": {
@@ -85169,7 +86289,7 @@
           },
           "strategy": {
             "nullable": true,
-            "description": "Null: Tangga 2, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.",
+            "description": "Null: Tangga 4, the server’s default, on the answers’ living costs and retirement age — a new analysis’ start, so the app declares no default of its own.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/FnaStrategyDto"
@@ -85207,7 +86327,7 @@
             ]
           },
           "plan": {
-            "description": "Absent: Tangga 2 and the automatic split.",
+            "description": "Absent: Tangga 4 and the automatic split.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/FnaPlanDto"
@@ -85228,7 +86348,7 @@
             "type": "object",
             "additionalProperties": true,
             "nullable": true,
-            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, steps and allocation. The screens write the words. Null for the Kalkulator alone."
+            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, strategy, ideal, next and allocation. The screens write the words. Null for the Kalkulator alone."
           },
           "allocation": {
             "type": "object",
@@ -85287,7 +86407,7 @@
             "type": "object",
             "additionalProperties": true,
             "nullable": true,
-            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, steps and allocation. The screens write the words. Null for the Kalkulator alone."
+            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, strategy, ideal, next and allocation. The screens write the words. Null for the Kalkulator alone."
           },
           "allocation": {
             "type": "object",
@@ -85399,7 +86519,7 @@
             "type": "object",
             "additionalProperties": true,
             "nullable": true,
-            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, flow, strategy, steps and allocation. The screens write the words. Null for the Kalkulator alone."
+            "description": "The analysis in jt (numbers, never words): `FnaAnalysis` in `fna.formulas.ts` — ladder, cashflow, emergency, protection (with each layer’s product and estimated premium), goals, pension, legacy, assets, good, strategy, ideal, next and allocation. The screens write the words. Null for the Kalkulator alone."
           },
           "allocation": {
             "type": "object",
@@ -86181,6 +87301,12 @@
             "example": "2021-07",
             "description": "`YYYY-MM`: the month they joined their insurer."
           },
+          "codeIssuedOn": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11-03",
+            "description": "`YYYY-MM-DD`: the day the agent code was issued (owner, 24 Dec 2026). `null` for an account that has only the month."
+          },
           "workStatus": {
             "type": "string",
             "nullable": true,
@@ -86218,6 +87344,7 @@
           "dateOfBirth",
           "gender",
           "companyJoinMonth",
+          "codeIssuedOn",
           "workStatus",
           "locale",
           "localeChosen"
@@ -87434,6 +88561,33 @@
           "outcome"
         ]
       },
+      "AgentCodeCheckDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "free",
+              "has_account",
+              "own_code",
+              "invite_pending",
+              "in_your_unit",
+              "will_link",
+              "transfer",
+              "not_taggable",
+              "in_another_kpm"
+            ],
+            "description": "`free`/`has_account`: an invite. `will_link`: placed at once. `transfer`: a transfer request. `own_code`, `invite_pending`, `in_your_unit`, `not_taggable`: refused on save. `in_another_kpm`: refused when they accept."
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Their name, for `in_your_unit` and `will_link` only."
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
       "InviteListDto": {
         "type": "object",
         "properties": {
@@ -87558,6 +88712,18 @@
             "type": "string",
             "description": "The name the leader typed: filled in, and theirs to correct."
           },
+          "codeIssuedOn": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11-03",
+            "description": "`YYYY-MM-DD`: the day the agent code was issued, as the leader gave it — filled in on the sign-up form, which the person may change (owner, 24 Dec 2026). `null` for an invite made before the day was asked."
+          },
+          "companyJoinMonth": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11",
+            "description": "`YYYY-MM`: the month the leader gave, or `null`."
+          },
           "existingAccount": {
             "type": "boolean",
             "description": "An account holds the code: sign in and accept rather than register."
@@ -87603,6 +88769,8 @@
           "agentCode",
           "joinDate",
           "fullName",
+          "codeIssuedOn",
+          "companyJoinMonth",
           "existingAccount",
           "expiresAt",
           "leaderRole",
@@ -91322,6 +92490,25 @@
           "phone"
         ]
       },
+      "MemberJoinedAsDto": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string"
+          },
+          "joinedAs": {
+            "type": "string",
+            "enum": [
+              "new_hire",
+              "existing_agent"
+            ]
+          }
+        },
+        "required": [
+          "membershipId",
+          "joinedAs"
+        ]
+      },
       "MemberPersonalDto": {
         "type": "object",
         "properties": {
@@ -91344,6 +92531,12 @@
             "nullable": true,
             "example": "2021-07",
             "description": "`YYYY-MM`: the month they joined the insurer."
+          },
+          "codeIssuedOn": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11-03",
+            "description": "`YYYY-MM-DD`: the day the agent code was issued. `null` where only the month is on file."
           },
           "workStatus": {
             "type": "string",
@@ -91371,6 +92564,7 @@
           "dateOfBirth",
           "gender",
           "companyJoinMonth",
+          "codeIssuedOn",
           "workStatus",
           "phone",
           "companyName"
@@ -91503,6 +92697,15 @@
           },
           "isKpmOwner": {
             "type": "boolean"
+          },
+          "joinedAs": {
+            "type": "string",
+            "enum": [
+              "new_hire",
+              "existing_agent"
+            ],
+            "nullable": true,
+            "description": "*Jenis*: new hire or existing agent; `null` while pending."
           },
           "isKpmAdmin": {
             "type": "boolean"
@@ -91662,6 +92865,7 @@
           "subtreeCount",
           "isLeader",
           "isKpmOwner",
+          "joinedAs",
           "isKpmAdmin",
           "isCoreLeader",
           "canTagCoreLeader",
@@ -94720,7 +95924,7 @@
         "properties": {
           "header": {
             "type": "string",
-            "example": "Kode agen,Nama,Peran,Kode upline,No. WhatsApp,Email,Tanggal bergabung,Waktu,Tanggal lahir,Jenis kelamin,Bulan bergabung di perusahaan",
+            "example": "Kode agen,Nama,Peran,Kode upline,No. WhatsApp,Email,Tanggal bergabung,Waktu,Tanggal lahir,Jenis kelamin,Tanggal kode agen terbit",
             "description": "A3's nine columns, then the two other demographic columns (ADR-0205 §5). Only *Kode agen*, *Nama* and *Peran* are required; today's English names are read as aliases, so an old file still imports."
           },
           "columns": {

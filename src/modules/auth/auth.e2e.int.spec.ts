@@ -2007,7 +2007,7 @@ describe('auth and admin over HTTP', () => {
     }
 
     const HEADER = 'Kode agen,Nama,Peran,Kode upline,No. WhatsApp,Email,Tanggal bergabung,Waktu,Tanggal lahir,Jenis kelamin,'
-      + 'Bulan bergabung di perusahaan';
+      + 'Tanggal kode agen terbit';
     /** A3's columns (ADR-0205 §5): only the code, the name and the rung are required; a new person needs an email. */
     const file = (...rows: string[]) => [HEADER, ...rows].join('\n');
     const row = (code: string, name: string, rung: string, email: string, up = '') => `${code},${name},${rung},${up},,${email}`;
@@ -3602,6 +3602,19 @@ describe('auth and admin over HTTP', () => {
 
       // Not a string at all is still refused.
       await api().patch('/api/v1/auth/me').set(theirs).send({ preferredName: 42 }).expect(400);
+    });
+
+    it('owner 24 Dec 2026: a code day brings its month; a month alone of another month drops the old day', async () => {
+      const person = await makeUser(`day-${Math.random()}@kpm.test`);
+      const theirs = { Authorization: `Bearer ${person.accessToken}` };
+      await api().patch('/api/v1/auth/me').set(theirs).send({ codeIssuedOn: '2025-11-03' }).expect(200);
+      expect((await api().get('/api/v1/auth/me').set(theirs).expect(200)).body.user)
+        .toMatchObject({ codeIssuedOn: '2025-11-03', companyJoinMonth: '2025-11' });
+      await api().patch('/api/v1/auth/me').set(theirs).send({ companyJoinMonth: '2025-11' }).expect(200);
+      expect((await api().get('/api/v1/auth/me').set(theirs).expect(200)).body.user.codeIssuedOn).toBe('2025-11-03');
+      await api().patch('/api/v1/auth/me').set(theirs).send({ companyJoinMonth: '2023-01' }).expect(200);
+      expect((await api().get('/api/v1/auth/me').set(theirs).expect(200)).body.user)
+        .toMatchObject({ codeIssuedOn: null, companyJoinMonth: '2023-01' });
     });
 
     it('AC-4, AC-6: refuses a profile birth date under 18, a future join month, a null and a malformed value', async () => {

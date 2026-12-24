@@ -9,7 +9,7 @@ import { CoachingSessionRepository } from '@/modules/coaching/coaching-session.r
 import { EventRsvpRepository } from '@/modules/events/event.repository';
 import { FnaRepository } from '@/modules/fna/fna.repository';
 import { GoalRepository } from '@/modules/goals/goal.repository';
-import { LEAD_ACTS } from '@/modules/leads/lead-acts';
+import { LEAD_ACTS, leadActsBy } from '@/modules/leads/lead-acts';
 import { LeadRepository } from '@/modules/leads/lead.repository';
 import { ProposalRepository } from '@/modules/proposals/proposal.repository';
 import { TrainingProgressRepository } from '@/modules/training/training-progress.repository';
@@ -93,8 +93,9 @@ export class OwnActions {
         { $match: { enteredByMembershipId: among, localDate: upTo } },
         { $group: { _id: '$enteredByMembershipId', last: { $max: '$localDate' } } },
       ]),
-      // Every lead of the office: a leader's change to a downline's lead is the leader's act.
-      latest(this.leads, {}, LEAD_ACTS, before),
+      // Any lead of the office they acted on (a leader's change to a downline's lead is the leader's act), pre-filtered
+      // on the acts' own fields so the office's other leads are never unwound.
+      latest(this.leads, leadActsBy(ids), LEAD_ACTS, before),
       latest(this.goals, { membershipId: among }, {
         $concatArrays: [
           [act('savedByMembershipId', 'savedAt'), act('updatedBy', 'updatedAt')], actsIn('revisions', 'byMembershipId'),

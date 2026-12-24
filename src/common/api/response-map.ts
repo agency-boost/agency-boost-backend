@@ -15,6 +15,7 @@ import {
   AcknowledgedTierDto, ChampionsDto, LeaderboardBreakdownDto, LeaderboardDto, MonthStarsDto, MyPointsDto, PointRulesDto, PointsHistoryDto,
   RecognitionsDto, StreakSheetDto,
 } from '@/modules/gamification/gamification.response.dto';
+import { OfficeGameDto, OfficeTapDto } from '@/modules/gamification/office-game.response.dto';
 import { XLSX_MIME_TYPE } from '@/domain/constants';
 import {
   BrandingPreviewAnswerDto, BrandingSettingsDto, ConfirmedBrandingImageDto, PublicBrandingDto,
@@ -41,7 +42,7 @@ import {
   DelegatedAdminDto, DirectoryMemberDto, DirectoryPageDto, InvitePreviewDto,
   JoinStateDto, KpmDirectoryEntryDto, LeaderChoiceDto, LeaderLimitRequestRowDto, MemberTagsDto,
   MyLeaderCodeDto, OrgTreeDto, PendingRequestDto, RoleChangeEntryDto, RoutingChoiceDto, TeamMemberDto,
-  UntaggedMemberDto, MemberPhoneDto, MemberSearchResultDto, WaitingRequestCountDto,
+  UntaggedMemberDto, MemberJoinedAsDto, MemberPhoneDto, MemberSearchResultDto, WaitingRequestCountDto,
 } from '@/modules/org/org.response.dto';
 import { CancelledTransferDto, LeaderMoveChoiceDto, PendingMoveDto } from '@/modules/org/leader-change.response.dto';
 import { InformalGroupCreatedDto, InformalGroupsViewDto } from '@/modules/org/informal-groups.dto';
@@ -113,7 +114,7 @@ import {
 import { CapabilityCatalogDto } from '@/modules/capability/capability.response.dto';
 import { BillingKpmListDto, BillingKpmRowDto, BillingPricesDto } from '@/modules/billing/billing.response.dto';
 import {
-  AcceptedInviteDto, AddAgentResultDto, InviteBannerDto, InviteListDto, RequestedTransferDto, SharedInviteDto,
+  AcceptedInviteDto, AddAgentResultDto, AgentCodeCheckDto, InviteBannerDto, InviteListDto, RequestedTransferDto, SharedInviteDto,
   TransferDto,
 } from '@/modules/org/invites.response.dto';
 import {
@@ -165,6 +166,7 @@ import { UnitActivitiesDto } from '@/modules/unit-dashboard/unit-activities.resp
 import { UnitPotensiDto, UnitPotensiPersonDto } from '@/modules/unit-dashboard/unit-potensi.response.dto';
 import { HomeDto } from '@/modules/home/home.response.dto';
 import { TourDto } from '@/modules/home/tour.response.dto';
+import { TutorialListDto } from '@/modules/tutorials/tutorial.response.dto';
 import {
   KpmOverviewDto, OverviewPerformanceDto, ReviewedDto,
 } from '@/modules/reporting/reporting.response.dto';
@@ -233,6 +235,7 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   // P19.36-T2 (ADR-0295 §5): the welcome tour.
   TourController_read: { type: TourDto },
   TourController_act: { type: TourDto },
+  TutorialController_list: { type: TutorialListDto },
   // Phase 18: the Owner's reporting — since P19.19 (ADR-0272) the Overview's second version and its *Performa vs target*;
   // the first version's not-logged list and recruitment target, and KPM analytics, are gone.
   KpmOverviewController_read: { type: KpmOverviewDto },
@@ -368,6 +371,7 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   OnboardingController_tag: { type: UntaggedMemberDto, isArray: true },
   // P18.8-T3 (ADR-0170): + Add agent, its invites and transfers; an invite's link; the office's transfer requests.
   NewHireAgentsController_add: { type: AddAgentResultDto },
+  NewHireAgentsController_check: { type: AgentCodeCheckDto },
   NewHireAgentsController_list: { type: InviteListDto },
   NewHireAgentsController_resend: { type: SharedInviteDto },
   NewHireAgentsController_cancel: { type: InviteListDto },
@@ -659,6 +663,11 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   GamificationController_acknowledge: { type: AcknowledgedTierDto },
   GamificationController_history: { type: PointsHistoryDto },
   GamificationController_rules: { type: PointRulesDto },
+  // The office game (owner, 24 Dec 2026): *Kantor Agency Saya*.
+  OfficeGameController_read: { type: OfficeGameDto },
+  OfficeGameController_start: { type: OfficeTapDto },
+  OfficeGameController_build: { type: OfficeTapDto },
+  OfficeGameController_buy: { type: OfficeTapDto },
   GamificationController_streak: { type: StreakSheetDto },
   GamificationController_leaderboard: { type: LeaderboardDto },
   // UI-300 to UI-304: *Rincian poin*, *Juara bulan lalu*, *Unduh* (a file and nothing else), and a month's *Bintang KPM*.
@@ -698,6 +707,7 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   // UI V1 (2026-10-30): *Search agent* (UI-012, D-14), and a leader saving an agent's WhatsApp number (UI-081, D-22).
   OrgController_search: { type: MemberSearchResultDto },
   MemberPhoneController_set: { type: MemberPhoneDto },
+  MemberJoinedAsController_change: { type: MemberJoinedAsDto },
   // ADR-0273 §3 (amending ADR-0248 §3): the member sheet changes any field of a member's details.
   MemberPersonalController_complete: { type: MemberPersonalCompletedDto },
   // P19.20 (ADR-0273): People's Riwayat, KPM admins' tiles, Pilih leader, Riwayat unggah.
@@ -858,10 +868,9 @@ export const RESPONSE_SHAPES: Readonly<Record<string, ResponseShape>> = {
   FnaController_calculate: { type: FnaCalculationDto },
   FnaController_read: { type: FnaSavedDto },
   FnaController_save: { type: FnaSavedDto },
-  // 14 Dec flow fixes (R1): the draft, saved as the agent goes; the erase is a 204.
+  // 14 Dec flow fixes (R1): the draft, saved as the agent goes.
   FnaController_readDraft: { type: FnaDraftDto },
   FnaController_saveDraft: { type: FnaDraftSavedDto },
-  FnaController_eraseDraft: { type: StatusAckDto },
   FnaController_pdf: { files: ['application/pdf'] },
   FnaPatokanController_read: { type: FnaPatokanDto },
   FnaPatokanController_update: { type: FnaPatokanDto },

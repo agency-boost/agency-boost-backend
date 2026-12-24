@@ -91,6 +91,14 @@ export class User {
   companyJoinMonth!: string | null;
 
   /**
+   * `YYYY-MM-DD`: **the day their agent code was issued** (owner, 24 Dec 2026), asked on every add form and at sign-up
+   * from then on. `companyJoinMonth` is written beside it as its month, so what reads the month still does; an account
+   * from before has only the month, and this stays `null`.
+   */
+  @Prop({ type: String, default: null })
+  codeIssuedOn!: string | null;
+
+  /**
    * **Full-time or part-time, as they said at registration**, before any office has them.
    *
    * Work status lives on the membership (`memberships.workStatus`, ADR-0158 §1) — it is how somebody

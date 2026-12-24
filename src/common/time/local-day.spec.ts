@@ -1,4 +1,5 @@
 import {
+  daysApart,
   calendarMonth, daysBetween, editableUntil, endOfMonth, isFutureDay, isLocalDate,
   isWithinCorrectionWindow, localDayOf, rollingWindow,
 } from './local-day';
@@ -117,5 +118,11 @@ describe('local days', () => {
       expect(daysBetween('2026-02-27', '2026-03-02'))
         .toEqual(['2026-02-27', '2026-02-28', '2026-03-01', '2026-03-02']);
     });
+  });
+  it('counts whole days apart, across a month and a leap day, negative backwards', () => {
+    expect(daysApart('2026-12-01', '2026-12-10')).toBe(9);
+    expect(daysApart('2028-02-28', '2028-03-01')).toBe(2);
+    expect(daysApart('2026-12-10', '2026-12-01')).toBe(-9);
+    expect(daysApart('2026-12-01', '2026-12-01')).toBe(0);
   });
 });

@@ -64,6 +64,16 @@ export class CompleteMemberPersonalDto {
   @Matches(MONTH_SHAPE, { message: field(SAY.companyJoinMonthShape) })
   companyJoinMonth?: string;
 
+  @ApiPropertyOptional({
+    example: '2026-11-03',
+    description: '`YYYY-MM-DD`: the day the agent code was issued (owner, 24 Dec 2026). Not after today. Its month is '
+      + 'written as `companyJoinMonth` too, and 3M counts from it.',
+  })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @Matches(DATE_SHAPE, { message: field(SAY.codeIssuedOnShape) })
+  codeIssuedOn?: string;
+
   @ApiPropertyOptional({ enum: WORK_STATUSES, description: 'How they work in this office; written on the membership.' })
   @ValidateIf((_, value) => value !== undefined)
   @IsIn(WORK_STATUSES, { message: field(SAY.workStatusShape) })

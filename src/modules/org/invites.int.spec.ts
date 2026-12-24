@@ -426,6 +426,49 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
 
   // ------------------------------------------------------------------ the leader's invites
 
+  describe('GET /new-hires/agents/check — what the form would do with a code, asked before saving (owner, 24 Dec 2026)', () => {
+    const check = (agentCode: string, extra = '') =>
+      http().get(`/new-hires/agents/check?agentCode=${encodeURIComponent(agentCode)}${extra}`);
+
+    it('answers each outcome, naming only somebody in the asker’s reach, and writes nothing', async () => {
+      await add({ agentCode: '80888' }).expect(200);
+      const answers = Object.fromEntries(await Promise.all(
+        ['80777', '20001', '10003', '80888', '10004', '10008', '10007', '30002'].map(async (code) => [code, (await check(code).expect(200)).body]),
+      ));
+      expect(answers).toEqual({
+        80777: { outcome: 'free' },
+        20001: { outcome: 'has_account' },
+        10003: { outcome: 'own_code' },
+        80888: { outcome: 'invite_pending' },
+        10004: { outcome: 'in_your_unit', fullName: 'Sari Puspita' },
+        10008: { outcome: 'will_link', fullName: 'Putri Anggraini' },
+        10007: { outcome: 'transfer' },
+        30002: { outcome: 'in_another_kpm' },
+      });
+      // Nothing of another office or unit: no name, no office.
+      expect(JSON.stringify([answers[10007], answers[30002]])).not.toMatch(/Lina|Dian|0555|Kelapa/);
+      expect(await col('memberInvites').countDocuments({})).toBe(1);
+      expect(await col('transferRequests').countDocuments({})).toBe(0);
+    });
+
+    it('says not_taggable for somebody under nobody whom no add places: the office’s root or Owner', async () => {
+      for (const code of ['10001', '10010']) expect((await check(code).expect(200)).body).toEqual({ outcome: 'not_taggable' });
+    });
+
+    it('is rate limited per person: the 121st check in an hour is 429', async () => {
+      for (let n = 0; n < 120; n += 1) await check('80777').expect(200);
+      expect((await check('80777').expect(429)).body.error.code).toBe('AUTH_RATE_LIMITED');
+    });
+
+    it('checks the shape as the form does, and keeps a leader to their own unit', async () => {
+      expect((await check('abc').expect(400)).body.error.code).toBe('VALIDATION_FAILED');
+      await check('80777', `&leaderMembershipId=${id.PEER}`).expect(404);
+      await signIn('OWNER');
+      expect((await check('10007', `&leaderMembershipId=${id.PEER}`).expect(200)).body)
+        .toEqual({ outcome: 'in_your_unit', fullName: 'Lina Marlina' });
+    });
+  });
+
   describe('the invites: list, resend, cancel, expiry', () => {
     it('P18.8-T3 AC-2 Agus lists the invites into his unit and not the Peer’s; the Owner lists the office’s, with its today', async () => {
       await add({ agentCode: '80777' }).expect(200);
@@ -511,6 +554,7 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
       expect(res.body).toEqual({
         leaderName: 'Agus Prasetyo', kpm: { code: '0417', branchName: 'BSD City' }, companyId, companyName: 'Prudential',
         agentCode: '80777', joinDate: '2026-10-25', fullName: 'Hendra Wijaya', existingAccount: false,
+        codeIssuedOn: null, companyJoinMonth: null,
         expiresAt: new Date(NOW.getTime() + 14 * DAY_MS).toISOString(),
         // P19.32-T1 AC-1 (ADR-0291 §1): who invites — the class and rung for the label; no photo reader here, so `null`.
         leaderRole: 'ab', leaderLevelCode: 'AB', leaderPhotoUrl: null,
@@ -520,6 +564,25 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
       for (const bad of ['nonsense', `${KPM_A}.wrong`, `${KPM_B}.${token.split('.')[1]}`, `not-an-id.${token.split('.')[1]}`]) {
         expect([bad, (await http().get(`/invites/${encodeURIComponent(bad)}`)).status]).toEqual([bad, 404]);
       }
+    });
+
+    it('owner 24 Dec 2026: the leader’s code day is on the banner; the person may change it, and theirs decides', async () => {
+      const token = tokenOf((await add({ agentCode: '80777', joinDate: '2026-10-20', codeIssuedOn: '2026-10-03' }).expect(200)).body.link);
+      expect(await col('memberInvites').findOne({})).toMatchObject({ codeIssuedOn: '2026-10-03', companyJoinMonth: '2026-10' });
+      session.current = RequestContext.platform('nobody');
+      const banner = await http().get(`/invites/${encodeURIComponent(token)}`).expect(200);
+      expect(banner.body).toMatchObject({ codeIssuedOn: '2026-10-03', companyJoinMonth: '2026-10' });
+      // The leader wrote a day of this year; the person corrects it to more than a year back: an existing agent.
+      await register(token, { companyJoinMonth: undefined, codeIssuedOn: '2024-05-17' }).expect(201);
+      const account = (await col('users').findOne({ email: 'hendra@new.test' }))!;
+      expect(account).toMatchObject({ codeIssuedOn: '2024-05-17', companyJoinMonth: '2024-05' });
+      expect(await membershipOf(String(account._id))).toMatchObject({ joinedAs: 'existing_agent', codeIssuedOn: '2024-05-17' });
+    });
+
+    it('owner 24 Dec 2026: + Add agent decides from the code day: a day more than 12 months before joining is an existing agent', async () => {
+      await add({ agentCode: '80778', joinDate: '2026-10-20', codeIssuedOn: '2025-10-19' }).expect(200);
+      await add({ agentCode: '80779', joinDate: '2026-10-20', codeIssuedOn: '2026-10-28' }).expect(400);
+      expect(await col('memberInvites').countDocuments({})).toBe(1);
     });
 
     it('P18.8-T3 AC-4 the banner is rate limited per address: the sixty-first opening in an hour is 429', async () => {
@@ -1125,7 +1188,7 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
   describe('permissions, per role (AC-7)', () => {
     it('P18.8-T3 AC-7 declares one permission per route, and the link’s banner none', () => {
       expect(declaredPermissions(NewHireAgentsController)).toEqual({
-        add: 'member:invite', list: 'member:invite', resend: 'member:invite', cancel: 'member:invite', myTransfers: 'member:invite',
+        add: 'member:invite', check: 'member:invite', list: 'member:invite', resend: 'member:invite', cancel: 'member:invite', myTransfers: 'member:invite',
       });
       expect(declaredPermissions(TransferRequestsController)).toEqual({
         queue: 'member:transfer_approve', approve: 'member:transfer_approve', decline: 'member:transfer_approve',
@@ -1196,6 +1259,19 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
       await http().post(`/invites/${encodeURIComponent(token)}/accept`).expect(200);
       const joined = await membershipOf(user.LOOSE);
       expect(await linkOf(lead)).toBe(String(joined!._id));
+    });
+
+    it('the month the code was issued, on the form, decides new hire or existing agent at acceptance (owner, 23 Dec 2026)', async () => {
+      const token = tokenOf((await add({ agentCode: '20001', companyJoinMonth: '2015-01' }).expect(200)).body.link);
+      expect(await col('memberInvites').findOne({ agentCode: '20001' })).toMatchObject({ companyJoinMonth: '2015-01' });
+      session.current = new RequestContext(user.LOOSE, 'none', null);
+      await http().post(`/invites/${encodeURIComponent(token)}/accept`).expect(200);
+      expect(await membershipOf(user.LOOSE)).toMatchObject({ joinedAs: 'existing_agent' });
+    });
+
+    it('a month still to come is refused 400 before anything is written', async () => {
+      await add({ agentCode: '20001', companyJoinMonth: '2026-12' }).expect(400);
+      expect(await col('memberInvites').countDocuments({})).toBe(0);
     });
 
     it('P19.1-T6 AC-12 another office’s lead is refused 404 and nothing is written — no invite, no link', async () => {

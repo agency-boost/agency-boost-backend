@@ -161,7 +161,7 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
       expect(read.body.analysis.goals.monthlyJt).toBe(11.2);
     });
 
-    it('P19.44 invariant §7 a save with no strategy keeps the server’s Tangga 2 in the plan it stores', async () => {
+    it('P19.44 invariant §7 a save with no strategy keeps the server’s default (Tangga 4) in the plan it stores', async () => {
       await as(agent()).put(`/fna/leads/${leads.budi}`).send({ answers: KARTIKA, plan: { ...DEFAULT_PLAN, strategy: null } }).expect(200);
       const read = await as(agent()).get(`/fna/leads/${leads.budi}`).expect(200);
       expect(read.body.plan.strategy).toEqual({ target: FNA.STRATEGY_TARGET_DEFAULT, livingMinor: null, retireAge: null });
@@ -249,11 +249,11 @@ describe('P19.39 the Financial Needs Analysis over HTTP (ADR-0298)', () => {
       expect(await inDb()).toHaveLength(0);
     });
 
-    it('half filled: kept, with no analysis', async () => {
+    it('half filled: kept, with no analysis; there is no erase — only the saved report replaces it', async () => {
       await put(agent(), { answers: { ...KARTIKA, cashflow: { ...KARTIKA.cashflow, incomeMinor: 0 } } }).expect(200);
       expect((await as(agent()).get(url()).expect(200)).body.analysis).toBeNull();
-      await as(agent()).delete(url()).expect(204);
-      expect(await inDb()).toHaveLength(0);
+      await as(agent()).delete(url()).expect(404);
+      expect(await inDb()).toHaveLength(1);
     });
 
     it('only the lead’s owner: a sibling is 404, a view-only session writes none', async () => {

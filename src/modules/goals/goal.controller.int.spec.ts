@@ -250,6 +250,18 @@ describe('goals over HTTP (P8-T3)', () => {
       expect(saved.body.projected).toEqual(res.body.projected);
     });
 
+    it('names the calendar’s months beside a typed-over figure, in the preview and in the read of the saved plan', async () => {
+      const unsaved = (await http().get(url).expect(200)).body;
+      expect(unsaved.monthsLeftIsOverride).toBe(false);
+      const calendar = unsaved.monthsLeft;
+      expect(unsaved.calendarMonthsLeft).toBe(calendar);
+      expect(calendar).not.toBe(5);
+
+      expect((await http().post(preview).send(plan()).expect(200)).body).toMatchObject({ monthsLeft: 5, monthsLeftIsOverride: true, calendarMonthsLeft: calendar });
+      await http().put(url).send(plan()).expect(200);
+      expect((await http().get(url).expect(200)).body).toMatchObject({ monthsLeft: 5, monthsLeftIsOverride: true, calendarMonthsLeft: calendar });
+    });
+
     it('P18.11-T5 UI-014 moves with an input: a case size halved doubles the policies', async () => {
       const res = await http().post(preview).send(plan({ caseSizeMinor: 9_000_000_00 })).expect(200);
 

@@ -6,6 +6,7 @@ import {
 } from 'class-validator';
 import { field } from '@/common/validation/violations';
 import { JOINING_REFUSALS } from '@/domain/constants/joining.messages';
+import { JOINED_AS, type JoinedAs } from '@/domain/constants';
 import { ORG_REFUSALS } from './org.messages';
 import { PHONE_FIELD_SHAPE, phoneFromBody } from '@/modules/users/phone-input';
 import { MEMBER_SEARCH_DEFAULT, MEMBER_SEARCH_MAX } from './directory.service';
@@ -119,6 +120,20 @@ export class SetMemberPhoneDto {
   @Transform(({ value }) => phoneFromBody(value))
   @Matches(PHONE_FIELD_SHAPE, { message: field(ORG_REFUSALS.VALIDATION_FAILED.phoneShape) })
   phone!: string;
+}
+
+/** *Ubah jenis anggota*: the Owner's or an Admin's correction of new hire / existing agent, and why. */
+export class ChangeJoinedAsDto {
+  @ApiProperty({ enum: JOINED_AS })
+  @IsIn(JOINED_AS)
+  joinedAs!: JoinedAs;
+
+  @ApiProperty({ example: 'Sudah jadi agen sejak 2021, pindah dari unit lain', minLength: 3, maxLength: 300 })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
+  reason!: string;
 }
 
 export class KpmSearchDto {

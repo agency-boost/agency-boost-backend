@@ -48,6 +48,7 @@ describe('P18.3-T1 AC-12 the compliance tree reaches exactly the readers it call
       .filter((f) => f.startsWith('modules/') && !f.startsWith('modules/reporting/compliance/'))
       .sort();
     expect(reached).toEqual([
+      'modules/activation/activation-3m.service.ts',
       'modules/activation/activation-readings.ts',
       'modules/activity/activity-readings.ts',
       'modules/audit/subject-read-audit.ts',
@@ -89,8 +90,11 @@ describe('P18.3-T1 AC-12 the compliance tree reaches exactly the readers it call
     expect(own('training.category.ts').sort()).toEqual(['modules/training/offered-training.ts', 'modules/training/training-progress-readings.ts']);
     expect(own('goals.category.ts')).toEqual(['modules/goals/goal.service.ts']);
     expect(own('activity.category.ts')).toEqual(['modules/activity/activity-readings.ts']);
-    // P19.33-T3 (ADR-0292 §5): the card's one count reads the memberships `/new-hires` reads.
-    expect(own('activation.category.ts').sort()).toEqual(['modules/activation/activation-readings.ts', 'modules/org/membership.repository.ts']);
+    // P19.33-T3 (ADR-0292 §5): the card's one count reads the memberships `/new-hires` reads, and (23 Dec 2026) New
+    // Hires' own 3M results, read only, so *Data belum lengkap* counts the same in both.
+    expect(own('activation.category.ts').sort()).toEqual([
+      'modules/activation/activation-3m.service.ts', 'modules/activation/activation-readings.ts', 'modules/org/membership.repository.ts',
+    ]);
     expect(own('leads.category.ts')).toEqual(['modules/leads/lead-readings.ts']);
   });
 });

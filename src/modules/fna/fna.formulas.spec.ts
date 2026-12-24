@@ -12,6 +12,8 @@ const P = FNA_PATOKAN_DEFAULTS;
 const plan = (over: Partial<FnaPlan['strategy']> = {}, allocation: Partial<FnaPlan['allocation']> = {}, emergencyMove: FnaPlan['emergencyMove'] = null): FnaPlan => ({
   ...DEFAULT_PLAN, strategy: { ...DEFAULT_PLAN.strategy, ...over }, allocation: { ...EMPTY_ALLOCATION, ...allocation }, emergencyMove,
 });
+/** *Langkah berikutnya*'s kinds, once each, in order. */
+const KINDS = (r: { next: { kind: string }[] }) => [...new Set(r.next.map((x) => x.kind))];
 const withClient = (a: FnaAnswers, c: Partial<FnaClient>): FnaAnswers => ({ ...a, client: { ...a.client, ...c } });
 
 /**
@@ -43,16 +45,14 @@ describe('P19.44-T6 AC-1 IBU KARTIKA’s new numbers (the spec’s old → new t
   it('proteksi 5,9 jt everywhere (b 5× gaji 2,2 + c 3 M 3,7; a Sudah): Strategi, Rincian, the Kalkulator — never four different amounts', () => {
     expect(r.protection.layers.map((l) => [l.key, l.state, l.premiumJt])).toEqual([['health', 'covered', 1], ['income', 'missing', 2.2], ['life', 'missing', 3.7]]);
     expect(r.protection.needJt).toBe(5.9);
-    expect(r.flow.needsJt[1]).toBe(5.9);
     expect(r.strategy.all.map((t) => t.rows.find((x) => x.key === 'protection')!.jt)).toEqual([5.9, 5.9, 5.9, 5.9]);
     expect(r.allocation.rows[1].needJt).toBe(5.9);
     // The Kalkulator: a already Sudah costs 0 (*"✓ sudah ada · tidak dihitung"*).
     expect(r.allocation.layers.map((l) => [l.key, l.status, l.costJt])).toEqual([['health', 'covered', 0], ['income', 'part', 2.2], ['life', 'none', 3.7]]);
   });
 
-  it('Alur uang’s ideal proteksi 4,5 jt: all that is left, up to the 5,9 jt need', () => {
-    expect(r.flow).toMatchObject({ idealLivingJt: 7.5, idealLeftJt: 4.5 });
-    expect(r.flow.rows.find((x) => x.key === 'protection')).toEqual({ key: 'protection', nowJt: 2, idealJt: 4.5 });
+  it('Alur uang · ideal: proteksi gets the 2 jt left, of its 5,9 jt need', () => {
+    expect(r.ideal.rows.find((x) => x.key === 'protection')).toMatchObject({ idealJt: 5.9, amountJt: 2 });
   });
 
   it('Strategi Tangga 2 / 3 / 4 / 5: +3,9 / +15,1 / +28,9 / +28,9; the hemat line jadi Rp 6,1 jt; penghasilan per tangga 18,9 / 30,1 / 43,9', () => {
@@ -66,11 +66,12 @@ describe('P19.44-T6 AC-1 IBU KARTIKA’s new numbers (the spec’s old → new t
   });
 
   it('Langkah berikutnya: 2 Proteksi, 3 Tujuan, 4 pensiun (the 3 months are full); with 30 jt saved, Dana darurat first, from the deposito', () => {
-    expect(r.steps.map((s) => [s.tangga, s.kind])).toEqual([[2, 'protection'], [3, 'goals'], [4, 'pension']]);
+    // Alur uang first: living 67% is over the 50%.
+    expect(KINDS(r)).toEqual(['cashflow', 'income', 'life', 'goal', 'pension', 'legacy']);
     expect(r.protection.missing.map((m) => [m.key, m.premiumJt])).toEqual([['income', 2.2], ['life', 3.7]]);
     expect(r.emergency).toMatchObject({ gapJt: 0, targetJt: 39, targetMonths: 3, basis: 'family', extraJt: 0 });
     const short = analyse({ ...KARTIKA, emergency: { savedMinor: 30 * JT } }, DEFAULT_PLAN, MOCKUP_RATES, P);
-    expect(short.steps[0]).toMatchObject({ tangga: 1, kind: 'emergency' });
+    expect(short.next.find((x) => x.tangga === 1)).toMatchObject({ kind: 'emergency' });
     expect(short.emergency).toMatchObject({ gapJt: 9, depositCovers: true, monthlyJt: 0.8 });
   });
 
@@ -100,7 +101,7 @@ describe('P19.44-T6 AC-2, AC-4 the acceptance cases, on the 2 Dec tables', () =>
     expect(r.protection.layers.map((l) => [l.key, l.rate?.productName, l.rate?.plan, l.premiumJt])).toEqual([
       ['health', 'PRUWell Medical', 'Bronze B', 1.4], ['income', 'PRUCritical Amanah', 'Basic', 2.3], ['life', 'PRUCinta', null, 3.5],
     ]);
-    expect([r.protection.needJt, r.flow.needsJt[1], r.strategy.rows.find((x) => x.key === 'protection')!.jt, r.allocation.rows[1].needJt]).toEqual([5.8, 5.8, 5.8, 5.8]);
+    expect([r.protection.needJt, r.strategy.rows.find((x) => x.key === 'protection')!.jt, r.allocation.rows[1].needJt]).toEqual([5.8, 5.8, 5.8]);
   });
 
   it('RINA 25: c Belum perlu (grey, not in any total); Tangga 2 done once b is covered; pensiun 4 × 12 × 25 = 1,2 M → ±1,7 jt / bln', async () => {
@@ -125,10 +126,10 @@ describe('P19.44-T6 AC-2, AC-4 the acceptance cases, on the 2 Dec tables', () =>
     expect(r.cashflow.fix!.options).toEqual([
       { kind: 'pay_smallest', type: 'vehicle', effectJt: 1.5 }, { kind: 'extend', type: 'mortgage', effectJt: 1.4 }, { kind: 'cut', type: null, effectJt: 2.2 },
     ]);
-    expect(r.steps.map((s) => s.kind)).toEqual(['cashflow', 'starter', 'protection', 'goals', 'pension']);
+    expect(KINDS(r)).toEqual(['cashflow', 'starter', 'health', 'income', 'life', 'goal', 'pension', 'legacy']);
     expect(r.emergency.starter).toEqual({ months: 1, targetJt: 13, gapJt: 8 });
     // Must not: *Sisihkan 6,1 jt* as step 1 (it stays the Kalkulator's need, the full target after Proteksi).
-    expect(r.steps[1].kind).not.toBe('emergency');
+    expect(r.next[1].kind).not.toBe('emergency');
     expect(r.allocation).toMatchObject({ spareJt: -1, minus: true, dividedJt: 0 });
   });
 
@@ -151,7 +152,7 @@ describe('P19.44-T6 AC-2, AC-4 the acceptance cases, on the 2 Dec tables', () =>
     expect(r.pension).toMatchObject({ fundNeededJt: 4500, fundJt: 600, assetsJt: 1000, hasJt: 1600, months: 72, monthlyJt: 30.4 });
     const at60 = await run('margaretha', { strategy: { target: 4, livingMinor: null, retireAge: 60 } });
     expect(at60.strategy.rows.find((x) => x.key === 'pension')!.jt).toBe(20.3);
-    expect(r.steps.map((s) => [s.tangga, s.kind])).toEqual([[1, 'extra'], [4, 'pension']]);
+    expect(KINDS(r)).toEqual(['extra', 'pension', 'legacy']);
     expect(r.emergency).toMatchObject({ extraJt: 155, done: true, progressPct: 100 });
     expect(r.move!.options.map((o) => o.to)).toEqual(['pension']);
     // Must not: 97,5 jt / bln; *Tambah penghasilan +72,5 jt* (Strategi Tangga 4 is +5,4).
@@ -173,11 +174,10 @@ describe('P19.44-T6 AC-2, AC-4 the acceptance cases, on the 2 Dec tables', () =>
     // PRUWell Medical Bronze B · man 64 is priced (the spec's ±3,9 jt); PCA and PRUCinta stop at 60 — no product, no total.
     expect(r.protection.layers[0].premiumJt).toBe(3.9);
     expect(r.protection.needJt).toBe(3.9);
-    expect(r.flow.idealLivingJt).toBe(6.5);
     expect(r.emergency).toMatchObject({ targetMonths: 3, basis: 'retired', gapJt: 0 });
-    expect(r.steps.map((s) => s.kind)).not.toContain('pension');
+    expect(KINDS(r)).not.toContain('pension');
     // Must not: 108 jt / bln; *hemat to 3,5 jt*.
-    expect(r.flow.savingJt).toBe(0);
+    expect(r.strategy.saveTo).toBeNull();
   });
 
   it('PAK SLAMET when the children’s help stops: Cukup sampai usia ±n = (tabungan + aset investasi) ÷ the yearly shortfall + umur', () => {
@@ -191,7 +191,7 @@ describe('P19.44-T6 AC-2, AC-4 the acceptance cases, on the 2 Dec tables', () =>
   it('IBU DEWI 38: Lebih Rp 111 jt, the bar at 100% (+285% di atas target); Pindahkan kelebihan dana darurat → Rp 111 jt ke dana pendidikan, Rp 1,9 jt jadi Rp 1 jt', async () => {
     const r = await run('dewi');
     expect(r.emergency).toMatchObject({ targetJt: 39, extraJt: 111, progressPct: 100, abovePct: 285, done: true, gapJt: 0 });
-    expect(r.steps[0]).toMatchObject({ tangga: 1, kind: 'extra', fitsJt: 0 });
+    expect(r.next.find((x) => x.tangga === 1)).toMatchObject({ kind: 'extra' });
     expect(r.move!.options[0]).toEqual({ to: 'goals', goal: 0, amountJt: 111, beforeJt: 1.9, afterJt: 1 });
     expect(r.move!.options.map((o) => o.to)).toEqual(['goals', 'pension', 'protection']);
     // Nothing moves until *Pakai saran ini*.
@@ -314,7 +314,6 @@ describe('P19.44 the rules of P0', () => {
   it('P19.44-T2 AC-5 the retired path: no retirement age asked, no 12-month minimum, Alur uang’s ideal living = today’s', () => {
     const r = analyse(withClient(KARTIKA, { job: 'retired', age: 66 }), DEFAULT_PLAN, NO_RATES, P);
     expect(r.pension).toMatchObject({ retired: true, months: 0, monthlyJt: 0 });
-    expect(r.flow.idealLivingJt).toBe(10);
     expect(lifeStageOf(withClient(KARTIKA, { job: 'retired' }).client, 55)).toBe('retired');
   });
 
@@ -323,7 +322,7 @@ describe('P19.44 the rules of P0', () => {
     const r = analyse(a, DEFAULT_PLAN, NO_RATES, P);
     expect(r.cashflow).toMatchObject({ spareJt: 4, installmentPct: 40 });
     expect(r.cashflow.fix).toEqual({ minus: false, maxInstallmentJt: 4.5, minSpareJt: 1.5, options: [{ kind: 'extend', type: 'mortgage', effectJt: 1.5 }] });
-    expect(r.steps.slice(0, 2).map((s) => s.kind)).toEqual(['cashflow', 'starter']);
+    expect(r.next.slice(0, 2).map((s) => s.kind)).toEqual(['cashflow', 'starter']);
   });
 
   it('P19.44-T3 AC-3 the extra goes to the nearest goal still short, then the next, then the pension; the first year’s premiums first when chosen', () => {
@@ -341,7 +340,7 @@ describe('P19.44 the rules of P0', () => {
     const prem = analyse(a, plan({}, {}, 'protection'), MOCKUP_RATES, P);
     // 5,9 × 12 = 70,8 to the first year's premiums: Proteksi's need is 0 that year; the 190,2 left go to the goals.
     expect(prem.move!.options.find((o) => o.to === 'protection')).toMatchObject({ amountJt: 70.8, beforeJt: 5.9, afterJt: 0 });
-    expect(prem.flow.needsJt[1]).toBe(0);
+    expect(prem.strategy.rows.find((x) => x.key === 'protection')!.jt).toBe(0);
     expect(prem.goals.goals.map((g) => g.movedJt)).toEqual([70.2, 120]);
   });
 

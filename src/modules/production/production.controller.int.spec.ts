@@ -466,7 +466,7 @@ describe('production over HTTP (P9-T1)', () => {
       expect(month.body.rows[0].values.APE).toEqual({ value: 150_000_000, provenance: 'imported', correction: null, outOfBounds: null });
       // D8: September is running on 27 Sep: its upload stands at today.
       expect(month.body.state.asOf).toBe('2026-09-27');
-      expect(month.body.state).toMatchObject({ revision: 1, reason: 'open', editableUntil: '2026-10-07' });
+      expect(month.body.state).toMatchObject({ revision: 1, reason: 'open', editableUntil: '2026-10-30' });
     });
 
     it('lists, then reverts, over HTTP', async () => {
@@ -566,13 +566,14 @@ describe('production over HTTP (P9-T1)', () => {
     });
 
     it('P18.10-T5 AC-2 refuses in Indonesian: a month locked on its schedule, its month and day in the reader’s figures', async () => {
-      // August was written before (P19.5-T2: a never-written month of the history is open until its first upload).
-      await mongoose.connection.db!.collection('productionMonths').insertOne({ kpmId: FIXTURE_KPM, month: '2026-08', revision: 1, firstWrittenOn: '2026-08-31', deletedAt: null });
-      const august = request(app.getHttpServer()).post('/kpm/data-upload/commit').set('Accept-Language', 'id')
-        .field('month', '2026-08').field('revision', '1').attach('file', Buffer.from(FILLED), 'filled.csv');
-      expect((await august.expect(409)).body.error).toMatchObject({
-        code: 'UPLOAD_MONTH_LOCKED', details: { month: '2026-08', reason: 'schedule', editableUntil: '2026-09-07' },
-        message: 'Agu 2026 dikunci setelah 7 Sep 2026, saat masa pengisiannya berakhir. Buka kembali bulan ini untuk mengubah '
+      // July was written before (P19.5-T2: a never-written month of the history is open until its first upload); its
+      // thirty days of grace ended on 30 August.
+      await mongoose.connection.db!.collection('productionMonths').insertOne({ kpmId: FIXTURE_KPM, month: '2026-07', revision: 1, firstWrittenOn: '2026-07-31', deletedAt: null });
+      const july = request(app.getHttpServer()).post('/kpm/data-upload/commit').set('Accept-Language', 'id')
+        .field('month', '2026-07').field('revision', '1').attach('file', Buffer.from(FILLED), 'filled.csv');
+      expect((await july.expect(409)).body.error).toMatchObject({
+        code: 'UPLOAD_MONTH_LOCKED', details: { month: '2026-07', reason: 'schedule', editableUntil: '2026-08-30' },
+        message: 'Jul 2026 dikunci setelah 30 Agu 2026, saat masa pengisiannya berakhir. Buka kembali bulan ini untuk mengubah '
           + 'angkanya.',
       });
       await commit();

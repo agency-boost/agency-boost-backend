@@ -92,19 +92,19 @@ describe('the compliance tree against the surfaces that own each fact (P18.3-T1,
   });
 
   describe('P18.3-T1 AC-6 — activity, against the Overview', () => {
-    it('P18.3-T1 AC-6, P19.19-T4 AC-3 the card is whoever of the Overview’s people logged a day within 7 days — not whoever used the app (UI-301); each row the same', async () => {
+    it('P18.3-T1 AC-6, P19.19-T4 AC-3 the card is whoever of the Overview’s people logged a day within 30 days (owner, 23 December 2026) — not whoever used the app (UI-301); each row the same', async () => {
       const owner = h.ctx('OWNER');
       const overview = await h.wired.kpmOverview.read(owner);
       const view = await read(owner, { category: 'activity' });
       const ids = overview.people.map((p) => p.membershipId);
-      const logged = await h.wired.activityReadings.lastLoggedOnMany(owner, ids, { from: addDays(overview.today, -6), to: overview.today });
-      const week = ids.filter((id) => logged.has(id));
+      const logged = await h.wired.activityReadings.lastLoggedOnMany(owner, ids, { from: addDays(overview.today, -29), to: overview.today });
+      const month = ids.filter((id) => logged.has(id));
       // A day logged is use of the app; use of the app is more than a day logged.
-      const used = overview.people.filter((p) => p.usage.days !== null && p.usage.days < 7).map((p) => p.membershipId);
-      expect(used).toEqual(expect.arrayContaining(week));
-      expect(used.length).toBeGreaterThan(week.length);
-      expect(chip(view, 'activity')).toEqual({ category: 'activity', count: week.length, of: 17 });
-      expect(rows(view).filter((r) => r.cell.status === 'logged').map((r) => r.membershipId).sort()).toEqual([...week].sort());
+      const used = overview.people.filter((p) => p.usage.days !== null && p.usage.days < 30).map((p) => p.membershipId);
+      expect(used).toEqual(expect.arrayContaining(month));
+      expect(used.length).toBeGreaterThan(month.length);
+      expect(chip(view, 'activity')).toEqual({ category: 'activity', count: month.length, of: 17 });
+      expect(rows(view).filter((r) => r.cell.status === 'logged').map((r) => r.membershipId).sort()).toEqual([...month].sort());
     });
   });
 

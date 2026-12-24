@@ -241,7 +241,7 @@ describe('P19.7-T2 / P19.14-T2 a proposal’s items (proposal-items.ts)', () => 
     it('P19.7-T2 AC-7 a chips field takes one of its options; a money field a whole sum or null; fixed, derived and unknown keys refused', () => {
       const item = applyItemPatch(health(), { fieldValues: { plan: 'Silver', up: 25_000_000_000 } }, 36);
       expect(item.fieldValues).toMatchObject({ plan: 'Silver', up: 25_000_000_000 });
-      expect(applyItemPatch(item, { fieldValues: { up: null } }, 36).fieldValues.up).toBeUndefined();
+      expect(applyItemPatch(item, { fieldValues: { up: null } }, 36).fieldValues?.up).toBeUndefined();
       expect(refusal(() => applyItemPatch(item, { fieldValues: { plan: 'Bronze' } }, 36))).toMatchObject({ status: 400, details: { field: 'fieldValues.plan' } });
       expect(refusal(() => applyItemPatch(item, { fieldValues: { plan: null } }, 36))).toMatchObject({ status: 400 });
       expect(refusal(() => applyItemPatch(item, { fieldValues: { wilayah: 'Asia' } }, 36))).toMatchObject({ details: { field: 'fieldValues.wilayah' } });
@@ -254,8 +254,8 @@ describe('P19.7-T2 / P19.14-T2 a proposal’s items (proposal-items.ts)', () => 
 
     it('P19.14-T2 AC-3 a chips change works the derived plan out again; a rule matching nothing empties it', () => {
       const derived = newItem('i5', DERIVED, 'D', 36);
-      expect(applyItemPatch(derived, { fieldValues: { kamar: '1' } }, 36).fieldValues.plan).toBe('Bronze B');
-      expect(applyItemPatch(derived, { fieldValues: { wilayah: 'Asia' } }, 36).fieldValues.plan).toBe('Silver');
+      expect(applyItemPatch(derived, { fieldValues: { kamar: '1' } }, 36).fieldValues?.plan).toBe('Bronze B');
+      expect(applyItemPatch(derived, { fieldValues: { wilayah: 'Asia' } }, 36).fieldValues?.plan).toBe('Silver');
       const strict = { ...derived, snapshot: { ...derived.snapshot, planRule: { field: 'plan', rules: [{ when: { wilayah: 'Asia' }, value: 'Silver' }] } } };
       expect(withDerived(strict.snapshot, { wilayah: 'Indonesia' })).toEqual({ wilayah: 'Indonesia' });
       expect(withDerived(snapshotOf(HEALTH, 'x'), { plan: 'Gold' })).toEqual({ plan: 'Gold' });
@@ -269,7 +269,7 @@ describe('P19.7-T2 / P19.14-T2 a proposal’s items (proposal-items.ts)', () => 
       expect(usd.fieldValues).toEqual({ mata_uang: 'Dolar' });
       expect([usd.up, usd.premium]).toEqual([null, null]);
       // The least sum is in rupiah: a USD item takes any whole sum.
-      expect(applyItemPatch(usd, { fieldValues: { target: 5 } }, 36).fieldValues.target).toBe(5);
+      expect(applyItemPatch(usd, { fieldValues: { target: 5 } }, 36).fieldValues?.target).toBe(5);
     });
 
     it('P19.14-T2 AC-3 Tertanggung: Klien clears the name, age and gender; anyone else keeps what was sent', () => {

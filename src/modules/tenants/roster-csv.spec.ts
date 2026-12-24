@@ -34,7 +34,7 @@ describe('P19.3-T4 the member file (the setup spec’s §A3; ADR-0205 §5)', () 
     it('P19.3-T4 AC-7 the template’s header is A3’s nine, in A3’s words, then the two demographic columns', () => {
       expect(ROSTER_COLUMNS).toEqual([
         'Kode agen', 'Nama', 'Peran', 'Kode upline', 'No. WhatsApp', 'Email', 'Tanggal bergabung', 'Waktu', 'Tanggal lahir',
-        'Jenis kelamin', 'Bulan bergabung di perusahaan',
+        'Jenis kelamin', 'Tanggal kode agen terbit',
       ]);
       expect(ROSTER_TEMPLATE).toBe(`${H}\n`);
       expect(ROSTER_TEMPLATE).not.toContain('#');
@@ -177,6 +177,18 @@ describe('P19.3-T4 the member file (the setup spec’s §A3; ADR-0205 §5)', () 
       expect(rows[0].problems).toEqual([]);
     });
 
+    it('owner 24 Dec 2026: Tanggal kode agen terbit takes a day, its month beside it; an old month still reads', () => {
+      const day = parseRoster(`${H}\n7001,Budi,Agent,,,,,,,,03/11/2025\n`).rows[0];
+      expect(day).toMatchObject({ codeIssuedOn: '2025-11-03', companyJoinMonth: '2025-11', warnings: [] });
+      const month = parseRoster(`${H}\n7001,Budi,Agent,,,,,,,,2025-11\n`).rows[0];
+      expect(month).toMatchObject({ codeIssuedOn: null, companyJoinMonth: '2025-11', warnings: [] });
+      const future = parseRoster(`${H}\n7001,Budi,Agent,,,,,,,,03/11/2099\n`).rows[0];
+      expect(future).toMatchObject({ codeIssuedOn: null, companyJoinMonth: null });
+      expect(future.warnings).toEqual([
+        { line: 2, column: 'Tanggal kode agen terbit', message: 'The date the agent code was issued cannot be after today.' },
+      ]);
+    });
+
     it('P19.12-T7 AC-2 a value that is given is checked: a bad Email is a problem, a bad optional cell a warning', () => {
       const { rows } = parseRoster(`${H}\n7001,Budi,Agent,7000,,not-an-email,31/02/2020,sometimes,10/10/2015,f,2027-01\n`);
       expect(rows[0].problems).toEqual([
@@ -185,7 +197,7 @@ describe('P19.3-T4 the member file (the setup spec’s §A3; ADR-0205 §5)', () 
       expect(rows[0].warnings).toEqual([
         { line: 2, column: 'Tanggal bergabung', message: '"31/02/2020" is not a date. Write it DD/MM/YYYY or YYYY-MM-DD.' },
         { line: 2, column: 'Tanggal lahir', message: 'A date of birth must be at least 18 years ago.' },
-        { line: 2, column: 'Bulan bergabung di perusahaan', message: 'The company join month cannot be in the future.' },
+        { line: 2, column: 'Tanggal kode agen terbit', message: 'The company join month cannot be in the future.' },
         { line: 2, column: 'Waktu', message: '"sometimes" is not a work status. Use Full-time or Part-time.' },
         {
           line: 2, column: 'Jenis kelamin',
@@ -195,14 +207,14 @@ describe('P19.3-T4 the member file (the setup spec’s §A3; ADR-0205 §5)', () 
     });
 
     it('P19.12-T7 AC-2 each of the six optional cells, given badly, is left empty: its field null, the row kept', () => {
-      // No. WhatsApp, Email, Tanggal bergabung, Waktu, Tanggal lahir, Jenis kelamin, Bulan bergabung di perusahaan.
+      // No. WhatsApp, Email, Tanggal bergabung, Waktu, Tanggal lahir, Jenis kelamin, Tanggal kode agen terbit.
       const bad: [cells: string, field: string, column: string][] = [
         ['nomor saya,b@k.test,,,,,', 'phone', 'No. WhatsApp'],
         [',b@k.test,01/01/2030,,,,', 'joinDate', 'Tanggal bergabung'],
         [',b@k.test,,Kadang,,,', 'workStatus', 'Waktu'],
         [',b@k.test,,,15/05/2015,,', 'dateOfBirth', 'Tanggal lahir'],
         [',b@k.test,,,,X,', 'gender', 'Jenis kelamin'],
-        [',b@k.test,,,,,13/2020', 'companyJoinMonth', 'Bulan bergabung di perusahaan'],
+        [',b@k.test,,,,,13/2020', 'companyJoinMonth', 'Tanggal kode agen terbit'],
       ];
       for (const [cells, field, column] of bad) {
         const [row] = parseRoster(`${H}\n7001,Budi,Agent,7000,${cells}\n`).rows;

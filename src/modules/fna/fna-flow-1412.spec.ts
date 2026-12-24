@@ -73,16 +73,16 @@ describe('14 Dec flow fixes: Hasil follows Pakai saran ini (R3)', () => {
   it('before: the extra is offered as a row; the goal needs 300 ÷ 36 = 8,3 jt', () => {
     const r = analyse(rich, DEFAULT_PLAN, NO_RATES, P);
     expect(r.move).toMatchObject({ amountJt: 260, chosen: null });
-    expect(r.steps.map((x) => x.kind)).toContain('extra');
+    expect(r.next.map((x) => x.kind)).toContain('extra');
     expect(r.goals.monthlyJt).toBe(8.3);
   });
 
   it('after: the extra row is gone, the goal needs (300 − 260) ÷ 36 = 1,1 jt and reads aman', () => {
     const r = analyse(rich, moved, NO_RATES, P);
     expect(r.move!.chosen).toBe('goals');
-    expect(r.steps.map((x) => x.kind)).not.toContain('extra');
+    expect(r.next.map((x) => x.kind)).not.toContain('extra');
     expect(r.goals.monthlyJt).toBe(1.1);
-    expect(r.steps.find((x) => x.kind === 'goals')).toMatchObject({ needJt: 1.1, safe: true });
+    expect(r.next.find((x) => x.kind === 'goal')).toMatchObject({ monthlyJt: 1.1, safe: true });
   });
 });
 

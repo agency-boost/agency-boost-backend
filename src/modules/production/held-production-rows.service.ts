@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Clock } from '@/common/clock/clock.port';
 import { RequestContext } from '@/common/context/request-context';
+import { SalesEvents, signalSales } from '@/modules/activation/sales-events.port';
 import { AuditService } from '@/modules/audit/audit.service';
 import { HeldRowsPort } from '@/modules/org/held-rows.port';
 import { MonthlyAgentDataRepository } from './monthly-agent-data.repository';
@@ -19,7 +20,8 @@ import { UnregisteredAgentDataRepository } from './unregistered-agent-data.repos
  * - **where it has one, a held cell fills only an empty cell**: a stored figure is never replaced by a held one.
  *
  * The held row becomes `moved`, with the membership and the moment, never deleted; the move is audited
- * (`production.held_rows_moved`). Tenant-scoped throughout.
+ * (`production.held_rows_moved`), and the member's first sale is recomputed from the months moved (`SalesEvents`), as
+ * after an import. Tenant-scoped throughout.
  */
 @Injectable()
 export class HeldProductionRows implements HeldRowsPort {
@@ -28,6 +30,8 @@ export class HeldProductionRows implements HeldRowsPort {
     private readonly data: MonthlyAgentDataRepository,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    // The months moved may hold their first sale (owner, 23 Dec 2026): it is recomputed as after an import.
+    @Optional() @Inject(SalesEvents) private readonly sales: SalesEvents | null = null,
   ) {}
 
   async codeRegistered(ctx: RequestContext, membershipId: string, agentCode: string): Promise<void> {
@@ -70,5 +74,6 @@ export class HeldProductionRows implements HeldRowsPort {
       targetMembershipId: membershipId,
       after: { agentCode: heldCodeOf(agentCode), months: moved },
     });
+    await signalSales(this.sales, ctx, [membershipId]);
   }
 }

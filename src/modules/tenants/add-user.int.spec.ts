@@ -523,6 +523,66 @@ describe('P19.28-T1 Tambah user and Masukkan (ADR-0286)', () => {
     });
   });
 
+  describe('the system decides new hire or existing agent, whoever adds them (owner, 23 Dec 2026)', () => {
+    /** Adds Rina to a fresh office with the month given, accepts the link as her account, and returns her membership. */
+    async function accepted(month: Record<string, unknown>, accountOver: Record<string, unknown> = {}) {
+      const bekasi = await office('Bekasi Barat Branch');
+      const made = (await add(rina(bekasi.kpmId, bekasi.aab.membershipId, month)).expect(200)).body;
+      const rinaId = await account('Rina Kartika', prudential, accountOver);
+      session.current = new RequestContext(rinaId, 'none', null);
+      const { membershipId } = (await api().post(`/api/user-invites/${tokenOf(made.link)}/accept`).expect(200)).body;
+      return { m: await col('memberships').findOne({ _id: oid(membershipId) }), user: await col('users').findOne({ _id: oid(rinaId) }) };
+    }
+
+    it('a code issued this year makes a new hire, credited to the unit’s leader, and the month is written to the account', async () => {
+      const { m, user } = await accepted({ companyJoinMonth: '2026-03' });
+      expect(m).toMatchObject({ joinedAs: 'new_hire', registeredByMembershipId: m?.leaderId });
+      expect(m?.leaderId).toBeTruthy();
+      expect(user?.companyJoinMonth).toBe('2026-03');
+    });
+
+    it('an unreadable month on the account is no month: an existing agent', async () => {
+      expect((await accepted({}, { companyJoinMonth: '2026-3' })).m).toMatchObject({ joinedAs: 'existing_agent' });
+    });
+
+    it('a code issued years ago makes an existing agent', async () => {
+      expect((await accepted({ companyJoinMonth: '2019-05' })).m).toMatchObject({ joinedAs: 'existing_agent' });
+    });
+
+    it('with no month on the form, the account’s own month decides; and the account keeps it', async () => {
+      const { m, user } = await accepted({}, { companyJoinMonth: '2026-08' });
+      expect(m).toMatchObject({ joinedAs: 'new_hire' });
+      expect(user?.companyJoinMonth).toBe('2026-08');
+    });
+
+    it('with no month anywhere, an existing agent — never a new hire by the join date alone', async () => {
+      expect((await accepted({})).m).toMatchObject({ joinedAs: 'existing_agent' });
+    });
+
+    it('the code day decides before any month, and is written to the account with its month (owner, 24 Dec 2026)', async () => {
+      const recent = await accepted({ codeIssuedOn: '2025-11-22' });
+      expect(recent.m).toMatchObject({ joinedAs: 'new_hire', codeIssuedOn: '2025-11-22' });
+      expect(recent.user).toMatchObject({ codeIssuedOn: '2025-11-22', companyJoinMonth: '2025-11' });
+    });
+
+    it('a code day more than 12 months before joining makes an existing agent (owner, 24 Dec 2026)', async () => {
+      expect((await accepted({ codeIssuedOn: '2025-11-21' })).m).toMatchObject({ joinedAs: 'existing_agent' });
+    });
+
+    it('a code day after today is refused 400, and nothing is written', async () => {
+      const bekasi = await office('Bekasi Barat Branch');
+      await add(rina(bekasi.kpmId, bekasi.aab.membershipId, { codeIssuedOn: '2026-12-31' })).expect(400);
+      expect(await col('userInvitations').countDocuments({})).toBe(0);
+    });
+
+    it('a month still to come is refused 400 naming the field, and nothing is written', async () => {
+      const bekasi = await office('Bekasi Barat Branch');
+      const res = await add(rina(bekasi.kpmId, bekasi.aab.membershipId, { companyJoinMonth: '2027-01' })).expect(400);
+      expect(JSON.stringify(res.body)).toContain('cannot be in the future');
+      expect(await col('userInvitations').countDocuments({})).toBe(0);
+    });
+  });
+
   describe('a new KPM inline (AC-3)', () => {
     it('P19.28-T1 AC-3 Tambah user with KPM baru: the KPM from its template, code automatic, an owner invitation to its AB', async () => {
       const res = await add({

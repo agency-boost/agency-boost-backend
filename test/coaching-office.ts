@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { DEFAULT_KPM_SETTINGS } from '@/modules/tenants/kpm.schema';
 import { RequestContext } from '@/common/context/request-context';
 import { configModule, provisionOffice } from './config-module';
 
@@ -128,7 +129,9 @@ export function writtenMonthRows(): Record<string, unknown>[] {
 export async function buildCoachingOffice(wired: ReturnType<typeof configModule>): Promise<CoachingOffice> {
   const db = mongoose.connection.db!;
   await (wired.kpms as { create: (d: unknown) => Promise<unknown> }).create([
-    { _id: KPM_A, companyId: COMPANY, code: '0417', branchName: 'A', timezone: 'Asia/Jakarta' },
+    // The story's months lock on the seven days of grace it was written on (August on 7 September); the platform's
+    // default is thirty since 24 Dec 2026, and an office's own number is its own.
+    { _id: KPM_A, companyId: COMPANY, code: '0417', branchName: 'A', timezone: 'Asia/Jakarta', settings: { ...DEFAULT_KPM_SETTINGS, productionLockGraceDays: 7 } },
     { _id: KPM_B, companyId: COMPANY, code: '0555', branchName: 'B', timezone: 'Asia/Jakarta' },
   ]);
   await wired.orgLevels.seedDefaultLadder(COMPANY);

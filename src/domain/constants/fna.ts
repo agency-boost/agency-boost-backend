@@ -241,8 +241,6 @@ export const FNA = {
   STRATEGY_TARGET_DEFAULT: 4,
   /** *"Hemat biaya hidup saja tidak cukup"* when living would have to fall below this (5 jt; U3's change is P1). */
   STRATEGY_MIN_LIVING_JT: 5,
-  /** **Langkah berikutnya**: at most five rows — Langkah 0 when money runs short, then one per tangga 1–4 not ok. */
-  NEXT_STEPS_MAX: 5,
   /**
    * ***Lebih Rp y jt*** (P0-5): the dana darurat's extra over its target is shown — and moved — only from this many months
    * of (living + instalments).

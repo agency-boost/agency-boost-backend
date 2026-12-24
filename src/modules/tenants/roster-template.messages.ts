@@ -84,8 +84,8 @@ export const ROSTER_TEMPLATE_WORDS = messages('modules/tenants roster template',
     id: 'male atau female. Pilih dari daftar. Bila ditempel atau di CSV, L atau P dan Laki-laki atau Perempuan juga dibaca.',
   },
   companyJoinMonth: {
-    en: 'YYYY-MM, like 2021-07: the month they joined the insurer.',
-    id: 'YYYY-MM, misalnya 2021-07: bulan mereka bergabung dengan perusahaan asuransi.',
+    en: 'DD/MM/YYYY, like 03/11/2021: the day their agent code was issued. It decides new hire or existing agent.',
+    id: 'DD/MM/YYYY, misalnya 03/11/2021: tanggal kode agen mereka terbit. Ini yang menentukan rekrutan baru atau agen lama.',
   },
   ruleOnePerRow: {
     en: 'One person per row: an agent code or an email appears once in the file.',

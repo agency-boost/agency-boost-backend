@@ -74,12 +74,15 @@ export function textOn(hex: string): ContrastChoice {
   };
 }
 
-/** `hex` moved toward `toward` by `INK_STEP`, step by step, until `text` reads `CONTRAST_MIN` on it; and how many steps. */
-function stepUntilRead(hex: string, toward: string, text: string): { colour: string; steps: number } {
+/** `hex` moved toward `toward` by `INK_STEP`, step by step, until it reads `min` against `text`; and how many steps. */
+function stepUntilRead(hex: string, toward: string, text: string, min: number = BRANDING.CONTRAST_MIN): { colour: string; steps: number } {
   let colour = hex;
   let steps = 0;
-  for (; steps < 400 && contrastRatio(colour, text) < BRANDING.CONTRAST_MIN; steps += 1) {
-    colour = mix(colour, toward, BRANDING.INK_STEP);
+  for (; steps < 400 && contrastRatio(colour, text) < min; steps += 1) {
+    const next = mix(colour, toward, BRANDING.INK_STEP);
+    // Stuck (a channel too close to `toward` to move): the steps left change nothing, so stop as if all were taken.
+    if (next === colour) return { colour, steps: 400 };
+    colour = next;
   }
   return { colour, steps };
 }
@@ -92,12 +95,7 @@ function stepUntilRead(hex: string, toward: string, text: string): { colour: str
  */
 export function onSurface(from: string, surface: string, words: string, min: number): string {
   const toward = words === BRANDING.TEXT_LIGHT ? '#ffffff' : '#000000';
-  let colour = from.toLowerCase();
-  for (let i = 0; i < 400 && contrastRatio(colour, surface) < min; i += 1) {
-    const next = mix(colour, toward, BRANDING.INK_STEP);
-    if (next === colour) break;
-    colour = next;
-  }
+  const { colour } = stepUntilRead(from.toLowerCase(), toward, surface, min);
   return contrastRatio(colour, surface) >= min ? colour : words;
 }
 
@@ -143,6 +141,21 @@ export function fillOf(hex: string): FilledColour {
 /** A hover: `HOVER_SHIFT` away from its words — darker under white words, lighter under dark ones. */
 export function hoverOf(hex: string, side: ContrastSide): string {
   return mix(hex, side === 'light' ? '#000000' : '#ffffff', BRANDING.HOVER_SHIFT);
+}
+
+/**
+ * **The action button's hover** (brand review, 23 Dec): `hoverOf`, away from its words. A white button (the fallback on a
+ * dark secondary) cannot move further from its words, so it moves toward them — toward the secondary — by the largest
+ * share up to `HOVER_SHIFT` that keeps them at `CONTRAST_MIN`; where none does, it stays.
+ */
+export function actionHoverOf(action: string, words: string): string {
+  const away = hoverOf(action, luminance(words) > luminance(action) ? 'light' : 'dark');
+  if (away !== action) return away;
+  for (let n = Math.round(BRANDING.HOVER_SHIFT / BRANDING.INK_STEP); n >= 1; n -= 1) {
+    const toward = mix(action, words, n * BRANDING.INK_STEP);
+    if (contrastRatio(toward, words) >= BRANDING.CONTRAST_MIN) return toward;
+  }
+  return action;
 }
 
 /** The colour at `t` over white. */
@@ -220,7 +233,8 @@ export function derivePalette(primaryHex: string, secondaryHex: string): Palette
   const words = onSecondary.colour;
   const on = (from: string, min: number = BRANDING.CONTRAST_MIN) => onSurface(from, secondary, words, min);
   const from = BRANDING.ON_SECONDARY_FROM;
-  const primaryActs = contrastRatio(primary, secondary) >= BRANDING.ACTION_MIN;
+  const apart = contrastRatio(primary, secondary);
+  const primaryActs = apart >= BRANDING.ACTION_MIN;
   const action = primaryActs ? primary : words;
   const actionWords = primaryActs ? onPrimary.colour : secondary;
   return {
@@ -232,7 +246,7 @@ export function derivePalette(primaryHex: string, secondaryHex: string): Palette
       primaryContrast: onPrimary.colour,
       primaryInk,
       primaryDeep: primaryInk,
-      primaryOnSecondary: contrastRatio(primary, secondary) >= BRANDING.CONTRAST_MIN ? primary : on(from.accent),
+      primaryOnSecondary: apart >= BRANDING.CONTRAST_MIN ? primary : on(from.accent),
       primary50: tintOf(primary, BRANDING.TINT_50),
       primary100,
       focusRing: contrastRatio(primary, BRANDING.TEXT_LIGHT) >= BRANDING.FOCUS_RING_MIN ? primary : primaryInk,
@@ -253,7 +267,7 @@ export function derivePalette(primaryHex: string, secondaryHex: string): Palette
       onSecondaryLine: on(from.line, BRANDING.LINE_MIN),
       actionOnSecondary: action,
       actionOnSecondaryContrast: actionWords,
-      actionOnSecondaryHover: hoverOf(action, luminance(actionWords) > luminance(action) ? 'light' : 'dark'),
+      actionOnSecondaryHover: actionHoverOf(action, actionWords),
     },
   };
 }

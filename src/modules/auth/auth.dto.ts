@@ -104,13 +104,25 @@ export class RegisterDto {
   @Matches(DATE_SHAPE, { message: field(SAY.dateOfBirthShape) })
   dateOfBirth!: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: '2021-07',
-    description: '`YYYY-MM`: the month they joined the insurer chosen in `companyId` (*Joined Prudential*). Not in the future.',
+    description: '`YYYY-MM`: the month the agent code was issued (*Joined Prudential*). Not in the future. Required '
+      + 'without `codeIssuedOn`, which replaces it (owner, 24 Dec 2026); its month is stored here when that is given.',
   })
+  @ValidateIf((dto: { codeIssuedOn?: string }, value) => value !== undefined || !dto.codeIssuedOn)
   @IsString()
   @Matches(MONTH_SHAPE, { message: field(SAY.companyJoinMonthShape) })
-  companyJoinMonth!: string;
+  companyJoinMonth?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-11-03',
+    description: '`YYYY-MM-DD`: the day the agent code was issued (*Tanggal kode agen terbit*, owner 24 Dec 2026). Not '
+      + 'after today. On an invite\'s link the form shows the leader\'s date filled in, and what arrives here decides.',
+  })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @Matches(DATE_SHAPE, { message: field(SAY.codeIssuedOnShape) })
+  codeIssuedOn?: string;
 
   @ApiProperty({
     enum: WORK_STATUSES,
@@ -239,6 +251,16 @@ export class UpdateProfileDto {
   @IsString()
   @Matches(MONTH_SHAPE, { message: field(SAY.companyJoinMonthShape) })
   companyJoinMonth?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-11-03',
+    description: '`YYYY-MM-DD`: the day your agent code was issued. Not after today. Its month is written to '
+      + '`companyJoinMonth` too.',
+  })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @Matches(DATE_SHAPE, { message: field(SAY.codeIssuedOnShape) })
+  codeIssuedOn?: string;
 
   @ApiPropertyOptional({
     enum: WORK_STATUSES,

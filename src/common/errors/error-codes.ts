@@ -847,6 +847,15 @@ export const ErrorCode = {
    */
   TOUR_NOT_OFFERED: 'TOUR_NOT_OFFERED',
 
+  /*
+   * The office game (*Kantor Agency Saya*). `409`, nothing written.
+   */
+  /**
+   * **A tap the office's state does not allow**: *Bangun* or *Beli* before the intro, with too few coins, on an office
+   * needing repair, a finished *Kantor Pusat*, a decoration owned or not yet unlocked. `details.reason` says which.
+   */
+  OFFICE_GAME_REFUSED: 'OFFICE_GAME_REFUSED',
+
   // Validation
   VALIDATION_FAILED: 'VALIDATION_FAILED',
   VALIDATION_UNKNOWN_FIELD: 'VALIDATION_UNKNOWN_FIELD',

@@ -45,7 +45,7 @@ import { ownersOf } from '../../../test/owners';
 const H = ROSTER_TEMPLATE_HEADER;
 const NOW = new Date('2026-09-09T02:00:00.000Z');
 
-/** One row in the template's order: A3's nine, then *Jenis kelamin* and *Bulan bergabung di perusahaan*. */
+/** One row in the template's order: A3's nine, then *Jenis kelamin* and *Tanggal kode agen terbit*. */
 const line = (
   code: string, name: string, role: string, up = '', wa = '', email = '', join = '', waktu = '', dob = '', gender = '', month = '',
 ) => [code, name, role, up, wa, email, join, waktu, dob, gender, month].map((c) => (/[,"]/.test(c) ? `"${c}"` : c)).join(',');
@@ -614,6 +614,35 @@ describe('RosterImportService (P3.2-T4; A3 since P19.3-T4, ADR-0205)', () => {
       expect(bayu).toMatchObject({ joinedAs: 'existing_agent', joinDate: '2026-09-09', status: 'active' });
     });
 
+    it('the system decides from Tanggal kode agen terbit: a new hire stays one, a blank month is an existing agent, and no new hire gets +20 (owner, 23 Dec 2026)', async () => {
+      await service.commit(theOwner(), kpmId, a3(
+        person('101', 'Rahmat', 'AB'),
+        line('102', 'Nadia', 'Agent', '101', '0812 1100 2201', '102@k.test', '', '', '', '', '2026-04'),
+        line('103', 'Hendra', 'Agent', '101', '0812 1100 2202', '103@k.test', '', '', '', '', '2018-02'),
+      ));
+      const [rahmat, nadia, hendra] = await Promise.all(['101', '102', '103'].map(byCode));
+      expect(nadia).toMatchObject({ joinedAs: 'new_hire', registeredByMembershipId: null });
+      // An existing agent still says who imported them (ADR-0267 §3).
+      expect(hendra).toMatchObject({ joinedAs: 'existing_agent', registeredByMembershipId: theOwner().membershipId });
+      expect(rahmat).toMatchObject({ joinedAs: 'existing_agent' });
+    });
+
+    it('owner 24 Dec 2026: an old file’s month keeps a day of that month on file; another month drops it', async () => {
+      await service.commit(theOwner(), kpmId, a3(
+        person('101', 'Rahmat', 'AB'),
+        line('102', 'Nadia', 'Agent', '101', '0812 1100 2201', '102@k.test', '', '', '', '', '03/04/2026'),
+      ));
+      const users = mongoose.model(User.name);
+      expect(await users.findOne({ agentCode: '102' }).lean()).toMatchObject({ codeIssuedOn: '2026-04-03', companyJoinMonth: '2026-04' });
+      expect(await byCode('102')).toMatchObject({ joinedAs: 'new_hire', codeIssuedOn: '2026-04-03' });
+      await service.commit(theOwner(), kpmId, a3(line('102', 'Nadia', 'Agent', '101', '', '', '', '', '', '', '2026-04')));
+      expect(await byCode('102')).toMatchObject({ codeIssuedOn: '2026-04-03' });
+      expect(await users.findOne({ agentCode: '102' }).lean()).toMatchObject({ codeIssuedOn: '2026-04-03' });
+      await service.commit(theOwner(), kpmId, a3(line('102', 'Nadia', 'Agent', '101', '', '', '', '', '', '', '2026-02')));
+      expect(await byCode('102')).toMatchObject({ codeIssuedOn: '2026-02-01' });
+      expect(await users.findOne({ agentCode: '102' }).lean()).toMatchObject({ codeIssuedOn: null, companyJoinMonth: '2026-02' });
+    });
+
     it('P19.3-T4 AC-11 no password is returned, stored for anybody to read, or owed: the person chooses their own', async () => {
       const result = await service.commit(theOwner(), kpmId, a3(person('101', 'Rahmat', 'AB')));
       expect(JSON.stringify(result)).not.toMatch(/password/i);
@@ -860,7 +889,7 @@ describe('RosterImportService (P3.2-T4; A3 since P19.3-T4, ADR-0205)', () => {
         'Tanggal bergabung: Tanggal bergabung tidak boleh setelah hari ini. Dikosongkan; sisa barisnya tetap masuk.',
         'Tanggal lahir: Tanggal lahir harus paling tidak 18 tahun yang lalu. Dikosongkan; sisa barisnya tetap masuk.',
         'Tanpa nomor WhatsApp: masuk, tapi belum bisa diingatkan lewat WhatsApp.',
-        'Data belum lengkap: Tanggal bergabung, Waktu, Tanggal lahir, Bulan bergabung di perusahaan kosong. Impor ulang '
+        'Data belum lengkap: Tanggal bergabung, Waktu, Tanggal lahir, Tanggal kode agen terbit kosong. Impor ulang '
           + 'barisnya untuk melengkapi.',
       ]);
       expect(preview.skippedCsv).toBeNull();
@@ -905,12 +934,12 @@ describe('RosterImportService (P3.2-T4; A3 since P19.3-T4, ADR-0205)', () => {
       ));
       const preview = await service.preview(theOwner(), kpmId, a3(person('101', 'Rahmat', 'AB', '100'), line('300', 'Indah', 'Agent')));
       expect(preview.rows[0].warnings).toEqual([
-        'Incomplete: no Tanggal bergabung, Waktu, Tanggal lahir, Jenis kelamin, Bulan bergabung di perusahaan. Import the row '
+        'Incomplete: no Tanggal bergabung, Waktu, Tanggal lahir, Jenis kelamin, Tanggal kode agen terbit. Import the row '
           + 'again with them to fill them in.',
       ]);
       // Indah's join date and work status are stored; her birth date, gender and join month are not.
       expect(preview.rows[1].warnings).toEqual([
-        'Incomplete: no Tanggal lahir, Jenis kelamin, Bulan bergabung di perusahaan. Import the row again with them to fill them in.',
+        'Incomplete: no Tanggal lahir, Jenis kelamin, Tanggal kode agen terbit. Import the row again with them to fill them in.',
       ]);
 
       // Imported again with them, they fill in, and the row has nothing more to say.
@@ -1105,7 +1134,7 @@ describe('RosterImportService (P3.2-T4; A3 since P19.3-T4, ADR-0205)', () => {
       // P19.12-T7 AC-3: the sample has no *Jenis kelamin* or *Bulan bergabung* column, and every row says so.
       expect(preview.rows.find((r) => r.agentCode === '70045009')!.warnings).toEqual([
         'Tanpa nomor WhatsApp: masuk, tapi belum bisa diingatkan lewat WhatsApp.',
-        'Data belum lengkap: Jenis kelamin, Bulan bergabung di perusahaan kosong. Impor ulang barisnya untuk melengkapi.',
+        'Data belum lengkap: Jenis kelamin, Tanggal kode agen terbit kosong. Impor ulang barisnya untuk melengkapi.',
       ]);
 
       const result = await service.commit(owner, kpmId, SAMPLE);

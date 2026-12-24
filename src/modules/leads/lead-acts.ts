@@ -9,9 +9,22 @@ const actsIn = (list: string, by: string) => ({
   $map: { input: { $ifNull: [`$${list}`, []] }, as: 'a', in: { by: `$$a.${by}`, at: '$$a.at' } },
 });
 
+/** The acts' fields, once: `LEAD_ACTS` and its pre-filter `leadActsBy` are both built from them, so they cannot drift. */
+const SINGLE_ACTS = [['createdBy', 'createdAt'], ['updatedBy', 'updatedAt'], ['nextActionDone.byMembershipId', 'nextActionDone.at']] as const;
+const LIST_ACTS = ['transitions', 'historyNotes', 'commitments'] as const;
+
 export const LEAD_ACTS = {
-  $concatArrays: [
-    [act('createdBy', 'createdAt'), act('updatedBy', 'updatedAt'), act('nextActionDone.byMembershipId', 'nextActionDone.at')],
-    actsIn('transitions', 'byMembershipId'), actsIn('historyNotes', 'byMembershipId'), actsIn('commitments', 'byMembershipId'),
-  ],
-} as const;
+  $concatArrays: [SINGLE_ACTS.map(([by, at]) => act(by, at)), ...LIST_ACTS.map((list) => actsIn(list, 'byMembershipId'))],
+};
+
+/**
+ * **A lead with an act by any of `ids`**: the pre-filter that runs before `LEAD_ACTS` is unwound, on the same fields, so
+ * a read of a few members' acts skips the office's other leads instead of unwinding every one (the review of 23
+ * December 2026). It never drops a lead `LEAD_ACTS` would credit to them.
+ */
+export function leadActsBy(ids: readonly string[]): Record<string, unknown> {
+  const among = { $in: [...ids] };
+  return {
+    $or: [...SINGLE_ACTS.map(([by]) => ({ [by]: among })), ...LIST_ACTS.map((list) => ({ [`${list}.byMembershipId`]: among }))],
+  };
+}
