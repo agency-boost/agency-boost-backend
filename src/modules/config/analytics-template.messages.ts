@@ -1,3 +1,4 @@
+import { formatMonth } from '@/common/format/format';
 import { refusals } from '@/common/i18n/sentence';
 
 /** A list of codes, as a sentence names them. */
@@ -36,9 +37,9 @@ export const ANALYTICS_TEMPLATE_REFUSALS = refusals('modules/config/analytics', 
     }),
   },
   ANALYTICS_EFFECTIVE_FROM_LOCKED: {
-    locked: ({ kode }: { kode: string }) => ({
-      en: `The start month of ${kode} is locked because a KPM already holds data for it.`,
-      id: `Bulan berlaku ${kode} terkunci karena sudah ada data.`,
+    locked: ({ kode, month }: { kode: string; month: string }) => ({
+      en: `${kode} already holds data from ${formatMonth(month, 'en')}: its start month can be ${formatMonth(month, 'en')} or earlier.`,
+      id: `${kode} sudah berisi data sejak ${formatMonth(month, 'id')}: bulan berlakunya paling lambat ${formatMonth(month, 'id')}.`,
     }),
   },
   ANALYTICS_KODE_TAKEN: {

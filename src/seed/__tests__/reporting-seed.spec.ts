@@ -183,7 +183,7 @@ describe('the Owner’s reporting seed — a run at 10:00 on 9 October 2026 in J
       status: 'active', isKpmOwner: true, isKpmAdmin: false, directCount: 1,
     } as never).withReader(SOURCE_READER);
     const view = await wired.kpmOverview.read(hadi);
-    expect(view.setup).toMatchObject({ done: 2, openMonth: { month: '2026-10', closesOn: '2026-11-07' }, target: null });
+    expect(view.setup).toMatchObject({ done: 2, openMonth: { month: '2026-10', closesOn: '2026-11-30' }, target: null });
     expect(view.setup!.steps.filter((s) => s.done).map((s) => s.key)).toEqual(['branch-info', 'import']);
     // Nothing ever uploaded: every month of Produksi 6 bulan *"–"*.
     expect(view.production.months.every((m) => m.apeMinor === null)).toBe(true);

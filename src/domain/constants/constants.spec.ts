@@ -240,9 +240,9 @@ describe('domain constants', () => {
       expect(PRODUCTION_UPLOAD.STRANDED_AFTER_MINUTES).toBe(10);
     });
 
-    it('locks a month seven days after it ends — the activity window’s number, as ADR-0050 decided', () => {
-      expect(PRODUCTION.LOCK_GRACE_DAYS).toBe(7);
-      expect(PRODUCTION.LOCK_GRACE_DAYS).toBe(ACTIVITY.BACKDATE_GRACE_DAYS);
+    it('locks a month thirty days after it ends — the carrier’s reports arrive late; the activity window keeps seven', () => {
+      expect(PRODUCTION.LOCK_GRACE_DAYS).toBe(30);
+      expect(ACTIVITY.BACKDATE_GRACE_DAYS).toBe(7);
     });
   });
 

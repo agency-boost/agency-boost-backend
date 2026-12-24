@@ -25,11 +25,12 @@ export const PRODUCTION = {
    * Days after a month ends that it stays open to imports and corrections; after that it locks.
    *
    * The platform default, seeded into `kpms.settings.productionLockGraceDays` and the office's
-   * thereafter. **The same number as `ACTIVITY.BACKDATE_GRACE_DAYS`**, as ADR-0050 decided — one
-   * rule a reader learns once — and a test pins the two together, because importing that constant
-   * here would make this module and the index import each other.
+   * thereafter. **Thirty days** (owner, 24 December 2026): the carrier's monthly reports reach the office
+   * weeks after the month ends, so seven days closed a month before its data could arrive. It no longer
+   * matches `ACTIVITY.BACKDATE_GRACE_DAYS` (ADR-0050 had them equal): an agent's own activity log keeps
+   * its seven days. Migration `0088` moves every office still on the old seven.
    */
-  LOCK_GRACE_DAYS: 7,
+  LOCK_GRACE_DAYS: 30,
   /**
    * **The first month every KPM's production is required from** (P19.21-T1 AC-1, AC-8; ADR-0274 §3;
    * the 19 November data definitions, *Data upload month status*: "data required from Jan 2024"). The same
