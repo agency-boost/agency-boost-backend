@@ -250,3 +250,16 @@ export class AcceptedInviteDto {
   @ApiProperty({ type: String })
   leaderName!: string;
 }
+
+/** *+ Tambah anggota*'s check of a code (owner, 24 Dec 2026): what the form would do with it. */
+export class AgentCodeCheckDto {
+  @ApiProperty({
+    enum: ['free', 'has_account', 'own_code', 'invite_pending', 'in_your_unit', 'will_link', 'transfer', 'in_another_kpm'],
+    description: '`free`/`has_account`: an invite. `will_link`: placed at once. `transfer`: a transfer request. '
+      + '`own_code`, `invite_pending`, `in_your_unit`: refused on save. `in_another_kpm`: refused when they accept.',
+  })
+  outcome!: string;
+
+  @ApiPropertyOptional({ description: 'Their name, for `in_your_unit` and `will_link` only.' })
+  fullName?: string;
+}

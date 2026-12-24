@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -9,7 +9,7 @@ import { ErrorCode } from '@/common/errors/error-codes';
 import { ApiErrorEnvelope } from '@/common/errors/error-envelope.dto';
 import { readerOfRequest } from '@/common/i18n/reader';
 import { RateLimiter } from '@/modules/auth/rate-limiter';
-import { AddAgentDto, DeclineTransferDto } from './invites.dto';
+import { AddAgentDto, CheckAgentCodeQueryDto, DeclineTransferDto } from './invites.dto';
 import { InvitesService } from './invites.service';
 import { ONBOARDING_REFUSALS } from './onboarding.messages';
 import { TransfersService } from './transfers.service';
@@ -84,6 +84,23 @@ export class NewHireAgentsController {
   @ApiResponse(refusal(422, '`ORG_LEADER_NOT_IN_KPM` — the unit named is not an active member’s.'))
   async add(@Ctx() ctx: RequestContext, @Body() dto: AddAgentDto) {
     return this.invites.addAgent(ctx, dto, appOriginOf(this.config));
+  }
+
+  @Get('agents/check')
+  @RequirePermission('member:invite')
+  @ApiOperation({
+    summary: 'Check an agent code before adding',
+    description:
+      'What *+ Tambah anggota* would do with the code, writing nothing (owner, 24 Dec 2026): `free` or `has_account` '
+      + '(an invite), `will_link` (placed at once, with their name), `in_your_unit` (already there, with their name), '
+      + '`transfer` (under another leader here; no name), `invite_pending`, `own_code`, or `in_another_kpm` (no office '
+      + 'named). The same reach as the form.',
+  })
+  @ApiResponse(OK)
+  @ApiResponse(refusal(400, '`VALIDATION_FAILED` — the code’s shape.'))
+  @ApiResponse(refusal(404, OUTSIDE))
+  async check(@Ctx() ctx: RequestContext, @Query() query: CheckAgentCodeQueryDto) {
+    return this.invites.checkAgentCode(ctx, query.agentCode, query.leaderMembershipId);
   }
 
   @Get('invites')

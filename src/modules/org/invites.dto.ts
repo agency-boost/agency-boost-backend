@@ -105,3 +105,18 @@ export class DeclineTransferDto {
   @MaxLength(300)
   reason?: string;
 }
+
+/** *+ Tambah anggota*'s check of a code before it is saved (owner, 24 Dec 2026): the code, and whose unit as on the form. */
+export class CheckAgentCodeQueryDto {
+  @ApiProperty({ example: '80777', description: 'The agent code as typed. Its shape is checked as on the form.' })
+  @Transform(trimmed)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(32)
+  agentCode!: string;
+
+  @ApiPropertyOptional({ description: 'The Owner’s or an Admin’s choice of unit, as on the form. A leader’s own when omitted.' })
+  @IsOptional()
+  @IsMongoId()
+  leaderMembershipId?: string;
+}

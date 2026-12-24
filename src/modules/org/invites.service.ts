@@ -91,6 +91,22 @@ export type AddAgentResult =
   | { outcome: 'linked'; member: { membershipId: string; fullName: string } }
   | { outcome: 'transfer_requested'; transfer: RequestedTransferView };
 
+/**
+ * **What *+ Tambah anggota* would do with an agent code, asked before it is saved** (owner, 24 Dec 2026): the form says so
+ * under the field, so nobody fills in a name and a number for a code that is already here.
+ *
+ * - `free` — nobody at the insurer holds it: an invite. `has_account` — an account holds it, in no office: an invite they
+ *   accept signed in.
+ * - `own_code` — the asker's own. `invite_pending` — an invite for it is already waiting.
+ * - `in_your_unit` — already under the leader chosen, with their name. `will_link` — in this office, under nobody: placed
+ *   at once, with their name. `transfer` — under another leader here: a transfer request, and no name (the P18.8 exit
+ *   review, M3: nothing of another unit is the asker's to learn).
+ * - `in_another_kpm` — a member of another office: the invite would be refused when they accept. No office is named.
+ */
+export type AgentCodeCheck =
+  | { outcome: 'free' | 'has_account' | 'own_code' | 'invite_pending' | 'transfer' | 'in_another_kpm' }
+  | { outcome: 'in_your_unit' | 'will_link'; fullName: string };
+
 /** The banner a link opens (AC-4), before anybody is signed in: who, where, and what is filled in for them. */
 export interface InviteBanner {
   leaderName: string;
@@ -215,6 +231,30 @@ export class InvitesService {
     // Somebody already in the office, placed now: the lead names them at once (P19.1-T6 AC-7).
     if (recruitLeadId && result.outcome === 'linked') await this.recruitLeads!.link(ctx, recruitLeadId, result.member.membershipId);
     return result;
+  }
+
+  /**
+   * **`GET /new-hires/agents/check`**: what `addAgent` would do with the code, writing nothing (`AgentCodeCheck`). The same
+   * reach as the form: a leader's own unit, any active member's for the Owner or an Admin; a code of the wrong shape is
+   * `400`, as on the form.
+   */
+  async checkAgentCode(ctx: RequestContext, typed: string, leaderMembershipId?: string): Promise<AgentCodeCheck> {
+    const agentCode = typed.trim();
+    if (ctx.kpmId) await this.checkCode(ctx.kpmId, agentCode);
+    const leader = await this.leaderFor(ctx, leaderMembershipId);
+    const kpm = await this.office(ctx);
+    const holder = await this.users.findOne({ companyId: kpm.companyId, agentCode, deletedAt: null }).exec();
+    if (holder && String(holder._id) === ctx.userId) return { outcome: 'own_code' };
+    if (holder) {
+      const membership = await this.members.findOne(ctx, { userId: String(holder._id), status: { $in: ['active', 'pending'] } });
+      const fullName = displayNameOf(holder) ?? holder.fullName;
+      if (membership?.leaderId === null) return { outcome: 'will_link', fullName };
+      if (membership?.leaderId === String(leader._id)) return { outcome: 'in_your_unit', fullName };
+      if (membership) return { outcome: 'transfer' };
+    }
+    if (await this.invites.pendingCodeAcrossTenants(kpm.companyId, agentCode, this.clock.now())) return { outcome: 'invite_pending' };
+    if (!holder) return { outcome: 'free' };
+    return (await this.members.liveForUserAnywhere(String(holder._id))) ? { outcome: 'in_another_kpm' } : { outcome: 'has_account' };
   }
 
   /** What the code decides (the class's table), once the leader and the join date are settled. */

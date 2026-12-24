@@ -426,6 +426,40 @@ describe('P18.8-T3 + Add agent, invites, transfers and Find Your Leader over HTT
 
   // ------------------------------------------------------------------ the leader's invites
 
+  describe('GET /new-hires/agents/check — what the form would do with a code, asked before saving (owner, 24 Dec 2026)', () => {
+    const check = (agentCode: string, extra = '') =>
+      http().get(`/new-hires/agents/check?agentCode=${encodeURIComponent(agentCode)}${extra}`);
+
+    it('answers each outcome, naming only somebody in the asker’s reach, and writes nothing', async () => {
+      await add({ agentCode: '80888' }).expect(200);
+      const answers = Object.fromEntries(await Promise.all(
+        ['80777', '20001', '10003', '80888', '10004', '10008', '10007', '30002'].map(async (code) => [code, (await check(code).expect(200)).body]),
+      ));
+      expect(answers).toEqual({
+        80777: { outcome: 'free' },
+        20001: { outcome: 'has_account' },
+        10003: { outcome: 'own_code' },
+        80888: { outcome: 'invite_pending' },
+        10004: { outcome: 'in_your_unit', fullName: 'Sari Puspita' },
+        10008: { outcome: 'will_link', fullName: 'Putri Anggraini' },
+        10007: { outcome: 'transfer' },
+        30002: { outcome: 'in_another_kpm' },
+      });
+      // Nothing of another office or unit: no name, no office.
+      expect(JSON.stringify([answers[10007], answers[30002]])).not.toMatch(/Lina|Dian|0555|Kelapa/);
+      expect(await col('memberInvites').countDocuments({})).toBe(1);
+      expect(await col('transferRequests').countDocuments({})).toBe(0);
+    });
+
+    it('checks the shape as the form does, and keeps a leader to their own unit', async () => {
+      expect((await check('abc').expect(400)).body.error.code).toBe('VALIDATION_FAILED');
+      await check('80777', `&leaderMembershipId=${id.PEER}`).expect(404);
+      await signIn('OWNER');
+      expect((await check('10007', `&leaderMembershipId=${id.PEER}`).expect(200)).body)
+        .toEqual({ outcome: 'in_your_unit', fullName: 'Lina Marlina' });
+    });
+  });
+
   describe('the invites: list, resend, cancel, expiry', () => {
     it('P18.8-T3 AC-2 Agus lists the invites into his unit and not the Peer’s; the Owner lists the office’s, with its today', async () => {
       await add({ agentCode: '80777' }).expect(200);
