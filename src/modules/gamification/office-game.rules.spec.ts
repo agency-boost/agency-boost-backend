@@ -78,7 +78,7 @@ describe('office game rules', () => {
     const after = settleUpkeep(0, s, ['2026-12-01'], '2027-01-01');
     expect(after.stage).toBe(2);
     expect(after.best).toBe(3);
-    expect(after.built).toBe(50);
+    expect(after.built).toBe(125);
     expect(after.dropped).toEqual({ from: 3, on: '2026-12-31' });
   });
 
