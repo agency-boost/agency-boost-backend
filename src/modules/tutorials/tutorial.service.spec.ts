@@ -24,7 +24,7 @@ describe('feat-tutorial-video TutorialService.list', () => {
 
   it('keeps the order of TUTORIALS: Coaching first', async () => {
     const { items } = await make('prod').service.list();
-    expect(items.map((x) => x.code)).toEqual(['coaching', 'log-activity']);
+    expect(items.map((x) => x.code)).toEqual(['coaching', 'log-activity', 'calendar', 'leads', 'goal-setting', 'personal-summary']);
   });
 
   it('without a bucket, storage’s 503 STORAGE_NOT_CONFIGURED is the answer', async () => {
