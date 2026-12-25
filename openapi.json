@@ -73051,7 +73051,11 @@
             "type": "string",
             "enum": [
               "coaching",
-              "log-activity"
+              "log-activity",
+              "calendar",
+              "leads",
+              "goal-setting",
+              "personal-summary"
             ],
             "example": "coaching",
             "description": "Which feature the video shows."
